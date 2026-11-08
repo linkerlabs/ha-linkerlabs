@@ -5,9 +5,13 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorStateClass,
+)
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EntityCategory
+from homeassistant.const import EntityCategory, UnitOfElectricPotential
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -27,11 +31,105 @@ async def async_setup_entry(
     coordinator: OpenHVACCoordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
         [
+            OpenHVACActiveFirmwareSensor(coordinator),
+            OpenHVACHardwareIdentitySensor(coordinator),
+            OpenHVACSupplyVoltageSensor(coordinator),
             OpenHVACLatestReleaseSensor(coordinator),
             OpenHVACProtocolProfileSensor(coordinator),
             OpenHVACCatalogChannelSensor(coordinator),
         ]
     )
+
+
+class OpenHVACActiveFirmwareSensor(OpenHVACEntity, SensorEntity):
+    """Sensor reporting the active firmware version and driver running on the controller."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_icon = "mdi:tag-outline"
+    _attr_translation_key = "active_firmware"
+
+    def __init__(self, coordinator: OpenHVACCoordinator) -> None:
+        """Initialize active firmware sensor."""
+        super().__init__(coordinator, "active_firmware")
+        self._attr_name = "Firmware Version"
+
+    @property
+    def native_value(self) -> str | None:
+        """Return live firmware version from hardware telemetry or coordinator."""
+        return self.coordinator.telemetry.firmware_version or self.coordinator.installed_version
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return detailed firmware build and driver metadata."""
+        attrs: dict[str, Any] = {
+            "active_brand": self.coordinator.brand.title(),
+            "target_brand": self.coordinator.target_brand.title(),
+        }
+        if self.coordinator.telemetry.hvac_library:
+            attrs["hvac_driver"] = self.coordinator.telemetry.hvac_library
+        if self.coordinator.telemetry.hvac_protocol_port:
+            attrs["protocol_port"] = self.coordinator.telemetry.hvac_protocol_port
+        if self.coordinator.telemetry.last_reset_reason:
+            attrs["last_reset_reason"] = self.coordinator.telemetry.last_reset_reason
+        return attrs
+
+
+class OpenHVACHardwareIdentitySensor(OpenHVACEntity, SensorEntity):
+    """Sensor reporting physical PCB revision and hardware serialization."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_icon = "mdi:chip"
+    _attr_translation_key = "hardware_identity"
+
+    def __init__(self, coordinator: OpenHVACCoordinator) -> None:
+        """Initialize hardware identity sensor."""
+        super().__init__(coordinator, "hardware_identity")
+        self._attr_name = "Hardware Identity"
+
+    @property
+    def native_value(self) -> str | None:
+        """Return physical PCB summary (e.g. 'OH-ESP32-R10 (Rev 1.0)')."""
+        return (
+            self.coordinator.telemetry.hardware_identity
+            or f"Rev {self.coordinator.board_rev} (ESP32-WROOM-32UE)"
+        )
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return hardware serialization and power topology."""
+        attrs: dict[str, Any] = {
+            "board_revision": f"Rev {self.coordinator.board_rev}",
+            "soc": "ESP32-WROOM-32UE (16MB Flash)",
+            "mac_address": self.coordinator.formatted_mac,
+            "serial_number": f"OH-{self.coordinator.clean_mac[-6:].upper()}",
+        }
+        if self.coordinator.telemetry.power_health:
+            attrs["power_health"] = self.coordinator.telemetry.power_health
+        if self.coordinator.telemetry.boot_count is not None:
+            attrs["boot_count"] = self.coordinator.telemetry.boot_count
+        if self.coordinator.telemetry.brownout_count is not None:
+            attrs["brownout_count"] = self.coordinator.telemetry.brownout_count
+        return attrs
+
+
+class OpenHVACSupplyVoltageSensor(OpenHVACEntity, SensorEntity):
+    """Sensor reporting the live onboard power rail supply voltage."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_device_class = SensorDeviceClass.VOLTAGE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = UnitOfElectricPotential.VOLT
+    _attr_translation_key = "supply_voltage"
+
+    def __init__(self, coordinator: OpenHVACCoordinator) -> None:
+        """Initialize supply voltage sensor."""
+        super().__init__(coordinator, "supply_voltage")
+        self._attr_name = "Supply Voltage"
+
+    @property
+    def native_value(self) -> float | None:
+        """Return live rail voltage in Volts."""
+        return self.coordinator.telemetry.supply_voltage
 
 
 class OpenHVACLatestReleaseSensor(OpenHVACEntity, SensorEntity):
@@ -76,6 +174,7 @@ class OpenHVACLatestReleaseSensor(OpenHVACEntity, SensorEntity):
                 "Daikin (S21)",
                 "Midea / Carrier (UART)",
                 "Panasonic (CZ-TACG1)",
+                "Hisense (RS-485)",
             ],
             "release_highlights": (
                 "Sub-millisecond packet ACK, brownout tracking, and Daikin S21 timing stabilization"

@@ -87,6 +87,15 @@
       }
     },
     "sensor": {
+      "active_firmware": {
+        "name": "Firmware Version"
+      },
+      "hardware_identity": {
+        "name": "Hardware Identity"
+      },
+      "supply_voltage": {
+        "name": "Supply Voltage"
+      },
       "latest_release": {
         "name": "Latest Release"
       },

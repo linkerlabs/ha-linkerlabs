@@ -34,6 +34,7 @@ from .const import (
     MANUFACTURER,
 )
 from .github_client import GitHubReleaseManager, normalize_brand, normalize_version
+from .hardware_telemetry import OpenHVACHardwareTelemetry
 from .ota_client import OpenHVACOTAClient
 
 _LOGGER = logging.getLogger(__name__)
@@ -71,12 +72,23 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         self.github_manager: GitHubReleaseManager = GitHubReleaseManager(hass)
         self.ota_client: OpenHVACOTAClient = OpenHVACOTAClient(self.host, self.ota_port)
+        self.telemetry: OpenHVACHardwareTelemetry = OpenHVACHardwareTelemetry(
+            hass, self._on_telemetry_update
+        )
 
         self.available_releases: list[str] = []
         self.available_brands: list[str] = [self.brand]
         self.target_firmware_version: str | None = None
         self.ota_in_progress: bool = False
         self.ota_progress_percentage: float = 0.0
+
+    def _on_telemetry_update(self) -> None:
+        """Callback when live hardware telemetry arrives from ESPHome Native API."""
+        if self.telemetry.firmware_version:
+            self.installed_version = self.telemetry.firmware_version
+        if self.telemetry.firmware_hvac:
+            self.brand = normalize_brand(self.telemetry.firmware_hvac)
+        self.async_update_listeners()
 
     @property
     def clean_mac(self) -> str:
@@ -147,7 +159,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "firmware_image": f"openhvac-midea-rev{self.board_rev.replace('.', '_')}-{self.installed_version}.ota.bin",
             },
         }
-        return specs.get(
+        base = dict(specs.get(
             self.brand.lower(),
             {
                 "hvac_brand": self.brand.title(),
@@ -158,7 +170,16 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "flow_control": "Half-Duplex",
                 "firmware_image": f"openhvac-{self.brand}-rev{self.board_rev.replace('.', '_')}-{self.installed_version}.ota.bin",
             },
-        )
+        ))
+        if self.telemetry.hvac_library:
+            base["active_driver"] = self.telemetry.hvac_library
+        if self.telemetry.hvac_protocol_port:
+            base["connector"] = self.telemetry.hvac_protocol_port
+        if self.telemetry.hardware_identity:
+            base["hardware_identity"] = self.telemetry.hardware_identity
+        if self.telemetry.supply_voltage is not None:
+            base["supply_voltage"] = f"{self.telemetry.supply_voltage} V"
+        return base
 
     async def async_setup(self) -> None:
         """Initialize GitHub manager, fetch releases, and query board runtime version."""
@@ -180,7 +201,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self.github_manager.async_init()
         await self.async_refresh_releases()
 
-        # Connect to Native API to read runtime version
+        # Connect to Native API to read runtime version and hardware telemetry
         try:
             await self.api_client.connect(login=True)
             device_info = await self.api_client.device_info()
@@ -188,6 +209,10 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self.installed_version = device_info.project_version
             if "." in device_info.project_name:
                 self.brand = normalize_brand(device_info.project_name)
+
+            # Enquire hardware telemetry entities and subscribe to live states
+            await self.telemetry.async_attach_client(self.api_client)
+
             _LOGGER.info(
                 "Connected to OpenHVAC %s running firmware %s (%s)",
                 self.host,

@@ -1,20 +1,23 @@
-"""DataUpdateCoordinator for LinkerLabs OpenHVAC firmware management."""
+"""DataUpdateCoordinator for LinkerLabs OpenHVAC companion integration."""
 
 from __future__ import annotations
 
+import asyncio
+from datetime import datetime, timedelta
 import logging
-from datetime import timedelta
 from typing import Any
 
 import aioesphomeapi
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import (
     CONNECTION_NETWORK_MAC,
     DeviceInfo,
     format_mac,
 )
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import (
@@ -25,6 +28,7 @@ from .const import (
     CONF_MAC,
     CONF_NOISE_PSK,
     CONF_OTA_PORT,
+    CONF_PORT,
     CONF_TARGET_BRAND,
     DEFAULT_API_PORT,
     DEFAULT_OTA_PORT,
@@ -33,7 +37,11 @@ from .const import (
     GITHUB_UPDATE_CHECK_INTERVAL_HOURS,
     MANUFACTURER,
 )
-from .github_client import GitHubReleaseManager, normalize_brand, normalize_version
+from .github_client import (
+    GitHubReleaseManager,
+    normalize_brand,
+    normalize_version,
+)
 from .hardware_telemetry import OpenHVACHardwareTelemetry
 from .ota_client import OpenHVACOTAClient
 
@@ -49,7 +57,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             hass,
             _LOGGER,
             name=f"OpenHVAC Firmware ({entry.data[CONF_HOST]})",
-            update_interval=timedelta(hours=GITHUB_UPDATE_CHECK_INTERVAL_HOURS),
+            update_interval=timedelta(seconds=20),
         )
         self.entry = entry
         self.host: str = entry.data[CONF_HOST]
@@ -81,14 +89,113 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.target_firmware_version: str | None = None
         self.ota_in_progress: bool = False
         self.ota_progress_percentage: float = 0.0
+        self._last_github_check: datetime | None = None
 
     def _on_telemetry_update(self) -> None:
         """Callback when live hardware telemetry arrives from ESPHome Native API."""
-        if self.telemetry.firmware_version:
+        if (
+            self.telemetry.firmware_version
+            and self.telemetry.firmware_version != self.installed_version
+        ):
             self.installed_version = self.telemetry.firmware_version
+
         if self.telemetry.firmware_hvac:
-            self.brand = normalize_brand(self.telemetry.firmware_hvac)
+            detected_brand = normalize_brand(self.telemetry.firmware_hvac)
+            if detected_brand and detected_brand != self.brand:
+                _LOGGER.info(
+                    "Telemetry detected brand mismatch (active: %s, reported: %s). Synchronizing...",
+                    self.brand,
+                    detected_brand,
+                )
+                self.hass.async_create_task(self._async_sync_brand(detected_brand))
+
         self.async_update_listeners()
+
+    async def _async_sync_brand(self, new_brand: str) -> None:
+        """Synchronize active brand across coordinator, entry, and device registry."""
+        clean_brand = normalize_brand(new_brand)
+        if not clean_brand or clean_brand == self.brand:
+            return
+
+        _LOGGER.info("Updating OpenHVAC brand synchronization: %s -> %s", self.brand, clean_brand)
+        self.brand = clean_brand
+        self.target_brand = clean_brand
+
+        # 1. Update config entry data
+        new_data = dict(self.entry.data)
+        new_data[CONF_BRAND] = clean_brand
+        new_data[CONF_FIRMWARE_VERSION] = self.installed_version
+        self.hass.config_entries.async_update_entry(self.entry, data=new_data)
+
+        # 2. Update Device Registry
+        dev_reg = dr.async_get(self.hass)
+        if hasattr(dev_reg, "async_get_device_by_identifier"):
+            device = dev_reg.async_get_device_by_identifier((DOMAIN, self.clean_mac))
+        else:
+            device = dev_reg.async_get_device(identifiers={(DOMAIN, self.clean_mac)})
+
+        if device:
+            dev_reg.async_update_device(
+                device.id,
+                name=f"OpenHVAC ({self.brand.title()})",
+                model=f"Rev {self.board_rev}",
+                sw_version=self.installed_version,
+            )
+
+        # 3. Synchronize parent ESPHome entry if linked
+        if self.esphome_entry_id:
+            esphome_entry = self.hass.config_entries.async_get_entry(self.esphome_entry_id)
+            if esphome_entry:
+                esp_data = dict(esphome_entry.data)
+                esp_target_name = f"openhvac-{clean_brand}"
+                if esp_data.get("device_name") != esp_target_name:
+                    esp_data["device_name"] = esp_target_name
+                    self.hass.config_entries.async_update_entry(
+                        esphome_entry,
+                        data=esp_data,
+                        title=f"OpenHVAC ({clean_brand.title()})",
+                    )
+                    self.hass.async_create_task(
+                        self.hass.config_entries.async_reload(esphome_entry.entry_id)
+                    )
+
+        self.async_update_listeners()
+
+    async def async_ensure_telemetry_connected(self) -> bool:
+        """Ensure connection to ESPHome Native API and subscribe to hardware telemetry."""
+        if self.api_client.is_connected and self.telemetry._subscribed:
+            return True
+
+        # Never interrupt an active OTA binary streaming socket
+        if self.ota_in_progress:
+            return False
+
+        try:
+            if not self.api_client.is_connected:
+                await self.api_client.connect(login=True)
+
+            device_info = await self.api_client.device_info()
+            if device_info.project_version:
+                self.installed_version = device_info.project_version
+
+            if device_info.project_name and "." in device_info.project_name:
+                detected_brand = normalize_brand(device_info.project_name)
+                if detected_brand and detected_brand != self.brand:
+                    await self._async_sync_brand(detected_brand)
+
+            attached = await self.telemetry.async_attach_client(self.api_client)
+            if attached:
+                _LOGGER.info(
+                    "Connected and synchronized with OpenHVAC %s running firmware %s (%s)",
+                    self.host,
+                    self.installed_version,
+                    self.brand,
+                )
+            return attached
+        except Exception as err:
+            self.telemetry.on_disconnect()
+            _LOGGER.debug("OpenHVAC Native API connection pending (%s): %s", self.host, err)
+            return False
 
     @property
     def clean_mac(self) -> str:
@@ -106,9 +213,9 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return DeviceInfo(
             connections={(CONNECTION_NETWORK_MAC, self.formatted_mac)},
             identifiers={(DOMAIN, self.clean_mac)},
-            name=f"LinkerLabs OpenHVAC ({self.brand.title()})",
+            name=f"OpenHVAC ({self.brand.title()})",
             manufacturer=MANUFACTURER,
-            model=f"OpenHVAC Rev {self.board_rev} ({self.brand.title()})",
+            model=f"Rev {self.board_rev}",
             sw_version=self.installed_version,
             hw_version=f"Rev {self.board_rev} (ESP32-WROOM-32UE)",
             serial_number=f"OH-{self.clean_mac[-6:].upper()}",
@@ -158,19 +265,39 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "flow_control": "Full-Duplex",
                 "firmware_image": f"openhvac-midea-rev{self.board_rev.replace('.', '_')}-{self.installed_version}.ota.bin",
             },
-        }
-        base = dict(specs.get(
-            self.brand.lower(),
-            {
-                "hvac_brand": self.brand.title(),
-                "connector": "HVAC Bus Header",
-                "baud_rate": "2400 baud",
-                "framing": "8-N-1",
+            "hisense": {
+                "hvac_brand": "Hisense / Hitachi",
+                "connector": "AEH-W4 (RS-485)",
+                "baud_rate": "9600 baud",
+                "framing": "8-N-1 (Half-Duplex RS-485)",
                 "isolation": "Galvanic Optocoupler",
                 "flow_control": "Half-Duplex",
-                "firmware_image": f"openhvac-{self.brand}-rev{self.board_rev.replace('.', '_')}-{self.installed_version}.ota.bin",
+                "firmware_image": f"openhvac-hisense-rev{self.board_rev.replace('.', '_')}-{self.installed_version}.ota.bin",
             },
-        ))
+            "panasonic": {
+                "hvac_brand": "Panasonic",
+                "connector": "CN-CNT (5-pin)",
+                "baud_rate": "9600 baud",
+                "framing": "8-O-1 (Odd Parity)",
+                "isolation": "Galvanic Optocoupler",
+                "flow_control": "Half-Duplex",
+                "firmware_image": f"openhvac-panasonic-rev{self.board_rev.replace('.', '_')}-{self.installed_version}.ota.bin",
+            },
+        }
+        base = dict(
+            specs.get(
+                self.brand.lower(),
+                {
+                    "hvac_brand": self.brand.title(),
+                    "connector": "HVAC Bus Header",
+                    "baud_rate": "2400 baud",
+                    "framing": "8-N-1",
+                    "isolation": "Galvanic Optocoupler",
+                    "flow_control": "Half-Duplex",
+                    "firmware_image": f"openhvac-{self.brand}-rev{self.board_rev.replace('.', '_')}-{self.installed_version}.ota.bin",
+                },
+            )
+        )
         if self.telemetry.hvac_library:
             base["active_driver"] = self.telemetry.hvac_library
         if self.telemetry.hvac_protocol_port:
@@ -202,41 +329,29 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self.async_refresh_releases()
 
         # Connect to Native API to read runtime version and hardware telemetry
-        try:
-            await self.api_client.connect(login=True)
-            device_info = await self.api_client.device_info()
-            if device_info.project_version:
-                self.installed_version = device_info.project_version
-            if "." in device_info.project_name:
-                self.brand = normalize_brand(device_info.project_name)
+        await self.async_ensure_telemetry_connected()
 
-            # Enquire hardware telemetry entities and subscribe to live states
-            await self.telemetry.async_attach_client(self.api_client)
-
-            _LOGGER.info(
-                "Connected to OpenHVAC %s running firmware %s (%s)",
-                self.host,
-                self.installed_version,
-                self.brand,
-            )
-        except Exception as err:
-            _LOGGER.warning("Could not query OpenHVAC Native API (offline or firewalled): %s", err)
-
-        # Update device registry with hardware version, serial number, and GitHub release URL
-        from homeassistant.helpers import device_registry as dr
+        # Register device in registry with canonical hardware properties
         dev_reg = dr.async_get(self.hass)
-        dev_reg.async_get_or_create(
+        device = dev_reg.async_get_or_create(
             config_entry_id=self.entry.entry_id,
             connections={(CONNECTION_NETWORK_MAC, self.formatted_mac)},
             identifiers={(DOMAIN, self.clean_mac)},
-            name=f"LinkerLabs OpenHVAC ({self.brand.title()})",
+            name=f"OpenHVAC ({self.brand.title()})",
             manufacturer=MANUFACTURER,
-            model=f"OpenHVAC Rev {self.board_rev} ({self.brand.title()})",
+            model=f"Rev {self.board_rev}",
             sw_version=self.installed_version,
             hw_version=f"Rev {self.board_rev} (ESP32-WROOM-32UE)",
             serial_number=f"OH-{self.clean_mac[-6:].upper()}",
             configuration_url=f"https://github.com/{GITHUB_FIRMWARE_REPO}/releases",
         )
+        if device:
+            dev_reg.async_update_device(
+                device.id,
+                name=f"OpenHVAC ({self.brand.title()})",
+                model=f"Rev {self.board_rev}",
+                sw_version=self.installed_version,
+            )
 
     async def async_refresh_releases(self, force_refresh: bool = False) -> None:
         """Fetch latest available releases from GitHub with local cache fallback."""
@@ -249,11 +364,16 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if local_manifest.exists():
                 try:
                     import json
+
                     manifest_data = json.loads(local_manifest.read_text(encoding="utf-8"))
                     brand_info = manifest_data.get("brands", {}).get(self.brand, {})
                     local_version = brand_info.get("firmware_version")
                     if local_version:
-                        tags = [f"v{local_version}" if not local_version.startswith("v") else local_version]
+                        tags = [
+                            f"v{local_version}"
+                            if not local_version.startswith("v")
+                            else local_version
+                        ]
                 except Exception as err:
                     _LOGGER.debug("Could not parse local fallback manifest: %s", err)
 
@@ -272,8 +392,20 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.async_update_listeners()
 
     async def _async_update_data(self) -> dict[str, Any]:
-        """Periodic background update (checks GitHub for new firmware releases)."""
-        await self.async_refresh_releases()
+        """Periodic background update (reconnects Native API and checks GitHub catalog)."""
+        # Ensure Native API telemetry stays connected
+        await self.async_ensure_telemetry_connected()
+
+        # Check GitHub releases periodically
+        now = datetime.now()
+        if (
+            self._last_github_check is None
+            or (now - self._last_github_check).total_seconds()
+            > GITHUB_UPDATE_CHECK_INTERVAL_HOURS * 3600
+        ):
+            await self.async_refresh_releases()
+            self._last_github_check = now
+
         return {
             "installed_version": self.installed_version,
             "target_version": self.target_firmware_version,
@@ -287,6 +419,12 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self, target_brand: str | None = None, target_version: str | None = None
     ) -> bool:
         """Download and flash the selected target firmware version and brand profile."""
+        if self.ota_in_progress:
+            _LOGGER.warning(
+                "OTA update is already running on %s; ignoring duplicate trigger", self.host
+            )
+            return False
+
         brand_to_flash = normalize_brand(target_brand or self.target_brand or self.brand)
         version_to_flash = normalize_version(
             target_version or self.target_firmware_version or self.installed_version
@@ -310,32 +448,43 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     f"Failed to resolve and download firmware for brand {brand_to_flash} from release {version_to_flash}"
                 )
 
-            # 2. Push over LAN port 3232
-            await self.ota_client.async_flash_binary(
-                binary_path, progress_callback=_on_progress
-            )
-            self.installed_version = version_to_flash
-            self.brand = brand_to_flash
-            self.target_brand = brand_to_flash
-
-            # Persist updated brand & version in config entry
-            new_data = dict(self.entry.data)
-            new_data[CONF_BRAND] = brand_to_flash
-            new_data[CONF_FIRMWARE_VERSION] = version_to_flash
-            self.hass.config_entries.async_update_entry(self.entry, data=new_data)
-
-            # Update Device Registry to reflect new brand
-            from homeassistant.helpers import device_registry as dr
-            dev_reg = dr.async_get(self.hass)
-            device = dev_reg.async_get_device(identifiers={(DOMAIN, self.clean_mac)})
-            if device:
-                dev_reg.async_update_device(
-                    device.id,
-                    name=f"LinkerLabs OpenHVAC ({self.brand.title()})",
-                    model=f"OpenHVAC Rev {self.board_rev} ({self.brand.title()})",
-                    sw_version=self.installed_version,
+            # 2. Crucial: Cleanly disconnect Native API BEFORE flashing to prevent CPU/LwIP heap exhaustion on ESP32
+            self.telemetry.on_disconnect()
+            if self.api_client.is_connected:
+                _LOGGER.debug(
+                    "Disconnecting Native API connection on %s prior to flashing", self.host
                 )
+                try:
+                    await self.api_client.disconnect()
+                except Exception as err:
+                    _LOGGER.debug("Error disconnecting Native API client: %s", err)
+                await asyncio.sleep(0.5)
 
+            # 3. Stream binary with resilient dual-transport (Port 3232 native socket with Port 80 HTTP fallback)
+            session = async_get_clientsession(self.hass)
+            await self.ota_client.async_flash_binary_resilient(
+                binary_path, session=session, progress_callback=_on_progress
+            )
+            _LOGGER.info(
+                "OTA binary push completed for %s (%s). Reconnecting to verify board state...",
+                brand_to_flash,
+                version_to_flash,
+            )
+
+            # Schedule post-flash reconnection and verification
+            async def _async_verify_post_flash() -> None:
+                await asyncio.sleep(8)
+                for attempt in range(10):
+                    if await self.async_ensure_telemetry_connected():
+                        _LOGGER.info(
+                            "Post-flash verification successful: controller active on %s (%s)",
+                            self.installed_version,
+                            self.brand,
+                        )
+                        break
+                    await asyncio.sleep(4)
+
+            self.hass.async_create_task(_async_verify_post_flash())
             return True
         finally:
             self.ota_in_progress = False
@@ -346,7 +495,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         try:
             if not self.api_client.is_connected:
                 await self.api_client.connect(login=True)
-            
+
             entities, services = await self.api_client.list_entities_services()
             restart_key: int | None = None
             for entity in entities:
@@ -356,8 +505,13 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     break
 
             if restart_key is not None:
-                _LOGGER.info("Sending restart button command (key: %s) to OpenHVAC %s", restart_key, self.host)
+                _LOGGER.info(
+                    "Sending restart button command (key: %s) to OpenHVAC %s",
+                    restart_key,
+                    self.host,
+                )
                 self.api_client.button_command(restart_key)
+                self.telemetry.on_disconnect()
             else:
                 _LOGGER.warning("No restart button found on OpenHVAC device at %s", self.host)
         except Exception as err:
@@ -365,4 +519,5 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_disconnect(self) -> None:
         """Disconnect native API client."""
+        self.telemetry.on_disconnect()
         await self.api_client.disconnect()

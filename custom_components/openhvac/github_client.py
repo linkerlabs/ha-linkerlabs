@@ -145,17 +145,7 @@ class GitHubReleaseManager:
             except Exception as err:
                 _LOGGER.debug("Error reading cached releases.json: %s", err)
 
-        # 2. Fallback: check bundled releases/index.json
-        bundled_index = self._releases_dir / "index.json"
-        if bundled_index.exists():
-            try:
-                content = await self.hass.async_add_executor_job(bundled_index.read_text, "utf-8")
-                self._cached_releases = json.loads(content)
-                return self._cached_releases
-            except Exception as err:
-                _LOGGER.debug("Error reading bundled releases index: %s", err)
-
-        # 3. Dynamic scan of releases/*/ directories
+        # 2. Fallback: dynamic scan of bundled releases/*/ directories
         dynamic_releases = await self.hass.async_add_executor_job(self._scan_local_releases_dir)
         if dynamic_releases:
             self._cached_releases = dynamic_releases

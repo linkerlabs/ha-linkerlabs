@@ -83,9 +83,14 @@ class OpenHVACHardwareTelemetry:
         """Return power health summary string."""
         return self._data.get("power_health")
 
+    def on_disconnect(self) -> None:
+        """Handle Native API disconnection and reset subscription state."""
+        self._subscribed = False
+
     async def async_attach_client(self, client: aioesphomeapi.APIClient) -> bool:
         """Enquire device entities, map keys, and subscribe to live protobuf states."""
         if not client.is_connected:
+            self._subscribed = False
             return False
 
         try:
@@ -100,14 +105,14 @@ class OpenHVACHardwareTelemetry:
                 _LOGGER.debug("Mapped telemetry entity key %s -> '%s' (%s)", entity.key, slug, entity.name)
 
             # 2. Subscribe to live entity state stream (invokes callback immediately with initial states)
-            if not self._subscribed:
-                client.subscribe_states(self._handle_state_update)
-                self._subscribed = True
+            client.subscribe_states(self._handle_state_update)
+            self._subscribed = True
 
             _LOGGER.info("Successfully subscribed to OpenHVAC hardware telemetry (%d entities mapped)", len(self._key_to_slug))
             return True
 
         except Exception as err:
+            self._subscribed = False
             _LOGGER.debug("Failed to enquire telemetry entities: %s", err)
             return False
 

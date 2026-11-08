@@ -4,22 +4,27 @@ from __future__ import annotations
 
 import asyncio
 from typing import AsyncGenerator
+import aiohttp
+from aiohttp import web
 import pytest
 
-# ESPHome OTA Protocol Constants
+# Real ESPHome OTA Protocol Constants
 MAGIC_BYTES = bytes([0x6C, 0x26, 0xF7, 0x5C, 0x45])
 OTA_VERSION_2_0 = 2
 
-RESPONSE_OK = 0x00
-RESPONSE_UPDATE_PREPARE_OK = 0x01
-RESPONSE_BIN_MD5_OK = 0x01
-RESPONSE_CHUNK_OK = 0x01
-RESPONSE_RECEIVE_OK = 0x01
-RESPONSE_UPDATE_END_OK = 0x00
+OTA_RESPONSE_OK = 0x00
+OTA_RESPONSE_HEADER_OK = 0x40
+OTA_RESPONSE_AUTH_OK = 0x41
+OTA_RESPONSE_UPDATE_PREPARE_OK = 0x42
+OTA_RESPONSE_BIN_MD5_OK = 0x43
+OTA_RESPONSE_RECEIVE_OK = 0x44
+OTA_RESPONSE_UPDATE_END_OK = 0x45
+OTA_RESPONSE_CHUNK_OK = 0x47
+OTA_RESPONSE_FEATURE_FLAGS = 0x48
 
 
 class MockESPHomeOTAServer:
-    """Mock TCP server simulating ESPHome OTA Protocol v2 on port 3232."""
+    """Mock TCP server accurately simulating ESPHome OTA Protocol v2 on port 3232."""
 
     def __init__(self) -> None:
         """Initialize mock server."""
@@ -30,6 +35,7 @@ class MockESPHomeOTAServer:
         self.received_size: int = 0
         self.reject_prepare: bool = False
         self.reject_md5: bool = False
+        self.send_extended_flags: bool = False
 
     async def start(self) -> None:
         """Start listening on an ephemeral loopback port."""
@@ -49,67 +55,74 @@ class MockESPHomeOTAServer:
     ) -> None:
         """Handle incoming OTA update connection."""
         try:
-            # 1. Read magic bytes
+            # 1. Read magic bytes (5 bytes)
             magic = await reader.readexactly(len(MAGIC_BYTES))
             if magic != MAGIC_BYTES:
                 writer.close()
                 return
 
-            # 2. Respond OK + OTA v2
-            writer.write(bytes([RESPONSE_OK, OTA_VERSION_2_0]))
+            # 2. Respond OK + OTA v2 (2 bytes)
+            writer.write(bytes([OTA_RESPONSE_OK, OTA_VERSION_2_0]))
             await writer.drain()
 
-            # 3. Read client features
+            # 3. Read client features (1 byte)
             await reader.readexactly(1)
-            # Acknowledge features
-            writer.write(bytes([RESPONSE_OK]))
+
+            # 4. Acknowledge features
+            if self.send_extended_flags:
+                writer.write(bytes([OTA_RESPONSE_FEATURE_FLAGS, 0x00]))
+            else:
+                writer.write(bytes([OTA_RESPONSE_HEADER_OK]))
             await writer.drain()
 
-            # 4. Read OTA type + Image size (4 bytes)
-            await reader.readexactly(1)  # ota_type
+            # 5. Send Auth OK (1 byte)
+            writer.write(bytes([OTA_RESPONSE_AUTH_OK]))
+            await writer.drain()
+
+            # 6. Read Image size (4 bytes MSB first)
             size_bytes = await reader.readexactly(4)
             self.received_size = int.from_bytes(size_bytes, byteorder="big")
 
             if self.reject_prepare:
-                writer.write(bytes([0xFF]))  # Reject
+                writer.write(bytes([0x81]))  # Reject prepare (0x81)
                 await writer.drain()
                 writer.close()
                 return
 
-            # Acknowledge prepare
-            writer.write(bytes([RESPONSE_UPDATE_PREPARE_OK]))
+            # Acknowledge prepare OK
+            writer.write(bytes([OTA_RESPONSE_UPDATE_PREPARE_OK]))
             await writer.drain()
 
-            # 5. Read MD5 hex (32 bytes)
+            # 7. Read MD5 hex (32 bytes ASCII)
             md5_raw = await reader.readexactly(32)
             self.received_md5 = md5_raw.decode("ascii")
 
             if self.reject_md5:
-                writer.write(bytes([0xFF]))  # Reject MD5
+                writer.write(bytes([0x8B]))  # Reject MD5 (0x8B)
                 await writer.drain()
                 writer.close()
                 return
 
-            writer.write(bytes([RESPONSE_BIN_MD5_OK]))
+            writer.write(bytes([OTA_RESPONSE_BIN_MD5_OK]))
             await writer.drain()
 
-            # 6. Read binary chunks
+            # 8. Read binary chunks (8192 bytes per chunk)
             total_read = 0
             while total_read < self.received_size:
-                to_read = min(4096, self.received_size - total_read)
+                to_read = min(8192, self.received_size - total_read)
                 chunk = await reader.readexactly(to_read)
                 self.received_bytes.extend(chunk)
                 total_read += len(chunk)
                 # Send chunk ack
-                writer.write(bytes([RESPONSE_CHUNK_OK]))
+                writer.write(bytes([OTA_RESPONSE_CHUNK_OK]))
                 await writer.drain()
 
-            # 7. End of update responses
-            writer.write(bytes([RESPONSE_RECEIVE_OK]))
-            writer.write(bytes([RESPONSE_UPDATE_END_OK]))
+            # 9. End of update responses
+            writer.write(bytes([OTA_RESPONSE_RECEIVE_OK]))
+            writer.write(bytes([OTA_RESPONSE_UPDATE_END_OK]))
             await writer.drain()
 
-            # 8. Read end ack
+            # 10. Read end ack
             await reader.readexactly(1)
 
         finally:
@@ -117,10 +130,60 @@ class MockESPHomeOTAServer:
             await writer.wait_closed()
 
 
+class MockHTTPServer:
+    """Mock HTTP server simulating ESPHome Web Server /update endpoint."""
+
+    def __init__(self) -> None:
+        self.app = web.Application()
+        self.app.router.add_post("/update", self._handle_update)
+        self.runner: web.AppRunner | None = None
+        self.site: web.TCPSite | None = None
+        self.port: int = 0
+        self.received_payload = bytearray()
+        self.should_fail: bool = False
+
+    async def _handle_update(self, request: web.Request) -> web.Response:
+        if self.should_fail:
+            return web.Response(status=500, text="Internal Flash Error")
+
+        reader = await request.multipart()
+        field = await reader.next()
+        assert field.name == "file"
+        while True:
+            chunk = await field.read_chunk()
+            if not chunk:
+                break
+            self.received_payload.extend(chunk)
+        return web.Response(status=200, text="Update OK")
+
+    async def start(self) -> None:
+        self.runner = web.AppRunner(self.app)
+        await self.runner.setup()
+        self.site = web.TCPSite(self.runner, "127.0.0.1", 0)
+        await self.site.start()
+        # Find port from server socket
+        for s in self.site._server.sockets:
+            self.port = s.getsockname()[1]
+            break
+
+    async def stop(self) -> None:
+        if self.runner:
+            await self.runner.cleanup()
+
+
 @pytest.fixture
 async def mock_ota_server() -> AsyncGenerator[MockESPHomeOTAServer, None]:
     """Provide a running mock ESPHome OTA server."""
     server = MockESPHomeOTAServer()
+    await server.start()
+    yield server
+    await server.stop()
+
+
+@pytest.fixture
+async def mock_http_server() -> AsyncGenerator[MockHTTPServer, None]:
+    """Provide a running mock ESPHome web server for HTTP OTA."""
+    server = MockHTTPServer()
     await server.start()
     yield server
     await server.stop()

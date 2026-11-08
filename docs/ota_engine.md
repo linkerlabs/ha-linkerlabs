@@ -70,14 +70,19 @@ Unauthenticated GitHub API calls are limited to 60 requests per hour per public 
 
 ---
 
-## 4. Asynchronous Local Socket Flashing (`ota_client.py`)
+## 4. Hardened Multi-Transport Flashing Engine (`ota_client.py`)
 
-`ha-openhvac` implements an asynchronous Python client for the ESPHome OTA Protocol v2 over TCP port `3232`.
+`ha-openhvac` implements a dual-transport flashing architecture combining hardened ESPHome Native Socket OTA (Port `3232`) with Web Server HTTP Upload (Port `80`) fallback.
 
-### 4.1 Why Local Socket Push (Port 3232) Beats Device HTTP Pull
-1. **Air-Gapped / Isolated IoT VLAN Support**: In many secure smart home setups, the HVAC controller is placed on an isolated IoT VLAN without internet access. With socket push, **Home Assistant** downloads the binary from GitHub and pushes it to the board over the LAN. The board never needs external WAN access.
-2. **Zero Firmware Bloat**: The ESP32 does not need to run memory-intensive HTTPS client stacks or store SSL root certificates.
-3. **Live Progress Feedback**: Home Assistant tracks the exact chunk stream, reporting live 0–100% progress to the user interface.
+### 4.1 Production Hardening Controls
+
+To eliminate fragility under high-latency or packet-jitter Wi-Fi conditions:
+1. **Pre-Flash Contention Disconnect**: Before opening the OTA streaming socket, `coordinator.py` cleanly disconnects the Native API client (`port 6053`). This prevents LwIP buffer starvation, FreeRTOS task watchdog panics, and flash cache contention on the ESP32 while sectors are being erased.
+2. **Socket Hardening (`TCP_NODELAY` + Keepalive)**: Nagle's algorithm is explicitly disabled on the Python stream writer (`TCP_NODELAY`), eliminating delayed ACK latency across chunk transfers.
+3. **Multi-Attempt Connection Retry**: The client performs 3 connection attempts with exponential backoff if the board's listen backlog is temporarily full.
+4. **Resilient Feature & Auth Negotiation**: Fully supports legacy feature acks (`0x40`), compression offers (`0x46`), extended feature flags (`0x48`), and MD5/SHA256 password challenge negotiation.
+5. **Differentiated Stage Timeouts**: Handshake (15s), Flash Erase/Prepare (45s), Chunk ACK (15s), and Commit/Verify (30s) are individually gated to prevent premature socket timeouts during long flash sector erases.
+6. **Dual-Transport Fallback**: If Port `3232` is firewalled or rejected, `async_flash_binary_resilient()` automatically falls back to an HTTP multipart upload against the ESPHome `web_server` endpoint (`POST /update` on Port `80`).
 
 ### 4.2 Protocol Handshake Flow (Port 3232)
 
@@ -87,27 +92,29 @@ sequenceDiagram
     participant HA as ha-openhvac (ota_client.py)
     participant Board as OpenHVAC ESP32 (Port 3232)
 
-    HA->>Board: Connect TCP socket (Port 3232)
+    Note over HA,Board: Step 0: Disconnect Native API (Port 6053) to eliminate CPU/flash contention
+    HA->>Board: Connect TCP socket (Port 3232, TCP_NODELAY)
     HA->>Board: Send MAGIC_BYTES (0x6C 0x26 0xF7 0x5C 0x45)
-    Board-->>HA: RESPONSE_OK (0x00) + OTA_VERSION_2_0 (0x02)
-    HA->>Board: Send Feature Flags (Compression, MD5, Extended Proto)
-    Board-->>HA: Acknowledge Features (RESPONSE_FEATURE_FLAGS)
-    HA->>Board: Send OTA Type (0x00 App) + Image Size (4 bytes big-endian)
+    Board-->>HA: OTA_RESPONSE_OK (0x00) + OTA_VERSION_2_0 (0x02)
+    HA->>Board: Send Feature Flags (0x00 standard)
+    Board-->>HA: Acknowledge Features (0x40 HEADER_OK / 0x46 / 0x48 FLAGS)
+    Board-->>HA: Auth Status (0x41 AUTH_OK)
+    HA->>Board: Send Image Size (4 bytes MSB first)
     Board->>Board: Erase inactive app partition (ota_0 / ota_1)
-    Board-->>HA: RESPONSE_UPDATE_PREPARE_OK (0x01)
+    Board-->>HA: OTA_RESPONSE_UPDATE_PREPARE_OK (0x42)
     HA->>Board: Send MD5 Checksum (32 bytes hex)
-    Board-->>HA: RESPONSE_BIN_MD5_OK (0x01)
+    Board-->>HA: OTA_RESPONSE_BIN_MD5_OK (0x43)
 
-    loop Chunk Streaming (4096 bytes / chunk)
+    loop Chunk Streaming (8192 bytes / chunk)
         HA->>Board: Send binary data chunk
-        Board-->>HA: RESPONSE_CHUNK_OK (0x01)
+        Board-->>HA: OTA_RESPONSE_CHUNK_OK (0x47)
         HA->>HA: Update progress callback (offset / total_size)
     end
 
     Board->>Board: Finalize checksum verification & commit partition
-    Board-->>HA: RESPONSE_RECEIVE_OK (0x01) + RESPONSE_UPDATE_END_OK (0x00)
-    HA->>Board: Send RESPONSE_OK (0x00)
-    Board->>Board: Reboot into new partition
+    Board-->>HA: OTA_RESPONSE_RECEIVE_OK (0x44) + OTA_RESPONSE_UPDATE_END_OK (0x45)
+    HA->>Board: Send OTA_RESPONSE_OK (0x00)
+    Board->>Board: Safe reboot into new partition
 ```
 
 ---

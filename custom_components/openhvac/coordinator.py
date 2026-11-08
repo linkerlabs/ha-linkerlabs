@@ -20,6 +20,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .const import (
     CONF_BOARD_REV,
     CONF_BRAND,
+    CONF_ESPHOME_ENTRY_ID,
     CONF_FIRMWARE_VERSION,
     CONF_MAC,
     CONF_NOISE_PSK,
@@ -55,6 +56,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.brand: str = entry.data.get(CONF_BRAND, "mitsubishi")
         self.board_rev: str = entry.data.get(CONF_BOARD_REV, "1.0")
         self.installed_version: str = entry.data.get(CONF_FIRMWARE_VERSION, "1.0.0")
+        self.esphome_entry_id: str | None = entry.data.get(CONF_ESPHOME_ENTRY_ID)
 
         self.noise_psk: str | None = entry.data.get(CONF_NOISE_PSK)
         self.api_client: aioesphomeapi.APIClient = aioesphomeapi.APIClient(
@@ -96,6 +98,21 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_setup(self) -> None:
         """Initialize GitHub manager, fetch releases, and query board runtime version."""
+        # Synchronize live IP address from parent ESPHome entry if available
+        if self.esphome_entry_id:
+            esphome_entry = self.hass.config_entries.async_get_entry(self.esphome_entry_id)
+            if esphome_entry and esphome_entry.data.get(CONF_HOST):
+                live_host = esphome_entry.data[CONF_HOST]
+                if live_host != self.host:
+                    _LOGGER.info(
+                        "Updating OpenHVAC IP from ESPHome entry: %s -> %s",
+                        self.host,
+                        live_host,
+                    )
+                    self.host = live_host
+                    self.api_client.address = self.host
+                    self.ota_client.host = self.host
+
         await self.github_manager.async_init()
         await self.async_refresh_releases()
 

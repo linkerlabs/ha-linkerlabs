@@ -22,6 +22,7 @@ CONF_MAC: Final = "mac"
 CONF_BRAND: Final = "brand"
 CONF_BOARD_REV: Final = "board_rev"
 CONF_FIRMWARE_VERSION: Final = "firmware_version"
+CONF_ESPHOME_ENTRY_ID: Final = "esphome_entry_id"
 
 # GitHub Releases & OTA Management
 GITHUB_FIRMWARE_REPO: Final = "LinkerLabs/openhvac-firmware"

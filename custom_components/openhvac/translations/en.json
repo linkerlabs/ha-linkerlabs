@@ -2,17 +2,20 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect OpenHVAC Firmware Manager",
-        "description": "Enter the network details for your LinkerLabs OpenHVAC controller to enable automated OTA firmware management.",
+        "title": "LinkerLabs Firmware Manager",
+        "description": "Select the OpenHVAC controller from your ESPHome devices to attach LinkerLabs firmware management and profile switching.",
+        "data": {
+          "device_entry": "OpenHVAC Controller"
+        }
+      },
+      "manual": {
+        "title": "Manual OpenHVAC Connection",
+        "description": "Enter the network details for your LinkerLabs OpenHVAC controller.",
         "data": {
           "host": "Host or IP Address",
           "port": "API Port (Default: 6053)",
           "noise_psk": "Encryption Key (Optional)"
         }
-      },
-      "zeroconf_confirm": {
-        "title": "Discovered OpenHVAC Controller",
-        "description": "Found **{name}** at `{host}`.\n\nHardware: {model}\nInstalled Firmware: {version}\n\nDo you want to enable LinkerLabs automated OTA firmware management for this controller?"
       }
     },
     "error": {
@@ -22,8 +25,7 @@
     },
     "abort": {
       "already_configured": "This OpenHVAC controller is already managed.",
-      "already_in_progress": "A setup flow for this controller is already in progress.",
-      "not_openhvac": "The discovered device is not an OpenHVAC controller."
+      "no_openhvac_devices_found": "No unmanaged OpenHVAC controllers found in ESPHome. Ensure the device is configured in ESPHome first."
     }
   },
   "entity": {

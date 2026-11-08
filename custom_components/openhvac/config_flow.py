@@ -1,4 +1,4 @@
-"""Config flow for LinkerLabs OpenHVAC firmware companion integration."""
+"""Config flow for LinkerLabs OpenHVAC companion integration."""
 
 from __future__ import annotations
 
@@ -9,10 +9,6 @@ import aioesphomeapi
 import voluptuous as vol
 
 from homeassistant import config_entries
-try:
-    from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
-except ImportError:
-    from homeassistant.components.zeroconf import ZeroconfServiceInfo
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult
@@ -21,6 +17,7 @@ from homeassistant.helpers import config_validation as cv
 from .const import (
     CONF_BOARD_REV,
     CONF_BRAND,
+    CONF_ESPHOME_ENTRY_ID,
     CONF_FIRMWARE_VERSION,
     CONF_MAC,
     CONF_NOISE_PSK,
@@ -63,56 +60,170 @@ class OpenHVACConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._discovered_brand: str = "generic"
         self._discovered_board_rev: str = "1.0"
         self._discovered_version: str = "1.0.0"
+        self._esphome_entry_id: str | None = None
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Handle a manual user configuration by IP."""
+        """Handle user-initiated configuration by selecting an existing ESPHome OpenHVAC device."""
         errors: dict[str, str] = {}
 
+        # 1. Inspect all active ESPHome entries in Home Assistant
+        esphome_entries = self.hass.config_entries.async_entries("esphome")
+        existing_companion_macs = {
+            entry.data.get(CONF_MAC, "").lower().replace(":", "").replace("-", "")
+            for entry in self.hass.config_entries.async_entries(DOMAIN)
+        }
+        existing_companion_hosts = {
+            str(entry.data.get(CONF_HOST)).lower()
+            for entry in self.hass.config_entries.async_entries(DOMAIN)
+        }
+
+        candidates: dict[str, str] = {}
+        for entry in esphome_entries:
+            title = entry.title
+            host = entry.data.get("host")
+            mac = str(entry.unique_id or "").lower().replace(":", "").replace("-", "")
+
+            # Match any ESPHome entry belonging to OpenHVAC
+            is_openhvac = (
+                "openhvac" in title.lower()
+                or "openhvac" in str(entry.data).lower()
+                or "linkerlabs" in title.lower()
+            )
+
+            # Avoid offering devices already managed by LinkerLabs Companion
+            already_managed = (
+                mac in existing_companion_macs
+                or (host and str(host).lower() in existing_companion_hosts)
+            )
+
+            if is_openhvac and not already_managed and host:
+                candidates[entry.entry_id] = f"{title} ({host})"
+
+        # If user made a selection from the dropdown
         if user_input is not None:
-            host = user_input[CONF_HOST]
-            port = user_input.get(CONF_PORT, DEFAULT_API_PORT)
-            noise_psk = user_input.get(CONF_NOISE_PSK)
+            if "device_entry" in user_input:
+                selected_entry_id = user_input["device_entry"]
+                esphome_entry = self.hass.config_entries.async_get_entry(selected_entry_id)
 
-            try:
-                device_info = await _validate_api_connection(
-                    self.hass, host, port, noise_psk
-                )
-            except aioesphomeapi.InvalidAuthAPIError:
-                errors["base"] = "invalid_auth"
-            except (aioesphomeapi.APIConnectionError, TimeoutError, OSError):
-                errors["base"] = "cannot_connect"
-            except Exception:
-                _LOGGER.exception("Unexpected error connecting to OpenHVAC at %s", host)
-                errors["base"] = "unknown"
-            else:
-                mac = device_info.mac_address
-                clean_mac = mac.lower().replace(":", "").replace("-", "")
-                unique_id = f"openhvac_firmware_{clean_mac}"
+                if esphome_entry:
+                    host = esphome_entry.data.get(CONF_HOST)
+                    port = esphome_entry.data.get(CONF_PORT, DEFAULT_API_PORT)
+                    noise_psk = esphome_entry.data.get(CONF_NOISE_PSK)
+                    mac = esphome_entry.unique_id or host
 
-                await self.async_set_unique_id(unique_id)
-                self._abort_if_unique_id_configured()
+                    brand = "mitsubishi"
+                    version = "1.0.0"
 
-                brand = "mitsubishi"
-                if "." in device_info.project_name:
-                    brand = device_info.project_name.split(".", 1)[1]
+                    try:
+                        device_info = await _validate_api_connection(
+                            self.hass, host, port, noise_psk
+                        )
+                        if device_info.mac_address:
+                            mac = device_info.mac_address
+                        if device_info.project_version:
+                            version = device_info.project_version
+                        if "." in device_info.project_name:
+                            brand = device_info.project_name.split(".", 1)[1]
+                    except Exception as err:
+                        _LOGGER.debug(
+                            "Could not query device info live, using fallback from entry: %s",
+                            err,
+                        )
+                        # Fallback brand parsing from title
+                        short_title = esphome_entry.title.lower()
+                        for known_brand in ("mitsubishi", "daikin", "midea", "panasonic", "hisense"):
+                            if known_brand in short_title:
+                                brand = known_brand
+                                break
 
-                title = device_info.friendly_name or f"OpenHVAC {brand.title()}"
-                self._discovered_name = title
-                await self._async_suppress_esphome_discovery(mac, host)
-                return self.async_create_entry(
-                    title=f"{title} (Firmware Manager)",
-                    data={
-                        CONF_HOST: host,
-                        CONF_PORT: port,
-                        CONF_NOISE_PSK: noise_psk,
-                        CONF_MAC: mac,
-                        CONF_BRAND: brand,
-                        CONF_BOARD_REV: "1.0",
-                        CONF_FIRMWARE_VERSION: device_info.project_version or "1.0.0",
-                    },
-                )
+                    clean_mac = mac.lower().replace(":", "").replace("-", "")
+                    unique_id = f"openhvac_companion_{clean_mac}"
+                    await self.async_set_unique_id(unique_id)
+                    self._abort_if_unique_id_configured()
+
+                    return self.async_create_entry(
+                        title=f"{esphome_entry.title} (Firmware Manager)",
+                        data={
+                            CONF_HOST: host,
+                            CONF_PORT: port,
+                            CONF_NOISE_PSK: noise_psk,
+                            CONF_MAC: mac,
+                            CONF_BRAND: brand,
+                            CONF_BOARD_REV: "1.0",
+                            CONF_FIRMWARE_VERSION: version,
+                            CONF_ESPHOME_ENTRY_ID: esphome_entry.entry_id,
+                        },
+                    )
+
+            # Manual IP submission fallback
+            elif CONF_HOST in user_input:
+                host = user_input[CONF_HOST]
+                port = user_input.get(CONF_PORT, DEFAULT_API_PORT)
+                noise_psk = user_input.get(CONF_NOISE_PSK)
+
+                try:
+                    device_info = await _validate_api_connection(
+                        self.hass, host, port, noise_psk
+                    )
+                except aioesphomeapi.InvalidAuthAPIError:
+                    errors["base"] = "invalid_auth"
+                except (aioesphomeapi.APIConnectionError, TimeoutError, OSError):
+                    errors["base"] = "cannot_connect"
+                except Exception:
+                    _LOGGER.exception("Unexpected error connecting to OpenHVAC at %s", host)
+                    errors["base"] = "unknown"
+                else:
+                    mac = device_info.mac_address
+                    clean_mac = mac.lower().replace(":", "").replace("-", "")
+                    unique_id = f"openhvac_companion_{clean_mac}"
+
+                    await self.async_set_unique_id(unique_id)
+                    self._abort_if_unique_id_configured()
+
+                    brand = "mitsubishi"
+                    if "." in device_info.project_name:
+                        brand = device_info.project_name.split(".", 1)[1]
+
+                    title = device_info.friendly_name or f"OpenHVAC {brand.title()}"
+                    return self.async_create_entry(
+                        title=f"{title} (Firmware Manager)",
+                        data={
+                            CONF_HOST: host,
+                            CONF_PORT: port,
+                            CONF_NOISE_PSK: noise_psk,
+                            CONF_MAC: mac,
+                            CONF_BRAND: brand,
+                            CONF_BOARD_REV: "1.0",
+                            CONF_FIRMWARE_VERSION: device_info.project_version or "1.0.0",
+                            CONF_ESPHOME_ENTRY_ID: None,
+                        },
+                    )
+
+        # If we have candidates from ESPHome, present dropdown selection
+        if candidates:
+            return self.async_show_form(
+                step_id="user",
+                data_schema=vol.Schema(
+                    {
+                        vol.Required("device_entry"): vol.In(candidates),
+                    }
+                ),
+                errors=errors,
+            )
+
+        # Fallback to manual host entry if no unmanaged ESPHome devices found
+        return await self.async_step_manual(user_input)
+
+    async def async_step_manual(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Handle manual IP configuration if no ESPHome entries were found."""
+        errors: dict[str, str] = {}
+
+        if user_input is not None and CONF_HOST in user_input:
+            return await self.async_step_user(user_input)
 
         schema = vol.Schema(
             {
@@ -121,165 +232,4 @@ class OpenHVACConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 vol.Optional(CONF_NOISE_PSK): str,
             }
         )
-        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
-
-    async def async_step_zeroconf(
-        self, discovery_info: ZeroconfServiceInfo
-    ) -> FlowResult:
-        """Handle Zeroconf auto-discovery for openhvac* instances."""
-        instance_name = discovery_info.name.lower()
-        if not instance_name.startswith("openhvac"):
-            return self.async_abort(reason="not_openhvac")
-
-        host = discovery_info.host
-        port = discovery_info.port or DEFAULT_API_PORT
-        properties = discovery_info.properties
-
-        # Extract MAC address from Zeroconf properties or fallback to query
-        mac = properties.get("mac") or properties.get("mac_address")
-        if not mac:
-            try:
-                device_info = await _validate_api_connection(
-                    self.hass, host, port, noise_psk=None
-                )
-                mac = device_info.mac_address
-            except Exception:
-                mac = host
-
-        clean_mac = mac.lower().replace(":", "").replace("-", "")
-        unique_id = f"openhvac_firmware_{clean_mac}"
-
-        await self.async_set_unique_id(unique_id)
-        self._abort_if_unique_id_configured(updates={CONF_HOST: host, CONF_PORT: port})
-
-        self._discovered_host = host
-        self._discovered_port = port
-        self._discovered_mac = mac
-
-        # Parse brand from instance name (e.g., 'openhvac-mitsubishi')
-        brand = "mitsubishi"
-        short_name = discovery_info.name.split(".")[0].lower()
-        if "-" in short_name:
-            brand = short_name.split("-", 1)[1]
-
-        self._discovered_brand = brand
-        self._discovered_name = f"OpenHVAC {brand.replace('_', ' ').title()}"
-        
-        # Dynamically retrieve the real OpenHVAC project version (e.g. '1.0.0')
-        # rather than the upstream ESPHome compiler framework version (e.g. '2026.10.2').
-        version = properties.get("project_version")
-        if not version or version.startswith("202"):
-            try:
-                device_info = await _validate_api_connection(
-                    self.hass, host, port, noise_psk=None
-                )
-                if device_info.project_version:
-                    version = device_info.project_version
-            except Exception:
-                pass
-
-        self._discovered_version = version or "1.0.0"
-
-        self.context["title_placeholders"] = {
-            "name": self._discovered_name,
-            "host": host,
-        }
-
-        # ----------------------------------------------------------------------
-        # TECHNICAL DEBT: TD-DISCOVERY-001
-        # Programmatically suppress competing core ESPHome discovery dialogs
-        # Target fix: Move to _openhvac._tcp in firmware v1.1.0 and retire this.
-        # ----------------------------------------------------------------------
-        await self._async_suppress_esphome_discovery(mac, host)
-
-        return await self.async_step_zeroconf_confirm()
-
-    async def _async_suppress_esphome_discovery(self, mac: str, host: str) -> None:
-        """Suppress competing core ESPHome discovery flows for this OpenHVAC device.
-
-        TECHNICAL DEBT [TD-DISCOVERY-001]:
-        This method reaches into Home Assistant Core's internal config entry flow manager
-        to abort pending generic ESPHome discovery flows and creates a SOURCE_IGNORE entry.
-        This prevents duplicate card prompts while the firmware still advertises
-        '_esphomelib._tcp'. Once the firmware moves to a custom mDNS beacon ('_openhvac._tcp'),
-        this entire method should be deleted.
-        """
-        clean_mac = mac.lower().replace(":", "").replace("-", "")
-        formatted_mac = (
-            ":".join(clean_mac[i : i + 2] for i in range(0, 12, 2))
-            if len(clean_mac) == 12
-            else mac.lower()
-        )
-        possible_macs = {mac.lower(), clean_mac, formatted_mac}
-
-        # 1. Abort any active or pending esphome discovery flows for this physical board
-        try:
-            for flow in self.hass.config_entries.flow.async_progress_by_handler("esphome"):
-                flow_id = flow.get("flow_id")
-                flow_ctx = flow.get("context", {})
-                flow_uid = str(flow.get("unique_id") or flow_ctx.get("unique_id", "")).lower()
-                flow_host = str(flow_ctx.get("host", "")).lower()
-
-                if flow_uid in possible_macs or (host and flow_host == host.lower()):
-                    _LOGGER.info(
-                        "Suppressing competing ESPHome discovery flow %s for OpenHVAC device (%s)",
-                        flow_id,
-                        mac,
-                    )
-                    self.hass.config_entries.flow.async_abort(flow_id)
-        except Exception:
-            _LOGGER.debug("Could not inspect/abort pending ESPHome flows", exc_info=True)
-
-        # 2. Register SOURCE_IGNORE under 'esphome' domain so HA never prompts for it
-        try:
-            existing_entries = [
-                entry
-                for entry in self.hass.config_entries.async_entries("esphome")
-                if str(entry.unique_id).lower() in possible_macs
-            ]
-            if not existing_entries:
-                await self.hass.config_entries.flow.async_init(
-                    "esphome",
-                    context={"source": config_entries.SOURCE_IGNORE},
-                    data={
-                        "unique_id": formatted_mac,
-                        "title": f"OpenHVAC ({self._discovered_name or 'Controller'})",
-                    },
-                )
-        except Exception:
-            _LOGGER.debug("Could not register ESPHome ignore flow", exc_info=True)
-
-    async def async_step_zeroconf_confirm(
-        self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
-        """Confirm adopting the OpenHVAC firmware manager."""
-        if user_input is not None:
-            return self.async_create_entry(
-                title=f"{self._discovered_name} (Firmware Manager)",
-                data={
-                    CONF_HOST: self._discovered_host,
-                    CONF_PORT: self._discovered_port,
-                    CONF_NOISE_PSK: None,
-                    CONF_MAC: self._discovered_mac,
-                    CONF_BRAND: self._discovered_brand,
-                    CONF_BOARD_REV: self._discovered_board_rev,
-                    CONF_FIRMWARE_VERSION: self._discovered_version,
-                },
-            )
-
-        model_desc = f"LinkerLabs OpenHVAC Rev {self._discovered_board_rev} ({self._discovered_brand.title()})"
-        clean_version = self._discovered_version
-        if not clean_version.lower().startswith("openhvac"):
-            display_version = f"OpenHVAC v{clean_version}"
-        else:
-            display_version = clean_version
-
-        return self.async_show_form(
-            step_id="zeroconf_confirm",
-            description_placeholders={
-                "name": self._discovered_name or "OpenHVAC",
-                "host": self._discovered_host or "unknown",
-                "model": model_desc,
-                "version": display_version,
-            },
-        )
+        return self.async_show_form(step_id="manual", data_schema=schema, errors=errors)

@@ -1,14 +1,15 @@
-"""GitHub Releases client with ETag caching for LinkerLabs OpenHVAC firmware."""
+"""GitHub Releases client and Firmware Catalog for LinkerLabs OpenHVAC."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 import hashlib
 import json
 import logging
 from pathlib import Path
 from typing import Any
 
-from aiohttp import ClientResponse, ClientSession
+from aiohttp import ClientSession
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -16,57 +17,77 @@ from .const import GITHUB_API_RELEASES_URL, GITHUB_FIRMWARE_REPO, MANIFEST_FILEN
 
 _LOGGER = logging.getLogger(__name__)
 
-MOCK_RELEASES: list[dict[str, Any]] = [
-    {
-        "tag_name": "v1.0.1",
-        "name": "v1.0.1 — Daikin S21 Timing Fix & Mitsubishi CN105 Stability",
-        "published_at": "2026-11-08T16:00:00Z",
-        "html_url": f"https://github.com/{GITHUB_FIRMWARE_REPO}/releases/tag/v1.0.1",
-        "body": """### LinkerLabs OpenHVAC Firmware v1.0.1
+SUPPORTED_CANONICAL_BRANDS: tuple[str, ...] = (
+    "mitsubishi",
+    "daikin",
+    "hisense",
+    "midea",
+    "panasonic",
+)
 
-#### 🌟 What's New
-* **Mitsubishi CN105:** Enhanced UART framing filter with sub-millisecond packet ACK.
-* **Daikin S21:** Improved baud rate synchronization on legacy indoor wall units.
-* **Diagnostics:** Real-time 3.3V power rail monitoring and brownout tracking.
 
-#### 📦 Included Binaries
-* `openhvac-mitsubishi-rev1_0-1.0.1.ota.bin` (SHA-256 verified)
-* `openhvac-daikin-rev1_0-1.0.1.ota.bin` (SHA-256 verified)
-* `openhvac-midea-rev1_0-1.0.1.ota.bin` (SHA-256 verified)
-* `openhvac-panasonic-rev1_0-1.0.1.ota.bin` (SHA-256 verified)
+def normalize_brand(raw_brand: str | None) -> str:
+    """Normalize any raw brand slug, project name, or label to canonical key.
 
-*Official LinkerLabs Commercial Firmware Release.*""",
-        "assets": [
-            {"name": "release_manifest.json"},
-            {"name": "openhvac-mitsubishi-rev1_0-1.0.1.ota.bin"},
-            {"name": "openhvac-daikin-rev1_0-1.0.1.ota.bin"},
-            {"name": "openhvac-midea-rev1_0-1.0.1.ota.bin"},
-        ],
-    },
-    {
-        "tag_name": "v1.0.0",
-        "name": "v1.0.0 — Initial Commercial Factory Release",
-        "published_at": "2026-11-01T12:00:00Z",
-        "html_url": f"https://github.com/{GITHUB_FIRMWARE_REPO}/releases/tag/v1.0.0",
-        "body": "Initial factory production release for OpenHVAC Rev 1.0 hardware.",
-        "assets": [
-            {"name": "release_manifest.json"},
-            {"name": "openhvac-mitsubishi-rev1_0-1.0.0.ota.bin"},
-        ],
-    },
-]
+    Examples:
+        'linkerlabs.openhvac-mitsubishi' -> 'mitsubishi'
+        'openhvac-hisense' -> 'hisense'
+        'Daikin (S21)' -> 'daikin'
+        'Mitsubishi Electric' -> 'mitsubishi'
+    """
+    if not raw_brand:
+        return "mitsubishi"
+    s = raw_brand.lower().strip()
+    if "." in s:
+        s = s.split(".")[-1]
+    if s.startswith("openhvac-"):
+        s = s.replace("openhvac-", "")
+    if "(" in s:
+        s = s.split("(")[0].strip()
+    for brand_key in SUPPORTED_CANONICAL_BRANDS:
+        if brand_key in s:
+            return brand_key
+    return s
+
+
+def normalize_version(raw_version: str | None) -> str:
+    """Normalize version string by stripping display decorations and whitespace.
+
+    Examples:
+        'v1.0.0 (Hisense)' -> 'v1.0.0'
+        '1.0.0' -> 'v1.0.0'
+        'v1.0.1' -> 'v1.0.1'
+    """
+    if not raw_version:
+        return "v1.0.0"
+    v = raw_version.split("(")[0].strip()
+    if not v.startswith("v") and v and v[0].isdigit():
+        v = f"v{v}"
+    return v
+
+
+@dataclass
+class ResolvedFirmware:
+    """Resolved firmware binary metadata and local path."""
+
+    brand: str
+    version: str
+    filename: str
+    sha256: str
+    path: Path
 
 
 class GitHubReleaseManager:
-    """Manages fetching and caching official OpenHVAC releases from GitHub."""
+    """Manages fetching, caching, and resolving OpenHVAC firmware releases."""
 
     def __init__(self, hass: HomeAssistant) -> None:
-        """Initialize the GitHub release manager."""
+        """Initialize the GitHub release and catalog manager."""
         self.hass = hass
         self._session: ClientSession = async_get_clientsession(hass)
         self._etag: str | None = None
         self._cached_releases: list[dict[str, Any]] = []
         self._cache_dir: Path = Path(hass.config.path(".storage", "openhvac_cache"))
+        self._releases_dir: Path = Path(__file__).parent / "releases"
 
     async def async_init(self) -> None:
         """Ensure local cache directory exists."""
@@ -75,7 +96,7 @@ class GitHubReleaseManager:
         )
 
     async def async_get_releases(self, force_refresh: bool = False) -> list[dict[str, Any]]:
-        """Fetch all official GitHub releases with HTTP ETag rate-limit protection."""
+        """Fetch all official GitHub releases with HTTP ETag rate-limit protection and local fallback."""
         headers: dict[str, str] = {
             "Accept": "application/vnd.github.v3+json",
             "User-Agent": "HomeAssistant-LinkerLabs-OpenHVAC",
@@ -101,143 +122,197 @@ class GitHubReleaseManager:
                     _LOGGER.debug(
                         "Fetched %d releases from GitHub", len(self._cached_releases)
                     )
+                    # Cache to .storage
+                    cache_file = self._cache_dir / "releases.json"
+                    await self.hass.async_add_executor_job(
+                        cache_file.write_text, json.dumps(self._cached_releases), "utf-8"
+                    )
                     return self._cached_releases
 
                 _LOGGER.info(
-                    "GitHub Releases API returned HTTP %d, using mock release catalog", response.status
+                    "GitHub Releases API returned HTTP %d, falling back to local catalog", response.status
                 )
-                if not self._cached_releases:
-                    self._cached_releases = list(MOCK_RELEASES)
-                return self._cached_releases
         except Exception as err:
-            _LOGGER.info(
-                "Could not reach GitHub Releases API (%s), using mock release catalog", err
-            )
-            if not self._cached_releases:
-                self._cached_releases = list(MOCK_RELEASES)
+            _LOGGER.debug("Could not reach GitHub Releases API (%s), checking local catalog", err)
+
+        # 1. Fallback: check cached releases.json in .storage
+        cached_file = self._cache_dir / "releases.json"
+        if cached_file.exists():
+            try:
+                content = await self.hass.async_add_executor_job(cached_file.read_text, "utf-8")
+                self._cached_releases = json.loads(content)
+                return self._cached_releases
+            except Exception as err:
+                _LOGGER.debug("Error reading cached releases.json: %s", err)
+
+        # 2. Fallback: check bundled releases/index.json
+        bundled_index = self._releases_dir / "index.json"
+        if bundled_index.exists():
+            try:
+                content = await self.hass.async_add_executor_job(bundled_index.read_text, "utf-8")
+                self._cached_releases = json.loads(content)
+                return self._cached_releases
+            except Exception as err:
+                _LOGGER.debug("Error reading bundled releases index: %s", err)
+
+        # 3. Dynamic scan of releases/*/ directories
+        dynamic_releases = await self.hass.async_add_executor_job(self._scan_local_releases_dir)
+        if dynamic_releases:
+            self._cached_releases = dynamic_releases
             return self._cached_releases
 
+        return []
+
+    def _scan_local_releases_dir(self) -> list[dict[str, Any]]:
+        """Synchronously scan the bundled releases/ folder structure."""
+        results: list[dict[str, Any]] = []
+        if not self._releases_dir.exists():
+            return results
+
+        for child in sorted(self._releases_dir.iterdir(), reverse=True):
+            if child.is_dir() and (child / MANIFEST_FILENAME).exists():
+                tag = child.name
+                assets = [{"name": f.name} for f in child.iterdir() if f.is_file()]
+                results.append({
+                    "tag_name": tag,
+                    "name": f"{tag} — LinkerLabs OpenHVAC Local Release",
+                    "published_at": "2026-11-08T18:00:00Z",
+                    "html_url": f"https://github.com/{GITHUB_FIRMWARE_REPO}/releases/tag/{tag}",
+                    "body": f"Official differential firmware images for OpenHVAC {tag}.",
+                    "assets": assets,
+                })
+        return results
+
     async def async_get_available_versions(self) -> list[str]:
-        """Return list of available version tags (e.g. ['v1.0.1', 'v1.0.0'])."""
+        """Return list of available version tags (e.g. ['v1.0.0'])."""
         releases = await self.async_get_releases()
         return [r["tag_name"] for r in releases if "tag_name" in r]
 
     async def async_get_release_manifest(
         self, release_tag: str | None = None
     ) -> dict[str, Any] | None:
-        """Download and parse release_manifest.json for a given release tag with local fallback."""
-        if release_tag:
-            releases = await self.async_get_releases()
-            target_release = next((r for r in releases if r.get("tag_name") == release_tag), None)
-            if target_release:
-                manifest_asset = next(
-                    (a for a in target_release.get("assets", []) if a.get("name") == MANIFEST_FILENAME),
-                    None,
-                )
-                if manifest_asset and manifest_asset.get("browser_download_url"):
-                    download_url = manifest_asset.get("browser_download_url")
-                    try:
-                        async with self._session.get(download_url, timeout=15) as resp:
-                            if resp.status == 200:
-                                data = await resp.json()
-                                cache_file = self._cache_dir / f"manifest_{release_tag}.json"
-                                await self.hass.async_add_executor_job(
-                                    cache_file.write_text, json.dumps(data), "utf-8"
-                                )
-                                return data
-                    except Exception as err:
-                        _LOGGER.debug("Could not fetch remote manifest for %s: %s", release_tag, err)
+        """Download or resolve release_manifest.json for a release tag."""
+        clean_tag = normalize_version(release_tag)
 
-            cache_file = self._cache_dir / f"manifest_{release_tag}.json"
-            if cache_file.exists():
+        # 1. Check .storage cache for this specific tag
+        tag_cache = self._cache_dir / clean_tag / MANIFEST_FILENAME
+        if tag_cache.exists():
+            try:
+                content = await self.hass.async_add_executor_job(tag_cache.read_text, "utf-8")
+                return json.loads(content)
+            except Exception as err:
+                _LOGGER.debug("Error reading cached tag manifest: %s", err)
+
+        # 2. Check bundled release structure: releases/{tag}/release_manifest.json
+        bundled_tag_manifest = self._releases_dir / clean_tag / MANIFEST_FILENAME
+        if bundled_tag_manifest.exists():
+            try:
+                content = await self.hass.async_add_executor_job(bundled_tag_manifest.read_text, "utf-8")
+                return json.loads(content)
+            except Exception as err:
+                _LOGGER.debug("Error reading bundled tag manifest: %s", err)
+
+        # 3. Check integration root release_manifest.json
+        root_manifest = Path(__file__).parent / MANIFEST_FILENAME
+        if root_manifest.exists():
+            try:
+                content = await self.hass.async_add_executor_job(root_manifest.read_text, "utf-8")
+                return json.loads(content)
+            except Exception as err:
+                _LOGGER.debug("Error reading root manifest: %s", err)
+
+        # 4. Check if remote download is possible from GitHub Releases
+        releases = await self.async_get_releases()
+        target_release = next((r for r in releases if r.get("tag_name") == clean_tag), None)
+        if target_release:
+            manifest_asset = next(
+                (a for a in target_release.get("assets", []) if a.get("name") == MANIFEST_FILENAME),
+                None,
+            )
+            if manifest_asset and manifest_asset.get("browser_download_url"):
+                download_url = manifest_asset["browser_download_url"]
                 try:
-                    content = await self.hass.async_add_executor_job(cache_file.read_text, "utf-8")
-                    return json.loads(content)
+                    async with self._session.get(download_url, timeout=15) as resp:
+                        if resp.status == 200:
+                            data = await resp.json()
+                            tag_cache.parent.mkdir(parents=True, exist_ok=True)
+                            await self.hass.async_add_executor_job(
+                                tag_cache.write_text, json.dumps(data), "utf-8"
+                            )
+                            return data
                 except Exception as err:
-                    _LOGGER.debug("Error reading cached manifest: %s", err)
-
-        storage_manifest = self._cache_dir / MANIFEST_FILENAME
-        if storage_manifest.exists():
-            try:
-                content = await self.hass.async_add_executor_job(storage_manifest.read_text, "utf-8")
-                return json.loads(content)
-            except Exception as err:
-                _LOGGER.debug("Error reading storage manifest: %s", err)
-
-        bundled_manifest = Path(__file__).parent / MANIFEST_FILENAME
-        if bundled_manifest.exists():
-            try:
-                content = await self.hass.async_add_executor_job(bundled_manifest.read_text, "utf-8")
-                return json.loads(content)
-            except Exception as err:
-                _LOGGER.debug("Error reading bundled manifest: %s", err)
+                    _LOGGER.debug("Remote manifest download failed: %s", err)
 
         return None
 
     async def async_get_available_brands(self, release_tag: str | None = None) -> list[str]:
-        """Extract available brand keys directly from release_manifest.json."""
+        """Extract available brand keys dynamically from release_manifest.json."""
         manifest = await self.async_get_release_manifest(release_tag)
         if manifest and "brands" in manifest:
             return list(manifest["brands"].keys())
-        return ["mitsubishi"]
+        return list(SUPPORTED_CANONICAL_BRANDS)
 
     async def async_download_binary(
         self, release_tag: str, brand: str, board_rev: str
     ) -> tuple[Path | None, str | None]:
-        """Download the matching .ota.bin asset, verify SHA-256, and return the local path."""
-        # Sanitize release_tag in case it contains brand info or extra formatting
-        clean_tag = release_tag.split("(")[0].strip() if release_tag else ""
-        manifest = await self.async_get_release_manifest(clean_tag)
-        if not manifest or "brands" not in manifest or brand not in manifest["brands"]:
-            # Fallback to bundled manifest
-            bundled_manifest_path = Path(__file__).parent / MANIFEST_FILENAME
-            if bundled_manifest_path.exists():
-                try:
-                    content = await self.hass.async_add_executor_job(bundled_manifest_path.read_text, "utf-8")
-                    manifest = json.loads(content)
-                except Exception as err:
-                    _LOGGER.debug("Error loading bundled manifest fallback: %s", err)
+        """Resolve the matching differential .ota.bin asset, verify SHA-256, and return local path."""
+        clean_brand = normalize_brand(brand)
+        clean_tag = normalize_version(release_tag)
 
-        if not manifest or "brands" not in manifest or brand not in manifest["brands"]:
-            _LOGGER.error("Manifest does not contain build for brand '%s'", brand)
+        manifest = await self.async_get_release_manifest(clean_tag)
+        if not manifest or "brands" not in manifest or clean_brand not in manifest["brands"]:
+            _LOGGER.error("Manifest does not contain build for brand '%s' (%s)", clean_brand, clean_tag)
             return None, None
 
-        brand_info = manifest["brands"][brand]
+        brand_info = manifest["brands"][clean_brand]
         ota_info = brand_info.get("home_assistant_ota", {})
         target_filename = ota_info.get("filename")
         expected_sha256 = ota_info.get("sha256")
 
         if not target_filename or not expected_sha256:
-            _LOGGER.error("Manifest entry for brand '%s' missing filename or SHA-256", brand)
+            _LOGGER.error("Manifest entry for brand '%s' missing filename or SHA-256", clean_brand)
             return None, None
 
-        # 1. Check local download cache in .storage
-        local_file = self._cache_dir / target_filename
-        if local_file.exists():
+        # 1. Tier 1: Check runtime storage cache (.storage/openhvac_cache/{tag}/{filename})
+        storage_file = self._cache_dir / clean_tag / target_filename
+        if storage_file.exists():
             computed = await self.hass.async_add_executor_job(
-                self._compute_file_sha256, local_file
+                self._compute_file_sha256, storage_file
             )
             if computed == expected_sha256:
-                _LOGGER.info("Using cached binary %s (SHA-256 valid)", local_file.name)
-                return local_file, expected_sha256
+                _LOGGER.info("Using cached binary %s (SHA-256 valid)", storage_file.name)
+                return storage_file, expected_sha256
 
-        # 2. Check bundled binaries directory inside integration package
-        bundled_file = Path(__file__).parent / "binaries" / target_filename
+        flat_cache = self._cache_dir / target_filename
+        if flat_cache.exists():
+            computed = await self.hass.async_add_executor_job(
+                self._compute_file_sha256, flat_cache
+            )
+            if computed == expected_sha256:
+                _LOGGER.info("Using cached binary %s (SHA-256 valid)", flat_cache.name)
+                return flat_cache, expected_sha256
+
+        # 2. Tier 2: Check bundled release folder structure (releases/{tag}/{filename})
+        bundled_file = self._releases_dir / clean_tag / target_filename
         if bundled_file.exists():
             computed = await self.hass.async_add_executor_job(
                 self._compute_file_sha256, bundled_file
             )
             if computed == expected_sha256:
-                _LOGGER.info("Using bundled binary %s (SHA-256 valid)", bundled_file.name)
+                _LOGGER.info(
+                    "Using bundled release binary %s (SHA-256 valid: %s...)",
+                    bundled_file.name,
+                    expected_sha256[:10],
+                )
                 return bundled_file, expected_sha256
             _LOGGER.warning(
-                "Bundled binary %s SHA mismatch (got %s, expected %s)",
+                "Bundled binary %s checksum mismatch (got %s, expected %s)",
                 bundled_file.name,
                 computed,
                 expected_sha256,
             )
 
-        # 3. Check GitHub release assets if available
+        # 3. Tier 3: Remote download from GitHub Releases
         releases = await self.async_get_releases()
         target_release = next((r for r in releases if r.get("tag_name") == clean_tag), None)
         if target_release:
@@ -247,35 +322,34 @@ class GitHubReleaseManager:
             )
             if asset and asset.get("browser_download_url"):
                 download_url = asset["browser_download_url"]
-                _LOGGER.info("Downloading %s from %s", target_filename, download_url)
+                _LOGGER.info("Downloading %s from GitHub: %s", target_filename, download_url)
                 try:
                     async with self._session.get(download_url, timeout=60) as resp:
                         if resp.status == 200:
                             content = await resp.read()
                             computed_sha = hashlib.sha256(content).hexdigest()
                             if computed_sha == expected_sha256:
-                                self._cache_dir.mkdir(parents=True, exist_ok=True)
-                                await self.hass.async_add_executor_job(local_file.write_bytes, content)
+                                storage_file.parent.mkdir(parents=True, exist_ok=True)
+                                await self.hass.async_add_executor_job(storage_file.write_bytes, content)
                                 _LOGGER.info("Successfully downloaded and cached %s", target_filename)
-                                return local_file, expected_sha256
-                            _LOGGER.error("SHA-256 checksum mismatch for downloaded %s", target_filename)
+                                return storage_file, expected_sha256
+                            _LOGGER.error("SHA-256 mismatch for downloaded %s", target_filename)
                         else:
                             _LOGGER.error("Failed downloading binary: HTTP %d", resp.status)
                 except Exception as err:
                     _LOGGER.error("Error downloading binary from %s: %s", download_url, err)
 
-        # 4. Fallback search in bundled binaries by brand prefix
-        bundled_dir = Path(__file__).parent / "binaries"
-        if bundled_dir.exists():
-            for f in bundled_dir.glob(f"openhvac-{brand}-*.ota.bin"):
+        # 4. Tier 4: Brand prefix scan in releases/{tag} or releases/*
+        if self._releases_dir.exists():
+            for f in self._releases_dir.rglob(f"openhvac-{clean_brand}-*.ota.bin"):
                 computed = await self.hass.async_add_executor_job(
                     self._compute_file_sha256, f
                 )
                 if computed == expected_sha256:
-                    _LOGGER.info("Using matching brand bundled binary %s (SHA-256 valid)", f.name)
+                    _LOGGER.info("Resolved binary via brand scan: %s (SHA-256 valid)", f.name)
                     return f, expected_sha256
 
-        _LOGGER.error("Could not resolve binary %s for brand %s", target_filename, brand)
+        _LOGGER.error("Could not resolve binary %s for brand %s", target_filename, clean_brand)
         return None, None
 
     @staticmethod

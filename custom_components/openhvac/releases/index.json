@@ -1,0 +1,29 @@
+[
+  {
+    "tag_name": "v1.0.0",
+    "name": "v1.0.0 \u2014 Factory Production Multi-Brand Release",
+    "published_at": "2026-11-08T18:00:00Z",
+    "html_url": "https://github.com/LinkerLabs/openhvac-firmware/releases/tag/v1.0.0",
+    "body": "Official multi-brand factory release for LinkerLabs OpenHVAC Rev 1.0 hardware.\n\n### Supported Profiles\n* **Mitsubishi Electric:** CN105 protocol (2400 baud, 8-E-1)\n* **Daikin:** S21 serial protocol (2400 baud, 8-E-2)\n* **Hisense:** AEH-W4 RS-485 interface (9600 baud, 8-N-1)\n* **Midea / Carrier / Pioneer:** UART interface (9600 baud, 8-N-1)\n* **Panasonic:** CZ-TACG1 / CN-CNT interface (9600 baud, 8-E-1)",
+    "assets": [
+      {
+        "name": "release_manifest.json"
+      },
+      {
+        "name": "openhvac-mitsubishi-rev1_0-1.0.0-20261108-1945.ota.bin"
+      },
+      {
+        "name": "openhvac-daikin-rev1_0-1.0.0-20261108-1604.ota.bin"
+      },
+      {
+        "name": "openhvac-hisense-rev1_0-1.0.0-20261108-1604.ota.bin"
+      },
+      {
+        "name": "openhvac-midea-rev1_0-1.0.0-20261108-1604.ota.bin"
+      },
+      {
+        "name": "openhvac-panasonic-rev1_0-1.0.0-20261108-1604.ota.bin"
+      }
+    ]
+  }
+]

@@ -33,7 +33,7 @@ from .const import (
     GITHUB_UPDATE_CHECK_INTERVAL_HOURS,
     MANUFACTURER,
 )
-from .github_client import GitHubReleaseManager
+from .github_client import GitHubReleaseManager, normalize_brand, normalize_version
 from .ota_client import OpenHVACOTAClient
 
 _LOGGER = logging.getLogger(__name__)
@@ -55,8 +55,8 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.port: int = entry.data.get(CONF_PORT, DEFAULT_API_PORT)
         self.ota_port: int = entry.data.get(CONF_OTA_PORT, DEFAULT_OTA_PORT)
         self.mac: str = entry.data[CONF_MAC]
-        self.brand: str = entry.data.get(CONF_BRAND, "mitsubishi")
-        self.target_brand: str = entry.options.get(CONF_TARGET_BRAND, self.brand)
+        self.brand: str = normalize_brand(entry.data.get(CONF_BRAND, "mitsubishi"))
+        self.target_brand: str = normalize_brand(entry.options.get(CONF_TARGET_BRAND, self.brand))
         self.board_rev: str = entry.data.get(CONF_BOARD_REV, "1.0")
         self.installed_version: str = entry.data.get(CONF_FIRMWARE_VERSION, "1.0.0")
         self.esphome_entry_id: str | None = entry.data.get(CONF_ESPHOME_ENTRY_ID)
@@ -187,7 +187,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if device_info.project_version:
                 self.installed_version = device_info.project_version
             if "." in device_info.project_name:
-                self.brand = device_info.project_name.split(".", 1)[1]
+                self.brand = normalize_brand(device_info.project_name)
             _LOGGER.info(
                 "Connected to OpenHVAC %s running firmware %s (%s)",
                 self.host,
@@ -262,10 +262,10 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self, target_brand: str | None = None, target_version: str | None = None
     ) -> bool:
         """Download and flash the selected target firmware version and brand profile."""
-        brand_to_flash = (target_brand or self.target_brand or self.brand).lower().strip()
-        version_to_flash = target_version or self.target_firmware_version or self.installed_version
-        if "(" in version_to_flash:
-            version_to_flash = version_to_flash.split("(")[0].strip()
+        brand_to_flash = normalize_brand(target_brand or self.target_brand or self.brand)
+        version_to_flash = normalize_version(
+            target_version or self.target_firmware_version or self.installed_version
+        )
 
         self.ota_in_progress = True
         self.ota_progress_percentage = 0.0
@@ -292,6 +292,25 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self.installed_version = version_to_flash
             self.brand = brand_to_flash
             self.target_brand = brand_to_flash
+
+            # Persist updated brand & version in config entry
+            new_data = dict(self.entry.data)
+            new_data[CONF_BRAND] = brand_to_flash
+            new_data[CONF_FIRMWARE_VERSION] = version_to_flash
+            self.hass.config_entries.async_update_entry(self.entry, data=new_data)
+
+            # Update Device Registry to reflect new brand
+            from homeassistant.helpers import device_registry as dr
+            dev_reg = dr.async_get(self.hass)
+            device = dev_reg.async_get_device(identifiers={(DOMAIN, self.clean_mac)})
+            if device:
+                dev_reg.async_update_device(
+                    device.id,
+                    name=f"LinkerLabs OpenHVAC ({self.brand.title()})",
+                    model=f"OpenHVAC Rev {self.board_rev} ({self.brand.title()})",
+                    sw_version=self.installed_version,
+                )
+
             return True
         finally:
             self.ota_in_progress = False

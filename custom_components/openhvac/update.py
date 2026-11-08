@@ -17,6 +17,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import DOMAIN, GITHUB_FIRMWARE_REPO
 from .coordinator import OpenHVACCoordinator
 from .entity import OpenHVACEntity
+from .github_client import normalize_version
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -79,11 +80,8 @@ class OpenHVACUpdateEntity(OpenHVACEntity, UpdateEntity):
         self, version: str | None, backup: bool, **kwargs: Any
     ) -> None:
         """Download binary from GitHub and push over LAN port 3232."""
-        if version and "(" in version:
-            clean_version = version.split("(")[0].strip()
-            self.coordinator.target_firmware_version = clean_version
-        elif version:
-            self.coordinator.target_firmware_version = version
+        if version:
+            self.coordinator.target_firmware_version = normalize_version(version)
 
         _LOGGER.info(
             "Triggering OTA update for brand %s (%s) on %s",

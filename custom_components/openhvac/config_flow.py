@@ -25,6 +25,7 @@ from .const import (
     DEFAULT_API_PORT,
     DOMAIN,
 )
+from .github_client import normalize_brand, normalize_version
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -160,7 +161,7 @@ class OpenHVACConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if device_info.project_version:
                 version = device_info.project_version
             if "." in device_info.project_name:
-                brand = device_info.project_name.split(".", 1)[1]
+                brand = normalize_brand(device_info.project_name)
             title = device_info.friendly_name or title_fallback or f"OpenHVAC {brand.title()}"
         except aioesphomeapi.InvalidAuthAPIError:
             if errors_out is not None:
@@ -217,8 +218,8 @@ class OpenHVACOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         coordinator = self.hass.data[DOMAIN][self.config_entry.entry_id]
 
         if user_input is not None:
-            self.selected_brand = user_input["target_brand"]
-            self.selected_version = user_input["target_version"]
+            self.selected_brand = normalize_brand(user_input["target_brand"])
+            self.selected_version = normalize_version(user_input["target_version"])
             return await self.async_step_safety()
 
         brands = coordinator.available_brands or [coordinator.brand]

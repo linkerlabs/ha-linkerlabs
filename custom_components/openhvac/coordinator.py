@@ -86,14 +86,15 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     @property
     def device_info(self) -> DeviceInfo:
-        """Return canonical Home Assistant device registry information."""
+        """Return canonical Home Assistant device registry information for LinkerLabs OpenHVAC."""
         return DeviceInfo(
             connections={(CONNECTION_NETWORK_MAC, self.formatted_mac)},
             identifiers={(DOMAIN, self.clean_mac)},
-            name=f"OpenHVAC ({self.brand.title()})",
+            name=f"LinkerLabs OpenHVAC ({self.brand.title()})",
             manufacturer=MANUFACTURER,
             model=f"OpenHVAC Rev {self.board_rev} ({self.brand.title()})",
             sw_version=self.installed_version,
+            configuration_url="https://linkerlabs.io",
         )
 
     async def async_setup(self) -> None:
@@ -200,13 +201,26 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self.async_update_listeners()
 
     async def async_restart_board(self) -> None:
-        """Reboot board via Native API or socket trigger."""
+        """Reboot board via ESPHome Native API button command."""
         try:
             if not self.api_client.is_connected:
                 await self.api_client.connect(login=True)
-            _LOGGER.info("Sending restart signal to OpenHVAC %s", self.host)
+            
+            entities, services = await self.api_client.list_entities_services()
+            restart_key: int | None = None
+            for entity in entities:
+                name = getattr(entity, "name", "").lower()
+                if "restart" in name or "reboot" in name:
+                    restart_key = entity.key
+                    break
+
+            if restart_key is not None:
+                _LOGGER.info("Sending restart button command (key: %s) to OpenHVAC %s", restart_key, self.host)
+                self.api_client.button_command(restart_key)
+            else:
+                _LOGGER.warning("No restart button found on OpenHVAC device at %s", self.host)
         except Exception as err:
-            _LOGGER.error("Restart signal failed: %s", err)
+            _LOGGER.error("Restart signal failed on %s: %s", self.host, err)
 
     async def async_disconnect(self) -> None:
         """Disconnect native API client."""

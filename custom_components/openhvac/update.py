@@ -14,7 +14,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN
+from .const import DOMAIN, GITHUB_FIRMWARE_REPO
 from .coordinator import OpenHVACCoordinator
 from .entity import OpenHVACEntity
 
@@ -67,6 +67,11 @@ class OpenHVACUpdateEntity(OpenHVACEntity, UpdateEntity):
         if not self.coordinator.ota_in_progress:
             return None
         return int(self.coordinator.ota_progress_percentage)
+
+    @property
+    def release_url(self) -> str | None:
+        """Return URL to release notes on GitHub."""
+        return f"https://github.com/{GITHUB_FIRMWARE_REPO}/releases"
 
     async def async_install(
         self, version: str | None, backup: bool, **kwargs: Any

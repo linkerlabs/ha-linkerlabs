@@ -1,4 +1,4 @@
-"""Constants for the LinkerLabs OpenHVAC integration."""
+"""Constants for the LinkerLabs OpenHVAC companion integration."""
 
 from __future__ import annotations
 
@@ -7,7 +7,6 @@ from homeassistant.const import Platform
 
 DOMAIN: Final = "openhvac"
 MANUFACTURER: Final = "LinkerLabs"
-DEFAULT_NAME: Final = "OpenHVAC"
 
 # Network Ports
 DEFAULT_API_PORT: Final = 6053
@@ -38,10 +37,5 @@ PLATFORMS: Final = [
     Platform.BUTTON,
 ]
 
-# Update & Polling Cadences
-DEFAULT_SCAN_INTERVAL_SECONDS: Final = 30
+# Update Cadences
 GITHUB_UPDATE_CHECK_INTERVAL_HOURS: Final = 6
-
-# Storage
-STORAGE_CACHE_KEY: Final = "openhvac_releases"
-STORAGE_CACHE_VERSION: Final = 1

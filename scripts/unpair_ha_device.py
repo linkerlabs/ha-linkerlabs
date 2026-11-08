@@ -25,7 +25,7 @@ from dev_config import (
     REMOTE_SSH_SERVER,
 )
 
-REMOTE_PURGE_SCRIPT = '''
+REMOTE_PURGE_SCRIPT = """
 import json
 import sys
 import shutil
@@ -68,7 +68,9 @@ if cfg_file.exists():
             is_match = True
             
         if is_match:
-            removed_entries.append(f"{domain} (id: {entry.get('entry_id')}, title: {entry.get('title')})")
+            eid = entry.get("entry_id")
+            etitle = entry.get("title")
+            removed_entries.append(f"{domain} (id: {eid}, title: {etitle})")
         else:
             new_entries.append(entry)
             
@@ -94,7 +96,9 @@ if dev_file.exists():
         name = str(dev.get("name", "")).lower()
         is_match = (mac_target in conns) or (clean_mac in conns) or ("openhvac" in name)
         if is_match:
-            removed_devices.append(f"Device: {dev.get('name')} (id: {dev.get('id')})")
+            dname = dev.get("name")
+            did = dev.get("id")
+            removed_devices.append(f"Device: {dname} (id: {did})")
         else:
             new_devices.append(dev)
     dev_data["data"]["devices"] = new_devices
@@ -105,7 +109,7 @@ if dev_file.exists():
         print(f"  - {r}")
 
 print(f"\\nRegistry purged. Backups saved with suffix .bak_{timestamp}")
-'''
+"""
 
 
 def main() -> int:
@@ -144,25 +148,24 @@ def main() -> int:
         check=False,
     )
 
-    # 2. Stop container
+    # 2. Stop container (Fast 2s timeout)
     print(f"[2/4] Stopping Home Assistant container ({REMOTE_DOCKER_CONTAINER})...")
-    res = subprocess.run(["ssh", args.server, f"docker stop {REMOTE_DOCKER_CONTAINER}"], check=False)
+    res = subprocess.run(["ssh", args.server, f"docker stop -t 2 {REMOTE_DOCKER_CONTAINER}"], check=False)
     if res.returncode != 0:
         print("[ERROR] Failed to stop container", file=sys.stderr)
         return 1
 
-    # 3. Execute purge script on server via python3 -c
+    # 3. Execute purge script on server via STDIN (avoids all shell quoting issues)
     print("[3/4] Purging OpenHVAC entries from registry...")
     cmd = [
         "ssh",
         args.server,
         "python3",
-        "-c",
-        f"'{REMOTE_PURGE_SCRIPT}'",
+        "-",
         args.remote_path,
         args.mac,
     ]
-    res = subprocess.run(cmd, text=True)
+    res = subprocess.run(cmd, input=REMOTE_PURGE_SCRIPT, text=True)
     if res.returncode != 0:
         print("[ERROR] Failed to purge entries", file=sys.stderr)
         # Attempt to restart container anyway

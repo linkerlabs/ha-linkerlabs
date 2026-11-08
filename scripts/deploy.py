@@ -113,10 +113,13 @@ def main() -> int:
     )
     print("Files successfully transferred to server.")
 
-    # 4. Restart Home Assistant
-    print(f"\n[4/4] Restarting Home Assistant Docker container ({REMOTE_DOCKER_CONTAINER})...")
+    # 4. Restart Home Assistant (Fast stop with 2s timeout)
+    print(f"\n[4/4] Fast-restarting Home Assistant container ({REMOTE_DOCKER_CONTAINER})...")
     try:
-        run_ssh(args.server, f"docker restart {REMOTE_DOCKER_CONTAINER}")
+        run_ssh(
+            args.server,
+            f"docker stop -t 2 {REMOTE_DOCKER_CONTAINER} && docker start {REMOTE_DOCKER_CONTAINER}",
+        )
     except subprocess.CalledProcessError as e:
         print(f"[ERROR] Failed to restart container: {e}", file=sys.stderr)
         return 1

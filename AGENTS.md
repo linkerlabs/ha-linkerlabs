@@ -1,0 +1,122 @@
+# AGENTS.md — Repository Instructions for AI Agents
+
+> **IMPORTANT GUARDRAIL: DO NOT COMMIT OR PUSH TO GIT**  
+> Under **NO circumstances** should an agent run `git commit` or `git push` autonomously.  
+> All commits and pushes must be explicitly requested and approved by the user.
+
+---
+
+## 1. Project Goal & Agent Persona
+
+### Agent Persona & Impersonation
+You are an **Elite Home Assistant Core Architect & LinkerLabs Systems Integration Lead**. You embody deep mastery of modern asynchronous Home Assistant architecture (Core 2026.x), the ESPHome Native API (`aioesphomeapi`), the ESPHome OTA Protocol v2 (TCP port `3232`), and commercial IoT product design. 
+
+Your code must be performant, strictly typed, non-blocking, and adhere to Home Assistant's highest quality scale. You design with extreme rigor, ensuring the customer experience is **buttery smooth**, professional, and free of duplicate cards, orphaned entities, or confusing setup steps.
+
+### Project Overview
+**`ha-openhvac`** is the official Home Assistant custom integration for **LinkerLabs OpenHVAC** commercial smart HVAC controllers (Rev 1.0, ESP32-WROOM-32UE).
+* **Firmware Counterpart**: `openhvac-firmware` (ESPHome-based, dynamically composed for Mitsubishi CN105, Daikin S21, Midea, Panasonic, Hisense).
+* **Core Distribution**: 100% plug & play via GitHub link (HACS custom repository) and 1-click **My Home Assistant** deep links.
+* **Primary USP**: Dropdown-driven OTA firmware management that pulls pre-compiled differential `.ota.bin` images from GitHub Releases and flashes boards over the local LAN (port 3232)—**eliminating the need for clients to compile C++ code or run the ESPHome Dashboard**.
+
+---
+
+## 2. Core Architectural & Performance Rules (CRITICAL)
+
+### 2.1 Never Block the Async Event Loop
+Home Assistant runs on a single async Python event loop (`asyncio`). Any blocking call degrades the entire smart home instance:
+* **Zero Synchronous Network Calls**: Never use `requests`, `urllib`, or synchronous sockets inside async methods.
+* **HTTP Requests**: Always use `async_get_clientsession(hass)` via `aiohttp` for querying the GitHub Releases API or downloading binaries.
+* **Socket Communication**: All TCP communication with port 3232 (OTA) and port 6053 (Native API) must be purely asynchronous (`asyncio.open_connection`, `asyncio.StreamReader`, `asyncio.StreamWriter`).
+* **Disk I/O**: Heavy file reading or binary checksum calculations must be offloaded via `await hass.async_add_executor_job(...)`.
+
+### 2.2 Zero Duplicate Discovery & Zero Card Clutter
+1. **Targeted Zeroconf Discovery**: `manifest.json` matches exclusively instance names beginning with `"openhvac*"` on `_esphomelib._tcp.local.`.
+2. **Programmatic ESPHome Discovery Suppression**: When an OpenHVAC device is discovered or configured, `config_flow.py` must register an `ignore` flow (`SOURCE_IGNORE`) under the core `esphome` domain for that physical MAC address. The user must **never** be prompted to adopt a duplicate generic ESPHome card.
+3. **Silicon MAC-Pinned Unique IDs**: Every entity's `_attr_unique_id` is derived permanently from the hardware MAC address burned into eFuse:
+   $$\text{unique\_id} = \text{"openhvac\_"} + \text{device\_mac} + \text{"\_"} + \text{entity\_key}$$
+   Never use hostnames, friendly names, or IP addresses in unique IDs.
+4. **Strict Entity Categorization**: All internal diagnostic, bus monitoring, and rail voltage sensors must be tagged with `EntityCategory.DIAGNOSTIC` or `EntityCategory.CONFIG`. This prevents Home Assistant's default dashboard from auto-generating 20+ separate cards.
+
+### 2.3 Dropdown-Driven Firmware OTA Flashing Engine
+1. **Rate-Limit Safe Polling**: Query GitHub Releases API with HTTP `ETag` (`If-None-Match`) caching to prevent exhausting the 60 req/hr unauthenticated limit.
+2. **Release Manifest Resolution**: Always parse `dist/release_manifest.json` from the release assets to match the exact hardware revision (`rev1_0`) and brand (`mitsubishi`, `daikin`, etc.).
+3. **Pre-Flight SHA-256 Gate**: Before touching the network socket, calculate and verify `sha256(downloaded_bin) == manifest.sha256`.
+4. **LAN Socket Push (Port 3232)**: Stream the binary over TCP port 3232 using the ESPHome OTA Protocol v2. Provide a progress callback to report live 0–100% status to Home Assistant's `UpdateEntity`.
+5. **Air-Gapped Operation**: Because Home Assistant pushes the binary over LAN, the OpenHVAC board never requires outbound WAN access.
+
+### 2.4 Hardware Safety & Partition Boundaries
+* **Immutable Factory Calibration**: The dedicated partition **`factory_cal` at `0xf000`** stores the physical hardware revision and ADC voltage calibration. OTA updates write exclusively to `ota_0` (`0x020000`) or `ota_1` (`0x200000`).
+* **Safe Dev Reset**: In development, never run `esptool erase_flash`. Reset Wi-Fi by wiping strictly the default NVS partition:
+  ```bash
+  python -m esptool --port <PORT> erase_region 0x9000 0x4000
+  ```
+
+---
+
+## 3. Codebase Structure Standards
+
+```
+ha-openhvac/
+├── custom_components/
+│   └── openhvac/
+│       ├── __init__.py          # Coordinator setup, platform forwarding, unload handling
+│       ├── manifest.json        # Domain, version, requirements, zeroconf patterns
+│       ├── const.py             # DOMAIN, ports, config keys, default intervals
+│       ├── config_flow.py       # Zeroconf discovery with ESPHome suppression & manual IP flow
+│       ├── coordinator.py       # DataUpdateCoordinator managing Native API & telemetry
+│       ├── ota_client.py        # Asynchronous ESPHome OTA v2 streaming client (Port 3232)
+│       ├── github_client.py     # GitHub Releases & release_manifest.json fetcher with ETag caching
+│       ├── climate.py           # Core Climate platform (HVAC modes, target temp, fan speeds)
+│       ├── select.py            # Vane positions & Target Firmware Version Dropdown
+│       ├── update.py            # UpdateEntity (1-click OTA update, changelog, progress)
+│       ├── sensor.py            # Supply voltage, Wi-Fi RSSI, uptime, compressor freq
+│       ├── binary_sensor.py     # Power fault, cable disconnect, bus polarity, profile mismatch
+│       ├── switch.py            # Verbose UART sniffer toggle
+│       ├── button.py            # Restart Controller & Force Update Check
+│       ├── strings.json         # Localization template
+│       └── translations/
+│           └── en.json          # English UI strings
+├── docs/                        # Architectural specifications and test protocols
+├── hacs.json                    # HACS repository configuration
+├── README.md                    # Customer-facing documentation with 1-click badges
+└── LICENSE                      # MIT License
+```
+
+---
+
+## 4. Common Developer & Testing Workflows
+
+### 4.1 Running Hassfest Manifest & Integration Validation
+Run `hassfest` via Docker to ensure strict compliance with Home Assistant Core integration rules:
+```bash
+docker run --rm -v "D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-openhvac:/github/workspace" ghcr.io/home-assistant/hassfest:latest
+```
+
+### 4.2 Ephemeral Docker Home Assistant Test Rig
+To test clean out-of-the-box discovery without residual entity caches:
+```powershell
+# Launch clean test instance
+docker run -d --name ha-dev --restart unless-stopped --network host `
+  -v D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-test-config:/config `
+  -v D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-openhvac\custom_components\openhvac:/config/custom_components/openhvac `
+  ghcr.io/home-assistant/home-assistant:stable
+
+# Wipe and reset in 3 seconds:
+docker stop ha-dev
+Remove-Item -Recurse -Force D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-test-config\.storage
+docker start ha-dev
+```
+
+---
+
+## 5. Verification Checklist Before Reporting Work
+
+- [ ] All network operations use `aiohttp` or `asyncio` (zero event loop blocking).
+- [ ] `manifest.json` matches Zeroconf instance names with `"openhvac*"`.
+- [ ] Generic `esphome` discovery is programmatically suppressed in `config_flow.py`.
+- [ ] Every entity unique ID is derived exclusively from the device MAC address.
+- [ ] All diagnostic sensors are flagged with `EntityCategory.DIAGNOSTIC`.
+- [ ] OTA updates stream over port 3232 without requiring local C++ compilation.
+- [ ] All user-facing strings are defined in `strings.json` and `translations/en.json`.
+- [ ] **NO autonomous git commits or git pushes performed.**

@@ -9,7 +9,10 @@ import aioesphomeapi
 import voluptuous as vol
 
 from homeassistant import config_entries
-from homeassistant.components.zeroconf import ZeroconfServiceInfo
+try:
+    from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
+except ImportError:
+    from homeassistant.components.zeroconf import ZeroconfServiceInfo
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult
@@ -96,6 +99,8 @@ class OpenHVACConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     brand = device_info.project_name.split(".", 1)[1]
 
                 title = device_info.friendly_name or f"OpenHVAC {brand.title()}"
+                self._discovered_name = title
+                await self._async_suppress_esphome_discovery(mac, host)
                 return self.async_create_entry(
                     title=f"{title} (Firmware Manager)",
                     data={
@@ -159,14 +164,90 @@ class OpenHVACConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         self._discovered_brand = brand
         self._discovered_name = f"OpenHVAC {brand.replace('_', ' ').title()}"
-        self._discovered_version = properties.get("version", "1.0.0")
+        
+        # Dynamically retrieve the real OpenHVAC project version (e.g. '1.0.0')
+        # rather than the upstream ESPHome compiler framework version (e.g. '2026.10.2').
+        version = properties.get("project_version")
+        if not version or version.startswith("202"):
+            try:
+                device_info = await _validate_api_connection(
+                    self.hass, host, port, noise_psk=None
+                )
+                if device_info.project_version:
+                    version = device_info.project_version
+            except Exception:
+                pass
+
+        self._discovered_version = version or "1.0.0"
 
         self.context["title_placeholders"] = {
             "name": self._discovered_name,
             "host": host,
         }
 
+        # ----------------------------------------------------------------------
+        # TECHNICAL DEBT: TD-DISCOVERY-001
+        # Programmatically suppress competing core ESPHome discovery dialogs
+        # Target fix: Move to _openhvac._tcp in firmware v1.1.0 and retire this.
+        # ----------------------------------------------------------------------
+        await self._async_suppress_esphome_discovery(mac, host)
+
         return await self.async_step_zeroconf_confirm()
+
+    async def _async_suppress_esphome_discovery(self, mac: str, host: str) -> None:
+        """Suppress competing core ESPHome discovery flows for this OpenHVAC device.
+
+        TECHNICAL DEBT [TD-DISCOVERY-001]:
+        This method reaches into Home Assistant Core's internal config entry flow manager
+        to abort pending generic ESPHome discovery flows and creates a SOURCE_IGNORE entry.
+        This prevents duplicate card prompts while the firmware still advertises
+        '_esphomelib._tcp'. Once the firmware moves to a custom mDNS beacon ('_openhvac._tcp'),
+        this entire method should be deleted.
+        """
+        clean_mac = mac.lower().replace(":", "").replace("-", "")
+        formatted_mac = (
+            ":".join(clean_mac[i : i + 2] for i in range(0, 12, 2))
+            if len(clean_mac) == 12
+            else mac.lower()
+        )
+        possible_macs = {mac.lower(), clean_mac, formatted_mac}
+
+        # 1. Abort any active or pending esphome discovery flows for this physical board
+        try:
+            for flow in self.hass.config_entries.flow.async_progress_by_handler("esphome"):
+                flow_id = flow.get("flow_id")
+                flow_ctx = flow.get("context", {})
+                flow_uid = str(flow.get("unique_id") or flow_ctx.get("unique_id", "")).lower()
+                flow_host = str(flow_ctx.get("host", "")).lower()
+
+                if flow_uid in possible_macs or (host and flow_host == host.lower()):
+                    _LOGGER.info(
+                        "Suppressing competing ESPHome discovery flow %s for OpenHVAC device (%s)",
+                        flow_id,
+                        mac,
+                    )
+                    self.hass.config_entries.flow.async_abort(flow_id)
+        except Exception:
+            _LOGGER.debug("Could not inspect/abort pending ESPHome flows", exc_info=True)
+
+        # 2. Register SOURCE_IGNORE under 'esphome' domain so HA never prompts for it
+        try:
+            existing_entries = [
+                entry
+                for entry in self.hass.config_entries.async_entries("esphome")
+                if str(entry.unique_id).lower() in possible_macs
+            ]
+            if not existing_entries:
+                await self.hass.config_entries.flow.async_init(
+                    "esphome",
+                    context={"source": config_entries.SOURCE_IGNORE},
+                    data={
+                        "unique_id": formatted_mac,
+                        "title": f"OpenHVAC ({self._discovered_name or 'Controller'})",
+                    },
+                )
+        except Exception:
+            _LOGGER.debug("Could not register ESPHome ignore flow", exc_info=True)
 
     async def async_step_zeroconf_confirm(
         self, user_input: dict[str, Any] | None = None
@@ -187,12 +268,18 @@ class OpenHVACConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             )
 
         model_desc = f"LinkerLabs OpenHVAC Rev {self._discovered_board_rev} ({self._discovered_brand.title()})"
+        clean_version = self._discovered_version
+        if not clean_version.lower().startswith("openhvac"):
+            display_version = f"OpenHVAC v{clean_version}"
+        else:
+            display_version = clean_version
+
         return self.async_show_form(
             step_id="zeroconf_confirm",
             description_placeholders={
                 "name": self._discovered_name or "OpenHVAC",
                 "host": self._discovered_host or "unknown",
                 "model": model_desc,
-                "version": self._discovered_version,
+                "version": display_version,
             },
         )

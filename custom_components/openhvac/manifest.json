@@ -1,6 +1,6 @@
 {
   "domain": "openhvac",
-  "name": "LinkerLabs OpenHVAC",
+  "name": "LinkerLabs",
   "codeowners": ["@LinkerLabs"],
   "config_flow": true,
   "documentation": "https://github.com/LinkerLabs/ha-openhvac",

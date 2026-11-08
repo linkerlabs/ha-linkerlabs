@@ -46,6 +46,17 @@
       "restart_controller": {
         "name": "Restart Controller"
       }
+    },
+    "sensor": {
+      "latest_release": {
+        "name": "Latest Release"
+      },
+      "protocol_profile": {
+        "name": "Protocol Profile"
+      },
+      "catalog_channel": {
+        "name": "Update Channel"
+      }
     }
   }
 }

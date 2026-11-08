@@ -35,6 +35,7 @@ PLATFORMS: Final = [
     Platform.SELECT,
     Platform.UPDATE,
     Platform.BUTTON,
+    Platform.SENSOR,
 ]
 
 # Update Cadences

@@ -28,6 +28,7 @@ from .const import (
     DEFAULT_API_PORT,
     DEFAULT_OTA_PORT,
     DOMAIN,
+    GITHUB_FIRMWARE_REPO,
     GITHUB_UPDATE_CHECK_INTERVAL_HOURS,
     MANUFACTURER,
 )
@@ -94,7 +95,66 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             manufacturer=MANUFACTURER,
             model=f"OpenHVAC Rev {self.board_rev} ({self.brand.title()})",
             sw_version=self.installed_version,
-            configuration_url="https://linkerlabs.io",
+            hw_version=f"Rev {self.board_rev} (ESP32-WROOM-32UE)",
+            serial_number=f"OH-{self.clean_mac[-6:].upper()}",
+            configuration_url=f"https://github.com/{GITHUB_FIRMWARE_REPO}/releases",
+        )
+
+    @property
+    def protocol_display_name(self) -> str:
+        """Return human-readable protocol profile name."""
+        profiles = {
+            "mitsubishi": "Mitsubishi Electric (CN105)",
+            "daikin": "Daikin (S21)",
+            "midea": "Midea / Carrier / Pioneer (UART)",
+            "panasonic": "Panasonic (CZ-TACG1 / CN-CNT)",
+            "hisense": "Hisense / Hitachi (UART)",
+        }
+        return profiles.get(self.brand.lower(), f"{self.brand.title()} (Custom)")
+
+    @property
+    def protocol_specs(self) -> dict[str, Any]:
+        """Return technical specs of the active physical HVAC interface."""
+        specs = {
+            "mitsubishi": {
+                "hvac_brand": "Mitsubishi Electric",
+                "connector": "CN105 (JST-PA 5-pin)",
+                "baud_rate": "2400 baud",
+                "framing": "8-E-1 (Even Parity)",
+                "isolation": "Dual-channel Galvanic Optocoupler",
+                "flow_control": "Half-Duplex Request/Response",
+                "firmware_image": f"openhvac-mitsubishi-rev{self.board_rev.replace('.', '_')}-{self.installed_version}.ota.bin",
+            },
+            "daikin": {
+                "hvac_brand": "Daikin",
+                "connector": "S21 (JST-EH 5-pin)",
+                "baud_rate": "2400 baud",
+                "framing": "8-E-2 (Even Parity, 2 Stop Bits)",
+                "isolation": "Dual-channel Galvanic Optocoupler",
+                "flow_control": "Half-Duplex Request/Response",
+                "firmware_image": f"openhvac-daikin-rev{self.board_rev.replace('.', '_')}-{self.installed_version}.ota.bin",
+            },
+            "midea": {
+                "hvac_brand": "Midea / Carrier",
+                "connector": "CN3 (4-pin Header)",
+                "baud_rate": "9600 baud",
+                "framing": "8-N-1 (No Parity)",
+                "isolation": "Dual-channel Galvanic Optocoupler",
+                "flow_control": "Full-Duplex",
+                "firmware_image": f"openhvac-midea-rev{self.board_rev.replace('.', '_')}-{self.installed_version}.ota.bin",
+            },
+        }
+        return specs.get(
+            self.brand.lower(),
+            {
+                "hvac_brand": self.brand.title(),
+                "connector": "HVAC Bus Header",
+                "baud_rate": "2400 baud",
+                "framing": "8-N-1",
+                "isolation": "Galvanic Optocoupler",
+                "flow_control": "Half-Duplex",
+                "firmware_image": f"openhvac-{self.brand}-rev{self.board_rev.replace('.', '_')}-{self.installed_version}.ota.bin",
+            },
         )
 
     async def async_setup(self) -> None:
@@ -133,6 +193,22 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
         except Exception as err:
             _LOGGER.warning("Could not query OpenHVAC Native API (offline or firewalled): %s", err)
+
+        # Update device registry with hardware version, serial number, and GitHub release URL
+        from homeassistant.helpers import device_registry as dr
+        dev_reg = dr.async_get(self.hass)
+        dev_reg.async_get_or_create(
+            config_entry_id=self.entry.entry_id,
+            connections={(CONNECTION_NETWORK_MAC, self.formatted_mac)},
+            identifiers={(DOMAIN, self.clean_mac)},
+            name=f"LinkerLabs OpenHVAC ({self.brand.title()})",
+            manufacturer=MANUFACTURER,
+            model=f"OpenHVAC Rev {self.board_rev} ({self.brand.title()})",
+            sw_version=self.installed_version,
+            hw_version=f"Rev {self.board_rev} (ESP32-WROOM-32UE)",
+            serial_number=f"OH-{self.clean_mac[-6:].upper()}",
+            configuration_url=f"https://github.com/{GITHUB_FIRMWARE_REPO}/releases",
+        )
 
     async def async_refresh_releases(self, force_refresh: bool = False) -> None:
         """Fetch latest available releases from GitHub with local cache fallback."""

@@ -1,57 +1,70 @@
-# Preventing Duplicate Cards & Entity Clutter via Registry Unification
+# Discovery Mechanics & Linked Device Architecture
 
-**Document Version:** 1.1.0  
+**Document Version:** 2.0.0  
+**Target Component:** `custom_components/openhvac/`  
 **Target Repository:** [`linkerlabs/ha-openhvac`](https://github.com/LinkerLabs/ha-openhvac)  
-**Author:** LinkerLabs Engineering  
+**Author:** LinkerLabs Systems Architecture  
 
 ---
 
-## 1. The Duplicate Problem & The Lean Solution
+## 1. The Discovery Collision Problem (And How We Solved It)
 
-In early designs, attempting to completely replace ESPHome led to duplicating climate and telemetry platforms. 
+### The Problem
+When an ESP32 board broadcasts over mDNS:
+```
+openhvac-mitsubishi._esphomelib._tcp.local.
+```
+If both Home Assistant's built-in `esphome` integration and a custom integration match that broadcast, Home Assistant encounters an ambiguous race condition and pops up a modal asking the user:
+> **"What do you want to add?"**  
+> `1. OpenHVAC Mitsubishi (LinkerLabs OpenHVAC)`  
+> `2. OpenHVAC Mitsubishi (ESPHome)`  
 
-**The Lean Solution**: Let each integration do what it does best:
-1. **Core ESPHome**: Connects via port `6053` and exposes the real-time C++ climate and hardware telemetry entities.
-2. **LinkerLabs OpenHVAC**: Focuses purely on **Firmware Lifecycle Management** (Dropdown version selector, pre-compiled GitHub Releases, and LAN socket push over port `3232`).
+This confused end users, introduced setup race conditions, and broke the single-click onboarding promise.
 
 ---
 
-## 2. Unifying the Device Registry via Silicon MAC Address
+## 2. The Solution: Asymmetric Discovery
 
-Home Assistant allows multiple integrations to contribute entities to the **exact same physical device**, as long as they reference the physical connection MAC address:
+We solve the collision at the network layer by enforcing **Asymmetric Discovery**:
 
-```python
-from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
+1. **Firmware broadcasts standard `_esphomelib._tcp.local.`**:
+   * Home Assistant Core's native ESPHome integration detects the device immediately.
+   * The user sees **one single prompt**: `Discovered: OpenHVAC Mitsubishi by LinkerLabs`.
+   * With 1 click, the user adopts the device. Home Assistant Core automatically provisions the thermostat (`climate`), fan modes, vanes, and diagnostic sensors.
 
-_attr_device_info = DeviceInfo(
-    connections={(CONNECTION_NETWORK_MAC, coordinator.mac)},
-    identifiers={(DOMAIN, coordinator.mac)},
-    name=f"OpenHVAC ({coordinator.brand.title()})",
-    manufacturer="LinkerLabs",
-    model=f"OpenHVAC Rev {coordinator.board_rev} ({coordinator.brand.title()})",
-    sw_version=coordinator.installed_version,
-)
+2. **`ha-openhvac` omits `zeroconf` from `manifest.json`**:
+   * Because LinkerLabs Companion does not declare a Zeroconf listener in `manifest.json`, Home Assistant's discovery engine **never** spawns a second competing discovery card.
+
+3. **Zero-Click Companion Auto-Pairing**:
+   * Inside `custom_components/openhvac/__init__.py`, the companion integration listens to Home Assistant's config entries.
+   * The moment an ESPHome device matching `openhvac*` is adopted, the LinkerLabs companion automatically configures itself in the background with zero user clicks.
+
+---
+
+## 3. Home Assistant Core 2026 "Linked Devices" Integration
+
+In Home Assistant Core 2026.8+, device identifiers and connections are strictly scoped per config entry. Multiple integrations sharing the same hardware connection are officially linked via the **Linked Devices** UI:
+
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│  LinkerLabs OpenHVAC (Mitsubishi)                                      │
+│  Manufacturer: LinkerLabs      Model: OpenHVAC Rev 1.0 (Mitsubishi)    │
+│  Firmware: 1.0.0               MAC: A0:A3:B3:97:4B:30                  │
+├────────────────────────────────────────────────────────────────────────┤
+│  [ Linked Devices ]                                                    │
+│  These devices share hardware with this device and are managed by      │
+│  other integrations:                                                   │
+│    🏠 OpenHVAC Mitsubishi (ESPHome) ──> (Links directly to Thermostat) │
+├────────────────────────────────────────────────────────────────────────┤
+│  [ Configuration ]                                                     │
+│  🔄 Target Firmware Release: [ v1.0.0                              ▼ ] │
+│  ⬆️ Firmware:               [ Up-to-date                           ] │
+│  🔘 Check for Firmware Updates                                         │
+│  🔄 Restart Controller                                                 │
+└────────────────────────────────────────────────────────────────────────┘
 ```
 
-### Result:
-- When the user opens the device in Home Assistant, Home Assistant merges entities from both `esphome` and `openhvac` under a single device card.
-- There are **never** duplicate cards for thermostat, vanes, or voltage sensors.
-
----
-
-## 3. Entity Classification Breakdown
-
-| Entity | Providing Integration | Platform | Category | Purpose |
-| :--- | :--- | :--- | :--- | :--- |
-| `climate.openhvac_<brand>` | ESPHome Core | `climate` | Primary | Thermostat modes, setpoint, fan speed |
-| `select.vertical_vane` | ESPHome Core | `select` | Primary | Vertical vane airflow control |
-| `select.horizontal_vane` | ESPHome Core | `select` | Primary | Horizontal vane airflow control |
-| `select.openhvac_target_firmware` | LinkerLabs OpenHVAC | `select` | `CONFIG` | Target firmware version dropdown |
-| `update.openhvac_firmware` | LinkerLabs OpenHVAC | `update` | Primary | 1-Click OTA update with 0-100% LAN stream |
-| `button.openhvac_check_updates`| LinkerLabs OpenHVAC | `button` | `CONFIG` | Force fetch releases from GitHub |
-| `sensor.supply_voltage` | ESPHome Core | `sensor` | `DIAGNOSTIC` | 3.3V rail voltage monitoring |
-| `sensor.wifi_signal` | ESPHome Core | `sensor` | `DIAGNOSTIC` | Wi-Fi RSSI |
-| `binary_sensor.power_fault` | ESPHome Core | `binary_sensor` | `DIAGNOSTIC` | Power rail fault alert |
-| `binary_sensor.profile_mismatch` | ESPHome Core | `binary_sensor` | `DIAGNOSTIC` | PCB profile mismatch alarm |
-
-Because all internal diagnostic sensors are marked `DIAGNOSTIC` in the firmware, Home Assistant's default dashboard omits them from the main view, rendering **only the primary climate thermostat and the update entity**.
+### Why This Is the Optimal Commercial Model:
+* **Separation of Duties:** Daily operational controls (climate) run inside Core ESPHome; appliance lifecycle controls (flashing, release switching) run inside LinkerLabs Companion.
+* **Zero Software Maintenance:** LinkerLabs never has to maintain Python climate state machines or sensor polling loops.
+* **Full Brand Presence:** The device displays the official LinkerLabs diamond logo, manufacturer branding, and release manager directly on the primary device screen.

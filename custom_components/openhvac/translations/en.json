@@ -1,0 +1,49 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect OpenHVAC Firmware Manager",
+        "description": "Enter the network details for your LinkerLabs OpenHVAC controller to enable automated OTA firmware management.",
+        "data": {
+          "host": "Host or IP Address",
+          "port": "API Port (Default: 6053)",
+          "noise_psk": "Encryption Key (Optional)"
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "Discovered OpenHVAC Controller",
+        "description": "Found **{name}** at `{host}`.\n\nHardware: {model}\nInstalled Firmware: {version}\n\nDo you want to enable LinkerLabs automated OTA firmware management for this controller?"
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to OpenHVAC Native API over port 6053. Ensure the controller is powered on and connected to Wi-Fi.",
+      "invalid_auth": "Invalid encryption key. Check the configured noise_psk.",
+      "unknown": "An unexpected error occurred while communicating with the controller."
+    },
+    "abort": {
+      "already_configured": "This OpenHVAC controller is already managed.",
+      "already_in_progress": "A setup flow for this controller is already in progress.",
+      "not_openhvac": "The discovered device is not an OpenHVAC controller."
+    }
+  },
+  "entity": {
+    "select": {
+      "target_firmware": {
+        "name": "Target Firmware Release"
+      }
+    },
+    "update": {
+      "firmware": {
+        "name": "Firmware"
+      }
+    },
+    "button": {
+      "restart": {
+        "name": "Restart Controller"
+      },
+      "check_updates": {
+        "name": "Check for Firmware Updates"
+      }
+    }
+  }
+}

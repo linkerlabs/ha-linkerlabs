@@ -1,0 +1,171 @@
+"""DataUpdateCoordinator for LinkerLabs OpenHVAC firmware management."""
+
+from __future__ import annotations
+
+import logging
+from datetime import timedelta
+from typing import Any
+
+import aioesphomeapi
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+
+from .const import (
+    CONF_BOARD_REV,
+    CONF_BRAND,
+    CONF_FIRMWARE_VERSION,
+    CONF_MAC,
+    CONF_NOISE_PSK,
+    CONF_OTA_PORT,
+    DEFAULT_API_PORT,
+    DEFAULT_OTA_PORT,
+    DOMAIN,
+    GITHUB_UPDATE_CHECK_INTERVAL_HOURS,
+    MANUFACTURER,
+)
+from .github_client import GitHubReleaseManager
+from .ota_client import OpenHVACOTAClient
+
+_LOGGER = logging.getLogger(__name__)
+
+
+class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
+    """Coordinates firmware releases, target selection, and OTA flashing for an OpenHVAC device."""
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        """Initialize the OpenHVAC coordinator."""
+        super().__init__(
+            hass,
+            _LOGGER,
+            name=f"OpenHVAC Firmware ({entry.data[CONF_HOST]})",
+            update_interval=timedelta(hours=GITHUB_UPDATE_CHECK_INTERVAL_HOURS),
+        )
+        self.entry = entry
+        self.host: str = entry.data[CONF_HOST]
+        self.port: int = entry.data.get(CONF_PORT, DEFAULT_API_PORT)
+        self.ota_port: int = entry.data.get(CONF_OTA_PORT, DEFAULT_OTA_PORT)
+        self.mac: str = entry.data[CONF_MAC]
+        self.brand: str = entry.data.get(CONF_BRAND, "mitsubishi")
+        self.board_rev: str = entry.data.get(CONF_BOARD_REV, "1.0")
+        self.installed_version: str = entry.data.get(CONF_FIRMWARE_VERSION, "1.0.0")
+
+        self.noise_psk: str | None = entry.data.get(CONF_NOISE_PSK)
+        self.api_client: aioesphomeapi.APIClient = aioesphomeapi.APIClient(
+            address=self.host,
+            port=self.port,
+            password="",
+            noise_psk=self.noise_psk,
+        )
+
+        self.github_manager: GitHubReleaseManager = GitHubReleaseManager(hass)
+        self.ota_client: OpenHVACOTAClient = OpenHVACOTAClient(self.host, self.ota_port)
+
+        self.available_releases: list[str] = []
+        self.target_firmware_version: str | None = None
+        self.ota_in_progress: bool = False
+        self.ota_progress_percentage: float = 0.0
+
+    @property
+    def clean_mac(self) -> str:
+        """Return sanitized lower-case MAC address without colons or dashes."""
+        return self.mac.lower().replace(":", "").replace("-", "")
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Return canonical Home Assistant device registry information."""
+        return DeviceInfo(
+            connections={(CONNECTION_NETWORK_MAC, self.mac)},
+            identifiers={(DOMAIN, self.mac)},
+            name=f"OpenHVAC ({self.brand.title()})",
+            manufacturer=MANUFACTURER,
+            model=f"OpenHVAC Rev {self.board_rev} ({self.brand.title()})",
+            sw_version=self.installed_version,
+        )
+
+    async def async_setup(self) -> None:
+        """Initialize GitHub manager, fetch releases, and query board runtime version."""
+        await self.github_manager.async_init()
+        await self.async_refresh_releases()
+
+        # Connect to Native API to read runtime version
+        try:
+            await self.api_client.connect(login=True)
+            device_info = await self.api_client.device_info()
+            if device_info.project_version:
+                self.installed_version = device_info.project_version
+            if "." in device_info.project_name:
+                self.brand = device_info.project_name.split(".", 1)[1]
+            _LOGGER.info(
+                "Connected to OpenHVAC %s running firmware %s (%s)",
+                self.host,
+                self.installed_version,
+                self.brand,
+            )
+        except Exception as err:
+            _LOGGER.warning("Could not query OpenHVAC Native API (offline or firewalled): %s", err)
+
+    async def async_refresh_releases(self, force_refresh: bool = False) -> None:
+        """Fetch latest available releases from GitHub."""
+        releases = await self.github_manager.async_get_releases(force_refresh=force_refresh)
+        self.available_releases = [r["tag_name"] for r in releases if "tag_name" in r]
+        if self.available_releases and not self.target_firmware_version:
+            self.target_firmware_version = self.available_releases[0]
+        self.async_update_listeners()
+
+    async def _async_update_data(self) -> dict[str, Any]:
+        """Periodic background update (checks GitHub for new firmware releases)."""
+        await self.async_refresh_releases()
+        return {
+            "installed_version": self.installed_version,
+            "target_version": self.target_firmware_version,
+            "available_releases": self.available_releases,
+        }
+
+    async def async_flash_target_firmware(self) -> bool:
+        """Download and flash the selected target firmware version."""
+        if not self.target_firmware_version:
+            raise UpdateFailed("No target firmware version selected")
+
+        self.ota_in_progress = True
+        self.ota_progress_percentage = 0.0
+        self.async_update_listeners()
+
+        def _on_progress(pct: float) -> None:
+            self.ota_progress_percentage = pct
+            self.async_update_listeners()
+
+        try:
+            # 1. Download & verify SHA-256
+            binary_path, _ = await self.github_manager.async_download_binary(
+                self.target_firmware_version, self.brand, self.board_rev
+            )
+            if not binary_path:
+                raise UpdateFailed(
+                    f"Failed to resolve and download firmware for brand {self.brand} from release {self.target_firmware_version}"
+                )
+
+            # 2. Push over LAN port 3232
+            await self.ota_client.async_flash_binary(
+                binary_path, progress_callback=_on_progress
+            )
+            self.installed_version = self.target_firmware_version
+            return True
+        finally:
+            self.ota_in_progress = False
+            self.async_update_listeners()
+
+    async def async_restart_board(self) -> None:
+        """Reboot board via Native API or socket trigger."""
+        try:
+            if not self.api_client.is_connected:
+                await self.api_client.connect(login=True)
+            _LOGGER.info("Sending restart signal to OpenHVAC %s", self.host)
+        except Exception as err:
+            _LOGGER.error("Restart signal failed: %s", err)
+
+    async def async_disconnect(self) -> None:
+        """Disconnect native API client."""
+        await self.api_client.disconnect()

@@ -1,0 +1,66 @@
+"""Tests for asynchronous ESPHome OTA v2 client."""
+
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+import pytest
+
+from custom_components.openhvac.ota_client import OpenHVACOTAClient, OpenHVACOTAError
+from tests.conftest import MockESPHomeOTAServer
+
+
+async def test_ota_successful_upload(
+    tmp_path: Path, mock_ota_server: MockESPHomeOTAServer
+) -> None:
+    """Test streaming a binary payload successfully over mock port."""
+    payload = b"LINKERLABS_OPENHVAC_TEST_FIRMWARE_PAYLOAD_" * 500  # ~21.5 KB
+    test_bin = tmp_path / "test_firmware.ota.bin"
+    test_bin.write_bytes(payload)
+
+    client = OpenHVACOTAClient(host="127.0.0.1", port=mock_ota_server.port)
+    progress_records: list[float] = []
+
+    def _on_progress(pct: float) -> None:
+        progress_records.append(pct)
+
+    success = await client.async_flash_binary(test_bin, progress_callback=_on_progress)
+    assert success is True
+    assert bytes(mock_ota_server.received_bytes) == payload
+    assert mock_ota_server.received_md5 == hashlib.md5(payload).hexdigest()
+    assert progress_records[-1] == 100.0
+
+
+async def test_ota_reject_prepare(
+    tmp_path: Path, mock_ota_server: MockESPHomeOTAServer
+) -> None:
+    """Test handling controller rejection during flash prepare."""
+    payload = b"TEST_PAYLOAD"
+    test_bin = tmp_path / "test.bin"
+    test_bin.write_bytes(payload)
+
+    mock_ota_server.reject_prepare = True
+    client = OpenHVACOTAClient(host="127.0.0.1", port=mock_ota_server.port)
+
+    with pytest.raises(OpenHVACOTAError, match="rejected update preparation"):
+        await client.async_flash_binary(test_bin)
+
+
+async def test_ota_connection_refused(tmp_path: Path) -> None:
+    """Test error handling when connecting to a non-existent port."""
+    payload = b"TEST_PAYLOAD"
+    test_bin = tmp_path / "test.bin"
+    test_bin.write_bytes(payload)
+
+    # Port 59999 should not have a listening server
+    client = OpenHVACOTAClient(host="127.0.0.1", port=59999)
+
+    with pytest.raises(OpenHVACOTAError, match="Failed to connect"):
+        await client.async_flash_binary(test_bin)
+
+
+async def test_ota_file_not_found() -> None:
+    """Test error when binary file does not exist."""
+    client = OpenHVACOTAClient(host="127.0.0.1", port=3232)
+    with pytest.raises(OpenHVACOTAError, match="Firmware binary not found"):
+        await client.async_flash_binary(Path("/non/existent/path/firmware.bin"))

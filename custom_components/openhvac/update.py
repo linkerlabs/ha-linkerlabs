@@ -1,0 +1,92 @@
+"""Update platform for LinkerLabs OpenHVAC firmware management."""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+from homeassistant.components.update import (
+    UpdateDeviceClass,
+    UpdateEntity,
+    UpdateEntityFeature,
+)
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+
+from .const import DOMAIN
+from .coordinator import OpenHVACCoordinator
+from .entity import OpenHVACEntity
+
+_LOGGER = logging.getLogger(__name__)
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    """Set up OpenHVAC Update entity."""
+    coordinator: OpenHVACCoordinator = hass.data[DOMAIN][entry.entry_id]
+    async_add_entities([OpenHVACUpdateEntity(coordinator)])
+
+
+class OpenHVACUpdateEntity(OpenHVACEntity, UpdateEntity):
+    """Update entity managing Over-The-Air (OTA) firmware flashing."""
+
+    _attr_device_class = UpdateDeviceClass.FIRMWARE
+    _attr_supported_features = (
+        UpdateEntityFeature.INSTALL
+        | UpdateEntityFeature.PROGRESS
+        | UpdateEntityFeature.RELEASE_NOTES
+    )
+
+    def __init__(self, coordinator: OpenHVACCoordinator) -> None:
+        """Initialize the firmware update entity."""
+        super().__init__(coordinator, "firmware_update")
+        self._attr_name = "Firmware"
+
+    @property
+    def installed_version(self) -> str | None:
+        """Return currently running firmware version on the board."""
+        return self.coordinator.installed_version
+
+    @property
+    def latest_version(self) -> str | None:
+        """Return target or latest version available from the dropdown/release catalog."""
+        return self.coordinator.target_firmware_version or self.coordinator.installed_version
+
+    @property
+    def in_progress(self) -> bool:
+        """Return whether an OTA flash is currently streaming over port 3232."""
+        return self.coordinator.ota_in_progress
+
+    @property
+    def update_percentage(self) -> int | None:
+        """Return live 0-100% flashing progress."""
+        if not self.coordinator.ota_in_progress:
+            return None
+        return int(self.coordinator.ota_progress_percentage)
+
+    async def async_install(
+        self, version: str | None, backup: bool, **kwargs: Any
+    ) -> None:
+        """Download binary from GitHub and push over LAN port 3232."""
+        if version:
+            self.coordinator.target_firmware_version = version
+
+        _LOGGER.info(
+            "Triggering OTA update to %s on %s",
+            self.coordinator.target_firmware_version,
+            self.coordinator.host,
+        )
+        await self.coordinator.async_flash_target_firmware()
+
+    async def async_release_notes(self) -> str | None:
+        """Fetch release changelog markdown from GitHub."""
+        target = self.coordinator.target_firmware_version or self.coordinator.installed_version
+        releases = await self.coordinator.github_manager.async_get_releases()
+        target_rel = next((r for r in releases if r.get("tag_name") == target), None)
+        if target_rel:
+            return target_rel.get("body")
+        return f"Release {target} notes unavailable."

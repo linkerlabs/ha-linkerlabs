@@ -25,6 +25,7 @@ from .const import (
     CONF_MAC,
     CONF_NOISE_PSK,
     CONF_OTA_PORT,
+    CONF_TARGET_BRAND,
     DEFAULT_API_PORT,
     DEFAULT_OTA_PORT,
     DOMAIN,
@@ -55,6 +56,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.ota_port: int = entry.data.get(CONF_OTA_PORT, DEFAULT_OTA_PORT)
         self.mac: str = entry.data[CONF_MAC]
         self.brand: str = entry.data.get(CONF_BRAND, "mitsubishi")
+        self.target_brand: str = entry.options.get(CONF_TARGET_BRAND, self.brand)
         self.board_rev: str = entry.data.get(CONF_BOARD_REV, "1.0")
         self.installed_version: str = entry.data.get(CONF_FIRMWARE_VERSION, "1.0.0")
         self.esphome_entry_id: str | None = entry.data.get(CONF_ESPHOME_ENTRY_ID)
@@ -71,6 +73,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.ota_client: OpenHVACOTAClient = OpenHVACOTAClient(self.host, self.ota_port)
 
         self.available_releases: list[str] = []
+        self.available_brands: list[str] = [self.brand]
         self.target_firmware_version: str | None = None
         self.ota_in_progress: bool = False
         self.ota_progress_percentage: float = 0.0
@@ -232,6 +235,15 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.available_releases = tags
         if self.available_releases and not self.target_firmware_version:
             self.target_firmware_version = self.available_releases[0]
+
+        self.available_brands = await self.github_manager.async_get_available_brands(
+            self.target_firmware_version
+        )
+        if self.target_brand not in self.available_brands and self.available_brands:
+            self.target_brand = (
+                self.brand if self.brand in self.available_brands else self.available_brands[0]
+            )
+
         self.async_update_listeners()
 
     async def _async_update_data(self) -> dict[str, Any]:
@@ -241,12 +253,19 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "installed_version": self.installed_version,
             "target_version": self.target_firmware_version,
             "available_releases": self.available_releases,
+            "brand": self.brand,
+            "target_brand": self.target_brand,
+            "available_brands": self.available_brands,
         }
 
-    async def async_flash_target_firmware(self) -> bool:
-        """Download and flash the selected target firmware version."""
-        if not self.target_firmware_version:
-            raise UpdateFailed("No target firmware version selected")
+    async def async_flash_target_firmware(
+        self, target_brand: str | None = None, target_version: str | None = None
+    ) -> bool:
+        """Download and flash the selected target firmware version and brand profile."""
+        brand_to_flash = (target_brand or self.target_brand or self.brand).lower().strip()
+        version_to_flash = target_version or self.target_firmware_version or self.installed_version
+        if "(" in version_to_flash:
+            version_to_flash = version_to_flash.split("(")[0].strip()
 
         self.ota_in_progress = True
         self.ota_progress_percentage = 0.0
@@ -259,18 +278,20 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         try:
             # 1. Download & verify SHA-256
             binary_path, _ = await self.github_manager.async_download_binary(
-                self.target_firmware_version, self.brand, self.board_rev
+                version_to_flash, brand_to_flash, self.board_rev
             )
             if not binary_path:
                 raise UpdateFailed(
-                    f"Failed to resolve and download firmware for brand {self.brand} from release {self.target_firmware_version}"
+                    f"Failed to resolve and download firmware for brand {brand_to_flash} from release {version_to_flash}"
                 )
 
             # 2. Push over LAN port 3232
             await self.ota_client.async_flash_binary(
                 binary_path, progress_callback=_on_progress
             )
-            self.installed_version = self.target_firmware_version
+            self.installed_version = version_to_flash
+            self.brand = brand_to_flash
+            self.target_brand = brand_to_flash
             return True
         finally:
             self.ota_in_progress = False

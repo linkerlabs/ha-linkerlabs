@@ -123,38 +123,81 @@ class GitHubReleaseManager:
         return [r["tag_name"] for r in releases if "tag_name" in r]
 
     async def async_get_release_manifest(
-        self, release_tag: str
+        self, release_tag: str | None = None
     ) -> dict[str, Any] | None:
-        """Download and parse release_manifest.json for a given release tag."""
-        releases = await self.async_get_releases()
-        target_release = next((r for r in releases if r.get("tag_name") == release_tag), None)
-        if not target_release:
-            _LOGGER.error("Release %s not found in release catalog", release_tag)
-            return None
+        """Download and parse release_manifest.json for a given release tag with local fallback."""
+        if release_tag:
+            releases = await self.async_get_releases()
+            target_release = next((r for r in releases if r.get("tag_name") == release_tag), None)
+            if target_release:
+                manifest_asset = next(
+                    (a for a in target_release.get("assets", []) if a.get("name") == MANIFEST_FILENAME),
+                    None,
+                )
+                if manifest_asset and manifest_asset.get("browser_download_url"):
+                    download_url = manifest_asset.get("browser_download_url")
+                    try:
+                        async with self._session.get(download_url, timeout=15) as resp:
+                            if resp.status == 200:
+                                data = await resp.json()
+                                cache_file = self._cache_dir / f"manifest_{release_tag}.json"
+                                await self.hass.async_add_executor_job(
+                                    cache_file.write_text, json.dumps(data), "utf-8"
+                                )
+                                return data
+                    except Exception as err:
+                        _LOGGER.debug("Could not fetch remote manifest for %s: %s", release_tag, err)
 
-        manifest_asset = next(
-            (a for a in target_release.get("assets", []) if a.get("name") == MANIFEST_FILENAME),
-            None,
-        )
-        if not manifest_asset:
-            _LOGGER.error("Release %s lacks %s asset", release_tag, MANIFEST_FILENAME)
-            return None
+            cache_file = self._cache_dir / f"manifest_{release_tag}.json"
+            if cache_file.exists():
+                try:
+                    content = await self.hass.async_add_executor_job(cache_file.read_text, "utf-8")
+                    return json.loads(content)
+                except Exception as err:
+                    _LOGGER.debug("Error reading cached manifest: %s", err)
 
-        download_url = manifest_asset.get("browser_download_url")
-        try:
-            async with self._session.get(download_url, timeout=15) as resp:
-                if resp.status == 200:
-                    return await resp.json()
-                _LOGGER.error("Failed to download manifest: HTTP %d", resp.status)
-        except Exception as err:
-            _LOGGER.error("Error downloading release manifest: %s", err)
+        storage_manifest = self._cache_dir / MANIFEST_FILENAME
+        if storage_manifest.exists():
+            try:
+                content = await self.hass.async_add_executor_job(storage_manifest.read_text, "utf-8")
+                return json.loads(content)
+            except Exception as err:
+                _LOGGER.debug("Error reading storage manifest: %s", err)
+
+        bundled_manifest = Path(__file__).parent / MANIFEST_FILENAME
+        if bundled_manifest.exists():
+            try:
+                content = await self.hass.async_add_executor_job(bundled_manifest.read_text, "utf-8")
+                return json.loads(content)
+            except Exception as err:
+                _LOGGER.debug("Error reading bundled manifest: %s", err)
+
         return None
+
+    async def async_get_available_brands(self, release_tag: str | None = None) -> list[str]:
+        """Extract available brand keys directly from release_manifest.json."""
+        manifest = await self.async_get_release_manifest(release_tag)
+        if manifest and "brands" in manifest:
+            return list(manifest["brands"].keys())
+        return ["mitsubishi"]
 
     async def async_download_binary(
         self, release_tag: str, brand: str, board_rev: str
     ) -> tuple[Path | None, str | None]:
         """Download the matching .ota.bin asset, verify SHA-256, and return the local path."""
-        manifest = await self.async_get_release_manifest(release_tag)
+        # Sanitize release_tag in case it contains brand info or extra formatting
+        clean_tag = release_tag.split("(")[0].strip() if release_tag else ""
+        manifest = await self.async_get_release_manifest(clean_tag)
+        if not manifest or "brands" not in manifest or brand not in manifest["brands"]:
+            # Fallback to bundled manifest
+            bundled_manifest_path = Path(__file__).parent / MANIFEST_FILENAME
+            if bundled_manifest_path.exists():
+                try:
+                    content = await self.hass.async_add_executor_job(bundled_manifest_path.read_text, "utf-8")
+                    manifest = json.loads(content)
+                except Exception as err:
+                    _LOGGER.debug("Error loading bundled manifest fallback: %s", err)
+
         if not manifest or "brands" not in manifest or brand not in manifest["brands"]:
             _LOGGER.error("Manifest does not contain build for brand '%s'", brand)
             return None, None
@@ -168,52 +211,72 @@ class GitHubReleaseManager:
             _LOGGER.error("Manifest entry for brand '%s' missing filename or SHA-256", brand)
             return None, None
 
+        # 1. Check local download cache in .storage
         local_file = self._cache_dir / target_filename
-        # Check if already downloaded and checksum matches
         if local_file.exists():
             computed = await self.hass.async_add_executor_job(
                 self._compute_file_sha256, local_file
             )
             if computed == expected_sha256:
-                _LOGGER.debug("Using cached binary %s (SHA-256 valid)", local_file.name)
+                _LOGGER.info("Using cached binary %s (SHA-256 valid)", local_file.name)
                 return local_file, expected_sha256
 
-        # Find download asset in GitHub release
-        releases = await self.async_get_releases()
-        target_release = next((r for r in releases if r.get("tag_name") == release_tag), None)
-        if not target_release:
-            return None, None
-
-        asset = next(
-            (a for a in target_release.get("assets", []) if a.get("name") == target_filename),
-            None,
-        )
-        if not asset:
-            _LOGGER.error("Asset %s not found in release %s", target_filename, release_tag)
-            return None, None
-
-        download_url = asset.get("browser_download_url")
-        _LOGGER.info("Downloading %s from %s", target_filename, download_url)
-
-        async with self._session.get(download_url, timeout=60) as resp:
-            if resp.status != 200:
-                _LOGGER.error("Failed downloading binary: HTTP %d", resp.status)
-                return None, None
-            content = await resp.read()
-
-        computed_sha = hashlib.sha256(content).hexdigest()
-        if computed_sha != expected_sha256:
-            _LOGGER.error(
-                "SHA-256 checksum mismatch for %s: expected %s, got %s",
-                target_filename,
-                expected_sha256,
-                computed_sha,
+        # 2. Check bundled binaries directory inside integration package
+        bundled_file = Path(__file__).parent / "binaries" / target_filename
+        if bundled_file.exists():
+            computed = await self.hass.async_add_executor_job(
+                self._compute_file_sha256, bundled_file
             )
-            return None, None
+            if computed == expected_sha256:
+                _LOGGER.info("Using bundled binary %s (SHA-256 valid)", bundled_file.name)
+                return bundled_file, expected_sha256
+            _LOGGER.warning(
+                "Bundled binary %s SHA mismatch (got %s, expected %s)",
+                bundled_file.name,
+                computed,
+                expected_sha256,
+            )
 
-        await self.hass.async_add_executor_job(local_file.write_bytes, content)
-        _LOGGER.info("Successfully cached %s", target_filename)
-        return local_file, expected_sha256
+        # 3. Check GitHub release assets if available
+        releases = await self.async_get_releases()
+        target_release = next((r for r in releases if r.get("tag_name") == clean_tag), None)
+        if target_release:
+            asset = next(
+                (a for a in target_release.get("assets", []) if a.get("name") == target_filename),
+                None,
+            )
+            if asset and asset.get("browser_download_url"):
+                download_url = asset["browser_download_url"]
+                _LOGGER.info("Downloading %s from %s", target_filename, download_url)
+                try:
+                    async with self._session.get(download_url, timeout=60) as resp:
+                        if resp.status == 200:
+                            content = await resp.read()
+                            computed_sha = hashlib.sha256(content).hexdigest()
+                            if computed_sha == expected_sha256:
+                                self._cache_dir.mkdir(parents=True, exist_ok=True)
+                                await self.hass.async_add_executor_job(local_file.write_bytes, content)
+                                _LOGGER.info("Successfully downloaded and cached %s", target_filename)
+                                return local_file, expected_sha256
+                            _LOGGER.error("SHA-256 checksum mismatch for downloaded %s", target_filename)
+                        else:
+                            _LOGGER.error("Failed downloading binary: HTTP %d", resp.status)
+                except Exception as err:
+                    _LOGGER.error("Error downloading binary from %s: %s", download_url, err)
+
+        # 4. Fallback search in bundled binaries by brand prefix
+        bundled_dir = Path(__file__).parent / "binaries"
+        if bundled_dir.exists():
+            for f in bundled_dir.glob(f"openhvac-{brand}-*.ota.bin"):
+                computed = await self.hass.async_add_executor_job(
+                    self._compute_file_sha256, f
+                )
+                if computed == expected_sha256:
+                    _LOGGER.info("Using matching brand bundled binary %s (SHA-256 valid)", f.name)
+                    return f, expected_sha256
+
+        _LOGGER.error("Could not resolve binary %s for brand %s", target_filename, brand)
+        return None, None
 
     @staticmethod
     def _compute_file_sha256(path: Path) -> str:

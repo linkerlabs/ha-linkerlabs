@@ -10,9 +10,9 @@ import voluptuous as vol
 
 from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_PORT
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResult
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, selector
 
 from .const import (
     CONF_BOARD_REV,
@@ -21,6 +21,7 @@ from .const import (
     CONF_FIRMWARE_VERSION,
     CONF_MAC,
     CONF_NOISE_PSK,
+    CONF_TARGET_BRAND,
     DEFAULT_API_PORT,
     DOMAIN,
 )
@@ -188,5 +189,113 @@ class OpenHVACConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 CONF_BOARD_REV: "1.0",
                 CONF_FIRMWARE_VERSION: version,
                 CONF_ESPHOME_ENTRY_ID: esphome_entry_id,
+            },
+        )
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(
+        config_entry: config_entries.ConfigEntry,
+    ) -> config_entries.OptionsFlow:
+        """Create the options flow for LinkerLabs OpenHVAC."""
+        return OpenHVACOptionsFlowHandler()
+
+
+class OpenHVACOptionsFlowHandler(config_entries.OptionsFlowWithReload):
+    """Handle a multi-step options wizard for switching HVAC brands and firmware releases."""
+
+    def __init__(self) -> None:
+        """Initialize the options flow."""
+        super().__init__()
+        self.selected_brand: str | None = None
+        self.selected_version: str | None = None
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Step 1: Choose target brand profile and firmware version from release manifest."""
+        coordinator = self.hass.data[DOMAIN][self.config_entry.entry_id]
+
+        if user_input is not None:
+            self.selected_brand = user_input["target_brand"]
+            self.selected_version = user_input["target_version"]
+            return await self.async_step_safety()
+
+        brands = coordinator.available_brands or [coordinator.brand]
+        versions = coordinator.available_releases or [coordinator.installed_version]
+
+        schema = vol.Schema(
+            {
+                vol.Required(
+                    "target_brand",
+                    default=coordinator.target_brand or coordinator.brand,
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=brands,
+                        translation_key="target_brand",
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Required(
+                    "target_version",
+                    default=coordinator.target_firmware_version or coordinator.installed_version,
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=versions,
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+            }
+        )
+
+        return self.async_show_form(
+            step_id="init",
+            data_schema=schema,
+        )
+
+    async def async_step_safety(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Step 2: Pre-flight safety review, wiring check, and OTA flash confirmation."""
+        coordinator = self.hass.data[DOMAIN][self.config_entry.entry_id]
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            if user_input.get("confirm_wiring"):
+                _LOGGER.info(
+                    "User confirmed wiring safety. Triggering OTA update to %s (%s)",
+                    self.selected_brand,
+                    self.selected_version,
+                )
+                coordinator.target_brand = self.selected_brand
+                coordinator.target_firmware_version = self.selected_version
+                self.hass.async_create_task(
+                    coordinator.async_flash_target_firmware(
+                        self.selected_brand, self.selected_version
+                    )
+                )
+                return self.async_create_entry(
+                    title="",
+                    data={
+                        CONF_TARGET_BRAND: self.selected_brand,
+                        CONF_FIRMWARE_VERSION: self.selected_version,
+                    },
+                )
+            errors["base"] = "wiring_not_confirmed"
+
+        schema = vol.Schema(
+            {
+                vol.Required("confirm_wiring", default=False): selector.BooleanSelector(),
+            }
+        )
+
+        return self.async_show_form(
+            step_id="safety",
+            data_schema=schema,
+            errors=errors,
+            description_placeholders={
+                "brand": (self.selected_brand or coordinator.brand).title(),
+                "version": self.selected_version or coordinator.installed_version,
+                "current_brand": coordinator.brand.title(),
             },
         )

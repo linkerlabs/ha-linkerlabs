@@ -48,13 +48,15 @@ class OpenHVACUpdateEntity(OpenHVACEntity, UpdateEntity):
 
     @property
     def installed_version(self) -> str | None:
-        """Return currently running firmware version on the board."""
-        return self.coordinator.installed_version
+        """Return currently running firmware version and brand on the board."""
+        return f"{self.coordinator.installed_version} ({self.coordinator.brand.title()})"
 
     @property
     def latest_version(self) -> str | None:
-        """Return target or latest version available from the dropdown/release catalog."""
-        return self.coordinator.target_firmware_version or self.coordinator.installed_version
+        """Return target or latest version and brand available from the dropdowns."""
+        version = self.coordinator.target_firmware_version or self.coordinator.installed_version
+        brand = self.coordinator.target_brand or self.coordinator.brand
+        return f"{version} ({brand.title()})"
 
     @property
     def in_progress(self) -> bool:
@@ -77,11 +79,15 @@ class OpenHVACUpdateEntity(OpenHVACEntity, UpdateEntity):
         self, version: str | None, backup: bool, **kwargs: Any
     ) -> None:
         """Download binary from GitHub and push over LAN port 3232."""
-        if version:
+        if version and "(" in version:
+            clean_version = version.split("(")[0].strip()
+            self.coordinator.target_firmware_version = clean_version
+        elif version:
             self.coordinator.target_firmware_version = version
 
         _LOGGER.info(
-            "Triggering OTA update to %s on %s",
+            "Triggering OTA update for brand %s (%s) on %s",
+            self.coordinator.target_brand,
             self.coordinator.target_firmware_version,
             self.coordinator.host,
         )

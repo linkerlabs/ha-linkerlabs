@@ -28,10 +28,46 @@
       "no_openhvac_devices_found": "No unmanaged OpenHVAC controllers found in ESPHome. Ensure the device is configured in ESPHome first."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Select HVAC Profile & Firmware Version",
+        "description": "Select the HVAC manufacturer protocol and official firmware release to flash onto this controller.",
+        "data": {
+          "target_brand": "Target HVAC Brand Profile",
+          "target_version": "Target Firmware Release"
+        }
+      },
+      "safety": {
+        "title": "Pre-Flight Wiring & Safety Verification",
+        "description": "You are preparing to switch this OpenHVAC controller from {current_brand} to {brand} (Release {version}).\n\n⚠️ IMPORTANT PHYSICAL WIRING CHECK:\nDifferent HVAC brands use different connector pinouts and UART baud rates (e.g. Mitsubishi CN105 vs Daikin S21). Ensure the physical communication cable is safely disconnected from your indoor unit before flashing and rebooting.\n\nThe firmware update will be downloaded from the official release manifest, verified via SHA-256, and pushed directly over LAN port 3232 without touching your hardware calibration.",
+        "data": {
+          "confirm_wiring": "I confirm the physical HVAC wiring is safe to flash now"
+        }
+      }
+    },
+    "error": {
+      "wiring_not_confirmed": "You must check the confirmation box to proceed with flashing."
+    }
+  },
+  "selector": {
+    "target_brand": {
+      "options": {
+        "mitsubishi": "Mitsubishi Electric (CN105)",
+        "daikin": "Daikin (S21)",
+        "midea": "Midea / Carrier / Pioneer (UART)",
+        "panasonic": "Panasonic (CZ-TACG1 / CN-CNT)",
+        "hisense": "Hisense / Hitachi (UART)"
+      }
+    }
+  },
   "entity": {
     "select": {
       "target_firmware": {
         "name": "Target Firmware Release"
+      },
+      "target_hvac_profile": {
+        "name": "Target HVAC Profile"
       }
     },
     "update": {
@@ -45,6 +81,9 @@
       },
       "restart_controller": {
         "name": "Restart Controller"
+      },
+      "flash_target": {
+        "name": "Flash Selected Target"
       }
     },
     "sensor": {

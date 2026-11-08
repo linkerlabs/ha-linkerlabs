@@ -38,9 +38,6 @@
       }
     },
     "button": {
-      "restart": {
-        "name": "Restart Controller"
-      },
       "check_updates": {
         "name": "Check for Firmware Updates"
       }

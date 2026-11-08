@@ -1,6 +1,6 @@
 # Clean-Slate Testing & Developer Workflow Guide
 
-**Document Version:** 1.0.0  
+**Document Version:** 2.0.0  
 **Target Repository:** [`linkerlabs/ha-openhvac`](https://github.com/LinkerLabs/ha-openhvac)  
 **Author:** LinkerLabs Engineering  
 
@@ -8,7 +8,7 @@
 
 ## 1. Overview
 
-During active development of the Home Assistant custom integration, cached entity registries, lingering discovery flows, and stale Wi-Fi NVS configurations can produce false positives (e.g., ghost entities with `_2` suffixes or conflicting discovery prompts).
+During active development of the Home Assistant custom integration, cached entity registries, lingering discovery flows, and stale Wi-Fi NVS configurations can produce false positives (e.g., ghost entities with `_2` suffixes or suppressed discovery prompts).
 
 This guide outlines the protocol to cleanly reset both the **Home Assistant environment** and the **OpenHVAC physical board** without losing factory hardware identity and calibration.
 
@@ -25,13 +25,23 @@ This guide outlines the protocol to cleanly reset both the **Home Assistant envi
 To return the OpenHVAC board to the initial out-of-the-box state (broadcasting the **`OpenHVAC <Brand> Setup`** AP) while preserving all factory calibration:
 
 ```bash
-# Erase strictly the 16 KB default NVS partition (offset 0x9000, size 0x4000)
-python -m esptool --port COM3 erase_region 0x9000 0x4000
+# Using the automated safety script (auto-detects COM port):
+python scripts/reset_device.py
+
+# Or specify a port:
+python scripts/reset_device.py --port COM3
 ```
 
 * **Wiped**: Wi-Fi SSID, Wi-Fi password, runtime states.
 * **Preserved**: `factory_cal` (`0xf000`), bootloader, partition table, and compiled firmware.
 * **Result**: On reboot, the status LED blinks and the captive portal Wi-Fi network re-appears immediately.
+
+### Soft Reboot for mDNS Re-Announcement (Zero Cable)
+If the board is already on Wi-Fi and you just want to trigger fresh mDNS packets:
+```bash
+python scripts/reset_device.py --reboot-only
+```
+Or click `button.restart_controller` in Home Assistant, or cycle power.
 
 ### Emergency Recovery: If the Board Was Accidentally Full-Erased
 If a full chip erase was performed by mistake, restore the board using the firmware toolchain:
@@ -47,49 +57,43 @@ python build.py --brand mitsubishi
 
 ---
 
-## 3. Home Assistant Reset Protocol (Clearing Ghost Devices & Caches)
+## 3. Remote Server Testing Rig (`homeserver@192.168.3.14`)
 
-### Step 1: Remove Integration Entry via UI
-1. In Home Assistant, navigate to **Settings** $\rightarrow$ **Devices & Services**.
-2. Find the **LinkerLabs OpenHVAC** integration card (or any old ESPHome entry).
-3. Click the three dots ($\vdots$) $\rightarrow$ **Delete**.
+The primary test rig runs directly on the local physical network at `192.168.3.14`.
 
-### Step 2: Purge Orphaned Entities
-1. Go to **Settings** $\rightarrow$ **Devices & Services** $\rightarrow$ **Entities**.
-2. Click the filter icon and select **Restored** and **Unavailable**.
-3. Select any residual entities matching `openhvac_*` or `climate.openhvac_*` and click **Delete Selected**.
-4. Check **Settings** $\rightarrow$ **Devices & Services** $\rightarrow$ **Devices**. If an empty OpenHVAC device remains, select it and click **Delete**.
+### 3.1 Deploy Integration
+```bash
+python scripts/deploy.py
+```
+Syncs code to `/home/homeserver/homeassistant/config/custom_components/openhvac`, restarts container `homeassistant`, and streams live logs.
+
+### 3.2 Reset Remote HA for Fresh Discovery
+```bash
+python scripts/unpair_ha_device.py --mac "a0:a3:b3:97:4b:30"
+```
+Stops HA, backs up registries, removes OpenHVAC config entries, and restarts HA so the board is discovered fresh upon boot.
 
 ---
 
-## 4. Ephemeral Development Environment: Docker Test Rig
+## 4. Local Ephemeral Development Environment: Docker Test Rig
 
-To test discovery, config flows, and entity provisioning without polluting a primary smart home system, use a local, isolated Docker container:
+For local, isolated testing on Windows:
 
 ### 4.1 Launching the Test Container
-Run Home Assistant with host networking (required for Zeroconf mDNS discovery) and mount the integration directly:
-
 ```powershell
-# Create an isolated temporary config directory
 mkdir D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-test-config
 
-# Start clean Home Assistant container
 docker run -d `
   --name ha-dev `
   --restart unless-stopped `
-  --network host `
+  -p 8123:8123 `
   -v D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-test-config:/config `
   -v D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-openhvac\custom_components\openhvac:/config/custom_components/openhvac `
   ghcr.io/home-assistant/home-assistant:stable
 ```
 
 ### 4.2 Instant Clean-Slate Reset (Takes 3 Seconds)
-To wipe all state and test the initial out-of-the-box discovery flow again from scratch:
-
-```powershell
-docker stop ha-dev
-Remove-Item -Recurse -Force D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-test-config\.storage
-docker start ha-dev
+```bash
+python scripts/reset_local_rig.py
 ```
-
-This clears all device registries, entity history, and ignored discovery flows, providing a completely pristine test environment for every run.
+Wipes `.storage` and restarts `ha-dev` in 3 seconds.

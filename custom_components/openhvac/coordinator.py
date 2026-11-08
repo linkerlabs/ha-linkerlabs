@@ -10,7 +10,11 @@ import aioesphomeapi
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
+from homeassistant.helpers.device_registry import (
+    CONNECTION_NETWORK_MAC,
+    DeviceInfo,
+    format_mac,
+)
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import (
@@ -74,11 +78,16 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return self.mac.lower().replace(":", "").replace("-", "")
 
     @property
+    def formatted_mac(self) -> str:
+        """Return canonical colon-delimited lower-case MAC address."""
+        return format_mac(self.mac)
+
+    @property
     def device_info(self) -> DeviceInfo:
         """Return canonical Home Assistant device registry information."""
         return DeviceInfo(
-            connections={(CONNECTION_NETWORK_MAC, self.mac)},
-            identifiers={(DOMAIN, self.mac)},
+            connections={(CONNECTION_NETWORK_MAC, self.formatted_mac)},
+            identifiers={(DOMAIN, self.clean_mac)},
             name=f"OpenHVAC ({self.brand.title()})",
             manufacturer=MANUFACTURER,
             model=f"OpenHVAC Rev {self.board_rev} ({self.brand.title()})",
@@ -108,9 +117,25 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _LOGGER.warning("Could not query OpenHVAC Native API (offline or firewalled): %s", err)
 
     async def async_refresh_releases(self, force_refresh: bool = False) -> None:
-        """Fetch latest available releases from GitHub."""
+        """Fetch latest available releases from GitHub with local cache fallback."""
         releases = await self.github_manager.async_get_releases(force_refresh=force_refresh)
-        self.available_releases = [r["tag_name"] for r in releases if "tag_name" in r]
+        tags = [r["tag_name"] for r in releases if "tag_name" in r]
+
+        # If GitHub is unavailable or has no releases, check local cache directory
+        if not tags:
+            local_manifest = self.github_manager._cache_dir / "release_manifest.json"
+            if local_manifest.exists():
+                try:
+                    import json
+                    manifest_data = json.loads(local_manifest.read_text(encoding="utf-8"))
+                    brand_info = manifest_data.get("brands", {}).get(self.brand, {})
+                    local_version = brand_info.get("firmware_version")
+                    if local_version:
+                        tags = [f"v{local_version}" if not local_version.startswith("v") else local_version]
+                except Exception as err:
+                    _LOGGER.debug("Could not parse local fallback manifest: %s", err)
+
+        self.available_releases = tags
         if self.available_releases and not self.target_firmware_version:
             self.target_firmware_version = self.available_releases[0]
         self.async_update_listeners()

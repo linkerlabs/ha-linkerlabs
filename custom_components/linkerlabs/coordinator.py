@@ -121,21 +121,24 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         diagnostics: dict[str, Any] = {}
         if parent:
-            ent_reg = er.async_get(self.hass)
-            for entry in er.async_entries_for_device(ent_reg, parent.id):
-                state_obj = self.hass.states.get(entry.entity_id)
-                if not state_obj:
-                    continue
-                short_name = entry.original_name or entry.name or entry.entity_id.split(".")[-1]
-                diagnostics[entry.entity_id] = {
-                    "entity_id": entry.entity_id,
-                    "name": short_name,
-                    "state": state_obj.state,
-                    "unit": state_obj.attributes.get("unit_of_measurement"),
-                    "device_class": state_obj.attributes.get("device_class"),
-                    "domain": entry.domain,
-                    "category": str(entry.entity_category) if entry.entity_category else None,
-                }
+            try:
+                ent_reg = er.async_get(self.hass)
+                for entry in er.async_entries_for_device(ent_reg, parent.id):
+                    state_obj = self.hass.states.get(entry.entity_id)
+                    if not state_obj:
+                        continue
+                    short_name = entry.original_name or entry.name or entry.entity_id.split(".")[-1]
+                    diagnostics[entry.entity_id] = {
+                        "entity_id": entry.entity_id,
+                        "name": short_name,
+                        "state": state_obj.state,
+                        "unit": state_obj.attributes.get("unit_of_measurement"),
+                        "device_class": state_obj.attributes.get("device_class"),
+                        "domain": entry.domain,
+                        "category": str(entry.entity_category) if entry.entity_category else None,
+                    }
+            except Exception as err:
+                _LOGGER.debug("Could not collect device diagnostics for %s: %s", self.mac, err)
 
         return {
             "entry_id": self.entry.entry_id,

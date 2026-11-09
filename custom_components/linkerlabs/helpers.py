@@ -125,11 +125,17 @@ def async_reconcile_device_attachment(
         # 3. Update primary device configuration_url and serial_number
         if hasattr(dev_reg, "async_update_device"):
             suffix = mac_suffix(mac)
-            dev_reg.async_update_device(
-                parent.id,
-                configuration_url="homeassistant://navigate/openhvac",
-                serial_number=f"LL-OH10-{suffix}",
-            )
+            try:
+                dev_reg.async_update_device(
+                    parent.id,
+                    configuration_url="homeassistant://navigate/openhvac",
+                    serial_number=f"LL-OH10-{suffix}",
+                )
+            except TypeError:
+                dev_reg.async_update_device(
+                    parent.id,
+                    configuration_url="homeassistant://navigate/openhvac",
+                )
             _LOGGER.debug(
                 "Set OpenHVAC configuration_url and serial_number LL-OH10-%s for device %s",
                 suffix,

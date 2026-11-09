@@ -29,11 +29,11 @@ export class OpenHVACPanel extends LitElement {
       display: flex;
       flex-direction: column;
       min-height: 100vh;
-      background-color: var(--primary-background-color, #0b0f19);
-      color: var(--primary-text-color, #f8fafc);
+      background-color: var(--primary-background-color);
+      color: var(--primary-text-color);
       overflow-y: auto;
       box-sizing: border-box;
-      font-family: var(--paper-font-body1_-_font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+      font-family: var(--ha-font-family, var(--paper-font-body1_-_font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif));
     }
 
     /* Panel App Header */
@@ -42,8 +42,8 @@ export class OpenHVACPanel extends LitElement {
       align-items: center;
       justify-content: space-between;
       padding: 16px 24px;
-      background-color: var(--app-header-background-color, #111827);
-      border-bottom: 1px solid var(--divider-color, rgba(255, 255, 255, 0.08));
+      background-color: var(--app-header-background-color, var(--primary-background-color));
+      border-bottom: 1px solid var(--divider-color, rgba(127, 127, 127, 0.15));
       position: sticky;
       top: 0;
       z-index: 20;
@@ -57,6 +57,7 @@ export class OpenHVACPanel extends LitElement {
       width: 32px;
       height: 32px;
       flex-shrink: 0;
+      color: var(--primary-text-color);
     }
     .header-titles {
       display: flex;
@@ -66,7 +67,7 @@ export class OpenHVACPanel extends LitElement {
       font-size: 18px;
       font-weight: 700;
       margin: 0;
-      color: var(--primary-text-color, #f8fafc);
+      color: var(--primary-text-color);
       letter-spacing: -0.02em;
       display: flex;
       align-items: center;
@@ -74,7 +75,7 @@ export class OpenHVACPanel extends LitElement {
     }
     .panel-subtitle {
       font-size: 12px;
-      color: var(--secondary-text-color, #94a3b8);
+      color: var(--secondary-text-color);
       text-transform: uppercase;
       letter-spacing: 0.06em;
       font-weight: 600;
@@ -83,19 +84,19 @@ export class OpenHVACPanel extends LitElement {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: var(--secondary-background-color, rgba(127, 127, 127, 0.08));
+      border: 1px solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, 0.2)));
       border-radius: 8px;
       padding: 8px 14px;
       font-size: 13px;
       font-weight: 500;
-      color: var(--primary-text-color, #f8fafc);
+      color: var(--primary-text-color);
       cursor: pointer;
       transition: all 0.2s ease;
     }
     .btn-refresh:hover:not(:disabled) {
-      background: rgba(255, 255, 255, 0.1);
-      border-color: rgba(255, 255, 255, 0.25);
+      background: var(--table-row-alternative-background-color, rgba(127, 127, 127, 0.15));
+      border-color: var(--primary-color, #0ea5e9);
     }
     .btn-refresh:disabled {
       opacity: 0.6;
@@ -127,26 +128,26 @@ export class OpenHVACPanel extends LitElement {
       gap: 14px;
     }
     .kpi-tile {
-      background: #1e293b;
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      border-radius: 12px;
+      background: var(--ha-card-background, var(--card-background-color, var(--secondary-background-color)));
+      border: var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, 0.15)));
+      border-radius: var(--ha-card-border-radius, 12px);
       padding: 14px 18px;
       display: flex;
       flex-direction: column;
       gap: 4px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      box-shadow: var(--ha-card-box-shadow, 0 2px 8px rgba(0, 0, 0, 0.08));
     }
     .kpi-label {
       font-size: 11px;
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: #94a3b8;
+      color: var(--secondary-text-color);
     }
     .kpi-value {
       font-size: 18px;
       font-weight: 700;
-      color: #f8fafc;
+      color: var(--primary-text-color);
       display: flex;
       align-items: center;
       gap: 8px;
@@ -155,43 +156,44 @@ export class OpenHVACPanel extends LitElement {
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background-color: #22c55e;
-      box-shadow: 0 0 8px #22c55e;
+      background-color: var(--success-color, #22c55e);
+      box-shadow: 0 0 8px var(--success-color, #22c55e);
     }
 
     /* Unmanaged Alert Banner */
     .unmanaged-banner {
-      background: rgba(245, 158, 11, 0.1);
-      border: 1px solid rgba(245, 158, 11, 0.3);
+      background: rgba(var(--rgb-warning-color, 245, 158, 11), 0.12);
+      border: 1px solid rgba(var(--rgb-warning-color, 245, 158, 11), 0.35);
       border-radius: 12px;
       padding: 16px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
+      color: var(--primary-text-color);
     }
     .unmanaged-title {
       font-size: 14px;
       font-weight: 600;
-      color: #fbbf24;
+      color: var(--warning-color, #f59e0b);
       margin-bottom: 2px;
     }
     .unmanaged-sub {
       font-size: 12px;
-      color: #cbd5e1;
+      color: var(--secondary-text-color);
     }
 
     /* Accordion Node Card */
     .node-card {
-      background: #1e293b;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 14px;
+      background: var(--ha-card-background, var(--card-background-color, var(--primary-background-color)));
+      border: var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, 0.15)));
+      border-radius: var(--ha-card-border-radius, 14px);
       overflow: hidden;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+      box-shadow: var(--ha-card-box-shadow, 0 2px 10px rgba(0, 0, 0, 0.1));
       transition: border-color 0.2s ease;
     }
     .node-card:hover {
-      border-color: rgba(255, 255, 255, 0.16);
+      border-color: var(--primary-color, rgba(127, 127, 127, 0.3));
     }
 
     /* Accordion Trigger Header */
@@ -202,12 +204,12 @@ export class OpenHVACPanel extends LitElement {
       justify-content: space-between;
       cursor: pointer;
       user-select: none;
-      background: #1e293b;
+      background: transparent;
       transition: background-color 0.15s ease;
       gap: 16px;
     }
     .accordion-header:hover {
-      background: #243248;
+      background: var(--table-row-alternative-background-color, rgba(127, 127, 127, 0.05));
     }
     .header-device-info {
       display: flex;
@@ -217,13 +219,13 @@ export class OpenHVACPanel extends LitElement {
     .chevron-icon {
       width: 18px;
       height: 18px;
-      color: #94a3b8;
+      color: var(--secondary-text-color);
       transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
       flex-shrink: 0;
     }
     .chevron-icon.expanded {
       transform: rotate(90deg);
-      color: #0ea5e9;
+      color: var(--primary-color, #0ea5e9);
     }
     .device-title-area {
       display: flex;
@@ -233,21 +235,21 @@ export class OpenHVACPanel extends LitElement {
     .device-name {
       font-size: 16px;
       font-weight: 700;
-      color: #f8fafc;
+      color: var(--primary-text-color);
       display: flex;
       align-items: center;
       gap: 8px;
     }
     .device-submeta {
       font-size: 12px;
-      color: #94a3b8;
+      color: var(--secondary-text-color);
       display: flex;
       align-items: center;
       gap: 6px;
     }
     .sn-tag {
       font-family: monospace;
-      color: #38bdf8;
+      color: var(--primary-color, #0ea5e9);
       font-weight: 600;
     }
     .header-badge-group {
@@ -270,24 +272,24 @@ export class OpenHVACPanel extends LitElement {
       letter-spacing: 0.04em;
     }
     .badge-brand {
-      background: rgba(14, 165, 233, 0.15);
-      border: 1px solid rgba(14, 165, 233, 0.35);
-      color: #38bdf8;
+      background: rgba(var(--rgb-primary-color, 14, 165, 233), 0.12);
+      border: 1px solid rgba(var(--rgb-primary-color, 14, 165, 233), 0.3);
+      color: var(--primary-color, #0ea5e9);
     }
     .badge-slot {
-      background: rgba(148, 163, 184, 0.12);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      color: #cbd5e1;
+      background: var(--secondary-background-color, rgba(127, 127, 127, 0.08));
+      border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.15));
+      color: var(--secondary-text-color);
     }
     .badge-ver {
-      background: rgba(34, 197, 94, 0.15);
-      border: 1px solid rgba(34, 197, 94, 0.35);
-      color: #4ade80;
+      background: rgba(var(--rgb-success-color, 34, 197, 94), 0.12);
+      border: 1px solid rgba(var(--rgb-success-color, 34, 197, 94), 0.3);
+      color: var(--success-color, #22c55e);
     }
     .badge-flashing {
-      background: rgba(245, 158, 11, 0.18);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      color: #fbbf24;
+      background: rgba(var(--rgb-warning-color, 245, 158, 11), 0.18);
+      border: 1px solid rgba(var(--rgb-warning-color, 245, 158, 11), 0.4);
+      color: var(--warning-color, #f59e0b);
       animation: pulse 1.5s infinite;
     }
     @keyframes pulse {
@@ -297,8 +299,8 @@ export class OpenHVACPanel extends LitElement {
 
     /* Accordion Drawer */
     .accordion-drawer {
-      border-top: 1px solid rgba(255, 255, 255, 0.07);
-      background: #182234;
+      border-top: 1px solid var(--divider-color, rgba(127, 127, 127, 0.12));
+      background: var(--secondary-background-color, rgba(127, 127, 127, 0.04));
       padding: 22px;
       display: flex;
       flex-direction: column;
@@ -311,7 +313,7 @@ export class OpenHVACPanel extends LitElement {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: #94a3b8;
+      color: var(--secondary-text-color);
       margin-bottom: 10px;
       display: flex;
       align-items: center;
@@ -325,8 +327,8 @@ export class OpenHVACPanel extends LitElement {
       gap: 12px;
     }
     .telemetry-item {
-      background: #1e293b;
-      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: var(--ha-card-background, var(--card-background-color, var(--primary-background-color)));
+      border: 1px solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, 0.12)));
       border-radius: 10px;
       padding: 10px 14px;
       display: flex;
@@ -336,30 +338,30 @@ export class OpenHVACPanel extends LitElement {
     .item-label {
       font-size: 11px;
       font-weight: 600;
-      color: #64748b;
+      color: var(--secondary-text-color);
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
     .item-value {
       font-size: 13px;
       font-weight: 600;
-      color: #f1f5f9;
+      color: var(--primary-text-color);
       font-family: monospace;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .item-value.highlight {
-      color: #38bdf8;
+      color: var(--primary-color, #0ea5e9);
     }
     .item-value.success {
-      color: #4ade80;
+      color: var(--success-color, #22c55e);
     }
 
     /* Flash Control Container */
     .flash-container {
-      background: #1e293b;
-      border: 1px solid rgba(14, 165, 233, 0.2);
+      background: var(--ha-card-background, var(--card-background-color, var(--primary-background-color)));
+      border: 1px solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, 0.15)));
       border-radius: 12px;
       padding: 18px 20px;
       display: flex;
@@ -386,17 +388,17 @@ export class OpenHVACPanel extends LitElement {
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: #94a3b8;
+      color: var(--secondary-text-color);
     }
     .select-wrapper {
       position: relative;
     }
     select {
       width: 100%;
-      background: #0f172a;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: var(--input-fill-color, var(--secondary-background-color, rgba(127, 127, 127, 0.06)));
+      border: 1px solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, 0.2)));
       border-radius: 8px;
-      color: #f8fafc;
+      color: var(--primary-text-color);
       padding: 10px 36px 10px 12px;
       font-size: 13px;
       font-weight: 500;
@@ -407,7 +409,7 @@ export class OpenHVACPanel extends LitElement {
       transition: border-color 0.2s;
     }
     select:focus {
-      border-color: #0ea5e9;
+      border-color: var(--primary-color, #0ea5e9);
     }
     select:disabled {
       opacity: 0.5;
@@ -421,13 +423,13 @@ export class OpenHVACPanel extends LitElement {
       width: 16px;
       height: 16px;
       pointer-events: none;
-      color: #94a3b8;
+      color: var(--secondary-text-color);
     }
 
     /* Action Button */
     .btn-action {
-      background: #0ea5e9;
-      color: #ffffff;
+      background: var(--primary-color, #0ea5e9);
+      color: var(--text-primary-color, #ffffff);
       border: none;
       border-radius: 10px;
       padding: 12px 20px;
@@ -439,18 +441,19 @@ export class OpenHVACPanel extends LitElement {
       gap: 8px;
       cursor: pointer;
       transition: all 0.2s ease;
-      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.3);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
     }
     .btn-action:hover:not(:disabled) {
-      background: #0284c7;
+      filter: brightness(1.1);
       transform: translateY(-1px);
     }
     .btn-action:disabled {
-      background: rgba(255, 255, 255, 0.08);
-      color: #64748b;
+      background: var(--disabled-color, var(--secondary-background-color, rgba(127, 127, 127, 0.12)));
+      color: var(--disabled-text-color, var(--secondary-text-color));
       cursor: not-allowed;
       box-shadow: none;
       transform: none;
+      border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.1));
     }
 
     /* Live Progress Bar */
@@ -464,17 +467,18 @@ export class OpenHVACPanel extends LitElement {
       justify-content: space-between;
       font-size: 12px;
       font-weight: 600;
+      color: var(--secondary-text-color);
     }
     .progress-track {
       width: 100%;
       height: 8px;
-      background: rgba(255, 255, 255, 0.08);
+      background: var(--divider-color, rgba(127, 127, 127, 0.15));
       border-radius: 9999px;
       overflow: hidden;
     }
     .progress-bar {
       height: 100%;
-      background: linear-gradient(90deg, #0ea5e9, #38bdf8);
+      background: linear-gradient(90deg, var(--primary-color, #0ea5e9), var(--accent-color, #38bdf8));
       border-radius: 9999px;
       transition: width 0.3s ease;
     }
@@ -482,7 +486,7 @@ export class OpenHVACPanel extends LitElement {
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: #38bdf8;
+      background: var(--primary-color, #0ea5e9);
       display: inline-block;
       animation: pulse 1s infinite;
     }
@@ -491,14 +495,15 @@ export class OpenHVACPanel extends LitElement {
     .empty-state {
       text-align: center;
       padding: 48px 20px;
-      background: #1e293b;
-      border-radius: 14px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: var(--ha-card-background, var(--card-background-color, var(--primary-background-color)));
+      border-radius: var(--ha-card-border-radius, 14px);
+      border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.15));
+      color: var(--secondary-text-color);
     }
     .empty-icon {
       width: 48px;
       height: 48px;
-      color: #64748b;
+      color: var(--secondary-text-color);
       margin-bottom: 12px;
     }
   `;

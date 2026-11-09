@@ -31,12 +31,19 @@ export class OpenHVACPanel extends LitElement {
   @state() private _errors: Record<string, string> = {};
 
   private _unsubFleet?: () => void;
+  private _presenceInterval?: number;
 
   static override styles = panelStyles;
 
   override connectedCallback(): void {
     super.connectedCallback();
     this._subscribeFleet();
+    // 1. Initial ground-truth probe immediately on connect
+    this._probeAllNodes();
+    // 2. Foreground presence verification while panel is active
+    this._presenceInterval = window.setInterval(() => {
+      this._probeAllNodes();
+    }, 8000);
   }
 
   override disconnectedCallback(): void {
@@ -45,26 +52,50 @@ export class OpenHVACPanel extends LitElement {
       this._unsubFleet();
       this._unsubFleet = undefined;
     }
+    if (this._presenceInterval) {
+      window.clearInterval(this._presenceInterval);
+      this._presenceInterval = undefined;
+    }
   }
 
   override updated(changedProperties: PropertyValues): void {
     super.updated(changedProperties);
-    // On-the-fly reactivity: sync hardware telemetry whenever any adopted entity updates in hass.states
+    // Sync hardware telemetry from hass.states without mutating @state arrays in render lifecycle
     if (changedProperties.has("hass") && this.hass?.states && this._fleetNodes.length > 0) {
-      let hasTelemetryChange = false;
+      let anyStatusChanged = false;
       for (const node of this._fleetNodes) {
         if (!node.diagnostics) continue;
+        let hasActiveTelemetry = false;
         for (const diag of Object.values(node.diagnostics)) {
           const liveEntity = this.hass.states[diag.entity_id];
-          if (liveEntity && liveEntity.state !== diag.state) {
-            diag.state = liveEntity.state;
-            hasTelemetryChange = true;
+          if (liveEntity) {
+            if (liveEntity.state !== diag.state) {
+              diag.state = liveEntity.state;
+            }
+            if (liveEntity.state !== "unavailable" && liveEntity.state !== "unknown") {
+              hasActiveTelemetry = true;
+            }
           }
         }
+        if (hasActiveTelemetry && node.is_online === false) {
+          node.is_online = true;
+          anyStatusChanged = true;
+        }
       }
-      if (hasTelemetryChange) {
+      if (anyStatusChanged) {
         this.requestUpdate();
       }
+    }
+  }
+
+  private async _probeAllNodes(): Promise<void> {
+    if (!this.hass?.connection) return;
+    try {
+      await this.hass.connection.sendMessagePromise({
+        type: "linkerlabs/fleet/probe_node",
+      });
+    } catch (err) {
+      console.debug("Fleet presence probe:", err);
     }
   }
 

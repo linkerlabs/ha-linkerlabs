@@ -263,21 +263,21 @@ E.elementStyles = [], E.shadowRootOptions = { mode: "open" }, E[H("elementProper
  * SPDX-License-Identifier: BSD-3-Clause
  */
 const Q = globalThis, ie = (a) => a, D = Q.trustedTypes, oe = D ? D.createPolicy("lit-html", { createHTML: (a) => a }) : void 0, ge = "$lit$", $ = `lit$${Math.random().toFixed(9).slice(2)}$`, ve = "?" + $, Le = `<${ve}>`, k = document, B = () => k.createComment(""), R = (a) => a === null || typeof a != "object" && typeof a != "function", X = Array.isArray, Me = (a) => X(a) || typeof a?.[Symbol.iterator] == "function", Z = `[ 	
-\f\r]`, N = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, ne = /-->/g, le = />/g, w = RegExp(`>|${Z}(?:([^\\s"'>=/]+)(${Z}*=${Z}*(?:[^ 	
+\f\r]`, U = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, ne = /-->/g, le = />/g, w = RegExp(`>|${Z}(?:([^\\s"'>=/]+)(${Z}*=${Z}*(?:[^ 	
 \f\r"'\`<>=]|("|')|))|$)`, "g"), de = /'/g, ce = /"/g, fe = /^(?:script|style|textarea|title)$/i, Pe = (a) => (e, ...t) => ({ _$litType$: a, strings: e, values: t }), d = Pe(1), C = Symbol.for("lit-noChange"), p = Symbol.for("lit-nothing"), pe = /* @__PURE__ */ new WeakMap(), A = k.createTreeWalker(k, 129);
 function be(a, e) {
   if (!X(a) || !a.hasOwnProperty("raw")) throw Error("invalid template strings array");
   return oe !== void 0 ? oe.createHTML(e) : e;
 }
-const Oe = (a, e) => {
+const Ne = (a, e) => {
   const t = a.length - 1, s = [];
-  let r, i = e === 2 ? "<svg>" : e === 3 ? "<math>" : "", o = N;
+  let r, i = e === 2 ? "<svg>" : e === 3 ? "<math>" : "", o = U;
   for (let l = 0; l < t; l++) {
     const n = a[l];
     let h, g, c = -1, u = 0;
-    for (; u < n.length && (o.lastIndex = u, g = o.exec(n), g !== null); ) u = o.lastIndex, o === N ? g[1] === "!--" ? o = ne : g[1] !== void 0 ? o = le : g[2] !== void 0 ? (fe.test(g[2]) && (r = RegExp("</" + g[2], "g")), o = w) : g[3] !== void 0 && (o = w) : o === w ? g[0] === ">" ? (o = r ?? N, c = -1) : g[1] === void 0 ? c = -2 : (c = o.lastIndex - g[2].length, h = g[1], o = g[3] === void 0 ? w : g[3] === '"' ? ce : de) : o === ce || o === de ? o = w : o === ne || o === le ? o = N : (o = w, r = void 0);
+    for (; u < n.length && (o.lastIndex = u, g = o.exec(n), g !== null); ) u = o.lastIndex, o === U ? g[1] === "!--" ? o = ne : g[1] !== void 0 ? o = le : g[2] !== void 0 ? (fe.test(g[2]) && (r = RegExp("</" + g[2], "g")), o = w) : g[3] !== void 0 && (o = w) : o === w ? g[0] === ">" ? (o = r ?? U, c = -1) : g[1] === void 0 ? c = -2 : (c = o.lastIndex - g[2].length, h = g[1], o = g[3] === void 0 ? w : g[3] === '"' ? ce : de) : o === ce || o === de ? o = w : o === ne || o === le ? o = U : (o = w, r = void 0);
     const b = o === w && a[l + 1].startsWith("/>") ? " " : "";
-    i += o === N ? n + Le : c >= 0 ? (s.push(h), n.slice(0, c) + ge + n.slice(c) + $ + b) : n + $ + (c === -2 ? l : b);
+    i += o === U ? n + Le : c >= 0 ? (s.push(h), n.slice(0, c) + ge + n.slice(c) + $ + b) : n + $ + (c === -2 ? l : b);
   }
   return [be(a, i + (a[t] || "<?>") + (e === 2 ? "</svg>" : e === 3 ? "</math>" : "")), s];
 };
@@ -286,7 +286,7 @@ class T {
     let r;
     this.parts = [];
     let i = 0, o = 0;
-    const l = e.length - 1, n = this.parts, [h, g] = Oe(e, t);
+    const l = e.length - 1, n = this.parts, [h, g] = Ne(e, t);
     if (this.el = T.createElement(h, s), A.currentNode = this.el.content, t === 2 || t === 3) {
       const c = this.el.content.firstChild;
       c.replaceWith(...c.childNodes);
@@ -295,7 +295,7 @@ class T {
       if (r.nodeType === 1) {
         if (r.hasAttributes()) for (const c of r.getAttributeNames()) if (c.endsWith(ge)) {
           const u = g[o++], b = r.getAttribute(c).split($), x = /([.?@])?(.*)/.exec(u);
-          n.push({ type: 1, index: i, name: x[2], strings: b, ctor: x[1] === "." ? Ne : x[1] === "?" ? He : x[1] === "@" ? Be : q }), r.removeAttribute(c);
+          n.push({ type: 1, index: i, name: x[2], strings: b, ctor: x[1] === "." ? Ue : x[1] === "?" ? He : x[1] === "@" ? Be : q }), r.removeAttribute(c);
         } else c.startsWith($) && (n.push({ type: 6, index: i }), r.removeAttribute(c));
         if (fe.test(r.tagName)) {
           const c = r.textContent.split($), u = c.length - 1;
@@ -324,7 +324,7 @@ function M(a, e, t = a, s) {
   const i = R(e) ? void 0 : e._$litDirective$;
   return r?.constructor !== i && (r?._$AO?.(!1), i === void 0 ? r = void 0 : (r = new i(a), r._$AT(a, t, s)), s !== void 0 ? (t._$Co ??= [])[s] = r : t._$Cl = r), r !== void 0 && (e = M(a, r._$AS(a, e.values), r, s)), e;
 }
-class Ue {
+class Oe {
   constructor(e, t) {
     this._$AV = [], this._$AN = void 0, this._$AD = e, this._$AM = t;
   }
@@ -386,7 +386,7 @@ class V {
     const { values: t, _$litType$: s } = e, r = typeof s == "number" ? this._$AC(e) : (s.el === void 0 && (s.el = T.createElement(be(s.h, s.h[0]), this.options)), s);
     if (this._$AH?._$AD === r) this._$AH.p(t);
     else {
-      const i = new Ue(r, this), o = i.u(this.options);
+      const i = new Oe(r, this), o = i.u(this.options);
       i.p(t), this.T(o), this._$AH = i;
     }
   }
@@ -436,7 +436,7 @@ class q {
     e === p ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
   }
 }
-class Ne extends q {
+class Ue extends q {
   constructor() {
     super(...arguments), this.type = 3;
   }
@@ -686,7 +686,7 @@ function Ye(a = 48) {
     </svg>
   `;
 }
-var Je = Object.defineProperty, O = (a, e, t, s) => {
+var Je = Object.defineProperty, N = (a, e, t, s) => {
   for (var r = void 0, i = a.length - 1, o; i >= 0; i--)
     (o = a[i]) && (r = o(e, t, r) || r);
   return r && Je(e, t, r), r;
@@ -776,7 +776,7 @@ class S extends L {
       `;
     const s = t.attributes || {}, r = t.state !== "unavailable", i = !!(s.in_progress || this._isSubmitting), o = Math.min(Math.max(s.update_percentage ?? 0, 0), 100), l = (s.current_brand || "mitsubishi").toLowerCase(), n = s.installed_version || (t.state !== "off" && t.state !== "on" && t.state !== "unavailable" ? t.state : "v1.0.0"), h = s.hw_revision || "Rev 1.0", g = s.active_partition || "ota_0", c = s.status_message || `Flashing target partition (${o}%)...`, u = s.available_brands && s.available_brands.length > 0 ? s.available_brands : ["mitsubishi", "daikin", "panasonic", "hisense"], b = s.available_versions && s.available_versions.length > 0 ? s.available_versions : [n, s.latest_version].filter(Boolean);
     !this._selectedBrand && u.length > 0 && (this._selectedBrand = u.includes(l) ? l : u[0]), !this._selectedVersion && b.length > 0 && (this._selectedVersion = s.latest_version || n || b[0]);
-    const x = this._selectedBrand.toLowerCase() === l && this._selectedVersion.toLowerCase() === n.toLowerCase(), U = this.config?.title || s.device_name || (s.mac_suffix ? `OpenHVAC — ${s.mac_suffix}` : "OpenHVAC"), z = [
+    const x = this._selectedBrand.toLowerCase() === l && this._selectedVersion.toLowerCase() === n.toLowerCase(), O = this.config?.title || s.device_name || (s.mac_suffix ? `OpenHVAC — ${s.mac_suffix}` : "OpenHVAC"), z = [
       s.serial_number ? `SN: ${s.serial_number}` : "Firmware Lifecycle Supervisor",
       s.area ? `Area: ${s.area}` : null,
       s.ip_address ? s.ip_address : null
@@ -788,7 +788,7 @@ class S extends L {
           <div class="brand-title">
             ${me(24, "brand-icon")}
             <div class="brand-text">
-              <span class="brand-name">${U}</span>
+              <span class="brand-name">${O}</span>
               <span class="brand-subtitle">${z.join(" • ")}</span>
             </div>
           </div>
@@ -913,22 +913,22 @@ class S extends L {
     `;
   }
 }
-O([
+N([
   P({ attribute: !1 })
 ], S.prototype, "hass");
-O([
+N([
   P({ type: Object })
 ], S.prototype, "config");
-O([
+N([
   m()
 ], S.prototype, "_selectedBrand");
-O([
+N([
   m()
 ], S.prototype, "_selectedVersion");
-O([
+N([
   m()
 ], S.prototype, "_isSubmitting");
-O([
+N([
   m()
 ], S.prototype, "_errorMessage");
 const Qe = ':host{display:flex;flex-direction:column;min-height:100vh;background-color:var(--primary-background-color);color:var(--primary-text-color);overflow-y:auto;box-sizing:border-box;font-family:var(--ha-font-family, var(--paper-font-body1_-_font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif))}.panel-header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;background-color:var(--app-header-background-color, var(--primary-background-color));border-bottom:1px solid var(--divider-color, rgba(127, 127, 127, .15));position:sticky;top:0;z-index:20}.header-left{display:flex;align-items:center;gap:14px}.header-logo{width:32px;height:32px;flex-shrink:0;color:var(--primary-text-color)}.header-titles{display:flex;flex-direction:column}.panel-title{font-size:18px;font-weight:700;margin:0;color:var(--primary-text-color);letter-spacing:-.02em;display:flex;align-items:center;gap:8px}.panel-subtitle{font-size:12px;color:var(--secondary-text-color);text-transform:uppercase;letter-spacing:.06em;font-weight:600}.btn-refresh{display:inline-flex;align-items:center;gap:8px;background:var(--secondary-background-color, rgba(127, 127, 127, .08));border:1px solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, .2)));border-radius:8px;padding:8px 14px;font-size:13px;font-weight:500;color:var(--primary-text-color);cursor:pointer;transition:all .2s ease}.btn-refresh:hover:not(:disabled){background:var(--table-row-alternative-background-color, rgba(127, 127, 127, .15));border-color:var(--primary-color, #0ea5e9)}.btn-refresh:disabled{opacity:.6;cursor:not-allowed}.btn-refresh svg.spinning{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.panel-content{max-width:960px;width:100%;margin:28px auto;padding:0 20px 48px;box-sizing:border-box;display:flex;flex-direction:column;gap:24px}.kpi-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}.kpi-tile{background:var(--ha-card-background, var(--card-background-color, var(--secondary-background-color)));border:var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, .15)));border-radius:var(--ha-card-border-radius, 12px);padding:14px 18px;display:flex;flex-direction:column;gap:4px;box-shadow:var(--ha-card-box-shadow, 0 2px 8px rgba(0, 0, 0, .08))}.kpi-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--secondary-text-color)}.kpi-value{font-size:18px;font-weight:700;color:var(--primary-text-color);display:flex;align-items:center;gap:8px}.status-dot{width:8px;height:8px;border-radius:50%;background-color:var(--success-color, #22c55e);box-shadow:0 0 8px var(--success-color, #22c55e)}.status-dot.dot-online,.status-dot.dot-success{background-color:var(--success-color, #22c55e);box-shadow:0 0 8px var(--success-color, #22c55e)}.status-dot.dot-warning{background-color:var(--warning-color, #f59e0b);box-shadow:0 0 8px var(--warning-color, #f59e0b)}.status-dot.dot-offline,.status-dot.dot-error{background-color:var(--error-color, #ef4444);box-shadow:0 0 8px var(--error-color, #ef4444)}.kpi-value.status-warning{color:var(--warning-color, #f59e0b)}.kpi-value.status-success{color:var(--success-color, #22c55e)}.kpi-value.status-error{color:var(--error-color, #ef4444)}.unmanaged-banner{background:rgba(var(--rgb-warning-color, 245, 158, 11),.12);border:1px solid rgba(var(--rgb-warning-color, 245, 158, 11),.35);border-radius:12px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;color:var(--primary-text-color)}.unmanaged-title{font-size:14px;font-weight:600;color:var(--warning-color, #f59e0b);margin-bottom:2px}.unmanaged-sub{font-size:12px;color:var(--secondary-text-color)}.node-card{background:var(--ha-card-background, var(--card-background-color, var(--primary-background-color)));border:var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, .15)));border-radius:var(--ha-card-border-radius, 14px);overflow:hidden;box-shadow:var(--ha-card-box-shadow, 0 2px 10px rgba(0, 0, 0, .1));transition:border-color .2s ease}.node-card:hover{border-color:var(--primary-color, rgba(127, 127, 127, .3))}.accordion-header{padding:18px 22px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;background:transparent;transition:background-color .15s ease;gap:16px}.accordion-header:hover{background:var(--table-row-alternative-background-color, rgba(127, 127, 127, .05))}.header-device-info{display:flex;align-items:center;gap:16px}.chevron-icon{width:18px;height:18px;color:var(--secondary-text-color);transition:transform .2s cubic-bezier(.4,0,.2,1);flex-shrink:0}.chevron-icon.expanded{transform:rotate(90deg);color:var(--primary-color, #0ea5e9)}.device-title-area{display:flex;flex-direction:column;gap:2px}.device-name{font-size:16px;font-weight:700;color:var(--primary-text-color);display:flex;align-items:center;gap:8px}.device-submeta{font-size:12px;color:var(--secondary-text-color);display:flex;align-items:center;gap:6px}.sn-tag{font-family:monospace;color:var(--primary-color, #0ea5e9);font-weight:600}.header-badge-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:4px 10px;border-radius:9999px;text-transform:uppercase;letter-spacing:.04em}.badge-brand{background:rgba(var(--rgb-primary-color, 14, 165, 233),.12);border:1px solid rgba(var(--rgb-primary-color, 14, 165, 233),.3);color:var(--primary-color, #0ea5e9)}.badge-online{background:rgba(var(--rgb-success-color, 34, 197, 94),.12);border:1px solid rgba(var(--rgb-success-color, 34, 197, 94),.3);color:var(--success-color, #22c55e)}.badge-offline{background:rgba(var(--rgb-error-color, 239, 68, 68),.12);border:1px solid rgba(var(--rgb-error-color, 239, 68, 68),.3);color:var(--error-color, #ef4444)}.text-error{color:var(--error-color, #ef4444);font-weight:500}.flash-error-msg{font-size:12px;color:var(--error-color, #ef4444);font-weight:500}.badge-slot{background:var(--secondary-background-color, rgba(127, 127, 127, .08));border:1px solid var(--divider-color, rgba(127, 127, 127, .15));color:var(--secondary-text-color)}.badge-ver{background:rgba(var(--rgb-success-color, 34, 197, 94),.12);border:1px solid rgba(var(--rgb-success-color, 34, 197, 94),.3);color:var(--success-color, #22c55e)}.badge-flashing{background:rgba(var(--rgb-warning-color, 245, 158, 11),.18);border:1px solid rgba(var(--rgb-warning-color, 245, 158, 11),.4);color:var(--warning-color, #f59e0b);animation:pulse 1.5s infinite}@keyframes pulse{0%,to{opacity:1}50%{opacity:.6}}.accordion-drawer{border-top:1px solid var(--divider-color, rgba(127, 127, 127, .12));background:var(--secondary-background-color, rgba(127, 127, 127, .04));padding:22px;display:flex;flex-direction:column;gap:20px}.section-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--secondary-text-color);margin-bottom:10px;display:flex;align-items:center;gap:6px}.telemetry-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}.telemetry-item{background:var(--ha-card-background, var(--card-background-color, var(--primary-background-color)));border:1px solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, .12)));border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:3px}.item-label{font-size:11px;font-weight:600;color:var(--secondary-text-color);text-transform:uppercase;letter-spacing:.04em}.item-value{font-size:13px;font-weight:600;color:var(--primary-text-color);font-family:monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item-value.highlight{color:var(--primary-color, #0ea5e9)}.item-value.success{color:var(--success-color, #22c55e)}.flash-container{background:var(--ha-card-background, var(--card-background-color, var(--primary-background-color)));border:1px solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, .15)));border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:16px}.selector-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:600px){.selector-grid{grid-template-columns:1fr}}.field-group{display:flex;flex-direction:column;gap:6px}.field-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--secondary-text-color)}.select-wrapper{position:relative}select{width:100%;background:var(--input-fill-color, var(--secondary-background-color, rgba(127, 127, 127, .06)));border:1px solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, .2)));border-radius:8px;color:var(--primary-text-color);padding:10px 36px 10px 12px;font-size:13px;font-weight:500;outline:none;appearance:none;cursor:pointer;box-sizing:border-box;transition:border-color .2s}select:focus{border-color:var(--primary-color, #0ea5e9)}select:disabled{opacity:.5;cursor:not-allowed}.select-chevron{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;pointer-events:none;color:var(--secondary-text-color)}.btn-action{background:var(--primary-color, #0ea5e9);color:var(--text-primary-color, #ffffff);border:none;border-radius:10px;padding:12px 20px;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:all .2s ease;box-shadow:0 2px 8px #00000026}.btn-action:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px)}.btn-action:disabled{background:var(--disabled-color, var(--secondary-background-color, rgba(127, 127, 127, .12)));color:var(--disabled-text-color, var(--secondary-text-color));cursor:not-allowed;box-shadow:none;transform:none;border:1px solid var(--divider-color, rgba(127, 127, 127, .1))}.progress-container{display:flex;flex-direction:column;gap:8px}.progress-header{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--secondary-text-color)}.progress-track{width:100%;height:8px;background:var(--divider-color, rgba(127, 127, 127, .15));border-radius:9999px;overflow:hidden}.progress-bar{height:100%;background:linear-gradient(90deg,var(--primary-color, #0ea5e9),var(--accent-color, #38bdf8));border-radius:9999px;transition:width .3s ease}.pulse-dot{width:8px;height:8px;border-radius:50%;background:var(--primary-color, #0ea5e9);display:inline-block;animation:pulse 1s infinite}.empty-state{text-align:center;padding:48px 20px;background:var(--ha-card-background, var(--card-background-color, var(--primary-background-color)));border-radius:var(--ha-card-border-radius, 14px);border:1px solid var(--divider-color, rgba(127, 127, 127, .15));color:var(--secondary-text-color)}.empty-icon{width:48px;height:48px;color:var(--secondary-text-color);margin-bottom:12px}', Xe = ue`
@@ -1053,7 +1053,7 @@ function lt(a) {
     onBrandChange: n,
     onVersionChange: h,
     onFlash: g
-  } = a, c = s.toLowerCase() === e.brand.toLowerCase() && r.toLowerCase() === e.installed_version.toLowerCase(), u = e.is_online !== !1, b = e.diagnostics || {}, x = Object.values(b), U = x.find((v) => v.entity_id.includes("wifi_signal")), z = x.find((v) => v.entity_id.includes("uptime")), f = x.find((v) => v.entity_id.includes("outdoor_temperature")), W = x.find((v) => v.entity_id.includes("compressor_frequency"));
+  } = a, c = s.toLowerCase() === e.brand.toLowerCase() && r.toLowerCase() === e.installed_version.toLowerCase(), u = e.is_online !== !1, b = e.diagnostics || {}, x = Object.values(b), O = x.find((v) => v.entity_id.includes("wifi_signal")), z = x.find((v) => v.entity_id.includes("uptime")), f = x.find((v) => v.entity_id.includes("outdoor_temperature")), W = x.find((v) => v.entity_id.includes("compressor_frequency"));
   return d`
     <div class="node-card">
       <!-- Accordion Header Bar (Clickable) -->
@@ -1129,10 +1129,10 @@ function lt(a) {
                     <span class="item-label">Integrity Status</span>
                     <span class="item-value success">CRC-32 Validated</span>
                   </div>
-                  ${U ? d`
+                  ${O ? d`
                         <div class="telemetry-item">
                           <span class="item-label">WiFi RSSI</span>
-                          <span class="item-value">${U.state} ${U.unit || "dBm"}</span>
+                          <span class="item-value">${O.state} ${O.unit || "dBm"}</span>
                         </div>
                       ` : p}
                   ${z ? d`
@@ -1275,22 +1275,37 @@ class _ extends L {
     this.styles = Xe;
   }
   connectedCallback() {
-    super.connectedCallback(), this._subscribeFleet();
+    super.connectedCallback(), this._subscribeFleet(), this._probeAllNodes(), this._presenceInterval = window.setInterval(() => {
+      this._probeAllNodes();
+    }, 8e3);
   }
   disconnectedCallback() {
-    super.disconnectedCallback(), this._unsubFleet && (this._unsubFleet(), this._unsubFleet = void 0);
+    super.disconnectedCallback(), this._unsubFleet && (this._unsubFleet(), this._unsubFleet = void 0), this._presenceInterval && (window.clearInterval(this._presenceInterval), this._presenceInterval = void 0);
   }
   updated(e) {
     if (super.updated(e), e.has("hass") && this.hass?.states && this._fleetNodes.length > 0) {
       let t = !1;
-      for (const s of this._fleetNodes)
-        if (s.diagnostics)
-          for (const r of Object.values(s.diagnostics)) {
-            const i = this.hass.states[r.entity_id];
-            i && i.state !== r.state && (r.state = i.state, t = !0);
-          }
+      for (const s of this._fleetNodes) {
+        if (!s.diagnostics) continue;
+        let r = !1;
+        for (const i of Object.values(s.diagnostics)) {
+          const o = this.hass.states[i.entity_id];
+          o && (o.state !== i.state && (i.state = o.state), o.state !== "unavailable" && o.state !== "unknown" && (r = !0));
+        }
+        r && s.is_online === !1 && (s.is_online = !0, t = !0);
+      }
       t && this.requestUpdate();
     }
+  }
+  async _probeAllNodes() {
+    if (this.hass?.connection)
+      try {
+        await this.hass.connection.sendMessagePromise({
+          type: "linkerlabs/fleet/probe_node"
+        });
+      } catch (e) {
+        console.debug("Fleet presence probe:", e);
+      }
   }
   async _subscribeFleet() {
     if (this.hass?.connection) {

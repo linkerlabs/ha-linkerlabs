@@ -40,11 +40,34 @@ def mock_entry():
     return entry
 
 
+@pytest.mark.asyncio
+async def test_coordinator_handles_state_change_probe(mock_hass, mock_entry):
+    """Test that entity state change triggers reachability check and updates is_online."""
+    coord = OpenHVACCoordinator(mock_hass, mock_entry)
+    coord.is_online = False
+    coord.async_update_listeners = MagicMock()
+
+    mock_reader = MagicMock()
+    mock_writer = MagicMock()
+    mock_writer.wait_closed = AsyncMock()
+
+    with patch("asyncio.open_connection", AsyncMock(return_value=(mock_reader, mock_writer))):
+        await coord._async_handle_state_change()
+        assert coord.is_online is True
+        coord.async_update_listeners.assert_called_once()
+
+    # Now verify disconnect transition
+    with patch("asyncio.open_connection", AsyncMock(side_effect=OSError("Connection refused"))):
+        await coord._async_handle_state_change()
+        assert coord.is_online is False
+        assert coord.async_update_listeners.call_count == 2
+
+
 def test_coordinator_evaluates_online_with_active_child_entities(mock_hass, mock_entry):
     """Test device is online when at least one adopted ESPHome entity has a valid state."""
     with patch("custom_components.linkerlabs.coordinator.async_get_parent_device") as mock_get_parent, \
          patch("custom_components.linkerlabs.coordinator.er.async_get") as mock_er_get:
-        
+
         parent_dev = MagicMock()
         parent_dev.id = "parent_device_123"
         mock_get_parent.return_value = parent_dev
@@ -75,7 +98,7 @@ def test_coordinator_evaluates_offline_when_all_child_entities_unavailable(mock_
     """Test device transitions to offline when all adopted child entities are unavailable."""
     with patch("custom_components.linkerlabs.coordinator.async_get_parent_device") as mock_get_parent, \
          patch("custom_components.linkerlabs.coordinator.er.async_get") as mock_er_get:
-        
+
         parent_dev = MagicMock()
         parent_dev.id = "parent_device_123"
         mock_get_parent.return_value = parent_dev
@@ -87,6 +110,10 @@ def test_coordinator_evaluates_offline_when_all_child_entities_unavailable(mock_
         ent2 = MagicMock()
         ent2.entity_id = "sensor.living_room_wifi"
         ent2.platform = "esphome"
+
+        mock_ent_reg = MagicMock()
+        mock_ent_reg.entities = {}
+        mock_er_get.return_value = mock_ent_reg
 
         with patch("custom_components.linkerlabs.coordinator.er.async_entries_for_device", return_value=[ent1, ent2]):
             mock_hass.states = {

@@ -91,6 +91,8 @@ def ws_subscribe_fleet(
     for coord in coordinators.values():
         if isinstance(coord, OpenHVACCoordinator) and hasattr(coord, "async_add_listener"):
             unsubs.append(coord.async_add_listener(_send_fleet_update))
+            if hasattr(hass, "async_create_task") and hasattr(coord, "async_check_reachability"):
+                hass.async_create_task(coord.async_check_reachability(timeout=1.0))
 
     @callback
     def _unsubscribe() -> None:

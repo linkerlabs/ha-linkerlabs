@@ -123,11 +123,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
 
     def evaluate_is_online(self) -> bool:
-        """Evaluate device presence based on socket reachability and adopted child entities."""
-        # 1. Ground truth: If TCP network probe failed, device is definitely OFFLINE
-        if not self._is_reachable:
-            return False
-
+        """Evaluate device presence based on adopted child entities or socket reachability."""
         parent = async_get_parent_device(self.hass, self.mac)
         if parent:
             ent_reg = er.async_get(self.hass)
@@ -138,15 +134,11 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if e.platform != DOMAIN and not e.entity_id.startswith(f"{DOMAIN}.")
             ]
             if adopted_entries:
-                # If all adopted entities are unavailable or unknown, ESPHome disconnected
-                all_unavailable = all(
-                    (state_obj := self.hass.states.get(entry.entity_id)) is None
-                    or state_obj.state in (STATE_UNAVAILABLE, STATE_UNKNOWN)
-                    for entry in adopted_entries
-                )
-                if all_unavailable:
-                    self._is_reachable = False
-                    return False
+                for entry in adopted_entries:
+                    state_obj = self.hass.states.get(entry.entity_id)
+                    if state_obj and state_obj.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+                        return True
+                return False
 
         return self._is_reachable
 
@@ -178,27 +170,68 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         @callback
         def _on_state_change(event: Any) -> None:
             """Reactive callback fired when an adopted entity state changes."""
-            old_online = self.is_online
-            new_online = self.evaluate_is_online()
-            if new_online != old_online:
-                self.is_online = new_online
-                if new_online:
-                    self.last_seen = dt_util.utcnow().isoformat()
-                _LOGGER.info(
-                    "OpenHVAC device %s presence changed to %s",
-                    self.mac,
-                    "online" if new_online else "offline",
-                )
-                self.hass.loop.call_soon_threadsafe(self.async_update_listeners)
+            event_data = getattr(event, "data", {}) or {}
+            new_state_obj = event_data.get("new_state")
+            if new_state_obj is not None and getattr(new_state_obj, "state", None) not in (
+                STATE_UNAVAILABLE,
+                STATE_UNKNOWN,
+            ):
+                old_online = self.is_online
+                self.is_online = True
+                self._is_reachable = True
+                self.last_seen = dt_util.utcnow().isoformat()
+                if not old_online:
+                    _LOGGER.info(
+                        "OpenHVAC device %s presence transitioned to online",
+                        self.mac,
+                    )
+                    self.async_update_listeners()
+                return
+
+            if hasattr(self.hass, "async_create_task"):
+                self.hass.async_create_task(self._async_handle_state_change())
 
         self._unsub_state_tracker = async_track_state_change_event(
             self.hass, list(target_ids), _on_state_change
         )
-        self.is_online = self.evaluate_is_online()
-        if self.is_online:
-            self.last_seen = dt_util.utcnow().isoformat()
 
-    async def async_check_reachability(self, timeout: float = 1.0) -> bool:
+    async def _async_handle_state_change(self) -> None:
+        """Verify reachability upon entity state changes and push updates on transition."""
+        old_online = self.is_online
+        parent = async_get_parent_device(self.hass, self.mac)
+        if parent:
+            ent_reg = er.async_get(self.hass)
+            entries = er.async_entries_for_device(ent_reg, parent.id)
+            adopted_entries = [
+                e
+                for e in entries
+                if e.platform != DOMAIN and not e.entity_id.startswith(f"{DOMAIN}.")
+            ]
+            if adopted_entries:
+                for entry in adopted_entries:
+                    state_obj = self.hass.states.get(entry.entity_id)
+                    if state_obj and state_obj.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+                        self.is_online = True
+                        self._is_reachable = True
+                        self.last_seen = dt_util.utcnow().isoformat()
+                        if not old_online:
+                            _LOGGER.info(
+                                "OpenHVAC device %s presence transitioned to online",
+                                self.mac,
+                            )
+                            self.async_update_listeners()
+                        return
+
+        new_online = await self.async_check_reachability(timeout=0.8)
+        if new_online != old_online:
+            _LOGGER.info(
+                "OpenHVAC device %s presence transitioned to %s",
+                self.mac,
+                "online" if new_online else "offline",
+            )
+            self.async_update_listeners()
+
+    async def async_check_reachability(self, timeout: float = 0.8) -> bool:
         """Check TCP reachability of the device over LAN."""
         self._last_probe_time = asyncio.get_running_loop().time()
         for port in (self.ota_port, 6053):
@@ -222,6 +255,9 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     def to_fleet_node_dict(self) -> dict[str, Any]:
         """Serialize this coordinator into a structured fleet node representation for WebSocket consumers."""
+        if self._unsub_state_tracker is None:
+            self.async_setup_state_tracking()
+
         parent = async_get_parent_device(self.hass, self.mac)
         area_name = async_get_device_area_name(self.hass, parent) if parent else None
         suffix = mac_suffix(self.mac)

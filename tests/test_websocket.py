@@ -195,6 +195,13 @@ async def test_ws_subscribe_fleet():
     mock_connection.subscriptions[10]()
     assert len(mock_coord._listeners) == 0
 
+    # Clean up spawned probe tasks in test mock
+    if mock_hass.async_create_task.called:
+        for call_item in mock_hass.async_create_task.call_args_list:
+            task_coro = call_item[0][0]
+            if hasattr(task_coro, "close"):
+                task_coro.close()
+
 
 @pytest.mark.asyncio
 async def test_ws_probe_node_success():

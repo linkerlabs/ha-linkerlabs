@@ -78,6 +78,8 @@ export interface FleetNode {
   active_slot: string;
   available_brands: string[];
   available_versions: string[];
+  is_online?: boolean;
+  last_seen?: string | null;
   ota_in_progress: boolean;
   ota_progress: number;
   status_message: string;

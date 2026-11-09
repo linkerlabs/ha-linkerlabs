@@ -3,16 +3,20 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 from datetime import datetime, timedelta
 import logging
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+import homeassistant.util.dt as dt_util
 
 from .const import (
     CONF_TARGET_BRAND,
@@ -79,6 +83,13 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_github_check: datetime | None = None
         self._flash_lock = asyncio.Lock()
 
+        # Presence and availability tracking
+        self.is_online: bool = True
+        self.last_seen: str | None = None
+        self._is_reachable: bool = True
+        self._tracked_entity_ids: set[str] = set()
+        self._unsub_state_tracker: Callable[[], None] | None = None
+
     @property
     def clean_mac(self) -> str:
         """Return lower-case alphanumeric MAC address without delimiters."""
@@ -111,6 +122,95 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             configuration_url="homeassistant://navigate/openhvac",
         )
 
+    def evaluate_is_online(self) -> bool:
+        """Evaluate device presence based on adopted child entities or socket reachability."""
+        parent = async_get_parent_device(self.hass, self.mac)
+        if parent:
+            ent_reg = er.async_get(self.hass)
+            entries = er.async_entries_for_device(ent_reg, parent.id)
+            adopted_entries = [
+                e
+                for e in entries
+                if e.platform != DOMAIN and not e.entity_id.startswith(f"{DOMAIN}.")
+            ]
+            if adopted_entries:
+                for entry in adopted_entries:
+                    state_obj = self.hass.states.get(entry.entity_id)
+                    if state_obj and state_obj.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+                        return True
+                return False
+
+        return self._is_reachable
+
+    def async_setup_state_tracking(self) -> None:
+        """Set up reactive event listeners on parent device entities."""
+        parent = async_get_parent_device(self.hass, self.mac)
+        if not parent:
+            return
+
+        ent_reg = er.async_get(self.hass)
+        device_entries = er.async_entries_for_device(ent_reg, parent.id)
+        target_ids = {
+            entry.entity_id
+            for entry in device_entries
+            if entry.platform != DOMAIN and not entry.entity_id.startswith(f"{DOMAIN}.")
+        }
+
+        if target_ids == self._tracked_entity_ids and self._unsub_state_tracker is not None:
+            return
+
+        if self._unsub_state_tracker:
+            self._unsub_state_tracker()
+            self._unsub_state_tracker = None
+
+        self._tracked_entity_ids = target_ids
+        if not target_ids:
+            return
+
+        def _on_state_change(event: Any) -> None:
+            """Reactive callback fired when an adopted entity state changes."""
+            old_online = self.is_online
+            new_online = self.evaluate_is_online()
+            if new_online != old_online:
+                self.is_online = new_online
+                if new_online:
+                    self.last_seen = dt_util.utcnow().isoformat()
+                _LOGGER.info(
+                    "OpenHVAC device %s presence changed to %s",
+                    self.mac,
+                    "online" if new_online else "offline",
+                )
+                self.async_update_listeners()
+
+        self._unsub_state_tracker = async_track_state_change_event(
+            self.hass, list(target_ids), _on_state_change
+        )
+        self.is_online = self.evaluate_is_online()
+        if self.is_online:
+            self.last_seen = dt_util.utcnow().isoformat()
+
+    async def async_check_reachability(self, timeout: float = 1.0) -> bool:
+        """Check TCP reachability of the device over LAN."""
+        for port in (self.ota_port, 6053):
+            try:
+                reader, writer = await asyncio.wait_for(
+                    asyncio.open_connection(self.host, port),
+                    timeout=timeout,
+                )
+                writer.close()
+                await writer.wait_closed()
+                self._is_reachable = True
+                self.is_online = True
+                self.last_seen = dt_util.utcnow().isoformat()
+                return True
+            except (OSError, asyncio.TimeoutError):
+                continue
+
+        self._is_reachable = False
+        if not self._tracked_entity_ids:
+            self.is_online = False
+        return False
+
     def to_fleet_node_dict(self) -> dict[str, Any]:
         """Serialize this coordinator into a structured fleet node representation for WebSocket consumers."""
         parent = async_get_parent_device(self.hass, self.mac)
@@ -118,6 +218,11 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         suffix = mac_suffix(self.mac)
         serial_number = f"LL-OH10-{suffix}"
         friendly_name = parent.name if parent and parent.name else f"OpenHVAC ({suffix})"
+
+        is_online = self.evaluate_is_online()
+        self.is_online = is_online
+        if is_online and not self.last_seen:
+            self.last_seen = dt_util.utcnow().isoformat()
 
         diagnostics: dict[str, Any] = {}
         if parent:
@@ -160,6 +265,8 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "active_slot": self.active_slot,
             "available_brands": self.available_brands,
             "available_versions": self.available_releases,
+            "is_online": self.is_online,
+            "last_seen": self.last_seen,
             "ota_in_progress": self.ota_in_progress,
             "ota_progress": self.ota_progress_percentage,
             "status_message": self.status_message,
@@ -167,12 +274,17 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         }
 
     async def async_setup(self) -> None:
-        """Initial setup: discover releases and populate targets."""
+        """Initial setup: discover releases, attach presence tracking, and populate targets."""
         await self.async_refresh_releases()
+        self.async_setup_state_tracking()
+        if not self._tracked_entity_ids:
+            await self.async_check_reachability(timeout=1.0)
 
     async def async_disconnect(self) -> None:
         """Clean teardown on unload."""
-        pass
+        if self._unsub_state_tracker:
+            self._unsub_state_tracker()
+            self._unsub_state_tracker = None
 
     async def async_refresh_releases(self, force_refresh: bool = False) -> None:
         """Fetch latest available releases from GitHub with local manifest fallback."""
@@ -214,6 +326,11 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return False
 
         async with self._flash_lock:
+            if not self.evaluate_is_online():
+                raise UpdateFailed(
+                    f"Device at {self.host} is offline / unreachable. Please check power and Wi-Fi."
+                )
+
             brand_to_flash = normalize_brand(brand or self.target_brand or self.brand)
             version_to_flash = normalize_version(
                 version or self.target_firmware_version or self.installed_version

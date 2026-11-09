@@ -39,6 +39,8 @@ export function renderDeviceAccordion(props: AccordionProps): TemplateResult {
     selectedBrand.toLowerCase() === node.brand.toLowerCase() &&
     selectedVersion.toLowerCase() === node.installed_version.toLowerCase();
 
+  const isOnline = node.is_online !== false;
+
   const diagnostics = node.diagnostics || {};
   const diagEntries = Object.values(diagnostics);
 
@@ -62,7 +64,7 @@ export function renderDeviceAccordion(props: AccordionProps): TemplateResult {
               <span>•</span>
               <span>${node.area || "Unassigned Area"}</span>
               <span>•</span>
-              <span>${node.host}</span>
+              <span style="${!isOnline ? "color: var(--error-color, #ef4444); font-weight: 500;" : ""}">${node.host}${!isOnline ? " (Offline)" : ""}</span>
             </div>
           </div>
         </div>
@@ -75,6 +77,14 @@ export function renderDeviceAccordion(props: AccordionProps): TemplateResult {
                 </span>
               `
             : nothing}
+          <span
+            class="badge"
+            style="${isOnline
+              ? "background: rgba(74, 222, 128, 0.15); color: var(--success-color, #4ade80); border-color: rgba(74, 222, 128, 0.3);"
+              : "background: rgba(239, 68, 68, 0.15); color: var(--error-color, #ef4444); border-color: rgba(239, 68, 68, 0.3);"}"
+          >
+            ● ${isOnline ? "Online" : "Offline"}
+          </span>
           <span class="badge badge-brand">
             ${node.brand.toUpperCase()}
           </span>
@@ -248,11 +258,13 @@ export function renderDeviceAccordion(props: AccordionProps): TemplateResult {
                   : html`
                       <button
                         class="btn-action"
-                        ?disabled=${isIdentical || isSubmitting}
+                        ?disabled=${!isOnline || isIdentical || isSubmitting}
                         @click=${() => onFlash(node)}
                       >
                         ${lanUploadSvg(18)}
-                        ${isIdentical
+                        ${!isOnline
+                          ? "Device Offline (Port 3232 Unreachable)"
+                          : isIdentical
                           ? "Target Protocol Engine Already Active"
                           : "Flash Engine via LAN (Port 3232)"}
                       </button>

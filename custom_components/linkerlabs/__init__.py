@@ -233,6 +233,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         """Dynamically attach if ESPHome OpenHVAC device is adopted later."""
         if getattr(event, "data", {}).get("action") in ("create", "update"):
             async_reconcile_device_attachment(hass, entry.entry_id, coordinator.mac)
+            coordinator.async_setup_state_tracking()
 
     entry.async_on_unload(
         hass.bus.async_listen(EVENT_DEVICE_REGISTRY_UPDATED, _async_on_device_registry_change)

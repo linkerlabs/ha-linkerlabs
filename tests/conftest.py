@@ -31,7 +31,11 @@ if "homeassistant" not in sys.modules:
     sys.modules["homeassistant.helpers.device_registry"] = ha_mock.helpers.device_registry
     sys.modules["homeassistant.helpers.entity_platform"] = ha_mock.helpers.entity_platform
     sys.modules["homeassistant.helpers.entity_registry"] = ha_mock.helpers.entity_registry
+    sys.modules["homeassistant.helpers.event"] = ha_mock.helpers.event
+    ha_mock.helpers.event.async_track_state_change_event = lambda hass, entity_ids, action: lambda: None
     sys.modules["homeassistant.helpers.update_coordinator"] = ha_mock.helpers.update_coordinator
+    sys.modules["homeassistant.util"] = ha_mock.util
+    sys.modules["homeassistant.util.dt"] = ha_mock.util.dt
 
     class MockDataUpdateCoordinator:
         def __init__(self, hass: Any, logger: Any, name: str = "", update_interval: Any = None) -> None:
@@ -55,9 +59,21 @@ if "homeassistant" not in sys.modules:
 
     ha_mock.helpers.update_coordinator.DataUpdateCoordinator = MockDataUpdateCoordinator
 
+    class MockUpdateFailed(Exception):
+        """Mock UpdateFailed exception."""
+        pass
+
+    ha_mock.helpers.update_coordinator.UpdateFailed = MockUpdateFailed
+
     class MockCoordinatorEntity:
         def __init__(self, coordinator: Any) -> None:
             self.coordinator = coordinator
+
+        @property
+        def available(self) -> bool:
+            return getattr(self.coordinator, "last_update_success", True) and (
+                getattr(self.coordinator, "data", None) is not None
+            )
 
         async def async_added_to_hass(self) -> None:
             pass
@@ -69,6 +85,8 @@ if "homeassistant" not in sys.modules:
     ha_mock.const.CONF_HOST = "host"
     ha_mock.const.CONF_PASSWORD = "password"
     ha_mock.const.EVENT_HOMEASSISTANT_STARTED = "homeassistant_started"
+    ha_mock.const.STATE_UNAVAILABLE = "unavailable"
+    ha_mock.const.STATE_UNKNOWN = "unknown"
     ha_mock.helpers.device_registry.EVENT_DEVICE_REGISTRY_UPDATED = "device_registry_updated"
     ha_mock.helpers.device_registry.CONNECTION_NETWORK_MAC = "mac"
 

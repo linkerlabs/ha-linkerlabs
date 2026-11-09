@@ -123,10 +123,15 @@ export class OpenHVACCard extends LitElement {
     }
 
     const attrs = (entity.attributes || {}) as OpenHVACAttributes;
+    const isOnline = entity.state !== "unavailable";
     const isFlashing = Boolean(attrs.in_progress || this._isSubmitting);
     const progress = Math.min(Math.max(attrs.update_percentage ?? 0, 0), 100);
     const currentBrand = (attrs.current_brand || "mitsubishi").toLowerCase();
-    const currentVersion = entity.state || attrs.installed_version || "v1.0.0";
+    const currentVersion =
+      attrs.installed_version ||
+      (entity.state !== "off" && entity.state !== "on" && entity.state !== "unavailable"
+        ? entity.state
+        : "v1.0.0");
     const hwRevision = attrs.hw_revision || "Rev 1.0";
     const activeSlot = attrs.active_partition || "ota_0";
     const statusMessage = attrs.status_message || `Flashing target partition (${progress}%)...`;
@@ -190,6 +195,16 @@ export class OpenHVACCard extends LitElement {
                 </span>
               `
             : nothing}
+          <span
+            class="chip ${isOnline ? "verified" : ""}"
+            style="${!isOnline ? "background: rgba(239, 68, 68, 0.15); color: var(--error-color, #ef4444); border-color: rgba(239, 68, 68, 0.3);" : ""}"
+          >
+            <span
+              class="dot"
+              style="${!isOnline ? "background: var(--error-color, #ef4444); box-shadow: 0 0 6px var(--error-color, #ef4444);" : ""}"
+            ></span>
+            ${isOnline ? "Online" : "Offline"}
+          </span>
           <span class="chip active">
             <span class="dot"></span>
             Active: ${currentBrand.toUpperCase()}
@@ -274,11 +289,15 @@ export class OpenHVACCard extends LitElement {
           : html`
               <button
                 class="btn-action"
-                ?disabled=${isIdentical || this._isSubmitting}
+                ?disabled=${!isOnline || isIdentical || this._isSubmitting}
                 @click=${this._handleFlashAction}
               >
                 ${lanUploadSvg(18)}
-                ${isIdentical ? "Target Engine Already Active" : "Flash Engine via LAN"}
+                ${!isOnline
+                  ? "Device Offline (Port 3232 Unreachable)"
+                  : isIdentical
+                  ? "Target Engine Already Active"
+                  : "Flash Engine via LAN"}
               </button>
             `}
 

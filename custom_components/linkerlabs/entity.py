@@ -41,6 +41,11 @@ class OpenHVACEntity(CoordinatorEntity[OpenHVACCoordinator]):
         else:
             self._attr_device_info = coordinator.device_info
 
+    @property
+    def available(self) -> bool:
+        """Return True if physical device is online and coordinator update succeeded."""
+        return self.coordinator.is_online and super().available
+
     async def async_added_to_hass(self) -> None:
         """Reconcile entity registry and device registry on attachment."""
         await super().async_added_to_hass()

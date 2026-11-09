@@ -10,7 +10,6 @@ except ImportError:
     from enum import StrEnum
 
     class Platform(StrEnum):
-        SELECT = "select"
         UPDATE = "update"
         BUTTON = "button"
         SENSOR = "sensor"
@@ -18,18 +17,17 @@ except ImportError:
 DOMAIN: Final = "linkerlabs"
 MANUFACTURER: Final = "LinkerLabs"
 
-# Network Ports
-DEFAULT_API_PORT: Final = 6053
+# Default Network Ports
 DEFAULT_OTA_PORT: Final = 3232
 
 # Configuration Keys
 CONF_HOST: Final = "host"
-CONF_PORT: Final = "port"
 CONF_OTA_PORT: Final = "ota_port"
+CONF_PASSWORD: Final = "password"
 CONF_MAC: Final = "mac"
 CONF_MODEL: Final = "model"
-CONF_BRAND: Final = "brand"
 CONF_BOARD_REV: Final = "board_rev"
+CONF_BRAND: Final = "brand"
 CONF_FIRMWARE_VERSION: Final = "firmware_version"
 CONF_ACTIVE_SLOT: Final = "active_slot"
 CONF_TARGET_BRAND: Final = "target_brand"
@@ -48,11 +46,9 @@ GITHUB_API_RELEASES_URL: Final = (
 )
 MANIFEST_FILENAME: Final = "release_manifest.json"
 
-# Supported Platforms for the Supervisor
+# Supported Platforms for the Supervisor Plane (Single Source of Truth)
 PLATFORMS: Final = [
     Platform.UPDATE,
-    Platform.BUTTON,
-    Platform.SENSOR,
 ]
 
 # Update Cadences

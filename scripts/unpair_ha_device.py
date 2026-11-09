@@ -60,7 +60,7 @@ if cfg_file.exists():
         data_host = str(entry.get("data", {}).get("device_name", "")).lower()
         
         is_match = False
-        if domain == "openhvac":
+        if domain in ("openhvac", "linkerlabs"):
             is_match = True
         elif mac_target in uid or clean_mac in uid:
             is_match = True

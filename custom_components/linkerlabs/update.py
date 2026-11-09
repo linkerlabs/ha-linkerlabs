@@ -79,7 +79,7 @@ class OpenHVACUpdateEntity(OpenHVACEntity, UpdateEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return device state attributes for the LinkerLabs card."""
-        active_slot = getattr(self.coordinator.telemetry, "active_slot", None) or "ota_0"
+        active_slot = self.coordinator.active_slot
         return {
             "current_brand": self.coordinator.brand,
             "target_brand": self.coordinator.target_brand,

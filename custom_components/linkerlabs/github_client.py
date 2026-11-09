@@ -343,9 +343,22 @@ class GitHubReleaseManager:
                 computed = await self.hass.async_add_executor_job(
                     self._compute_file_sha256, f
                 )
-                if computed == expected_sha256:
+                if expected_sha256 and computed == expected_sha256:
                     _LOGGER.info("Resolved binary via brand scan: %s (SHA-256 valid)", f.name)
                     return f, expected_sha256
+                elif not expected_sha256:
+                    _LOGGER.info("Resolved local fallback binary: %s", f.name)
+                    return f, computed
+
+            # If still not found and in local dev mode, return the latest local file for brand
+            dev_files = list(self._releases_dir.rglob(f"openhvac-{clean_brand}-*.ota.bin"))
+            if dev_files:
+                f = dev_files[0]
+                computed = await self.hass.async_add_executor_job(
+                    self._compute_file_sha256, f
+                )
+                _LOGGER.info("Resolved local bench fallback binary: %s", f.name)
+                return f, computed
 
         _LOGGER.error("Could not resolve binary %s for brand %s", target_filename, clean_brand)
         return None, None

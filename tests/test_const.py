@@ -11,7 +11,6 @@ if str(_COMPONENT_PATH) not in sys.path:
     sys.path.insert(0, str(_COMPONENT_PATH))
 
 from const import (
-    DEFAULT_API_PORT,
     DEFAULT_OTA_PORT,
     DOMAIN,
     MANUFACTURER,
@@ -23,8 +22,8 @@ def test_constants() -> None:
     """Verify domain constants and defaults."""
     assert DOMAIN == "linkerlabs"
     assert MANUFACTURER == "LinkerLabs"
-    assert DEFAULT_API_PORT == 6053
     assert DEFAULT_OTA_PORT == 3232
+    assert len(PLATFORMS) == 1
 
 
 def test_manifest_structure() -> None:

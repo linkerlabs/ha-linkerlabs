@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """
-Deploy custom_components/openhvac to the remote Ubuntu Home Assistant server.
+Deploy custom_components/linkerlabs to the remote Ubuntu Home Assistant server.
+Includes automated Vite frontend compilation and fast container restart.
+
 Usage:
-    python scripts/deploy.py [--server USER@HOST] [--no-logs]
+    python scripts/deploy.py [--server USER@HOST] [--skip-build] [--no-logs]
 """
 
 from __future__ import annotations
@@ -48,8 +50,31 @@ def run_ssh(server: str, command: str, check: bool = True) -> subprocess.Complet
     return subprocess.run(cmd, text=True, check=check)
 
 
+def build_frontend() -> bool:
+    """Compile the Lit frontend card bundle using Vite."""
+    frontend_dir = REPO_ROOT / "frontend"
+    if not frontend_dir.exists():
+        print("[WARN] frontend/ directory not found, skipping frontend build.")
+        return True
+
+    print("\n[Build] Compiling Lit frontend card bundle with Vite...")
+    npm_cmd = "npm.cmd" if sys.platform == "win32" else "npm"
+    try:
+        res = subprocess.run([npm_cmd, "run", "build"], cwd=frontend_dir, check=False)
+        if res.returncode != 0:
+            print("[ERROR] Frontend build failed!", file=sys.stderr)
+            return False
+        print("[Build] Frontend successfully built to custom_components/linkerlabs/dist/")
+        return True
+    except FileNotFoundError:
+        print(f"[WARN] {npm_cmd} not found on PATH. Skipping build.", file=sys.stderr)
+        return True
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Deploy OpenHVAC integration to remote Home Assistant")
+    parser = argparse.ArgumentParser(
+        description="Deploy LinkerLabs integration to remote Home Assistant"
+    )
     parser.add_argument(
         "--server",
         default=REMOTE_SSH_SERVER,
@@ -61,33 +86,44 @@ def main() -> int:
         help=f"Base Home Assistant configuration directory on remote server (default: {REMOTE_HA_CONFIG_PATH})",
     )
     parser.add_argument(
+        "--skip-build",
+        action="store_true",
+        help="Skip compiling the Lit frontend card before deploying",
+    )
+    parser.add_argument(
         "--no-logs",
         action="store_true",
         help="Skip log streaming after restarting Home Assistant",
     )
     args = parser.parse_args()
 
-    local_source = REPO_ROOT / "custom_components" / "openhvac"
+    local_source = REPO_ROOT / "custom_components" / "linkerlabs"
 
     if not local_source.exists():
         print(f"[ERROR] Source path does not exist: {local_source}", file=sys.stderr)
         return 1
 
     print("==========================================================")
-    print(" LinkerLabs OpenHVAC — Remote Deploy to Ubuntu Test Rig   ")
+    print(" LinkerLabs — Remote Deploy to Ubuntu Test Rig           ")
     print(f" Source: {local_source}")
-    print(f" Target: {args.server}:{args.remote_path}/custom_components/openhvac")
+    print(f" Target: {args.server}:{args.remote_path}/custom_components/linkerlabs")
     print("==========================================================")
 
-    # 1. Clean local bytecode
+    # 1. Compile frontend card
+    if not args.skip_build:
+        if not build_frontend():
+            return 1
+
+    # 2. Clean local bytecode
     print("\n[1/4] Cleaning local Python cache files...")
     clean_pycache(local_source)
 
-    # 2. Ensure remote permissions & target directory exist
+    # 3. Ensure remote permissions & target directory exist
     print("[2/4] Ensuring remote directory permissions...")
     setup_cmd = (
         f"docker exec {REMOTE_DOCKER_CONTAINER} chown -R {REMOTE_CHOWN_UID_GID} /config/custom_components 2>/dev/null || true; "
-        f"mkdir -p {args.remote_path}/custom_components/openhvac"
+        f"rm -rf {args.remote_path}/custom_components/openhvac 2>/dev/null || true; "
+        f"mkdir -p {args.remote_path}/custom_components/linkerlabs"
     )
     try:
         run_ssh(args.server, setup_cmd)
@@ -95,7 +131,7 @@ def main() -> int:
         print(f"[ERROR] Failed to prepare remote directory: {e}", file=sys.stderr)
         return 1
 
-    # 3. SCP copy files to server
+    # 4. SCP copy files to server
     print("[3/4] Transferring integration files via SCP...")
     res = subprocess.run(
         ["scp", "-r", str(local_source), f"{args.server}:{args.remote_path}/custom_components/"],
@@ -108,12 +144,12 @@ def main() -> int:
     # Clean any remote pycache
     run_ssh(
         args.server,
-        f"find {args.remote_path}/custom_components/openhvac -name '__pycache__' -exec rm -rf {{}} + 2>/dev/null || true",
+        f"find {args.remote_path}/custom_components/linkerlabs -name '__pycache__' -exec rm -rf {{}} + 2>/dev/null || true",
         check=False,
     )
     print("Files successfully transferred to server.")
 
-    # 4. Restart Home Assistant (Fast stop with 2s timeout)
+    # 5. Restart Home Assistant (Fast stop with 2s timeout)
     print(f"\n[4/4] Fast-restarting Home Assistant container ({REMOTE_DOCKER_CONTAINER})...")
     try:
         run_ssh(
@@ -125,7 +161,7 @@ def main() -> int:
         return 1
     print("Home Assistant container restarted successfully.")
 
-    # 5. Tail logs
+    # 6. Tail logs
     if not args.no_logs:
         print("\nStreaming live Home Assistant logs (Press Ctrl+C to exit)...")
         print("----------------------------------------------------------")

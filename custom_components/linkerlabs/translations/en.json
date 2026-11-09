@@ -7,107 +7,39 @@
       },
       "user": {
         "title": "LinkerLabs Firmware Manager",
-        "description": "Select the OpenHVAC controller from your ESPHome devices to attach LinkerLabs firmware management and profile switching.",
+        "description": "Enter the network details for your LinkerLabs device to connect the supervisor over LAN.",
         "data": {
-          "device_entry": "OpenHVAC Controller"
-        }
-      },
-      "manual": {
-        "title": "Manual OpenHVAC Connection",
-        "description": "Enter the network details for your LinkerLabs OpenHVAC controller.",
-        "data": {
-          "host": "Host or IP Address",
-          "port": "API Port (Default: 6053)",
-          "noise_psk": "Encryption Key (Optional)"
+          "host": "IP Address or Hostname",
+          "ota_port": "OTA Port (Default: 3232)",
+          "password": "OTA Password (Optional)"
         }
       }
     },
     "error": {
-      "cannot_connect": "Failed to connect to OpenHVAC Native API over port 6053. Ensure the controller is powered on and connected to Wi-Fi.",
-      "invalid_auth": "Invalid encryption key. Check the configured noise_psk.",
-      "unknown": "An unexpected error occurred while communicating with the controller."
+      "cannot_connect": "Failed to connect to the LinkerLabs device over LAN port 3232.",
+      "invalid_auth": "Invalid OTA password.",
+      "unknown": "An unexpected error occurred."
     },
     "abort": {
-      "already_configured": "This OpenHVAC controller is already managed.",
-      "no_openhvac_devices_found": "No unmanaged OpenHVAC controllers found in ESPHome. Ensure the device is configured in ESPHome first."
+      "already_configured": "This LinkerLabs device is already configured."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Select HVAC Profile & Firmware Version",
-        "description": "Select the HVAC manufacturer protocol and official firmware release to flash onto this controller.",
+        "title": "LinkerLabs Firmware Options",
+        "description": "Select the target brand profile and firmware version to configure.",
         "data": {
-          "target_brand": "Target HVAC Brand Profile",
-          "target_version": "Target Firmware Release"
+          "target_brand": "Target Brand Profile",
+          "firmware_version": "Target Firmware Release"
         }
-      },
-      "safety": {
-        "title": "Pre-Flight Wiring & Safety Verification",
-        "description": "You are preparing to switch this OpenHVAC controller from {current_brand} to {brand} (Release {version}).\n\n⚠️ IMPORTANT PHYSICAL WIRING CHECK:\nDifferent HVAC brands use different connector pinouts and UART baud rates (e.g. Mitsubishi CN105 vs Daikin S21). Ensure the physical communication cable is safely disconnected from your indoor unit before flashing and rebooting.\n\nThe firmware update will be downloaded from the official release manifest, verified via SHA-256, and pushed directly over LAN port 3232 without touching your hardware calibration.",
-        "data": {
-          "confirm_wiring": "I confirm the physical HVAC wiring is safe to flash now"
-        }
-      }
-    },
-    "error": {
-      "wiring_not_confirmed": "You must check the confirmation box to proceed with flashing."
-    }
-  },
-  "selector": {
-    "target_brand": {
-      "options": {
-        "mitsubishi": "Mitsubishi Electric (CN105)",
-        "daikin": "Daikin (S21)",
-        "midea": "Midea / Carrier / Pioneer (UART)",
-        "panasonic": "Panasonic (CZ-TACG1 / CN-CNT)",
-        "hisense": "Hisense / Hitachi (UART)"
       }
     }
   },
   "entity": {
-    "select": {
-      "target_firmware": {
-        "name": "Target Firmware Release"
-      },
-      "target_hvac_profile": {
-        "name": "Target HVAC Profile"
-      }
-    },
     "update": {
       "firmware": {
         "name": "Firmware"
-      }
-    },
-    "button": {
-      "check_updates": {
-        "name": "Check for Firmware Updates"
-      },
-      "restart_controller": {
-        "name": "Restart Controller"
-      },
-      "flash_target": {
-        "name": "Flash Selected Target"
-      }
-    },
-    "sensor": {
-      "active_firmware": {
-        "name": "Firmware Version"
-      },
-      "hardware_identity": {
-        "name": "Hardware Identity"
-      },
-      "supply_voltage": {
-        "name": "Supply Voltage"
-      },
-      "latest_release": {
-        "name": "Latest Release"
-      },
-      "protocol_profile": {
-        "name": "Protocol Profile"
-      },
-      "catalog_channel": {
-        "name": "Update Channel"
       }
     }
   }

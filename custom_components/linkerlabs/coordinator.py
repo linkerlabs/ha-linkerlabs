@@ -89,6 +89,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.target_firmware_version: str | None = None
         self.ota_in_progress: bool = False
         self.ota_progress_percentage: float = 0.0
+        self.status_message: str = "Idle"
         self._last_github_check: datetime | None = None
 
     def _on_telemetry_update(self) -> None:
@@ -432,10 +433,12 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         self.ota_in_progress = True
         self.ota_progress_percentage = 0.0
+        self.status_message = f"Downloading {brand_to_flash} {version_to_flash}..."
         self.async_update_listeners()
 
         def _on_progress(pct: float) -> None:
             self.ota_progress_percentage = pct
+            self.status_message = f"Writing partition ({int(pct)}%)..."
             self.async_update_listeners()
 
         try:
@@ -447,6 +450,9 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 raise UpdateFailed(
                     f"Failed to resolve and download firmware for brand {brand_to_flash} from release {version_to_flash}"
                 )
+
+            self.status_message = "Preparing ESPHome OTA socket (port 3232)..."
+            self.async_update_listeners()
 
             # 2. Crucial: Cleanly disconnect Native API BEFORE flashing to prevent CPU/LwIP heap exhaustion on ESP32
             self.telemetry.on_disconnect()
@@ -465,6 +471,8 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             await self.ota_client.async_flash_binary_resilient(
                 binary_path, session=session, progress_callback=_on_progress
             )
+            self.status_message = "Verifying MD5 & rebooting..."
+            self.async_update_listeners()
             _LOGGER.info(
                 "OTA binary push completed for %s (%s). Reconnecting to verify board state...",
                 brand_to_flash,
@@ -488,6 +496,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return True
         finally:
             self.ota_in_progress = False
+            self.status_message = "Idle"
             self.async_update_listeners()
 
     async def async_restart_board(self) -> None:

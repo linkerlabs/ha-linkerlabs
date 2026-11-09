@@ -10,10 +10,18 @@ from pathlib import Path
 from typing import Any
 
 from aiohttp import ClientSession
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .const import GITHUB_API_RELEASES_URL, GITHUB_FIRMWARE_REPO, MANIFEST_FILENAME
+try:
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+except ImportError:
+    HomeAssistant = Any  # type: ignore[misc,assignment]
+    async_get_clientsession = None  # type: ignore[assignment]
+
+try:
+    from .const import GITHUB_API_RELEASES_URL, GITHUB_FIRMWARE_REPO, MANIFEST_FILENAME
+except ImportError:
+    from const import GITHUB_API_RELEASES_URL, GITHUB_FIRMWARE_REPO, MANIFEST_FILENAME
 
 _LOGGER = logging.getLogger(__name__)
 

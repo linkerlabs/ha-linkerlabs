@@ -1,0 +1,18 @@
+{
+  "name": "ha-openhvac-card",
+  "version": "1.0.0",
+  "description": "Lovelace card for LinkerLabs OpenHVAC firmware lifecycle and brand engine management",
+  "type": "module",
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "lit": "^3.2.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vite": "^6.0.7"
+  }
+}

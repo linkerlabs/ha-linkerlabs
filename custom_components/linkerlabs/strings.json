@@ -1,6 +1,10 @@
 {
   "config": {
     "step": {
+      "zeroconf_confirm": {
+        "title": "LinkerLabs Device Discovered",
+        "description": "Do you want to configure LinkerLabs Firmware Manager for {model} (Rev {hw_rev}) on {host}?"
+      },
       "user": {
         "title": "LinkerLabs Firmware Manager",
         "description": "Select the OpenHVAC controller from your ESPHome devices to attach LinkerLabs firmware management and profile switching.",

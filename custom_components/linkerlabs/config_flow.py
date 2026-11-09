@@ -13,16 +13,22 @@ from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import config_validation as cv, selector
+from homeassistant.helpers.device_registry import format_mac
+from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from .const import (
+    CONF_ACTIVE_SLOT,
     CONF_BOARD_REV,
     CONF_BRAND,
     CONF_ESPHOME_ENTRY_ID,
     CONF_FIRMWARE_VERSION,
     CONF_MAC,
+    CONF_MODEL,
     CONF_NOISE_PSK,
+    CONF_OTA_PORT,
     CONF_TARGET_BRAND,
     DEFAULT_API_PORT,
+    DEFAULT_OTA_PORT,
     DOMAIN,
 )
 from .github_client import normalize_brand, normalize_version
@@ -48,9 +54,81 @@ async def _validate_api_connection(
 
 
 class OpenHVACConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Handle a config flow for LinkerLabs OpenHVAC."""
+    """Handle a config flow for LinkerLabs devices."""
 
     VERSION = 1
+
+    def __init__(self) -> None:
+        """Initialize the config flow."""
+        self._discovered_device: dict[str, Any] = {}
+
+    async def async_step_zeroconf(
+        self, discovery_info: ZeroconfServiceInfo
+    ) -> FlowResult:
+        """Handle LinkerLabs mDNS discovery (_linkerlabs._tcp.local.)."""
+        props = discovery_info.properties
+        mac_raw = props.get("mac") or discovery_info.hostname or ""
+        clean_mac = str(mac_raw).lower().replace(":", "").replace("-", "")
+        if len(clean_mac) >= 12:
+            clean_mac = clean_mac[:12]
+            formatted_mac = ":".join(clean_mac[i : i + 2] for i in range(0, 12, 2))
+        else:
+            formatted_mac = format_mac(clean_mac) if clean_mac else discovery_info.host
+
+        await self.async_set_unique_id(formatted_mac)
+        self._abort_if_unique_id_configured(
+            updates={
+                CONF_HOST: discovery_info.host,
+                CONF_OTA_PORT: discovery_info.port,
+            }
+        )
+
+        model = str(props.get("model", "openhvac")).lower()
+        hw_rev = str(props.get("hw_rev", "1.0"))
+        brand = str(props.get("brand", "mitsubishi")).lower()
+        version = str(props.get("version", "1.0.0"))
+        slot = str(props.get("active_slot", "ota_0"))
+
+        self._discovered_device = {
+            CONF_HOST: discovery_info.host,
+            CONF_PORT: DEFAULT_API_PORT,
+            CONF_OTA_PORT: discovery_info.port or DEFAULT_OTA_PORT,
+            CONF_MAC: formatted_mac,
+            CONF_MODEL: model,
+            CONF_BOARD_REV: hw_rev,
+            CONF_BRAND: brand,
+            CONF_FIRMWARE_VERSION: version,
+            CONF_ACTIVE_SLOT: slot,
+        }
+
+        self.context["title_placeholders"] = {
+            "name": f"LinkerLabs {model.upper()} ({formatted_mac[-5:]})",
+        }
+
+        return await self.async_step_zeroconf_confirm()
+
+    async def async_step_zeroconf_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Confirm discovery of a LinkerLabs device."""
+        if user_input is not None:
+            model = self._discovered_device.get(CONF_MODEL, "openhvac").upper()
+            mac_suffix = self._discovered_device.get(CONF_MAC, "")[-5:]
+            return self.async_create_entry(
+                title=f"LinkerLabs {model} ({mac_suffix})",
+                data=self._discovered_device,
+            )
+
+        model = self._discovered_device.get(CONF_MODEL, "openhvac").upper()
+        hw_rev = self._discovered_device.get(CONF_BOARD_REV, "1.0")
+        return self.async_show_form(
+            step_id="zeroconf_confirm",
+            description_placeholders={
+                "model": model,
+                "hw_rev": hw_rev,
+                "host": self._discovered_device.get(CONF_HOST, ""),
+            },
+        )
 
     async def async_step_auto_esphome(
         self, user_input: dict[str, Any] | None = None

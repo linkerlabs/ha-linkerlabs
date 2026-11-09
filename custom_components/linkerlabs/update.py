@@ -76,6 +76,22 @@ class OpenHVACUpdateEntity(OpenHVACEntity, UpdateEntity):
         """Return URL to release notes on GitHub."""
         return f"https://github.com/{GITHUB_FIRMWARE_REPO}/releases"
 
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return device state attributes for the LinkerLabs card."""
+        active_slot = getattr(self.coordinator.telemetry, "active_slot", None) or "ota_0"
+        return {
+            "current_brand": self.coordinator.brand,
+            "target_brand": self.coordinator.target_brand,
+            "hw_revision": f"Rev {self.coordinator.board_rev}",
+            "active_partition": active_slot,
+            "available_brands": self.coordinator.available_brands,
+            "available_versions": self.coordinator.available_releases,
+            "in_progress": self.coordinator.ota_in_progress,
+            "update_percentage": int(self.coordinator.ota_progress_percentage),
+            "status_message": getattr(self.coordinator, "status_message", "Idle"),
+        }
+
     async def async_install(
         self, version: str | None, backup: bool, **kwargs: Any
     ) -> None:

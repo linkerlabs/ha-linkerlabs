@@ -1,0 +1,16 @@
+{
+  "domain": "linkerlabs",
+  "name": "LinkerLabs Firmware Manager",
+  "codeowners": ["@LinkerLabs"],
+  "config_flow": true,
+  "documentation": "https://github.com/LinkerLabs/ha-linkerlabs",
+  "issue_tracker": "https://github.com/LinkerLabs/ha-linkerlabs/issues",
+  "iot_class": "local_push",
+  "zeroconf": [
+    {
+      "type": "_linkerlabs._tcp.local."
+    }
+  ],
+  "requirements": [],
+  "version": "1.0.0"
+}

@@ -8,7 +8,7 @@ import sys
 import pytest
 
 # Ensure direct import without triggering Home Assistant package dependencies
-_COMPONENT_PATH = Path(__file__).parents[1] / "custom_components" / "openhvac"
+_COMPONENT_PATH = Path(__file__).parents[1] / "custom_components" / "linkerlabs"
 if str(_COMPONENT_PATH) not in sys.path:
     sys.path.insert(0, str(_COMPONENT_PATH))
 

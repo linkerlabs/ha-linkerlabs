@@ -4,6 +4,10 @@
 > Under **NO circumstances** should an agent run `git commit` or `git push` autonomously.  
 > All commits and pushes must be explicitly requested and approved by the user.
 
+> **IMPORTANT GUARDRAIL: REPOSITORY BOUNDARIES (READ-ONLY EXTERNAL REPOS)**  
+> When another repository (e.g. `openhvac-firmware`) is inspected or referenced for debugging, analysis, or coordination, the agent must **NEVER** modify or write to files in that external repository autonomously.  
+> External repositories must remain **strictly read-only**. The agent must only analyze the code and provide clear, structured instructions and recommendations for the agent/developer responsible for that counterpart repository.
+
 ---
 
 ## 1. Project Goal & Agent Persona

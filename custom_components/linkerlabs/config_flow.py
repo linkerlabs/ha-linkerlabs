@@ -10,22 +10,28 @@ from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_PASSWORD
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import selector
-from homeassistant.helpers.device_registry import format_mac
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from .const import (
-    CONF_ACTIVE_SLOT,
     CONF_BOARD_REV,
-    CONF_BRAND,
     CONF_FIRMWARE_VERSION,
+    CONF_HOST,
     CONF_MAC,
     CONF_MODEL,
     CONF_OTA_PORT,
+    CONF_PASSWORD,
     CONF_TARGET_BRAND,
     DEFAULT_OTA_PORT,
     DOMAIN,
 )
 from .github_client import normalize_brand, normalize_version
+from .helpers import (
+    async_get_unmanaged_openhvac_candidates,
+    clean_mac,
+    format_mac_address,
+    mac_suffix,
+)
+from .models import LinkerLabsConfigData
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -45,12 +51,7 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Handle LinkerLabs mDNS discovery (_linkerlabs._tcp.local.)."""
         props = discovery_info.properties
         mac_raw = props.get("mac") or discovery_info.hostname or ""
-        clean_mac = str(mac_raw).lower().replace(":", "").replace("-", "")
-        if len(clean_mac) >= 12:
-            clean_mac = clean_mac[:12]
-            formatted_mac = ":".join(clean_mac[i : i + 2] for i in range(0, 12, 2))
-        else:
-            formatted_mac = format_mac(clean_mac) if clean_mac else discovery_info.host
+        formatted_mac = format_mac_address(mac_raw) if clean_mac(mac_raw) else discovery_info.host
 
         await self.async_set_unique_id(formatted_mac)
         self._abort_if_unique_id_configured(
@@ -60,25 +61,21 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             }
         )
 
-        model = str(props.get("model", "openhvac")).lower()
-        hw_rev = str(props.get("hw_rev", "1.0"))
-        brand = str(props.get("brand", "mitsubishi")).lower()
-        version = str(props.get("version", "1.0.0"))
-        slot = str(props.get("active_slot", "ota_0"))
+        config_data = LinkerLabsConfigData(
+            host=discovery_info.host,
+            mac=formatted_mac,
+            model=str(props.get("model", "openhvac")),
+            board_rev=str(props.get("hw_rev", "1.0")),
+            brand=str(props.get("brand", "mitsubishi")),
+            firmware_version=str(props.get("version", "1.0.0")),
+            active_slot=str(props.get("slot") or props.get("active_slot") or "ota_0"),
+            ota_port=discovery_info.port or DEFAULT_OTA_PORT,
+        )
+        self._discovered_device = config_data.to_dict()
 
-        self._discovered_device = {
-            CONF_HOST: discovery_info.host,
-            CONF_OTA_PORT: discovery_info.port or DEFAULT_OTA_PORT,
-            CONF_MAC: formatted_mac,
-            CONF_MODEL: model,
-            CONF_BOARD_REV: hw_rev,
-            CONF_BRAND: brand,
-            CONF_FIRMWARE_VERSION: version,
-            CONF_ACTIVE_SLOT: slot,
-        }
-
+        suffix = mac_suffix(formatted_mac, 5)
         self.context["title_placeholders"] = {
-            "name": f"LinkerLabs {model.upper()} ({formatted_mac[-5:]})",
+            "name": f"LinkerLabs {config_data.model.upper()} ({suffix})",
         }
 
         return await self.async_step_zeroconf_confirm()
@@ -87,11 +84,12 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         """Confirm discovery of a LinkerLabs device with a single click."""
+        mac = self._discovered_device.get(CONF_MAC, "")
         if user_input is not None:
             model = self._discovered_device.get(CONF_MODEL, "openhvac").upper()
-            mac_suffix = self._discovered_device.get(CONF_MAC, "")[-5:]
+            suffix = mac_suffix(mac, 5)
             return self.async_create_entry(
-                title=f"LinkerLabs {model} ({mac_suffix})",
+                title=f"LinkerLabs {model} ({suffix})",
                 data=self._discovered_device,
             )
 
@@ -106,7 +104,73 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             },
         )
 
+    async def async_step_integration_discovery(
+        self, discovery_info: dict[str, Any]
+    ) -> FlowResult:
+        """Handle discovery initiated by the LinkerLabs companion watcher."""
+        mac = discovery_info.get(CONF_MAC, "")
+        if mac:
+            await self.async_set_unique_id(mac)
+            self._abort_if_unique_id_configured(
+                updates={
+                    CONF_HOST: discovery_info.get(CONF_HOST),
+                    CONF_OTA_PORT: discovery_info.get(CONF_OTA_PORT, DEFAULT_OTA_PORT),
+                }
+            )
+
+        self._discovered_device = discovery_info
+        model = discovery_info.get(CONF_MODEL, "openhvac").upper()
+        suffix = mac_suffix(mac, 5)
+        self.context["title_placeholders"] = {
+            "name": f"LinkerLabs {model} ({suffix})",
+        }
+        return await self.async_step_zeroconf_confirm()
+
     async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Handle setup by selecting an adopted ESPHome OpenHVAC device."""
+        errors: dict[str, str] = {}
+        candidates = async_get_unmanaged_openhvac_candidates(self.hass)
+        candidate_map = {c.entry_id: c for c in candidates}
+
+        if user_input is not None:
+            selected = user_input.get("device_entry")
+            if selected == "manual" or not selected:
+                return await self.async_step_manual()
+
+            if selected in candidate_map:
+                candidate = candidate_map[selected]
+                await self.async_set_unique_id(candidate.mac)
+                self._abort_if_unique_id_configured(updates={CONF_HOST: candidate.host})
+
+                config_data = LinkerLabsConfigData(
+                    host=candidate.host,
+                    mac=candidate.mac,
+                    brand=candidate.brand,
+                )
+                suffix = mac_suffix(candidate.mac, 5)
+                return self.async_create_entry(
+                    title=f"LinkerLabs OPENHVAC ({suffix})",
+                    data=config_data.to_dict(),
+                )
+
+        if candidate_map:
+            options = {c.entry_id: c.display_name for c in candidates}
+            options["manual"] = "Enter IP address manually..."
+            return self.async_show_form(
+                step_id="user",
+                data_schema=vol.Schema(
+                    {
+                        vol.Required("device_entry", default=next(iter(options))): vol.In(options),
+                    }
+                ),
+                errors=errors,
+            )
+
+        return await self.async_step_manual()
+
+    async def async_step_manual(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         """Handle manual IP configuration for LinkerLabs devices."""
@@ -117,24 +181,28 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             ota_port = user_input.get(CONF_OTA_PORT, DEFAULT_OTA_PORT)
             password = user_input.get(CONF_PASSWORD) or None
 
-            # Generate synthetic unique id from host if manual
-            clean_host = host.lower().replace(".", "_")
-            await self.async_set_unique_id(f"linkerlabs_{clean_host}")
+            # Look up physical MAC from existing ESPHome entry or fallback to host
+            mac = host
+            for entry in self.hass.config_entries.async_entries("esphome"):
+                if str(entry.data.get("host")).lower() == host.lower():
+                    mac = entry.unique_id or host
+                    break
+
+            formatted_mac = format_mac_address(mac)
+
+            await self.async_set_unique_id(formatted_mac)
             self._abort_if_unique_id_configured(updates={CONF_HOST: host, CONF_OTA_PORT: ota_port})
 
+            config_data = LinkerLabsConfigData(
+                host=host,
+                mac=formatted_mac,
+                ota_port=ota_port,
+                password=password,
+            )
+            suffix = mac_suffix(formatted_mac, 5)
             return self.async_create_entry(
-                title=f"LinkerLabs Device ({host})",
-                data={
-                    CONF_HOST: host,
-                    CONF_OTA_PORT: ota_port,
-                    CONF_PASSWORD: password,
-                    CONF_MAC: clean_host,
-                    CONF_MODEL: "openhvac",
-                    CONF_BOARD_REV: "1.0",
-                    CONF_BRAND: "mitsubishi",
-                    CONF_FIRMWARE_VERSION: "1.0.0",
-                    CONF_ACTIVE_SLOT: "ota_0",
-                },
+                title=f"LinkerLabs Device ({suffix})",
+                data=config_data.to_dict(),
             )
 
         schema = vol.Schema(
@@ -145,7 +213,7 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             }
         )
 
-        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
+        return self.async_show_form(step_id="manual", data_schema=schema, errors=errors)
 
     @staticmethod
     def async_get_options_flow(

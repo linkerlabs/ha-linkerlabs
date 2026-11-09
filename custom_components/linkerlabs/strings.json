@@ -6,7 +6,14 @@
         "description": "Do you want to configure LinkerLabs Firmware Manager for {model} (Rev {hw_rev}) on {host}?"
       },
       "user": {
-        "title": "LinkerLabs Firmware Manager",
+        "title": "Attach LinkerLabs Companion",
+        "description": "Select the discovered ESPHome OpenHVAC controller to attach LinkerLabs firmware lifecycle management.",
+        "data": {
+          "device_entry": "ESPHome Controller"
+        }
+      },
+      "manual": {
+        "title": "Manual Device Configuration",
         "description": "Enter the network details for your LinkerLabs device to connect the supervisor over LAN.",
         "data": {
           "host": "IP Address or Hostname",

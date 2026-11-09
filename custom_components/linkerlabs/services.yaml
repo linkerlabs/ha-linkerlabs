@@ -1,0 +1,28 @@
+flash_firmware:
+  name: Flash Target Firmware
+  description: Downloads and streams pre-compiled differential firmware to the LinkerLabs OpenHVAC controller via OTA port 3232.
+  target:
+    entity:
+      domain: update
+      integration: linkerlabs
+  fields:
+    target_brand:
+      name: Target Brand
+      description: HVAC communication protocol/brand to flash (e.g. mitsubishi, daikin, panasonic, hisense, midea).
+      required: false
+      example: mitsubishi
+      selector:
+        select:
+          options:
+            - mitsubishi
+            - daikin
+            - panasonic
+            - hisense
+            - midea
+    target_version:
+      name: Target Version
+      description: Semantic release version to flash (e.g. 1.0.0). Defaults to latest available release.
+      required: false
+      example: "1.0.0"
+      selector:
+        text:

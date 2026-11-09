@@ -7,13 +7,14 @@ from pathlib import Path
 from typing import Any
 
 from homeassistant.components.http import StaticPathConfig
+from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 
 from .const import (
-    CONF_MAC,
     DOMAIN,
     FRONTEND_FILE,
     PLATFORMS,
@@ -21,6 +22,8 @@ from .const import (
     URL_BASE,
 )
 from .coordinator import OpenHVACCoordinator
+from .helpers import async_get_unmanaged_openhvac_candidates
+from .models import LinkerLabsConfigData
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -106,6 +109,31 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             SERVICE_FLASH_FIRMWARE,
             _async_handle_flash_firmware,
         )
+
+    # 4. Proactively discover adopted ESPHome OpenHVAC devices missing LinkerLabs supervisor
+    async def _async_discover_unattached_openhvac() -> None:
+        """Scan adopted ESPHome entries and register discovery flows for unmanaged OpenHVAC devices."""
+        candidates = async_get_unmanaged_openhvac_candidates(hass)
+        for candidate in candidates:
+            _LOGGER.info(
+                "Detected unmanaged ESPHome OpenHVAC device at %s (%s); triggering LinkerLabs companion discovery",
+                candidate.host,
+                candidate.mac,
+            )
+            config_data = LinkerLabsConfigData(
+                host=candidate.host,
+                mac=candidate.mac,
+                brand=candidate.brand,
+            )
+            hass.async_create_task(
+                hass.config_entries.flow.async_init(
+                    DOMAIN,
+                    context={"source": config_entries.SOURCE_INTEGRATION_DISCOVERY},
+                    data=config_data.to_dict(),
+                )
+            )
+
+    hass.async_create_task(_async_discover_unattached_openhvac())
 
     return True
 

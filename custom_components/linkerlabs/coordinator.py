@@ -8,26 +8,13 @@ import logging
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, CONF_PASSWORD
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.device_registry import (
-    CONNECTION_NETWORK_MAC,
-    DeviceInfo,
-    format_mac,
-)
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import (
-    CONF_ACTIVE_SLOT,
-    CONF_BOARD_REV,
-    CONF_BRAND,
-    CONF_FIRMWARE_VERSION,
-    CONF_MAC,
-    CONF_MODEL,
-    CONF_OTA_PORT,
     CONF_TARGET_BRAND,
-    DEFAULT_OTA_PORT,
     DOMAIN,
     GITHUB_FIRMWARE_REPO,
     GITHUB_UPDATE_CHECK_INTERVAL_HOURS,
@@ -38,6 +25,14 @@ from .github_client import (
     normalize_brand,
     normalize_version,
 )
+from .helpers import (
+    async_get_device_area_name,
+    async_get_parent_device,
+    clean_mac,
+    format_mac_address,
+    mac_suffix,
+)
+from .models import LinkerLabsConfigData
 from .ota_client import OpenHVACOTAClient
 
 _LOGGER = logging.getLogger(__name__)
@@ -48,24 +43,26 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         """Initialize the LinkerLabs coordinator."""
-        host = entry.data[CONF_HOST]
+        self.entry = entry
+        self.config_data = LinkerLabsConfigData.from_entry(entry)
+
         super().__init__(
             hass,
             _LOGGER,
-            name=f"LinkerLabs Supervisor ({host})",
+            name=f"LinkerLabs Supervisor ({self.config_data.host})",
             update_interval=timedelta(hours=GITHUB_UPDATE_CHECK_INTERVAL_HOURS),
         )
-        self.entry = entry
-        self.host: str = host
-        self.ota_port: int = entry.data.get(CONF_OTA_PORT, DEFAULT_OTA_PORT)
-        self.password: str | None = entry.data.get(CONF_PASSWORD)
-        self.mac: str = entry.data.get(CONF_MAC, host)
-        self.model: str = entry.data.get(CONF_MODEL, "openhvac")
-        self.board_rev: str = entry.data.get(CONF_BOARD_REV, "1.0")
-        self.brand: str = normalize_brand(entry.data.get(CONF_BRAND, "mitsubishi"))
+
+        self.host: str = self.config_data.host
+        self.ota_port: int = self.config_data.ota_port
+        self.password: str | None = self.config_data.password
+        self.mac: str = self.config_data.mac
+        self.model: str = self.config_data.model
+        self.board_rev: str = self.config_data.board_rev
+        self.brand: str = normalize_brand(self.config_data.brand)
         self.target_brand: str = normalize_brand(entry.options.get(CONF_TARGET_BRAND, self.brand))
-        self.installed_version: str = entry.data.get(CONF_FIRMWARE_VERSION, "1.0.0")
-        self.active_slot: str = entry.data.get(CONF_ACTIVE_SLOT, "ota_0")
+        self.installed_version: str = self.config_data.firmware_version
+        self.active_slot: str = self.config_data.active_slot
 
         self.github_manager: GitHubReleaseManager = GitHubReleaseManager(hass)
         self.ota_client: OpenHVACOTAClient = OpenHVACOTAClient(
@@ -84,39 +81,34 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     @property
     def clean_mac(self) -> str:
         """Return lower-case alphanumeric MAC address without delimiters."""
-        return self.mac.lower().replace(":", "").replace("-", "")
+        return clean_mac(self.mac)
 
     @property
     def formatted_mac(self) -> str:
         """Return canonical colon-delimited lower-case MAC address."""
-        if len(self.clean_mac) >= 12:
-            return format_mac(self.clean_mac[:12])
-        return self.mac
+        return format_mac_address(self.mac)
 
     @property
     def device_info(self) -> DeviceInfo:
         """Return canonical Home Assistant device registry information linking to primary ESPHome device."""
         model_display = self.model.upper()
-        mac_suffix = self.clean_mac[-6:].upper() if len(self.clean_mac) >= 6 else self.clean_mac
+        suffix = mac_suffix(self.mac)
 
-        info = DeviceInfo(
+        parent = async_get_parent_device(self.hass, self.mac)
+        parent_id = parent.id if parent else None
+        parent_area = async_get_device_area_name(self.hass, parent)
+
+        return DeviceInfo(
             identifiers={(DOMAIN, self.clean_mac)},
-            name=f"LinkerLabs {model_display} ({mac_suffix})",
+            name=f"LinkerLabs {model_display} ({suffix})",
             manufacturer=MANUFACTURER,
             model=f"{model_display} Rev {self.board_rev}",
             sw_version=self.installed_version,
             hw_version=f"Rev {self.board_rev}",
             configuration_url=f"https://github.com/{GITHUB_FIRMWARE_REPO}/releases",
+            via_device_id=parent_id,
+            suggested_area=parent_area,
         )
-
-        # Link as child device under primary ESPHome hardware in device registry
-        if len(self.clean_mac) >= 6:
-            info["via_device"] = ("esphome", f"openhvac-{self.clean_mac[-6:].lower()}")
-
-        if len(self.clean_mac) >= 12:
-            info["connections"] = {(CONNECTION_NETWORK_MAC, self.formatted_mac)}
-
-        return info
 
     async def async_setup(self) -> None:
         """Initial setup: discover releases and populate targets."""
@@ -128,28 +120,10 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_refresh_releases(self, force_refresh: bool = False) -> None:
         """Fetch latest available releases from GitHub with local manifest fallback."""
-        releases = await self.github_manager.async_get_releases(force_refresh=force_refresh)
-        tags = [r["tag_name"] for r in releases if "tag_name" in r]
+        self.available_releases = await self.github_manager.async_get_available_versions(
+            force_refresh=force_refresh
+        )
 
-        if not tags:
-            local_manifest = self.github_manager._cache_dir / "release_manifest.json"
-            if local_manifest.exists():
-                try:
-                    import json
-
-                    manifest_data = json.loads(local_manifest.read_text(encoding="utf-8"))
-                    brand_info = manifest_data.get("brands", {}).get(self.brand, {})
-                    local_version = brand_info.get("firmware_version")
-                    if local_version:
-                        tags = [
-                            f"v{local_version}"
-                            if not local_version.startswith("v")
-                            else local_version
-                        ]
-                except Exception as err:
-                    _LOGGER.debug("Could not parse local fallback manifest: %s", err)
-
-        self.available_releases = tags
         if self.available_releases and not self.target_firmware_version:
             self.target_firmware_version = self.available_releases[0]
 
@@ -230,15 +204,16 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self.active_slot = "ota_1" if self.active_slot == "ota_0" else "ota_0"
                 self.brand = brand_to_flash
                 self.installed_version = version_to_flash
-
-                await asyncio.sleep(8)
-                self.status_message = "Idle"
+                self.status_message = f"Updated successfully to {brand_to_flash} {version_to_flash}"
+                self.async_update_listeners()
                 return True
+
             except Exception as err:
-                self.status_message = f"OTA failed: {err}"
-                _LOGGER.error("OTA error on %s: %s", self.host, err)
-                raise
+                _LOGGER.error("OTA update failed for %s: %s", self.host, err, exc_info=True)
+                self.status_message = f"Error: {err}"
+                self.async_update_listeners()
+                raise UpdateFailed(f"OTA update failed: {err}") from err
+
             finally:
                 self.ota_in_progress = False
-                self.ota_progress_percentage = 0.0
                 self.async_update_listeners()

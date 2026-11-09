@@ -181,10 +181,28 @@ class GitHubReleaseManager:
                 })
         return results
 
-    async def async_get_available_versions(self) -> list[str]:
-        """Return list of available version tags (e.g. ['v1.0.0'])."""
-        releases = await self.async_get_releases()
-        return [r["tag_name"] for r in releases if "tag_name" in r]
+    async def async_get_available_versions(self, force_refresh: bool = False) -> list[str]:
+        """Return list of available version tags (e.g. ['v1.0.0']) with local fallback."""
+        releases = await self.async_get_releases(force_refresh=force_refresh)
+        tags = [r["tag_name"] for r in releases if "tag_name" in r]
+
+        if not tags:
+            # Fallback: check local manifest in component directory
+            local_manifest = Path(__file__).parent / MANIFEST_FILENAME
+            if local_manifest.exists():
+                try:
+                    manifest_data = json.loads(local_manifest.read_text(encoding="utf-8"))
+                    version = manifest_data.get("firmware_version")
+                    if not version:
+                        brands = manifest_data.get("brands", {})
+                        if brands:
+                            version = next(iter(brands.values())).get("firmware_version")
+                    if version:
+                        tags = [f"v{version}" if not version.startswith("v") else version]
+                except Exception as err:
+                    _LOGGER.debug("Could not parse fallback manifest: %s", err)
+
+        return tags
 
     async def async_get_release_manifest(
         self, release_tag: str | None = None

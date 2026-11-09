@@ -52,6 +52,10 @@ export class OpenHVACPanel extends LitElement {
         ${this.narrow
           ? html`<ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>`
           : null}
+        <svg viewBox="0 0 512 512" fill="none" style="width: 28px; height: 28px; flex-shrink: 0; margin-right: 8px;">
+          <path d="M 199,108 L 51,255 L 199,403 L 346,256 L 292,201 L 263,230 L 288,256 L 200,344 L 110,256 L 198,167 L 219,186 L 248,157 Z" fill="currentColor" />
+          <path d="M 312,108 L 165,255 L 219,310 L 248,281 L 223,255 L 311,167 L 401,255 L 313,344 L 292,325 L 263,354 L 312,403 L 460,255 Z" fill="#0ea5e9" />
+        </svg>
         <h1 class="panel-title">LinkerLabs OpenHVAC</h1>
         <span class="panel-subtitle">Firmware Lifecycle Supervisor</span>
       </div>

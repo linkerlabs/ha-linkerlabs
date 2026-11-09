@@ -12,6 +12,6 @@
     }
   ],
   "requirements": [],
-  "dependencies": ["frontend", "http", "panel_custom"],
+  "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
   "version": "1.0.0"
 }

@@ -32,6 +32,7 @@ from .helpers import (
     async_reconcile_device_attachment,
 )
 from .models import LinkerLabsConfigData
+from .websocket import async_setup_websocket
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -109,10 +110,11 @@ async def async_register_panel(hass: HomeAssistant) -> None:
                 hass=hass,
                 frontend_url_path="openhvac",
                 webcomponent_name="openhvac-panel",
-                sidebar_title="OpenHVAC",
-                sidebar_icon="mdi:air-conditioner",
+                sidebar_title="LL Firmware Manager",
+                sidebar_icon="mdi:chip",
                 module_url=module_url,
-                require_admin=False,
+                require_admin=True,
+                config_panel_domain=DOMAIN,
             )
             _LOGGER.info("Registered LinkerLabs OpenHVAC sidebar panel at /openhvac")
         except Exception as err:
@@ -123,7 +125,10 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """Set up the LinkerLabs integration, register static assets, and register services."""
     hass.data.setdefault(DOMAIN, {})
 
-    # 1. Register static path hosting for compiled Lit frontend cards and panel
+    # 1. Register WebSocket API commands for fleet management
+    async_setup_websocket(hass)
+
+    # 2. Register static path hosting for compiled Lit frontend cards and panel
     dist_dir = Path(__file__).parent / "dist"
     if dist_dir.exists():
         await hass.http.async_register_static_paths(

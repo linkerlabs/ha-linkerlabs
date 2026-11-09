@@ -17,6 +17,10 @@ if "homeassistant" not in sys.modules:
     sys.modules["homeassistant.components"] = ha_mock.components
     sys.modules["homeassistant.components.http"] = ha_mock.components.http
     sys.modules["homeassistant.components.update"] = ha_mock.components.update
+    sys.modules["homeassistant.components.websocket_api"] = ha_mock.components.websocket_api
+    ha_mock.components.websocket_api.websocket_command = lambda schema: lambda func: func
+    ha_mock.components.websocket_api.async_response = lambda func: func
+    ha_mock.core.callback = lambda func: func
     sys.modules["homeassistant.config_entries"] = ha_mock.config_entries
     sys.modules["homeassistant.const"] = ha_mock.const
     sys.modules["homeassistant.core"] = ha_mock.core
@@ -28,6 +32,19 @@ if "homeassistant" not in sys.modules:
     sys.modules["homeassistant.helpers.entity_platform"] = ha_mock.helpers.entity_platform
     sys.modules["homeassistant.helpers.entity_registry"] = ha_mock.helpers.entity_registry
     sys.modules["homeassistant.helpers.update_coordinator"] = ha_mock.helpers.update_coordinator
+
+    class MockDataUpdateCoordinator:
+        def __init__(self, hass: Any, logger: Any, name: str = "", update_interval: Any = None) -> None:
+            self.hass = hass
+            self.logger = logger
+            self.name = name
+            self.update_interval = update_interval
+            self.data: Any = {}
+
+        def __class_getitem__(cls, item: Any) -> Any:
+            return cls
+
+    ha_mock.helpers.update_coordinator.DataUpdateCoordinator = MockDataUpdateCoordinator
 
     class MockCoordinatorEntity:
         def __init__(self, coordinator: Any) -> None:

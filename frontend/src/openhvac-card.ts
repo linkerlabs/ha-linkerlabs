@@ -159,8 +159,9 @@ export class OpenHVACCard extends LitElement {
         <!-- Header -->
         <div class="header">
           <div class="brand-title">
-            <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            <svg class="brand-icon" viewBox="0 0 512 512" fill="none">
+              <path d="M 199,108 L 51,255 L 199,403 L 346,256 L 292,201 L 263,230 L 288,256 L 200,344 L 110,256 L 198,167 L 219,186 L 248,157 Z" fill="currentColor" />
+              <path d="M 312,108 L 165,255 L 219,310 L 248,281 L 223,255 L 311,167 L 401,255 L 313,344 L 292,325 L 263,354 L 312,403 L 460,255 Z" fill="#0ea5e9" />
             </svg>
             <div class="brand-text">
               <span class="brand-name">${this.config?.title || "OpenHVAC"}</span>

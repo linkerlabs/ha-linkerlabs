@@ -1,0 +1,144 @@
+"""Tests for LinkerLabs WebSocket fleet API."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import sys
+from unittest.mock import AsyncMock, MagicMock
+
+_REPO_ROOT = Path(__file__).parents[1]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+_COMPONENT_PATH = _REPO_ROOT / "custom_components" / "linkerlabs"
+if str(_COMPONENT_PATH) not in sys.path:
+    sys.path.insert(0, str(_COMPONENT_PATH))
+
+import pytest
+from custom_components.linkerlabs.const import DOMAIN
+from custom_components.linkerlabs.websocket.commands import (
+    async_register_websocket_commands,
+    ws_flash_node,
+    ws_get_fleet,
+    ws_refresh_fleet,
+)
+
+
+@pytest.mark.asyncio
+async def test_ws_get_fleet_empty():
+    """Test getting fleet when no nodes are registered."""
+    mock_hass = MagicMock()
+    mock_hass.data = {DOMAIN: {}}
+    mock_connection = MagicMock()
+
+    msg = {"id": 1, "type": "linkerlabs/fleet/get_devices"}
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(
+            "custom_components.linkerlabs.websocket.commands.async_get_unmanaged_openhvac_candidates",
+            lambda hass: [],
+        )
+        ws_get_fleet(mock_hass, mock_connection, msg)
+
+    mock_connection.send_result.assert_called_once()
+    result = mock_connection.send_result.call_args[0][1]
+    assert result["product"] == "OpenHVAC"
+    assert result["fleet_count"] == 0
+    assert result["managed_nodes"] == []
+    assert result["unmanaged_candidates"] == []
+
+
+@pytest.mark.asyncio
+async def test_ws_get_fleet_with_nodes():
+    """Test getting fleet with an active managed coordinator."""
+    from custom_components.linkerlabs.coordinator import OpenHVACCoordinator
+
+    class MockCoordinator(OpenHVACCoordinator):
+        def __init__(self) -> None:
+            pass
+
+    mock_hass = MagicMock()
+    mock_coord = MockCoordinator()
+    mock_coord.to_fleet_node_dict = MagicMock(return_value={
+        "node_id": "openhvac_974b30",
+        "name": "Living Room AC",
+        "mac": "a0:a3:b3:97:4b:30",
+        "brand": "mitsubishi",
+        "installed_version": "1.0.0",
+        "active_slot": "ota_0",
+    })
+
+    mock_hass.data = {DOMAIN: {"entry_1": mock_coord}}
+    mock_connection = MagicMock()
+
+    msg = {"id": 2, "type": "linkerlabs/fleet/get_devices"}
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(
+            "custom_components.linkerlabs.websocket.commands.async_get_unmanaged_openhvac_candidates",
+            lambda hass: [],
+        )
+        ws_get_fleet(mock_hass, mock_connection, msg)
+
+    mock_connection.send_result.assert_called_once()
+    result = mock_connection.send_result.call_args[0][1]
+    assert result["fleet_count"] == 1
+    assert result["managed_nodes"][0]["node_id"] == "openhvac_974b30"
+
+
+@pytest.mark.asyncio
+async def test_ws_flash_node_success():
+    """Test triggering firmware flash via websocket command."""
+    mock_hass = MagicMock()
+    mock_coord = MagicMock()
+    mock_coord.clean_mac = "974b30"
+    mock_coord.mac = "a0:a3:b3:97:4b:30"
+    mock_coord.async_flash_target_firmware = AsyncMock()
+
+    mock_hass.data = {DOMAIN: {"entry_123": mock_coord}}
+    mock_connection = MagicMock()
+
+    msg = {
+        "id": 3,
+        "type": "linkerlabs/fleet/flash_node",
+        "entry_id": "entry_123",
+        "target_brand": "daikin",
+        "target_version": "1.0.1",
+    }
+
+    await ws_flash_node(mock_hass, mock_connection, msg)
+
+    mock_connection.send_result.assert_called_once()
+    res = mock_connection.send_result.call_args[0][1]
+    assert res["success"] is True
+    assert res["status"] == "flashing_started"
+    mock_hass.async_create_task.assert_called_once()
+    coro = mock_hass.async_create_task.call_args[0][0]
+    coro.close()
+
+
+@pytest.mark.asyncio
+async def test_ws_flash_node_not_found():
+    """Test flash command for non-existent node."""
+    mock_hass = MagicMock()
+    mock_hass.data = {DOMAIN: {}}
+    mock_connection = MagicMock()
+
+    msg = {
+        "id": 4,
+        "type": "linkerlabs/fleet/flash_node",
+        "entry_id": "unknown_node",
+    }
+
+    await ws_flash_node(mock_hass, mock_connection, msg)
+    mock_connection.send_error.assert_called_once_with(
+        4, "node_not_found", "No active LinkerLabs node found for ID 'unknown_node'"
+    )
+
+
+def test_command_registration():
+    """Test that all websocket commands are registered."""
+    mock_hass = MagicMock()
+    async_register_websocket_commands(mock_hass)
+    from homeassistant.components import websocket_api
+    assert websocket_api.async_register_command.call_count == 3

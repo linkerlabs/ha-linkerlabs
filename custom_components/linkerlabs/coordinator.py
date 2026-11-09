@@ -108,6 +108,35 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             configuration_url="homeassistant://navigate/openhvac",
         )
 
+    def to_fleet_node_dict(self) -> dict[str, Any]:
+        """Serialize this coordinator into a structured fleet node representation for WebSocket consumers."""
+        parent = async_get_parent_device(self.hass, self.mac)
+        area_name = async_get_device_area_name(self.hass, parent) if parent else None
+        friendly_name = parent.name if parent and parent.name else f"OpenHVAC ({mac_suffix(self.mac)})"
+
+        return {
+            "entry_id": self.entry.entry_id,
+            "node_id": f"openhvac_{self.clean_mac}",
+            "name": friendly_name,
+            "area": area_name,
+            "mac": self.formatted_mac,
+            "clean_mac": self.clean_mac,
+            "host": self.host,
+            "ota_port": self.ota_port,
+            "model": self.model.upper(),
+            "board_rev": f"Rev {self.board_rev}",
+            "brand": self.brand,
+            "target_brand": self.target_brand,
+            "installed_version": self.installed_version,
+            "latest_version": self.available_releases[0] if self.available_releases else self.installed_version,
+            "active_slot": self.active_slot,
+            "available_brands": self.available_brands,
+            "available_versions": self.available_releases,
+            "ota_in_progress": self.ota_in_progress,
+            "ota_progress": self.ota_progress_percentage,
+            "status_message": self.status_message,
+        }
+
     async def async_setup(self) -> None:
         """Initial setup: discover releases and populate targets."""
         await self.async_refresh_releases()

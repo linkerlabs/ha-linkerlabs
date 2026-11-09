@@ -75,7 +75,7 @@ const { is: ye, defineProperty: $e, getOwnPropertyDescriptor: we, getOwnProperty
   return t;
 } }, G = (a, e) => !ye(a, e), ae = { attribute: !0, type: String, converter: j, reflect: !1, useDefault: !1, hasChanged: G };
 Symbol.metadata ??= Symbol("metadata"), I.litPropertyMetadata ??= /* @__PURE__ */ new WeakMap();
-let S = class extends HTMLElement {
+let E = class extends HTMLElement {
   static addInitializer(e) {
     this._$Ei(), (this.l ??= []).push(e);
   }
@@ -256,38 +256,38 @@ let S = class extends HTMLElement {
   firstUpdated(e) {
   }
 };
-S.elementStyles = [], S.shadowRootOptions = { mode: "open" }, S[H("elementProperties")] = /* @__PURE__ */ new Map(), S[H("finalized")] = /* @__PURE__ */ new Map(), Ee?.({ ReactiveElement: S }), (I.reactiveElementVersions ??= []).push("2.1.2");
+E.elementStyles = [], E.shadowRootOptions = { mode: "open" }, E[H("elementProperties")] = /* @__PURE__ */ new Map(), E[H("finalized")] = /* @__PURE__ */ new Map(), Ee?.({ ReactiveElement: E }), (I.reactiveElementVersions ??= []).push("2.1.2");
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
 const Q = globalThis, ie = (a) => a, D = Q.trustedTypes, oe = D ? D.createPolicy("lit-html", { createHTML: (a) => a }) : void 0, ge = "$lit$", $ = `lit$${Math.random().toFixed(9).slice(2)}$`, ve = "?" + $, Le = `<${ve}>`, k = document, B = () => k.createComment(""), R = (a) => a === null || typeof a != "object" && typeof a != "function", X = Array.isArray, Me = (a) => X(a) || typeof a?.[Symbol.iterator] == "function", Z = `[ 	
-\f\r]`, U = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, ne = /-->/g, le = />/g, w = RegExp(`>|${Z}(?:([^\\s"'>=/]+)(${Z}*=${Z}*(?:[^ 	
-\f\r"'\`<>=]|("|')|))|$)`, "g"), de = /'/g, ce = /"/g, fe = /^(?:script|style|textarea|title)$/i, Pe = (a) => (e, ...t) => ({ _$litType$: a, strings: e, values: t }), d = Pe(1), L = Symbol.for("lit-noChange"), p = Symbol.for("lit-nothing"), pe = /* @__PURE__ */ new WeakMap(), A = k.createTreeWalker(k, 129);
+\f\r]`, N = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, ne = /-->/g, le = />/g, w = RegExp(`>|${Z}(?:([^\\s"'>=/]+)(${Z}*=${Z}*(?:[^ 	
+\f\r"'\`<>=]|("|')|))|$)`, "g"), de = /'/g, ce = /"/g, fe = /^(?:script|style|textarea|title)$/i, Pe = (a) => (e, ...t) => ({ _$litType$: a, strings: e, values: t }), d = Pe(1), C = Symbol.for("lit-noChange"), p = Symbol.for("lit-nothing"), pe = /* @__PURE__ */ new WeakMap(), A = k.createTreeWalker(k, 129);
 function be(a, e) {
   if (!X(a) || !a.hasOwnProperty("raw")) throw Error("invalid template strings array");
   return oe !== void 0 ? oe.createHTML(e) : e;
 }
 const Oe = (a, e) => {
   const t = a.length - 1, s = [];
-  let r, i = e === 2 ? "<svg>" : e === 3 ? "<math>" : "", o = U;
+  let r, i = e === 2 ? "<svg>" : e === 3 ? "<math>" : "", o = N;
   for (let l = 0; l < t; l++) {
     const n = a[l];
     let h, g, c = -1, u = 0;
-    for (; u < n.length && (o.lastIndex = u, g = o.exec(n), g !== null); ) u = o.lastIndex, o === U ? g[1] === "!--" ? o = ne : g[1] !== void 0 ? o = le : g[2] !== void 0 ? (fe.test(g[2]) && (r = RegExp("</" + g[2], "g")), o = w) : g[3] !== void 0 && (o = w) : o === w ? g[0] === ">" ? (o = r ?? U, c = -1) : g[1] === void 0 ? c = -2 : (c = o.lastIndex - g[2].length, h = g[1], o = g[3] === void 0 ? w : g[3] === '"' ? ce : de) : o === ce || o === de ? o = w : o === ne || o === le ? o = U : (o = w, r = void 0);
+    for (; u < n.length && (o.lastIndex = u, g = o.exec(n), g !== null); ) u = o.lastIndex, o === N ? g[1] === "!--" ? o = ne : g[1] !== void 0 ? o = le : g[2] !== void 0 ? (fe.test(g[2]) && (r = RegExp("</" + g[2], "g")), o = w) : g[3] !== void 0 && (o = w) : o === w ? g[0] === ">" ? (o = r ?? N, c = -1) : g[1] === void 0 ? c = -2 : (c = o.lastIndex - g[2].length, h = g[1], o = g[3] === void 0 ? w : g[3] === '"' ? ce : de) : o === ce || o === de ? o = w : o === ne || o === le ? o = N : (o = w, r = void 0);
     const b = o === w && a[l + 1].startsWith("/>") ? " " : "";
-    i += o === U ? n + Le : c >= 0 ? (s.push(h), n.slice(0, c) + ge + n.slice(c) + $ + b) : n + $ + (c === -2 ? l : b);
+    i += o === N ? n + Le : c >= 0 ? (s.push(h), n.slice(0, c) + ge + n.slice(c) + $ + b) : n + $ + (c === -2 ? l : b);
   }
   return [be(a, i + (a[t] || "<?>") + (e === 2 ? "</svg>" : e === 3 ? "</math>" : "")), s];
 };
-class V {
+class T {
   constructor({ strings: e, _$litType$: t }, s) {
     let r;
     this.parts = [];
     let i = 0, o = 0;
     const l = e.length - 1, n = this.parts, [h, g] = Oe(e, t);
-    if (this.el = V.createElement(h, s), A.currentNode = this.el.content, t === 2 || t === 3) {
+    if (this.el = T.createElement(h, s), A.currentNode = this.el.content, t === 2 || t === 3) {
       const c = this.el.content.firstChild;
       c.replaceWith(...c.childNodes);
     }
@@ -295,7 +295,7 @@ class V {
       if (r.nodeType === 1) {
         if (r.hasAttributes()) for (const c of r.getAttributeNames()) if (c.endsWith(ge)) {
           const u = g[o++], b = r.getAttribute(c).split($), x = /([.?@])?(.*)/.exec(u);
-          n.push({ type: 1, index: i, name: x[2], strings: b, ctor: x[1] === "." ? Ue : x[1] === "?" ? He : x[1] === "@" ? Be : q }), r.removeAttribute(c);
+          n.push({ type: 1, index: i, name: x[2], strings: b, ctor: x[1] === "." ? Ne : x[1] === "?" ? He : x[1] === "@" ? Be : q }), r.removeAttribute(c);
         } else c.startsWith($) && (n.push({ type: 6, index: i }), r.removeAttribute(c));
         if (fe.test(r.tagName)) {
           const c = r.textContent.split($), u = c.length - 1;
@@ -319,12 +319,12 @@ class V {
   }
 }
 function M(a, e, t = a, s) {
-  if (e === L) return e;
+  if (e === C) return e;
   let r = s !== void 0 ? t._$Co?.[s] : t._$Cl;
   const i = R(e) ? void 0 : e._$litDirective$;
   return r?.constructor !== i && (r?._$AO?.(!1), i === void 0 ? r = void 0 : (r = new i(a), r._$AT(a, t, s)), s !== void 0 ? (t._$Co ??= [])[s] = r : t._$Cl = r), r !== void 0 && (e = M(a, r._$AS(a, e.values), r, s)), e;
 }
-class Ne {
+class Ue {
   constructor(e, t) {
     this._$AV = [], this._$AN = void 0, this._$AD = e, this._$AM = t;
   }
@@ -341,7 +341,7 @@ class Ne {
     for (; n !== void 0; ) {
       if (o === n.index) {
         let h;
-        n.type === 2 ? h = new z(i, i.nextSibling, this, e) : n.type === 1 ? h = new n.ctor(i, n.name, n.strings, this, e) : n.type === 6 && (h = new Re(i, this, e)), this._$AV.push(h), n = s[++l];
+        n.type === 2 ? h = new V(i, i.nextSibling, this, e) : n.type === 1 ? h = new n.ctor(i, n.name, n.strings, this, e) : n.type === 6 && (h = new Re(i, this, e)), this._$AV.push(h), n = s[++l];
       }
       o !== n?.index && (i = A.nextNode(), o++);
     }
@@ -352,7 +352,7 @@ class Ne {
     for (const s of this._$AV) s !== void 0 && (s.strings !== void 0 ? (s._$AI(e, s, t), t += s.strings.length - 2) : s._$AI(e[t])), t++;
   }
 }
-class z {
+class V {
   get _$AU() {
     return this._$AM?._$AU ?? this._$Cv;
   }
@@ -371,7 +371,7 @@ class z {
     return this._$AB;
   }
   _$AI(e, t = this) {
-    e = M(this, e, t), R(e) ? e === p || e == null || e === "" ? (this._$AH !== p && this._$AR(), this._$AH = p) : e !== this._$AH && e !== L && this._(e) : e._$litType$ !== void 0 ? this.$(e) : e.nodeType !== void 0 ? this.T(e) : Me(e) ? this.k(e) : this._(e);
+    e = M(this, e, t), R(e) ? e === p || e == null || e === "" ? (this._$AH !== p && this._$AR(), this._$AH = p) : e !== this._$AH && e !== C && this._(e) : e._$litType$ !== void 0 ? this.$(e) : e.nodeType !== void 0 ? this.T(e) : Me(e) ? this.k(e) : this._(e);
   }
   O(e) {
     return this._$AA.parentNode.insertBefore(e, this._$AB);
@@ -383,22 +383,22 @@ class z {
     this._$AH !== p && R(this._$AH) ? this._$AA.nextSibling.data = e : this.T(k.createTextNode(e)), this._$AH = e;
   }
   $(e) {
-    const { values: t, _$litType$: s } = e, r = typeof s == "number" ? this._$AC(e) : (s.el === void 0 && (s.el = V.createElement(be(s.h, s.h[0]), this.options)), s);
+    const { values: t, _$litType$: s } = e, r = typeof s == "number" ? this._$AC(e) : (s.el === void 0 && (s.el = T.createElement(be(s.h, s.h[0]), this.options)), s);
     if (this._$AH?._$AD === r) this._$AH.p(t);
     else {
-      const i = new Ne(r, this), o = i.u(this.options);
+      const i = new Ue(r, this), o = i.u(this.options);
       i.p(t), this.T(o), this._$AH = i;
     }
   }
   _$AC(e) {
     let t = pe.get(e.strings);
-    return t === void 0 && pe.set(e.strings, t = new V(e)), t;
+    return t === void 0 && pe.set(e.strings, t = new T(e)), t;
   }
   k(e) {
     X(this._$AH) || (this._$AH = [], this._$AR());
     const t = this._$AH;
     let s, r = 0;
-    for (const i of e) r === t.length ? t.push(s = new z(this.O(B()), this.O(B()), this, this.options)) : s = t[r], s._$AI(i), r++;
+    for (const i of e) r === t.length ? t.push(s = new V(this.O(B()), this.O(B()), this, this.options)) : s = t[r], s._$AI(i), r++;
     r < t.length && (this._$AR(s && s._$AB.nextSibling, r), t.length = r);
   }
   _$AR(e = this._$AA.nextSibling, t) {
@@ -424,11 +424,11 @@ class q {
   _$AI(e, t = this, s, r) {
     const i = this.strings;
     let o = !1;
-    if (i === void 0) e = M(this, e, t, 0), o = !R(e) || e !== this._$AH && e !== L, o && (this._$AH = e);
+    if (i === void 0) e = M(this, e, t, 0), o = !R(e) || e !== this._$AH && e !== C, o && (this._$AH = e);
     else {
       const l = e;
       let n, h;
-      for (e = i[0], n = 0; n < i.length - 1; n++) h = M(this, l[s + n], t, n), h === L && (h = this._$AH[n]), o ||= !R(h) || h !== this._$AH[n], h === p ? e = p : e !== p && (e += (h ?? "") + i[n + 1]), this._$AH[n] = h;
+      for (e = i[0], n = 0; n < i.length - 1; n++) h = M(this, l[s + n], t, n), h === C && (h = this._$AH[n]), o ||= !R(h) || h !== this._$AH[n], h === p ? e = p : e !== p && (e += (h ?? "") + i[n + 1]), this._$AH[n] = h;
     }
     o && !r && this.j(e);
   }
@@ -436,7 +436,7 @@ class q {
     e === p ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, e ?? "");
   }
 }
-class Ue extends q {
+class Ne extends q {
   constructor() {
     super(...arguments), this.type = 3;
   }
@@ -457,7 +457,7 @@ class Be extends q {
     super(e, t, s, r, i), this.type = 5;
   }
   _$AI(e, t = this) {
-    if ((e = M(this, e, t, 0) ?? p) === L) return;
+    if ((e = M(this, e, t, 0) ?? p) === C) return;
     const s = this._$AH, r = e === p && s !== p || e.capture !== s.capture || e.once !== s.once || e.passive !== s.passive, i = e !== p && (s === p || r);
     r && this.element.removeEventListener(this.name, this, s), i && this.element.addEventListener(this.name, this, e), this._$AH = e;
   }
@@ -476,14 +476,14 @@ class Re {
     M(this, e);
   }
 }
-const Ve = Q.litHtmlPolyfillSupport;
-Ve?.(V, z), (Q.litHtmlVersions ??= []).push("3.3.3");
-const ze = (a, e, t) => {
+const Te = Q.litHtmlPolyfillSupport;
+Te?.(T, V), (Q.litHtmlVersions ??= []).push("3.3.3");
+const Ve = (a, e, t) => {
   const s = t?.renderBefore ?? e;
   let r = s._$litPart$;
   if (r === void 0) {
     const i = t?.renderBefore ?? null;
-    s._$litPart$ = r = new z(e.insertBefore(B(), i), i, void 0, t ?? {});
+    s._$litPart$ = r = new V(e.insertBefore(B(), i), i, void 0, t ?? {});
   }
   return r._$AI(a), r;
 };
@@ -493,7 +493,7 @@ const ze = (a, e, t) => {
  * SPDX-License-Identifier: BSD-3-Clause
  */
 const ee = globalThis;
-class E extends S {
+let L = class extends E {
   constructor() {
     super(...arguments), this.renderOptions = { host: this }, this._$Do = void 0;
   }
@@ -503,7 +503,7 @@ class E extends S {
   }
   update(e) {
     const t = this.render();
-    this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = ze(t, this.renderRoot, this.renderOptions);
+    this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = Ve(t, this.renderRoot, this.renderOptions);
   }
   connectedCallback() {
     super.connectedCallback(), this._$Do?.setConnected(!0);
@@ -512,12 +512,12 @@ class E extends S {
     super.disconnectedCallback(), this._$Do?.setConnected(!1);
   }
   render() {
-    return L;
+    return C;
   }
-}
-E._$litElement$ = !0, E.finalized = !0, ee.litElementHydrateSupport?.({ LitElement: E });
-const Te = ee.litElementPolyfillSupport;
-Te?.({ LitElement: E });
+};
+L._$litElement$ = !0, L.finalized = !0, ee.litElementHydrateSupport?.({ LitElement: L });
+const ze = ee.litElementPolyfillSupport;
+ze?.({ LitElement: L });
 (ee.litElementVersions ??= []).push("4.2.2");
 /**
  * @license
@@ -698,7 +698,7 @@ const Ge = {
   hisense: "Hisense (AEH)",
   midea: "Midea / Carrier (UART)"
 };
-class C extends E {
+class S extends L {
   constructor() {
     super(...arguments), this.config = {}, this._selectedBrand = "", this._selectedVersion = "", this._isSubmitting = !1, this._errorMessage = "";
   }
@@ -776,7 +776,7 @@ class C extends E {
       `;
     const s = t.attributes || {}, r = t.state !== "unavailable", i = !!(s.in_progress || this._isSubmitting), o = Math.min(Math.max(s.update_percentage ?? 0, 0), 100), l = (s.current_brand || "mitsubishi").toLowerCase(), n = s.installed_version || (t.state !== "off" && t.state !== "on" && t.state !== "unavailable" ? t.state : "v1.0.0"), h = s.hw_revision || "Rev 1.0", g = s.active_partition || "ota_0", c = s.status_message || `Flashing target partition (${o}%)...`, u = s.available_brands && s.available_brands.length > 0 ? s.available_brands : ["mitsubishi", "daikin", "panasonic", "hisense"], b = s.available_versions && s.available_versions.length > 0 ? s.available_versions : [n, s.latest_version].filter(Boolean);
     !this._selectedBrand && u.length > 0 && (this._selectedBrand = u.includes(l) ? l : u[0]), !this._selectedVersion && b.length > 0 && (this._selectedVersion = s.latest_version || n || b[0]);
-    const x = this._selectedBrand.toLowerCase() === l && this._selectedVersion.toLowerCase() === n.toLowerCase(), N = this.config?.title || s.device_name || (s.mac_suffix ? `OpenHVAC — ${s.mac_suffix}` : "OpenHVAC"), T = [
+    const x = this._selectedBrand.toLowerCase() === l && this._selectedVersion.toLowerCase() === n.toLowerCase(), U = this.config?.title || s.device_name || (s.mac_suffix ? `OpenHVAC — ${s.mac_suffix}` : "OpenHVAC"), z = [
       s.serial_number ? `SN: ${s.serial_number}` : "Firmware Lifecycle Supervisor",
       s.area ? `Area: ${s.area}` : null,
       s.ip_address ? s.ip_address : null
@@ -788,8 +788,8 @@ class C extends E {
           <div class="brand-title">
             ${me(24, "brand-icon")}
             <div class="brand-text">
-              <span class="brand-name">${N}</span>
-              <span class="brand-subtitle">${T.join(" • ")}</span>
+              <span class="brand-name">${U}</span>
+              <span class="brand-subtitle">${z.join(" • ")}</span>
             </div>
           </div>
           <span class="hw-badge">${h}</span>
@@ -915,69 +915,124 @@ class C extends E {
 }
 O([
   P({ attribute: !1 })
-], C.prototype, "hass");
+], S.prototype, "hass");
 O([
   P({ type: Object })
-], C.prototype, "config");
+], S.prototype, "config");
 O([
   m()
-], C.prototype, "_selectedBrand");
+], S.prototype, "_selectedBrand");
 O([
   m()
-], C.prototype, "_selectedVersion");
+], S.prototype, "_selectedVersion");
 O([
   m()
-], C.prototype, "_isSubmitting");
+], S.prototype, "_isSubmitting");
 O([
   m()
-], C.prototype, "_errorMessage");
-const Qe = ':host{display:flex;flex-direction:column;min-height:100vh;background-color:var(--primary-background-color);color:var(--primary-text-color);overflow-y:auto;box-sizing:border-box;font-family:var(--ha-font-family, var(--paper-font-body1_-_font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif))}.panel-header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;background-color:var(--app-header-background-color, var(--primary-background-color));border-bottom:1px solid var(--divider-color, rgba(127, 127, 127, .15));position:sticky;top:0;z-index:20}.header-left{display:flex;align-items:center;gap:14px}.header-logo{width:32px;height:32px;flex-shrink:0;color:var(--primary-text-color)}.header-titles{display:flex;flex-direction:column}.panel-title{font-size:18px;font-weight:700;margin:0;color:var(--primary-text-color);letter-spacing:-.02em;display:flex;align-items:center;gap:8px}.panel-subtitle{font-size:12px;color:var(--secondary-text-color);text-transform:uppercase;letter-spacing:.06em;font-weight:600}.btn-refresh{display:inline-flex;align-items:center;gap:8px;background:var(--secondary-background-color, rgba(127, 127, 127, .08));border:1px solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, .2)));border-radius:8px;padding:8px 14px;font-size:13px;font-weight:500;color:var(--primary-text-color);cursor:pointer;transition:all .2s ease}.btn-refresh:hover:not(:disabled){background:var(--table-row-alternative-background-color, rgba(127, 127, 127, .15));border-color:var(--primary-color, #0ea5e9)}.btn-refresh:disabled{opacity:.6;cursor:not-allowed}.btn-refresh svg.spinning{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.panel-content{max-width:960px;width:100%;margin:28px auto;padding:0 20px 48px;box-sizing:border-box;display:flex;flex-direction:column;gap:24px}.kpi-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}.kpi-tile{background:var(--ha-card-background, var(--card-background-color, var(--secondary-background-color)));border:var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, .15)));border-radius:var(--ha-card-border-radius, 12px);padding:14px 18px;display:flex;flex-direction:column;gap:4px;box-shadow:var(--ha-card-box-shadow, 0 2px 8px rgba(0, 0, 0, .08))}.kpi-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--secondary-text-color)}.kpi-value{font-size:18px;font-weight:700;color:var(--primary-text-color);display:flex;align-items:center;gap:8px}.status-dot{width:8px;height:8px;border-radius:50%;background-color:var(--success-color, #22c55e);box-shadow:0 0 8px var(--success-color, #22c55e)}.unmanaged-banner{background:rgba(var(--rgb-warning-color, 245, 158, 11),.12);border:1px solid rgba(var(--rgb-warning-color, 245, 158, 11),.35);border-radius:12px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;color:var(--primary-text-color)}.unmanaged-title{font-size:14px;font-weight:600;color:var(--warning-color, #f59e0b);margin-bottom:2px}.unmanaged-sub{font-size:12px;color:var(--secondary-text-color)}.node-card{background:var(--ha-card-background, var(--card-background-color, var(--primary-background-color)));border:var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, .15)));border-radius:var(--ha-card-border-radius, 14px);overflow:hidden;box-shadow:var(--ha-card-box-shadow, 0 2px 10px rgba(0, 0, 0, .1));transition:border-color .2s ease}.node-card:hover{border-color:var(--primary-color, rgba(127, 127, 127, .3))}.accordion-header{padding:18px 22px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;background:transparent;transition:background-color .15s ease;gap:16px}.accordion-header:hover{background:var(--table-row-alternative-background-color, rgba(127, 127, 127, .05))}.header-device-info{display:flex;align-items:center;gap:16px}.chevron-icon{width:18px;height:18px;color:var(--secondary-text-color);transition:transform .2s cubic-bezier(.4,0,.2,1);flex-shrink:0}.chevron-icon.expanded{transform:rotate(90deg);color:var(--primary-color, #0ea5e9)}.device-title-area{display:flex;flex-direction:column;gap:2px}.device-name{font-size:16px;font-weight:700;color:var(--primary-text-color);display:flex;align-items:center;gap:8px}.device-submeta{font-size:12px;color:var(--secondary-text-color);display:flex;align-items:center;gap:6px}.sn-tag{font-family:monospace;color:var(--primary-color, #0ea5e9);font-weight:600}.header-badge-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:4px 10px;border-radius:9999px;text-transform:uppercase;letter-spacing:.04em}.badge-brand{background:rgba(var(--rgb-primary-color, 14, 165, 233),.12);border:1px solid rgba(var(--rgb-primary-color, 14, 165, 233),.3);color:var(--primary-color, #0ea5e9)}.badge-slot{background:var(--secondary-background-color, rgba(127, 127, 127, .08));border:1px solid var(--divider-color, rgba(127, 127, 127, .15));color:var(--secondary-text-color)}.badge-ver{background:rgba(var(--rgb-success-color, 34, 197, 94),.12);border:1px solid rgba(var(--rgb-success-color, 34, 197, 94),.3);color:var(--success-color, #22c55e)}.badge-flashing{background:rgba(var(--rgb-warning-color, 245, 158, 11),.18);border:1px solid rgba(var(--rgb-warning-color, 245, 158, 11),.4);color:var(--warning-color, #f59e0b);animation:pulse 1.5s infinite}@keyframes pulse{0%,to{opacity:1}50%{opacity:.6}}.accordion-drawer{border-top:1px solid var(--divider-color, rgba(127, 127, 127, .12));background:var(--secondary-background-color, rgba(127, 127, 127, .04));padding:22px;display:flex;flex-direction:column;gap:20px}.section-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--secondary-text-color);margin-bottom:10px;display:flex;align-items:center;gap:6px}.telemetry-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}.telemetry-item{background:var(--ha-card-background, var(--card-background-color, var(--primary-background-color)));border:1px solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, .12)));border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:3px}.item-label{font-size:11px;font-weight:600;color:var(--secondary-text-color);text-transform:uppercase;letter-spacing:.04em}.item-value{font-size:13px;font-weight:600;color:var(--primary-text-color);font-family:monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item-value.highlight{color:var(--primary-color, #0ea5e9)}.item-value.success{color:var(--success-color, #22c55e)}.flash-container{background:var(--ha-card-background, var(--card-background-color, var(--primary-background-color)));border:1px solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, .15)));border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:16px}.selector-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:600px){.selector-grid{grid-template-columns:1fr}}.field-group{display:flex;flex-direction:column;gap:6px}.field-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--secondary-text-color)}.select-wrapper{position:relative}select{width:100%;background:var(--input-fill-color, var(--secondary-background-color, rgba(127, 127, 127, .06)));border:1px solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, .2)));border-radius:8px;color:var(--primary-text-color);padding:10px 36px 10px 12px;font-size:13px;font-weight:500;outline:none;appearance:none;cursor:pointer;box-sizing:border-box;transition:border-color .2s}select:focus{border-color:var(--primary-color, #0ea5e9)}select:disabled{opacity:.5;cursor:not-allowed}.select-chevron{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;pointer-events:none;color:var(--secondary-text-color)}.btn-action{background:var(--primary-color, #0ea5e9);color:var(--text-primary-color, #ffffff);border:none;border-radius:10px;padding:12px 20px;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:all .2s ease;box-shadow:0 2px 8px #00000026}.btn-action:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px)}.btn-action:disabled{background:var(--disabled-color, var(--secondary-background-color, rgba(127, 127, 127, .12)));color:var(--disabled-text-color, var(--secondary-text-color));cursor:not-allowed;box-shadow:none;transform:none;border:1px solid var(--divider-color, rgba(127, 127, 127, .1))}.progress-container{display:flex;flex-direction:column;gap:8px}.progress-header{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--secondary-text-color)}.progress-track{width:100%;height:8px;background:var(--divider-color, rgba(127, 127, 127, .15));border-radius:9999px;overflow:hidden}.progress-bar{height:100%;background:linear-gradient(90deg,var(--primary-color, #0ea5e9),var(--accent-color, #38bdf8));border-radius:9999px;transition:width .3s ease}.pulse-dot{width:8px;height:8px;border-radius:50%;background:var(--primary-color, #0ea5e9);display:inline-block;animation:pulse 1s infinite}.empty-state{text-align:center;padding:48px 20px;background:var(--ha-card-background, var(--card-background-color, var(--primary-background-color)));border-radius:var(--ha-card-border-radius, 14px);border:1px solid var(--divider-color, rgba(127, 127, 127, .15));color:var(--secondary-text-color)}.empty-icon{width:48px;height:48px;color:var(--secondary-text-color);margin-bottom:12px}', Xe = ue`
+], S.prototype, "_errorMessage");
+const Qe = ':host{display:flex;flex-direction:column;min-height:100vh;background-color:var(--primary-background-color);color:var(--primary-text-color);overflow-y:auto;box-sizing:border-box;font-family:var(--ha-font-family, var(--paper-font-body1_-_font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif))}.panel-header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;background-color:var(--app-header-background-color, var(--primary-background-color));border-bottom:1px solid var(--divider-color, rgba(127, 127, 127, .15));position:sticky;top:0;z-index:20}.header-left{display:flex;align-items:center;gap:14px}.header-logo{width:32px;height:32px;flex-shrink:0;color:var(--primary-text-color)}.header-titles{display:flex;flex-direction:column}.panel-title{font-size:18px;font-weight:700;margin:0;color:var(--primary-text-color);letter-spacing:-.02em;display:flex;align-items:center;gap:8px}.panel-subtitle{font-size:12px;color:var(--secondary-text-color);text-transform:uppercase;letter-spacing:.06em;font-weight:600}.btn-refresh{display:inline-flex;align-items:center;gap:8px;background:var(--secondary-background-color, rgba(127, 127, 127, .08));border:1px solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, .2)));border-radius:8px;padding:8px 14px;font-size:13px;font-weight:500;color:var(--primary-text-color);cursor:pointer;transition:all .2s ease}.btn-refresh:hover:not(:disabled){background:var(--table-row-alternative-background-color, rgba(127, 127, 127, .15));border-color:var(--primary-color, #0ea5e9)}.btn-refresh:disabled{opacity:.6;cursor:not-allowed}.btn-refresh svg.spinning{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.panel-content{max-width:960px;width:100%;margin:28px auto;padding:0 20px 48px;box-sizing:border-box;display:flex;flex-direction:column;gap:24px}.kpi-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}.kpi-tile{background:var(--ha-card-background, var(--card-background-color, var(--secondary-background-color)));border:var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, .15)));border-radius:var(--ha-card-border-radius, 12px);padding:14px 18px;display:flex;flex-direction:column;gap:4px;box-shadow:var(--ha-card-box-shadow, 0 2px 8px rgba(0, 0, 0, .08))}.kpi-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--secondary-text-color)}.kpi-value{font-size:18px;font-weight:700;color:var(--primary-text-color);display:flex;align-items:center;gap:8px}.status-dot{width:8px;height:8px;border-radius:50%;background-color:var(--success-color, #22c55e);box-shadow:0 0 8px var(--success-color, #22c55e)}.status-dot.dot-online,.status-dot.dot-success{background-color:var(--success-color, #22c55e);box-shadow:0 0 8px var(--success-color, #22c55e)}.status-dot.dot-warning{background-color:var(--warning-color, #f59e0b);box-shadow:0 0 8px var(--warning-color, #f59e0b)}.status-dot.dot-offline,.status-dot.dot-error{background-color:var(--error-color, #ef4444);box-shadow:0 0 8px var(--error-color, #ef4444)}.kpi-value.status-warning{color:var(--warning-color, #f59e0b)}.kpi-value.status-success{color:var(--success-color, #22c55e)}.kpi-value.status-error{color:var(--error-color, #ef4444)}.unmanaged-banner{background:rgba(var(--rgb-warning-color, 245, 158, 11),.12);border:1px solid rgba(var(--rgb-warning-color, 245, 158, 11),.35);border-radius:12px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;color:var(--primary-text-color)}.unmanaged-title{font-size:14px;font-weight:600;color:var(--warning-color, #f59e0b);margin-bottom:2px}.unmanaged-sub{font-size:12px;color:var(--secondary-text-color)}.node-card{background:var(--ha-card-background, var(--card-background-color, var(--primary-background-color)));border:var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, .15)));border-radius:var(--ha-card-border-radius, 14px);overflow:hidden;box-shadow:var(--ha-card-box-shadow, 0 2px 10px rgba(0, 0, 0, .1));transition:border-color .2s ease}.node-card:hover{border-color:var(--primary-color, rgba(127, 127, 127, .3))}.accordion-header{padding:18px 22px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;background:transparent;transition:background-color .15s ease;gap:16px}.accordion-header:hover{background:var(--table-row-alternative-background-color, rgba(127, 127, 127, .05))}.header-device-info{display:flex;align-items:center;gap:16px}.chevron-icon{width:18px;height:18px;color:var(--secondary-text-color);transition:transform .2s cubic-bezier(.4,0,.2,1);flex-shrink:0}.chevron-icon.expanded{transform:rotate(90deg);color:var(--primary-color, #0ea5e9)}.device-title-area{display:flex;flex-direction:column;gap:2px}.device-name{font-size:16px;font-weight:700;color:var(--primary-text-color);display:flex;align-items:center;gap:8px}.device-submeta{font-size:12px;color:var(--secondary-text-color);display:flex;align-items:center;gap:6px}.sn-tag{font-family:monospace;color:var(--primary-color, #0ea5e9);font-weight:600}.header-badge-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:4px 10px;border-radius:9999px;text-transform:uppercase;letter-spacing:.04em}.badge-brand{background:rgba(var(--rgb-primary-color, 14, 165, 233),.12);border:1px solid rgba(var(--rgb-primary-color, 14, 165, 233),.3);color:var(--primary-color, #0ea5e9)}.badge-online{background:rgba(var(--rgb-success-color, 34, 197, 94),.12);border:1px solid rgba(var(--rgb-success-color, 34, 197, 94),.3);color:var(--success-color, #22c55e)}.badge-offline{background:rgba(var(--rgb-error-color, 239, 68, 68),.12);border:1px solid rgba(var(--rgb-error-color, 239, 68, 68),.3);color:var(--error-color, #ef4444)}.text-error{color:var(--error-color, #ef4444);font-weight:500}.flash-error-msg{font-size:12px;color:var(--error-color, #ef4444);font-weight:500}.badge-slot{background:var(--secondary-background-color, rgba(127, 127, 127, .08));border:1px solid var(--divider-color, rgba(127, 127, 127, .15));color:var(--secondary-text-color)}.badge-ver{background:rgba(var(--rgb-success-color, 34, 197, 94),.12);border:1px solid rgba(var(--rgb-success-color, 34, 197, 94),.3);color:var(--success-color, #22c55e)}.badge-flashing{background:rgba(var(--rgb-warning-color, 245, 158, 11),.18);border:1px solid rgba(var(--rgb-warning-color, 245, 158, 11),.4);color:var(--warning-color, #f59e0b);animation:pulse 1.5s infinite}@keyframes pulse{0%,to{opacity:1}50%{opacity:.6}}.accordion-drawer{border-top:1px solid var(--divider-color, rgba(127, 127, 127, .12));background:var(--secondary-background-color, rgba(127, 127, 127, .04));padding:22px;display:flex;flex-direction:column;gap:20px}.section-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--secondary-text-color);margin-bottom:10px;display:flex;align-items:center;gap:6px}.telemetry-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}.telemetry-item{background:var(--ha-card-background, var(--card-background-color, var(--primary-background-color)));border:1px solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, .12)));border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:3px}.item-label{font-size:11px;font-weight:600;color:var(--secondary-text-color);text-transform:uppercase;letter-spacing:.04em}.item-value{font-size:13px;font-weight:600;color:var(--primary-text-color);font-family:monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item-value.highlight{color:var(--primary-color, #0ea5e9)}.item-value.success{color:var(--success-color, #22c55e)}.flash-container{background:var(--ha-card-background, var(--card-background-color, var(--primary-background-color)));border:1px solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, .15)));border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:16px}.selector-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:600px){.selector-grid{grid-template-columns:1fr}}.field-group{display:flex;flex-direction:column;gap:6px}.field-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--secondary-text-color)}.select-wrapper{position:relative}select{width:100%;background:var(--input-fill-color, var(--secondary-background-color, rgba(127, 127, 127, .06)));border:1px solid var(--ha-card-border-color, var(--divider-color, rgba(127, 127, 127, .2)));border-radius:8px;color:var(--primary-text-color);padding:10px 36px 10px 12px;font-size:13px;font-weight:500;outline:none;appearance:none;cursor:pointer;box-sizing:border-box;transition:border-color .2s}select:focus{border-color:var(--primary-color, #0ea5e9)}select:disabled{opacity:.5;cursor:not-allowed}.select-chevron{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;pointer-events:none;color:var(--secondary-text-color)}.btn-action{background:var(--primary-color, #0ea5e9);color:var(--text-primary-color, #ffffff);border:none;border-radius:10px;padding:12px 20px;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:all .2s ease;box-shadow:0 2px 8px #00000026}.btn-action:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px)}.btn-action:disabled{background:var(--disabled-color, var(--secondary-background-color, rgba(127, 127, 127, .12)));color:var(--disabled-text-color, var(--secondary-text-color));cursor:not-allowed;box-shadow:none;transform:none;border:1px solid var(--divider-color, rgba(127, 127, 127, .1))}.progress-container{display:flex;flex-direction:column;gap:8px}.progress-header{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--secondary-text-color)}.progress-track{width:100%;height:8px;background:var(--divider-color, rgba(127, 127, 127, .15));border-radius:9999px;overflow:hidden}.progress-bar{height:100%;background:linear-gradient(90deg,var(--primary-color, #0ea5e9),var(--accent-color, #38bdf8));border-radius:9999px;transition:width .3s ease}.pulse-dot{width:8px;height:8px;border-radius:50%;background:var(--primary-color, #0ea5e9);display:inline-block;animation:pulse 1s infinite}.empty-state{text-align:center;padding:48px 20px;background:var(--ha-card-background, var(--card-background-color, var(--primary-background-color)));border-radius:var(--ha-card-border-radius, 14px);border:1px solid var(--divider-color, rgba(127, 127, 127, .15));color:var(--secondary-text-color)}.empty-icon{width:48px;height:48px;color:var(--secondary-text-color);margin-bottom:12px}', Xe = ue`
   ${J(Qe)}
 `;
-function et(a) {
-  const e = a.filter((o) => o.is_online !== !1).length, t = a.length - e, s = a.filter(
-    (o) => o.latest_version && o.latest_version !== o.installed_version
-  ).length, r = t === 0 ? "var(--success-color, #4ade80)" : e > 0 ? "var(--warning-color, #fbbf24)" : "var(--error-color, #ef4444)", i = a.length === 0 ? "0 Nodes" : t === 0 ? `${e} Online` : e === 0 ? `${t} Offline` : `${e} Online • ${t} Offline`;
+/**
+ * @license
+ * Copyright 2017 Google LLC
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+const et = { ATTRIBUTE: 1 }, tt = (a) => (...e) => ({ _$litDirective$: a, values: e });
+class st {
+  constructor(e) {
+  }
+  get _$AU() {
+    return this._$AM._$AU;
+  }
+  _$AT(e, t, s) {
+    this._$Ct = e, this._$AM = t, this._$Ci = s;
+  }
+  _$AS(e, t) {
+    return this.update(e, t);
+  }
+  update(e, t) {
+    return this.render(...t);
+  }
+}
+/**
+ * @license
+ * Copyright 2018 Google LLC
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+const rt = tt(class extends st {
+  constructor(a) {
+    if (super(a), a.type !== et.ATTRIBUTE || a.name !== "class" || a.strings?.length > 2) throw Error("`classMap()` can only be used in the `class` attribute and must be the only part in the attribute.");
+  }
+  render(a) {
+    return " " + Object.keys(a).filter((e) => a[e]).join(" ") + " ";
+  }
+  update(a, [e]) {
+    if (this.st === void 0) {
+      this.st = /* @__PURE__ */ new Set(), a.strings !== void 0 && (this.nt = new Set(a.strings.join(" ").split(/\s/).filter((s) => s !== "")));
+      for (const s in e) e[s] && !this.nt?.has(s) && this.st.add(s);
+      return this.render(e);
+    }
+    const t = a.element.classList;
+    for (const s of this.st) s in e || (t.remove(s), this.st.delete(s));
+    for (const s in e) {
+      const r = !!e[s];
+      r === this.st.has(s) || this.nt?.has(s) || (r ? (t.add(s), this.st.add(s)) : (t.remove(s), this.st.delete(s)));
+    }
+    return C;
+  }
+});
+function at(a) {
+  const e = rt({
+    "kpi-value": !0,
+    [`status-${a.status}`]: !!a.status
+  });
   return d`
-    <div class="kpi-strip">
-      <div class="kpi-tile">
-        <span class="kpi-label">Managed Nodes</span>
-        <span class="kpi-value">
-          <span class="status-dot" style="background: ${r}; box-shadow: 0 0 6px ${r};"></span>
-          ${i}
-        </span>
-      </div>
-      <div class="kpi-tile">
-        <span class="kpi-label">Firmware Status</span>
-        <span
-          class="kpi-value"
-          style="color: ${s > 0 ? "var(--warning-color, #fbbf24)" : "var(--success-color, #4ade80)"};"
-        >
-          ${s > 0 ? `${s} Update Available` : "All Up to Date"}
-        </span>
-      </div>
-      <div class="kpi-tile">
-        <span class="kpi-label">LAN Socket</span>
-        <span class="kpi-value">
-          Port 3232 (Direct)
-        </span>
-      </div>
-      <div class="kpi-tile">
-        <span class="kpi-label">Hardware Profile</span>
-        <span class="kpi-value">
-          Rev 1.0 (ESP32)
-        </span>
-      </div>
+    <div class="kpi-tile">
+      <span class="kpi-label">${a.label}</span>
+      <span class=${e}>${a.value}</span>
     </div>
   `;
 }
-function tt(a) {
+function it(a) {
+  const e = a.filter((l) => l.is_online !== !1).length, t = a.length - e, s = a.filter(
+    (l) => l.latest_version && l.latest_version !== l.installed_version
+  ).length, r = t === 0 ? "success" : e > 0 ? "warning" : "error", i = a.length === 0 ? "0 Nodes" : t === 0 ? `${e} Online` : e === 0 ? `${t} Offline` : `${e} Online • ${t} Offline`, o = [
+    {
+      label: "Managed Nodes",
+      value: d`
+        <span class="status-dot dot-${r}"></span>
+        ${i}
+      `
+    },
+    {
+      label: "Firmware Status",
+      value: s > 0 ? `${s} Update Available` : "All Up to Date",
+      status: s > 0 ? "warning" : "success"
+    },
+    {
+      label: "LAN Socket",
+      value: "Port 3232 (Direct)"
+    },
+    {
+      label: "Hardware Profile",
+      value: "Rev 1.0 (ESP32)"
+    }
+  ];
+  return d`
+    <div class="kpi-strip">
+      ${o.map(at)}
+    </div>
+  `;
+}
+function ot(a) {
   const e = parseInt(a, 10);
   if (isNaN(e)) return a;
   const t = Math.floor(e / 3600), s = Math.floor(e % 3600 / 60);
   return t > 24 ? `${Math.floor(t / 24)}d ${t % 24}h` : `${t}h ${s}m`;
 }
-function st(a) {
+function nt(a) {
   return {
     mitsubishi: "Mitsubishi Electric (CN105)",
     daikin: "Daikin (S21)",
@@ -986,7 +1041,7 @@ function st(a) {
     hisense: "Hisense (UART)"
   }[a.toLowerCase()] || a.toUpperCase();
 }
-function rt(a) {
+function lt(a) {
   const {
     node: e,
     isExpanded: t,
@@ -998,7 +1053,7 @@ function rt(a) {
     onBrandChange: n,
     onVersionChange: h,
     onFlash: g
-  } = a, c = s.toLowerCase() === e.brand.toLowerCase() && r.toLowerCase() === e.installed_version.toLowerCase(), u = e.is_online !== !1, b = e.diagnostics || {}, x = Object.values(b), N = x.find((v) => v.entity_id.includes("wifi_signal")), T = x.find((v) => v.entity_id.includes("uptime")), f = x.find((v) => v.entity_id.includes("outdoor_temperature")), W = x.find((v) => v.entity_id.includes("compressor_frequency"));
+  } = a, c = s.toLowerCase() === e.brand.toLowerCase() && r.toLowerCase() === e.installed_version.toLowerCase(), u = e.is_online !== !1, b = e.diagnostics || {}, x = Object.values(b), U = x.find((v) => v.entity_id.includes("wifi_signal")), z = x.find((v) => v.entity_id.includes("uptime")), f = x.find((v) => v.entity_id.includes("outdoor_temperature")), W = x.find((v) => v.entity_id.includes("compressor_frequency"));
   return d`
     <div class="node-card">
       <!-- Accordion Header Bar (Clickable) -->
@@ -1014,7 +1069,7 @@ function rt(a) {
               <span>•</span>
               <span>${e.area || "Unassigned Area"}</span>
               <span>•</span>
-              <span style="${u ? "" : "color: var(--error-color, #ef4444); font-weight: 500;"}">${e.host}${u ? "" : " (Offline)"}</span>
+              <span class=${u ? "" : "text-error"}>${e.host}${u ? "" : " (Offline)"}</span>
             </div>
           </div>
         </div>
@@ -1025,10 +1080,7 @@ function rt(a) {
                   Flashing ${e.ota_progress}%
                 </span>
               ` : p}
-          <span
-            class="badge"
-            style="${u ? "background: rgba(74, 222, 128, 0.15); color: var(--success-color, #4ade80); border-color: rgba(74, 222, 128, 0.3);" : "background: rgba(239, 68, 68, 0.15); color: var(--error-color, #ef4444); border-color: rgba(239, 68, 68, 0.3);"}"
-          >
+          <span class="badge ${u ? "badge-online" : "badge-offline"}">
             ● ${u ? "Online" : "Offline"}
           </span>
           <span class="badge badge-brand">
@@ -1077,16 +1129,16 @@ function rt(a) {
                     <span class="item-label">Integrity Status</span>
                     <span class="item-value success">CRC-32 Validated</span>
                   </div>
-                  ${N ? d`
+                  ${U ? d`
                         <div class="telemetry-item">
                           <span class="item-label">WiFi RSSI</span>
-                          <span class="item-value">${N.state} ${N.unit || "dBm"}</span>
+                          <span class="item-value">${U.state} ${U.unit || "dBm"}</span>
                         </div>
                       ` : p}
-                  ${T ? d`
+                  ${z ? d`
                         <div class="telemetry-item">
                           <span class="item-label">System Uptime</span>
-                          <span class="item-value">${tt(T.state)}</span>
+                          <span class="item-value">${ot(z.state)}</span>
                         </div>
                       ` : p}
                   ${f ? d`
@@ -1126,7 +1178,7 @@ function rt(a) {
                         ${(e.available_brands || [e.brand]).map(
     (v) => d`
                             <option value=${v} ?selected=${s === v}>
-                              ${st(v)}
+                              ${nt(v)}
                             </option>
                           `
   )}
@@ -1200,7 +1252,7 @@ function rt(a) {
                     `}
 
                 ${o ? d`
-                      <div style="font-size: 12px; color: var(--error-color, #ef4444);">
+                      <div class="flash-error-msg">
                         ⚠️ ${o}
                       </div>
                     ` : p}
@@ -1210,12 +1262,12 @@ function rt(a) {
     </div>
   `;
 }
-var at = Object.defineProperty, y = (a, e, t, s) => {
+var dt = Object.defineProperty, y = (a, e, t, s) => {
   for (var r = void 0, i = a.length - 1, o; i >= 0; i--)
     (o = a[i]) && (r = o(e, t, r) || r);
-  return r && at(e, t, r), r;
+  return r && dt(e, t, r), r;
 };
-class _ extends E {
+class _ extends L {
   constructor() {
     super(...arguments), this.narrow = !1, this._fleetNodes = [], this._unmanagedCandidates = [], this._isLoading = !0, this._isRefreshing = !1, this._expandedNodes = /* @__PURE__ */ new Set(), this._selectedBrands = {}, this._selectedVersions = {}, this._submitting = {}, this._errors = {};
   }
@@ -1279,12 +1331,25 @@ class _ extends E {
     try {
       await this.hass.connection.sendMessagePromise({
         type: "linkerlabs/fleet/refresh"
-      }), await this._fetchFleet(!0);
+      }), await this.hass.connection.sendMessagePromise({
+        type: "linkerlabs/fleet/probe_node"
+      });
     } catch (e) {
-      console.error("Failed to refresh fleet releases:", e);
+      console.error("Failed to refresh fleet releases and node health:", e);
     } finally {
-      this._isRefreshing = !1;
+      this._isRefreshing = !1, this.requestUpdate();
     }
+  }
+  async _probeNode(e) {
+    if (this.hass?.connection)
+      try {
+        await this.hass.connection.sendMessagePromise({
+          type: "linkerlabs/fleet/probe_node",
+          entry_id: e
+        });
+      } catch (t) {
+        console.debug("On-demand node probe completed:", t);
+      }
   }
   async _handleFlashNode(e) {
     const t = this._selectedBrands[e.node_id] || e.brand, s = this._selectedVersions[e.node_id] || e.latest_version;
@@ -1303,7 +1368,14 @@ class _ extends E {
     }
   }
   _toggleAccordion(e) {
-    this._expandedNodes.has(e) ? this._expandedNodes.delete(e) : this._expandedNodes.add(e), this.requestUpdate();
+    if (this._expandedNodes.has(e))
+      this._expandedNodes.delete(e);
+    else {
+      this._expandedNodes.add(e);
+      const t = this._fleetNodes.find((s) => s.node_id === e);
+      t && this._probeNode(t.entry_id);
+    }
+    this.requestUpdate();
   }
   render() {
     return d`
@@ -1324,14 +1396,14 @@ class _ extends E {
           @click=${this._handleRefreshFleet}
         >
           ${We(this._isRefreshing)}
-          ${this._isRefreshing ? "Checking Releases..." : "Refresh Releases"}
+          ${this._isRefreshing ? "Checking Fleet & Health..." : "Refresh Fleet"}
         </button>
       </div>
 
       <!-- Main Content Container -->
       <div class="panel-content">
         <!-- KPI Summary Strip -->
-        ${et(this._fleetNodes)}
+        ${it(this._fleetNodes)}
 
         <!-- Unmanaged Discovery Banner -->
         ${this._unmanagedCandidates.length > 0 ? d`
@@ -1359,7 +1431,7 @@ class _ extends E {
                 </div>
               </div>
             ` : this._fleetNodes.map(
-      (e) => rt({
+      (e) => lt({
         node: e,
         isExpanded: this._expandedNodes.has(e.node_id),
         selectedBrand: this._selectedBrands[e.node_id] || e.brand,
@@ -1422,7 +1494,7 @@ window.customIconsets.openhvac = async () => ({
   viewBox: "0 0 24 24"
 });
 try {
-  customElements.get("openhvac-card") || customElements.define("openhvac-card", C);
+  customElements.get("openhvac-card") || customElements.define("openhvac-card", S);
 } catch {
 }
 try {
@@ -1443,6 +1515,6 @@ console.info(
   "color: #0284c7; background: #18181b; font-weight: 700; border-radius: 0 3px 3px 0;"
 );
 export {
-  C as OpenHVACCard,
+  S as OpenHVACCard,
   _ as OpenHVACPanel
 };

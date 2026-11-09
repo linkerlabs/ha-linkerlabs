@@ -56,6 +56,44 @@ Home Assistant runs on a single async Python event loop (`asyncio`). Any blockin
   python -m esptool --port <PORT> erase_region 0x9000 0x4000
   ```
 
+### 2.5 Frontend & Lit Component Architecture (UI/UX Guidelines)
+The frontend (`frontend/src/`) powers both the **Lovelace Custom Card** (`openhvac-card.ts`) and the **OpenHVAC Management Panel** (`openhvac-panel.ts`).
+1. **Strict Lit Standard**: All UI code must use `lit` (LitElement / `html` tagged templates). Do **NOT** introduce React, JSX runtimes, or heavy third-party UI libraries.
+2. **Zero String-Interpolated Inline Styles**:
+   * **FORBIDDEN**: `style="${cond ? "color: red;" : "color: green;"}"` or manual CSS string concatenation.
+   * **REQUIRED**: Use CSS utility classes (e.g. `.badge-online`, `.status-warning`), Lit's `classMap` (`lit/directives/class-map.js`), or `styleMap` (`lit/directives/style-map.js`).
+3. **Pure Functional Sub-Components**:
+   * For reusable UI parts inside cards or panels, avoid creating heavy nested custom elements unless isolated Shadow DOM is required.
+   * Prefer pure functions exporting `renderComponent(props: ComponentProps): TemplateResult`.
+4. **Data-Driven Declarative Lists**:
+   * Never copy-paste repeated HTML blocks. Map over typed configuration arrays (e.g. `items.map(renderItem)`).
+5. **Standard Functional Component Boilerplate**:
+   ```typescript
+   import { html, TemplateResult } from "lit";
+   import { classMap } from "lit/directives/class-map.js";
+
+   export interface MyComponentProps {
+     title: string;
+     status: "online" | "warning" | "offline";
+     value: string | TemplateResult;
+   }
+
+   export function renderMyComponent(props: MyComponentProps): TemplateResult {
+     const statusClasses = classMap({
+       "status-dot": true,
+       [`dot-${props.status}`]: true,
+     });
+
+     return html`
+       <div class="component-card">
+         <span class="component-title">${props.title}</span>
+         <span class=${statusClasses}></span>
+         <div class="component-body">${props.value}</div>
+       </div>
+     `;
+   }
+   ```
+
 ---
 
 ## 3. Codebase Structure Standards
@@ -63,7 +101,7 @@ Home Assistant runs on a single async Python event loop (`asyncio`). Any blockin
 ```
 ha-openhvac/
 ├── custom_components/
-│   └── openhvac/
+│   └── linkerlabs/          # Home Assistant custom component
 │       ├── __init__.py          # Coordinator setup, platform forwarding, unload handling
 │       ├── manifest.json        # Domain, version, requirements, zeroconf patterns
 │       ├── const.py             # DOMAIN, ports, config keys, default intervals
@@ -79,8 +117,19 @@ ha-openhvac/
 │       ├── switch.py            # Verbose UART sniffer toggle
 │       ├── button.py            # Restart Controller & Force Update Check
 │       ├── strings.json         # Localization template
-│       └── translations/
-│           └── en.json          # English UI strings
+│       ├── translations/        # English & other UI strings
+│       └── dist/                # Bundled frontend assets (openhvac-card.js)
+├── frontend/                    # Vite + TypeScript + Lit frontend workspace
+│   ├── package.json
+│   ├── vite.config.ts
+│   └── src/
+│       ├── index.ts             # Entry point exporting custom elements
+│       ├── card/                # Lovelace Custom Card (OpenHVACCard)
+│       ├── panel/               # Fullscreen Management Panel (OpenHVACPanel)
+│       │   ├── openhvac-panel.ts
+│       │   ├── openhvac-panel.css
+│       │   └── components/      # Functional UI components (kpi-strip, device-accordion)
+│       └── common/              # Shared types, icons, and API helpers
 ├── docs/                        # Architectural specifications and test protocols
 ├── hacs.json                    # HACS repository configuration
 ├── README.md                    # Customer-facing documentation with 1-click badges
@@ -97,13 +146,20 @@ Run `hassfest` via Docker to ensure strict compliance with Home Assistant Core i
 docker run --rm -v "D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-openhvac:/github/workspace" ghcr.io/home-assistant/hassfest:latest
 ```
 
-### 4.2 Ephemeral Docker Home Assistant Test Rig
+### 4.2 Building the Frontend Assets
+Compile and bundle the Lit frontend into `custom_components/linkerlabs/dist/`:
+```powershell
+cd frontend
+npm run build
+```
+
+### 4.3 Ephemeral Docker Home Assistant Test Rig
 To test clean out-of-the-box discovery without residual entity caches:
 ```powershell
 # Launch clean test instance
 docker run -d --name ha-dev --restart unless-stopped --network host `
   -v D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-test-config:/config `
-  -v D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-openhvac\custom_components\openhvac:/config/custom_components/openhvac `
+  -v D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-openhvac\custom_components\linkerlabs:/config/custom_components/linkerlabs `
   ghcr.io/home-assistant/home-assistant:stable
 
 # Wipe and reset in 3 seconds:
@@ -123,4 +179,7 @@ docker start ha-dev
 - [ ] All diagnostic sensors are flagged with `EntityCategory.DIAGNOSTIC`.
 - [ ] OTA updates stream over port 3232 without requiring local C++ compilation.
 - [ ] All user-facing strings are defined in `strings.json` and `translations/en.json`.
+- [ ] Frontend builds cleanly without TypeScript or bundler errors (`cd frontend && npm run build`).
+- [ ] Lit templates avoid string-interpolated inline styles; dynamic styles use `classMap` or CSS classes.
+- [ ] Reusable UI components follow the typed `Props -> TemplateResult` functional pattern.
 - [ ] **NO autonomous git commits or git pushes performed.**

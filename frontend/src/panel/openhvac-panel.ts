@@ -141,11 +141,26 @@ export class OpenHVACPanel extends LitElement {
       await this.hass.connection.sendMessagePromise({
         type: "linkerlabs/fleet/refresh",
       });
-      await this._fetchFleet(true);
+      await this.hass.connection.sendMessagePromise({
+        type: "linkerlabs/fleet/probe_node",
+      });
     } catch (err) {
-      console.error("Failed to refresh fleet releases:", err);
+      console.error("Failed to refresh fleet releases and node health:", err);
     } finally {
       this._isRefreshing = false;
+      this.requestUpdate();
+    }
+  }
+
+  private async _probeNode(entryId: string): Promise<void> {
+    if (!this.hass?.connection) return;
+    try {
+      await this.hass.connection.sendMessagePromise({
+        type: "linkerlabs/fleet/probe_node",
+        entry_id: entryId,
+      });
+    } catch (err) {
+      console.debug("On-demand node probe completed:", err);
     }
   }
 
@@ -178,6 +193,10 @@ export class OpenHVACPanel extends LitElement {
       this._expandedNodes.delete(nodeId);
     } else {
       this._expandedNodes.add(nodeId);
+      const targetNode = this._fleetNodes.find((n) => n.node_id === nodeId);
+      if (targetNode) {
+        this._probeNode(targetNode.entry_id);
+      }
     }
     this.requestUpdate();
   }
@@ -203,7 +222,7 @@ export class OpenHVACPanel extends LitElement {
           @click=${this._handleRefreshFleet}
         >
           ${refreshSpinnerSvg(this._isRefreshing)}
-          ${this._isRefreshing ? "Checking Releases..." : "Refresh Releases"}
+          ${this._isRefreshing ? "Checking Fleet & Health..." : "Refresh Fleet"}
         </button>
       </div>
 

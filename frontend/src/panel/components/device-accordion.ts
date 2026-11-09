@@ -64,7 +64,7 @@ export function renderDeviceAccordion(props: AccordionProps): TemplateResult {
               <span>•</span>
               <span>${node.area || "Unassigned Area"}</span>
               <span>•</span>
-              <span style="${!isOnline ? "color: var(--error-color, #ef4444); font-weight: 500;" : ""}">${node.host}${!isOnline ? " (Offline)" : ""}</span>
+              <span class=${isOnline ? "" : "text-error"}>${node.host}${!isOnline ? " (Offline)" : ""}</span>
             </div>
           </div>
         </div>
@@ -77,12 +77,7 @@ export function renderDeviceAccordion(props: AccordionProps): TemplateResult {
                 </span>
               `
             : nothing}
-          <span
-            class="badge"
-            style="${isOnline
-              ? "background: rgba(74, 222, 128, 0.15); color: var(--success-color, #4ade80); border-color: rgba(74, 222, 128, 0.3);"
-              : "background: rgba(239, 68, 68, 0.15); color: var(--error-color, #ef4444); border-color: rgba(239, 68, 68, 0.3);"}"
-          >
+          <span class="badge ${isOnline ? "badge-online" : "badge-offline"}">
             ● ${isOnline ? "Online" : "Offline"}
           </span>
           <span class="badge badge-brand">
@@ -272,7 +267,7 @@ export function renderDeviceAccordion(props: AccordionProps): TemplateResult {
 
                 ${errorMessage
                   ? html`
-                      <div style="font-size: 12px; color: var(--error-color, #ef4444);">
+                      <div class="flash-error-msg">
                         ⚠️ ${errorMessage}
                       </div>
                     `

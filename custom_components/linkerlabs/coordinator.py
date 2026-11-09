@@ -10,7 +10,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -167,6 +167,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if not target_ids:
             return
 
+        @callback
         def _on_state_change(event: Any) -> None:
             """Reactive callback fired when an adopted entity state changes."""
             old_online = self.is_online
@@ -180,7 +181,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     self.mac,
                     "online" if new_online else "offline",
                 )
-                self.async_update_listeners()
+                self.hass.loop.call_soon_threadsafe(self.async_update_listeners)
 
         self._unsub_state_tracker = async_track_state_change_event(
             self.hass, list(target_ids), _on_state_change

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any
 
@@ -22,6 +23,7 @@ WS_TYPE_GET_FLEET = f"{DOMAIN}/fleet/get_devices"
 WS_TYPE_SUBSCRIBE_FLEET = f"{DOMAIN}/fleet/subscribe"
 WS_TYPE_FLASH_NODE = f"{DOMAIN}/fleet/flash_node"
 WS_TYPE_REFRESH_FLEET = f"{DOMAIN}/fleet/refresh"
+WS_TYPE_PROBE_NODE = f"{DOMAIN}/fleet/probe_node"
 
 
 def serialize_fleet_payload(hass: HomeAssistant) -> dict[str, Any]:
@@ -173,11 +175,66 @@ async def ws_refresh_fleet(
 ) -> None:
     """Force refresh GitHub releases and hardware states across the entire fleet."""
     coordinators: dict[str, Any] = hass.data.get(DOMAIN, {})
-    for coord in coordinators.values():
+    for coord in list(coordinators.values()):
         if isinstance(coord, OpenHVACCoordinator):
             await coord.async_refresh_releases(force_refresh=True)
+            await coord.async_check_reachability(timeout=1.0)
+            coord.async_update_listeners()
 
     connection.send_result(msg["id"], {"success": True, "refreshed": True})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_PROBE_NODE,
+    vol.Optional("entry_id"): str,
+})
+@websocket_api.async_response
+async def ws_probe_node(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Perform fast, non-blocking on-demand TCP presence probe."""
+    entry_id: str | None = msg.get("entry_id")
+    coordinators: dict[str, Any] = hass.data.get(DOMAIN, {})
+
+    if entry_id:
+        coord = coordinators.get(entry_id)
+        if not coord or not isinstance(coord, OpenHVACCoordinator):
+            connection.send_error(
+                msg["id"],
+                "node_not_found",
+                f"No active LinkerLabs node found for ID '{entry_id}'",
+            )
+            return
+        target_coords = [coord]
+    else:
+        target_coords = [
+            c for c in coordinators.values() if isinstance(c, OpenHVACCoordinator)
+        ]
+
+    results: list[dict[str, Any]] = []
+    loop = asyncio.get_running_loop()
+    for coord in target_coords:
+        start_time = loop.time()
+        is_online = await coord.async_check_reachability(timeout=1.0)
+        elapsed_ms = round((loop.time() - start_time) * 1000, 1)
+        coord.async_update_listeners()
+        results.append({
+            "entry_id": coord.entry.entry_id,
+            "node_id": f"openhvac_{coord.clean_mac}",
+            "is_online": is_online,
+            "latency_ms": elapsed_ms,
+        })
+
+    connection.send_result(
+        msg["id"],
+        {
+            "success": True,
+            "probed_count": len(results),
+            "results": results,
+        },
+    )
 
 
 @callback
@@ -187,3 +244,4 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_subscribe_fleet)
     websocket_api.async_register_command(hass, ws_flash_node)
     websocket_api.async_register_command(hass, ws_refresh_fleet)
+    websocket_api.async_register_command(hass, ws_probe_node)

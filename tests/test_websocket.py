@@ -20,6 +20,7 @@ from custom_components.linkerlabs.websocket.commands import (
     async_register_websocket_commands,
     ws_flash_node,
     ws_get_fleet,
+    ws_probe_node,
     ws_refresh_fleet,
     ws_subscribe_fleet,
 )
@@ -195,9 +196,42 @@ async def test_ws_subscribe_fleet():
     assert len(mock_coord._listeners) == 0
 
 
+@pytest.mark.asyncio
+async def test_ws_probe_node_success():
+    """Test on-demand reachability probe via websocket."""
+    from custom_components.linkerlabs.coordinator import OpenHVACCoordinator
+
+    class MockCoordinator(OpenHVACCoordinator):
+        def __init__(self) -> None:
+            self._listeners = []
+            self.mac = "a0:a3:b3:97:4b:30"
+            self.entry = MagicMock()
+            self.entry.entry_id = "entry_1"
+            self.async_check_reachability = AsyncMock(return_value=True)
+
+        def async_update_listeners(self) -> None:
+            pass
+
+    mock_hass = MagicMock()
+    mock_coord = MockCoordinator()
+    mock_hass.data = {DOMAIN: {"entry_1": mock_coord}}
+    mock_connection = MagicMock()
+
+    msg = {"id": 11, "type": "linkerlabs/fleet/probe_node", "entry_id": "entry_1"}
+
+    await ws_probe_node(mock_hass, mock_connection, msg)
+
+    mock_connection.send_result.assert_called_once()
+    res = mock_connection.send_result.call_args[0][1]
+    assert res["success"] is True
+    assert res["probed_count"] == 1
+    assert res["results"][0]["is_online"] is True
+    assert res["results"][0]["node_id"] == "openhvac_a0a3b3974b30"
+
+
 def test_command_registration():
     """Test that all websocket commands are registered."""
     mock_hass = MagicMock()
     async_register_websocket_commands(mock_hass)
     from homeassistant.components import websocket_api
-    assert websocket_api.async_register_command.call_count == 4
+    assert websocket_api.async_register_command.call_count == 5

@@ -9,6 +9,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -97,12 +98,14 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         model_display = self.model.upper()
         suffix = mac_suffix(self.mac)
+        serial_number = f"LL-OH10-{suffix}"
 
         return DeviceInfo(
             identifiers={(DOMAIN, self.clean_mac)},
             name=f"LinkerLabs {model_display} ({suffix})",
             manufacturer=MANUFACTURER,
             model=f"{model_display} Rev {self.board_rev}",
+            serial_number=serial_number,
             sw_version=self.installed_version,
             hw_version=f"Rev {self.board_rev}",
             configuration_url="homeassistant://navigate/openhvac",
@@ -112,7 +115,27 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Serialize this coordinator into a structured fleet node representation for WebSocket consumers."""
         parent = async_get_parent_device(self.hass, self.mac)
         area_name = async_get_device_area_name(self.hass, parent) if parent else None
-        friendly_name = parent.name if parent and parent.name else f"OpenHVAC ({mac_suffix(self.mac)})"
+        suffix = mac_suffix(self.mac)
+        serial_number = f"LL-OH10-{suffix}"
+        friendly_name = parent.name if parent and parent.name else f"OpenHVAC ({suffix})"
+
+        diagnostics: dict[str, Any] = {}
+        if parent:
+            ent_reg = er.async_get(self.hass)
+            for entry in er.async_entries_for_device(ent_reg, parent.id):
+                state_obj = self.hass.states.get(entry.entity_id)
+                if not state_obj:
+                    continue
+                short_name = entry.original_name or entry.name or entry.entity_id.split(".")[-1]
+                diagnostics[entry.entity_id] = {
+                    "entity_id": entry.entity_id,
+                    "name": short_name,
+                    "state": state_obj.state,
+                    "unit": state_obj.attributes.get("unit_of_measurement"),
+                    "device_class": state_obj.attributes.get("device_class"),
+                    "domain": entry.domain,
+                    "category": str(entry.entity_category) if entry.entity_category else None,
+                }
 
         return {
             "entry_id": self.entry.entry_id,
@@ -121,6 +144,8 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "area": area_name,
             "mac": self.formatted_mac,
             "clean_mac": self.clean_mac,
+            "mac_suffix": suffix,
+            "serial_number": serial_number,
             "host": self.host,
             "ota_port": self.ota_port,
             "model": self.model.upper(),
@@ -135,6 +160,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "ota_in_progress": self.ota_in_progress,
             "ota_progress": self.ota_progress_percentage,
             "status_message": self.status_message,
+            "diagnostics": diagnostics,
         }
 
     async def async_setup(self) -> None:

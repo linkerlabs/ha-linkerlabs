@@ -1,4 +1,7 @@
 export interface HomeAssistant {
+  connection: {
+    sendMessagePromise: <T = any>(message: Record<string, unknown>) => Promise<T>;
+  };
   states: Record<string, HassEntity>;
   callService: (
     domain: string,
@@ -33,6 +36,64 @@ export interface OpenHVACAttributes {
   latest_version?: string;
   release_url?: string;
   title?: string;
+  serial_number?: string;
+  mac_suffix?: string;
+  mac_address?: string;
+  ip_address?: string;
+  device_name?: string;
+  area?: string;
+}
+
+export interface DiagnosticEntry {
+  entity_id: string;
+  name: string;
+  state: string;
+  unit?: string;
+  device_class?: string;
+  domain: string;
+  category?: string | null;
+}
+
+export interface FleetNode {
+  entry_id: string;
+  node_id: string;
+  name: string;
+  area: string | null;
+  mac: string;
+  clean_mac: string;
+  mac_suffix: string;
+  serial_number: string;
+  host: string;
+  ota_port: number;
+  model: string;
+  board_rev: string;
+  brand: string;
+  target_brand: string | null;
+  installed_version: string;
+  latest_version: string;
+  active_slot: string;
+  available_brands: string[];
+  available_versions: string[];
+  ota_in_progress: boolean;
+  ota_progress: number;
+  status_message: string;
+  diagnostics?: Record<string, DiagnosticEntry>;
+}
+
+export interface UnmanagedCandidate {
+  entry_id: string;
+  title: string;
+  host: string;
+  mac: string;
+  brand: string;
+  hw_rev?: string;
+}
+
+export interface FleetResponse {
+  product: string;
+  fleet_count: number;
+  managed_nodes: FleetNode[];
+  unmanaged_candidates: UnmanagedCandidate[];
 }
 
 export interface OpenHVACCardConfig {

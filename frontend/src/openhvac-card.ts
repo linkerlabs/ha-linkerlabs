@@ -154,6 +154,17 @@ export class OpenHVACCard extends LitElement {
       this._selectedBrand.toLowerCase() === currentBrand &&
       this._selectedVersion.toLowerCase() === currentVersion.toLowerCase();
 
+    const deviceTitle =
+      this.config?.title ||
+      attrs.device_name ||
+      (attrs.mac_suffix ? `OpenHVAC — ${attrs.mac_suffix}` : "OpenHVAC");
+
+    const subtitleParts = [
+      attrs.serial_number ? `SN: ${attrs.serial_number}` : "Firmware Lifecycle Supervisor",
+      attrs.area ? `Area: ${attrs.area}` : null,
+      attrs.ip_address ? attrs.ip_address : null,
+    ].filter(Boolean);
+
     return html`
       <ha-card>
         <!-- Header -->
@@ -164,8 +175,8 @@ export class OpenHVACCard extends LitElement {
               <path d="M 312,108 L 165,255 L 219,310 L 248,281 L 223,255 L 311,167 L 401,255 L 313,344 L 292,325 L 263,354 L 312,403 L 460,255 Z" fill="#0ea5e9" />
             </svg>
             <div class="brand-text">
-              <span class="brand-name">${this.config?.title || "OpenHVAC"}</span>
-              <span class="brand-subtitle">Firmware Lifecycle Supervisor</span>
+              <span class="brand-name">${deviceTitle}</span>
+              <span class="brand-subtitle">${subtitleParts.join(" • ")}</span>
             </div>
           </div>
           <span class="hw-badge">${hwRevision}</span>
@@ -173,6 +184,14 @@ export class OpenHVACCard extends LitElement {
 
         <!-- Status Badges -->
         <div class="badge-bar">
+          ${attrs.mac_suffix
+            ? html`
+                <span class="chip">
+                  <span class="dot"></span>
+                  SN: ${attrs.mac_suffix}
+                </span>
+              `
+            : nothing}
           <span class="chip active">
             <span class="dot"></span>
             Active: ${currentBrand.toUpperCase()}

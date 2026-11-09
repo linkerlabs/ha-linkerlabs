@@ -18,6 +18,11 @@ from .const import DOMAIN, GITHUB_FIRMWARE_REPO
 from .coordinator import OpenHVACCoordinator
 from .entity import OpenHVACEntity
 from .github_client import normalize_version
+from .helpers import (
+    async_get_device_area_name,
+    async_get_parent_device,
+    mac_suffix,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -80,6 +85,10 @@ class OpenHVACUpdateEntity(OpenHVACEntity, UpdateEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return device state attributes for the LinkerLabs card."""
         active_slot = self.coordinator.active_slot
+        suffix = mac_suffix(self.coordinator.mac)
+        parent = async_get_parent_device(self.hass, self.coordinator.mac)
+        area_name = async_get_device_area_name(self.hass, parent) if parent else None
+        friendly_name = parent.name if parent and parent.name else f"OpenHVAC ({suffix})"
         return {
             "current_brand": self.coordinator.brand,
             "target_brand": self.coordinator.target_brand,
@@ -90,6 +99,12 @@ class OpenHVACUpdateEntity(OpenHVACEntity, UpdateEntity):
             "in_progress": self.coordinator.ota_in_progress,
             "update_percentage": int(self.coordinator.ota_progress_percentage),
             "status_message": getattr(self.coordinator, "status_message", "Idle"),
+            "serial_number": f"LL-OH10-{suffix}",
+            "mac_suffix": suffix,
+            "mac_address": self.coordinator.formatted_mac,
+            "ip_address": self.coordinator.host,
+            "device_name": friendly_name,
+            "area": area_name,
         }
 
     async def async_install(

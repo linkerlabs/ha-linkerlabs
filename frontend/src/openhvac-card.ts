@@ -1,5 +1,5 @@
 import { LitElement, html, nothing, PropertyValues } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
+import { property, state } from "lit/decorators.js";
 import { cardStyles } from "./openhvac-card.styles";
 import type {
   HomeAssistant,
@@ -15,10 +15,9 @@ const BRAND_LABELS: Record<string, string> = {
   midea: "Midea / Carrier (UART)",
 };
 
-@customElement("openhvac-card")
 export class OpenHVACCard extends LitElement {
   @property({ attribute: false }) public hass!: HomeAssistant;
-  @property({ type: Object }) public config!: OpenHVACCardConfig;
+  @property({ type: Object }) public config: OpenHVACCardConfig = {} as OpenHVACCardConfig;
 
   @state() private _selectedBrand: string = "";
   @state() private _selectedVersion: string = "";
@@ -27,23 +26,42 @@ export class OpenHVACCard extends LitElement {
 
   static override styles = cardStyles;
 
-  public setConfig(config: OpenHVACCardConfig): void {
-    if (!config.entity) {
-      throw new Error("OpenHVAC Card requires an 'entity' (e.g. update.openhvac_firmware)");
+  public get entityId(): string | undefined {
+    if (this.config?.entity) {
+      return this.config.entity;
     }
-    this.config = config;
+    if (this.hass?.states) {
+      const match = Object.keys(this.hass.states).find(
+        (id) =>
+          id.startsWith("update.linkerlabs_") ||
+          (id.startsWith("update.") && id.includes("openhvac"))
+      );
+      if (match) return match;
+      return Object.keys(this.hass.states).find((id) => id.startsWith("update."));
+    }
+    return undefined;
   }
 
-  public static getStubConfig(): Record<string, string> {
-    return { entity: "update.openhvac_firmware" };
+  public setConfig(config?: OpenHVACCardConfig): void {
+    this.config = (config || {}) as OpenHVACCardConfig;
+  }
+
+  public static getStubConfig(_hass?: unknown, entities?: string[]): Record<string, string> {
+    if (entities && entities.length > 0) {
+      const match = entities.find((id) => id.includes("firmware") || id.startsWith("update."));
+      if (match) return { entity: match };
+    }
+    return { entity: "update.linkerlabs_openhvac_974b30_firmware" };
   }
 
   protected override shouldUpdate(changedProps: PropertyValues): boolean {
-    if (!this.hass || !this.config?.entity) return false;
+    if (!this.hass) return false;
+    const targetEntity = this.entityId;
+    if (!targetEntity) return true;
     const oldHass = changedProps.get("hass") as HomeAssistant | undefined;
     if (oldHass) {
-      const oldEntity = oldHass.states[this.config.entity];
-      const newEntity = this.hass.states[this.config.entity];
+      const oldEntity = oldHass.states[targetEntity];
+      const newEntity = this.hass.states[targetEntity];
       if (oldEntity === newEntity) {
         return (
           changedProps.has("_selectedBrand") ||
@@ -67,14 +85,15 @@ export class OpenHVACCard extends LitElement {
   }
 
   private async _handleFlashAction(): Promise<void> {
-    if (!this.hass || !this.config?.entity) return;
+    const targetEntity = this.entityId;
+    if (!this.hass || !targetEntity) return;
 
     this._isSubmitting = true;
     this._errorMessage = "";
 
     try {
       await this.hass.callService("linkerlabs", "flash_firmware", {
-        entity_id: this.config.entity,
+        entity_id: targetEntity,
         target_brand: this._selectedBrand,
         target_version: this._selectedVersion,
       });
@@ -86,16 +105,17 @@ export class OpenHVACCard extends LitElement {
   }
 
   override render() {
-    if (!this.hass || !this.config?.entity) {
-      return html`<ha-card><div style="padding: 16px;">Configuring OpenHVAC...</div></ha-card>`;
+    const targetEntity = this.entityId;
+    if (!this.hass || !targetEntity) {
+      return html`<ha-card><div style="padding: 16px;">Searching for OpenHVAC firmware entities...</div></ha-card>`;
     }
 
-    const entity = this.hass.states[this.config.entity];
+    const entity = this.hass.states[targetEntity];
     if (!entity) {
       return html`
         <ha-card>
           <div style="padding: 16px; color: var(--error-color, #ef4444);">
-            Entity <strong>${this.config.entity}</strong> not found in Home Assistant.
+            Entity <strong>${targetEntity}</strong> not found in Home Assistant.
           </div>
         </ha-card>
       `;
@@ -143,7 +163,7 @@ export class OpenHVACCard extends LitElement {
               <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
             </svg>
             <div class="brand-text">
-              <span class="brand-name">${this.config.title || "OpenHVAC"}</span>
+              <span class="brand-name">${this.config?.title || "OpenHVAC"}</span>
               <span class="brand-subtitle">Firmware Lifecycle Supervisor</span>
             </div>
           </div>

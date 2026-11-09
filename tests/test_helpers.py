@@ -163,3 +163,13 @@ def test_reconcile_device_attachment():
         # Verify duplicate device was purged
         mock_dev_reg.async_remove_device.assert_called_once_with("old_duplicate_id")
 
+
+def test_frontend_cache_key():
+    """Test that frontend cache key is derived from content SHA-256."""
+    from custom_components.linkerlabs import _sync_get_frontend_cache_key
+    key = _sync_get_frontend_cache_key()
+    assert isinstance(key, str)
+    assert len(key) == 8
+
+
+

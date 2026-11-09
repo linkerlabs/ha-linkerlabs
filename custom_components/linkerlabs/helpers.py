@@ -121,6 +121,11 @@ def async_reconcile_device_attachment(
                     dev.id,
                     parent.id,
                 )
+
+        # 3. Update primary device configuration_url to point directly to local /openhvac panel
+        if hasattr(dev_reg, "async_update_device"):
+            dev_reg.async_update_device(parent.id, configuration_url="homeassistant://navigate/openhvac")
+            _LOGGER.debug("Set OpenHVAC configuration_url to homeassistant://navigate/openhvac for device %s", parent.id)
     except Exception as err:
         _LOGGER.warning("Error during device attachment reconciliation: %s", err)
 

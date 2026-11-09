@@ -105,7 +105,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             model=f"{model_display} Rev {self.board_rev}",
             sw_version=self.installed_version,
             hw_version=f"Rev {self.board_rev}",
-            configuration_url=f"https://github.com/{GITHUB_FIRMWARE_REPO}/releases",
+            configuration_url="homeassistant://navigate/openhvac",
         )
 
     async def async_setup(self) -> None:

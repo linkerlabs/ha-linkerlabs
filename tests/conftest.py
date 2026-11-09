@@ -42,6 +42,7 @@ if "homeassistant" not in sys.modules:
     ha_mock.helpers.update_coordinator.CoordinatorEntity = MockCoordinatorEntity
     ha_mock.const.CONF_HOST = "host"
     ha_mock.const.CONF_PASSWORD = "password"
+    ha_mock.const.EVENT_HOMEASSISTANT_STARTED = "homeassistant_started"
     ha_mock.helpers.device_registry.EVENT_DEVICE_REGISTRY_UPDATED = "device_registry_updated"
     ha_mock.helpers.device_registry.CONNECTION_NETWORK_MAC = "mac"
 

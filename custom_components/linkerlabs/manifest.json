@@ -12,5 +12,6 @@
     }
   ],
   "requirements": [],
+  "dependencies": ["frontend", "http", "panel_custom"],
   "version": "1.0.0"
 }

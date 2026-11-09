@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 from pathlib import Path
 from typing import Any
@@ -9,7 +10,7 @@ from typing import Any
 from homeassistant.components.http import StaticPathConfig
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST
+from homeassistant.const import CONF_HOST, EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import (
@@ -35,11 +36,94 @@ from .models import LinkerLabsConfigData
 _LOGGER = logging.getLogger(__name__)
 
 
+def _sync_get_frontend_cache_key() -> str:
+    """Read dist file and compute SHA-256 hash in thread pool (non-blocking)."""
+    dist_file = Path(__file__).parent / "dist" / FRONTEND_FILE
+    if dist_file.is_file():
+        try:
+            return hashlib.sha256(dist_file.read_bytes()).hexdigest()[:8]
+        except OSError:
+            pass
+    return "1.0.0"
+
+
+async def async_get_frontend_cache_key(hass: HomeAssistant) -> str:
+    """Return a content-derived SHA-256 short hash without blocking the event loop."""
+    return await hass.async_add_executor_job(_sync_get_frontend_cache_key)
+
+
+async def async_register_lovelace_resource(hass: HomeAssistant) -> None:
+    """Register the LinkerLabs card as a Lovelace resource with dynamic content hash."""
+    cache_key = await async_get_frontend_cache_key(hass)
+    card_url = f"{URL_BASE}/{FRONTEND_FILE}?v={cache_key}"
+    base_prefix = f"{URL_BASE}/{FRONTEND_FILE}"
+    lovelace_data = hass.data.get("lovelace")
+    if not lovelace_data:
+        _LOGGER.debug("Lovelace not loaded yet; skipping card registration")
+        return
+
+    resources = getattr(lovelace_data, "resources", None)
+    if resources is None and isinstance(lovelace_data, dict):
+        resources = lovelace_data.get("resources")
+
+    if resources:
+        if not getattr(resources, "loaded", True) and hasattr(resources, "async_load"):
+            await resources.async_load()
+
+        items = resources.async_items() if hasattr(resources, "async_items") else []
+        matched_item = next(
+            (item for item in items if str(item.get("url", "")).startswith(base_prefix)),
+            None,
+        )
+
+        if matched_item and hasattr(resources, "async_update_item"):
+            if matched_item.get("url") != card_url:
+                try:
+                    await resources.async_update_item(matched_item["id"], {"url": card_url})
+                    _LOGGER.info("Updated LinkerLabs Lovelace resource to %s", card_url)
+                except Exception as err:
+                    _LOGGER.warning("Could not update Lovelace resource: %s", err)
+        elif not matched_item and hasattr(resources, "async_create_item"):
+            try:
+                await resources.async_create_item(
+                    {"res_type": "module", "url": card_url}
+                )
+                _LOGGER.info("Auto-registered LinkerLabs Lovelace resource: %s", card_url)
+            except Exception as err:
+                _LOGGER.warning("Could not auto-register Lovelace resource: %s", err)
+
+
+async def async_register_panel(hass: HomeAssistant) -> None:
+    """Register the OpenHVAC supervisor panel in the sidebar and ensure Lovelace resource is active."""
+    await async_register_lovelace_resource(hass)
+
+    frontend_panels = hass.data.get("frontend_panels", {})
+    if "openhvac" not in frontend_panels:
+        try:
+            from homeassistant.components import panel_custom
+
+            cache_key = await async_get_frontend_cache_key(hass)
+            module_url = f"{URL_BASE}/{FRONTEND_FILE}?v={cache_key}"
+
+            await panel_custom.async_register_panel(
+                hass=hass,
+                frontend_url_path="openhvac",
+                webcomponent_name="openhvac-panel",
+                sidebar_title="OpenHVAC",
+                sidebar_icon="mdi:air-conditioner",
+                module_url=module_url,
+                require_admin=False,
+            )
+            _LOGGER.info("Registered LinkerLabs OpenHVAC sidebar panel at /openhvac")
+        except Exception as err:
+            _LOGGER.warning("Could not register OpenHVAC sidebar panel: %s", err)
+
+
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """Set up the LinkerLabs integration, register static assets, and register services."""
     hass.data.setdefault(DOMAIN, {})
 
-    # 1. Register static path hosting for compiled Lit frontend cards
+    # 1. Register static path hosting for compiled Lit frontend cards and panel
     dist_dir = Path(__file__).parent / "dist"
     if dist_dir.exists():
         await hass.http.async_register_static_paths(
@@ -53,33 +137,15 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         )
         _LOGGER.debug("Registered LinkerLabs static assets at %s -> %s", URL_BASE, dist_dir)
 
-    # 2. Automatically register Lovelace resource if Lovelace is active
-    async def _async_register_lovelace_card() -> None:
-        """Register the LinkerLabs card as a Lovelace resource."""
-        card_url = f"{URL_BASE}/{FRONTEND_FILE}"
-        if "lovelace" not in hass.data:
-            return
+    # 2. Automatically register sidebar panel and Lovelace card once Home Assistant is started
+    async def _async_register_frontend(*_: Any) -> None:
+        """Register the LinkerLabs sidebar panel and Lovelace resource."""
+        await async_register_panel(hass)
 
-        lovelace_data = hass.data["lovelace"]
-        resources = getattr(lovelace_data, "resources", None)
-        if resources is None and isinstance(lovelace_data, dict):
-            resources = lovelace_data.get("resources")
-
-        if resources and hasattr(resources, "async_get_items"):
-            try:
-                items = resources.async_get_items()
-                already_registered = any(
-                    str(item.get("url", "")).startswith(card_url) for item in items
-                )
-                if not already_registered:
-                    await resources.async_create_item(
-                        {"res_type": "module", "url": card_url}
-                    )
-                    _LOGGER.info("Auto-registered LinkerLabs Lovelace resource: %s", card_url)
-            except Exception as err:
-                _LOGGER.debug("Could not auto-register Lovelace resource: %s", err)
-
-    hass.async_create_task(_async_register_lovelace_card())
+    if hass.is_running:
+        hass.async_create_task(_async_register_frontend())
+    else:
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _async_register_frontend)
 
     # 3. Register the universal flash_firmware service
     async def _async_handle_flash_firmware(call: ServiceCall) -> None:
@@ -154,6 +220,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # Single Device UX: Reconcile now and subscribe for late ESPHome adoption
     async_reconcile_device_attachment(hass, entry.entry_id, coordinator.mac)
+
+    # Ensure frontend sidebar panel and Lovelace card are registered
+    hass.async_create_task(async_register_panel(hass))
 
     async def _async_on_device_registry_change(event: Any) -> None:
         """Dynamically attach if ESPHome OpenHVAC device is adopted later."""

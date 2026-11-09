@@ -3,10 +3,47 @@
 from __future__ import annotations
 
 import asyncio
-from typing import AsyncGenerator
+import sys
+from typing import Any, AsyncGenerator
+from unittest.mock import MagicMock
 import aiohttp
 from aiohttp import web
 import pytest
+
+# Register homeassistant test stubs if not installed in the host test environment
+if "homeassistant" not in sys.modules:
+    ha_mock = MagicMock()
+    sys.modules["homeassistant"] = ha_mock
+    sys.modules["homeassistant.components"] = ha_mock.components
+    sys.modules["homeassistant.components.http"] = ha_mock.components.http
+    sys.modules["homeassistant.components.update"] = ha_mock.components.update
+    sys.modules["homeassistant.config_entries"] = ha_mock.config_entries
+    sys.modules["homeassistant.const"] = ha_mock.const
+    sys.modules["homeassistant.core"] = ha_mock.core
+    sys.modules["homeassistant.exceptions"] = ha_mock.exceptions
+    sys.modules["homeassistant.helpers"] = ha_mock.helpers
+    sys.modules["homeassistant.helpers.aiohttp_client"] = ha_mock.helpers.aiohttp_client
+    sys.modules["homeassistant.helpers.area_registry"] = ha_mock.helpers.area_registry
+    sys.modules["homeassistant.helpers.device_registry"] = ha_mock.helpers.device_registry
+    sys.modules["homeassistant.helpers.entity_platform"] = ha_mock.helpers.entity_platform
+    sys.modules["homeassistant.helpers.entity_registry"] = ha_mock.helpers.entity_registry
+    sys.modules["homeassistant.helpers.update_coordinator"] = ha_mock.helpers.update_coordinator
+
+    class MockCoordinatorEntity:
+        def __init__(self, coordinator: Any) -> None:
+            self.coordinator = coordinator
+
+        async def async_added_to_hass(self) -> None:
+            pass
+
+        def __class_getitem__(cls, item: Any) -> Any:
+            return cls
+
+    ha_mock.helpers.update_coordinator.CoordinatorEntity = MockCoordinatorEntity
+    ha_mock.const.CONF_HOST = "host"
+    ha_mock.const.CONF_PASSWORD = "password"
+    ha_mock.helpers.device_registry.EVENT_DEVICE_REGISTRY_UPDATED = "device_registry_updated"
+    ha_mock.helpers.device_registry.CONNECTION_NETWORK_MAC = "mac"
 
 # Real ESPHome OTA Protocol Constants
 MAGIC_BYTES = bytes([0x6C, 0x26, 0xF7, 0x5C, 0x45])

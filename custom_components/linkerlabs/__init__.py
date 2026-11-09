@@ -12,7 +12,11 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import (
+    device_registry as dr,
+    entity_registry as er,
+)
+from homeassistant.helpers.device_registry import EVENT_DEVICE_REGISTRY_UPDATED
 
 from .const import (
     DOMAIN,
@@ -22,7 +26,10 @@ from .const import (
     URL_BASE,
 )
 from .coordinator import OpenHVACCoordinator
-from .helpers import async_get_unmanaged_openhvac_candidates
+from .helpers import (
+    async_get_unmanaged_openhvac_candidates,
+    async_reconcile_device_attachment,
+)
 from .models import LinkerLabsConfigData
 
 _LOGGER = logging.getLogger(__name__)
@@ -144,6 +151,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await coordinator.async_setup()
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
+
+    # Single Device UX: Reconcile now and subscribe for late ESPHome adoption
+    async_reconcile_device_attachment(hass, entry.entry_id, coordinator.mac)
+
+    async def _async_on_device_registry_change(event: Any) -> None:
+        """Dynamically attach if ESPHome OpenHVAC device is adopted later."""
+        if getattr(event, "data", {}).get("action") in ("create", "update"):
+            async_reconcile_device_attachment(hass, entry.entry_id, coordinator.mac)
+
+    entry.async_on_unload(
+        hass.bus.async_listen(EVENT_DEVICE_REGISTRY_UPDATED, _async_on_device_registry_change)
+    )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True

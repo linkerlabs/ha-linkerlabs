@@ -89,14 +89,14 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return format_mac_address(self.mac)
 
     @property
-    def device_info(self) -> DeviceInfo:
-        """Return canonical Home Assistant device registry information linking to primary ESPHome device."""
+    def device_info(self) -> DeviceInfo | None:
+        """Return canonical device registry information when running standalone without ESPHome."""
+        parent = async_get_parent_device(self.hass, self.mac)
+        if parent:
+            return None
+
         model_display = self.model.upper()
         suffix = mac_suffix(self.mac)
-
-        parent = async_get_parent_device(self.hass, self.mac)
-        parent_id = parent.id if parent else None
-        parent_area = async_get_device_area_name(self.hass, parent)
 
         return DeviceInfo(
             identifiers={(DOMAIN, self.clean_mac)},
@@ -106,8 +106,6 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             sw_version=self.installed_version,
             hw_version=f"Rev {self.board_rev}",
             configuration_url=f"https://github.com/{GITHUB_FIRMWARE_REPO}/releases",
-            via_device_id=parent_id,
-            suggested_area=parent_area,
         )
 
     async def async_setup(self) -> None:

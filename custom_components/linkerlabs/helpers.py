@@ -5,23 +5,17 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
-try:
-    from homeassistant.core import HomeAssistant
-    from homeassistant.helpers import area_registry as ar, device_registry as dr
-    from homeassistant.helpers.device_registry import (
-        CONNECTION_NETWORK_MAC,
-        DeviceEntry,
-        format_mac,
-    )
-except ImportError:
-    HomeAssistant = Any  # type: ignore
-    DeviceEntry = Any  # type: ignore
-    CONNECTION_NETWORK_MAC = "mac"
-    ar = None  # type: ignore
-    dr = None  # type: ignore
-
-    def format_mac(val: str) -> str:  # type: ignore
-        return val
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    entity_registry as er,
+)
+from homeassistant.helpers.device_registry import (
+    CONNECTION_NETWORK_MAC,
+    DeviceEntry,
+    format_mac,
+)
 
 try:
     from .const import CONF_HOST, CONF_MAC, DEFAULT_OTA_PORT, DOMAIN
@@ -89,6 +83,48 @@ def async_get_parent_device(hass: HomeAssistant, mac: str) -> DeviceEntry | None
         return dev_reg.async_get_device(connections={conn})
 
     return None
+
+
+def async_reconcile_device_attachment(
+    hass: HomeAssistant,
+    config_entry_id: str,
+    mac: str,
+) -> DeviceEntry | None:
+    """Ensure all entities for this config entry attach to the primary ESPHome device,
+
+    and purge any duplicate standalone devices created in the device registry.
+    """
+    parent = async_get_parent_device(hass, mac)
+    if not parent:
+        return None
+
+    try:
+        ent_reg = er.async_get(hass)
+        dev_reg = dr.async_get(hass)
+
+        # 1. Update all entities belonging to this config entry to point to parent
+        for entity_entry in er.async_entries_for_config_entry(ent_reg, config_entry_id):
+            if entity_entry.device_id != parent.id:
+                ent_reg.async_update_entity(entity_entry.entity_id, device_id=parent.id)
+                _LOGGER.info(
+                    "Reconciled entity %s to primary OpenHVAC device %s",
+                    entity_entry.entity_id,
+                    parent.id,
+                )
+
+        # 2. Purge any duplicate standalone device owned by this config entry
+        for dev in dr.async_entries_for_config_entry(dev_reg, config_entry_id):
+            if dev.id != parent.id:
+                dev_reg.async_remove_device(dev.id)
+                _LOGGER.info(
+                    "Purged duplicate LinkerLabs device %s in favor of unified OpenHVAC device %s",
+                    dev.id,
+                    parent.id,
+                )
+    except Exception as err:
+        _LOGGER.warning("Error during device attachment reconciliation: %s", err)
+
+    return parent
 
 
 def async_get_device_area_name(hass: HomeAssistant, device: DeviceEntry | None) -> str | None:

@@ -5,7 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 
-_COMPONENT_PATH = Path(__file__).parents[1] / "custom_components" / "linkerlabs"
+_REPO_ROOT = Path(__file__).parents[1]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+_COMPONENT_PATH = _REPO_ROOT / "custom_components" / "linkerlabs"
 if str(_COMPONENT_PATH) not in sys.path:
     sys.path.insert(0, str(_COMPONENT_PATH))
 
@@ -85,3 +89,77 @@ def test_discovery_candidate_display_name():
         brand="mitsubishi",
     )
     assert candidate.display_name == "OpenHVAC Living Room (192.168.3.214 - 4b:30)"
+
+
+@pytest.mark.asyncio
+async def test_entity_single_device_attachment():
+    """Test that OpenHVACEntity attaches to parent ESPHome device with device_info=None."""
+    from unittest.mock import MagicMock
+    from custom_components.linkerlabs.entity import OpenHVACEntity
+
+    # 1. Test case when parent ESPHome device exists
+    mock_hass = MagicMock()
+    mock_coordinator = MagicMock()
+    mock_coordinator.hass = mock_hass
+    mock_coordinator.mac = "a0:a3:b3:97:4b:30"
+    mock_coordinator.clean_mac = "a0a3b3974b30"
+    mock_coordinator.device_info = MagicMock()
+
+    mock_parent = MagicMock()
+    mock_parent.id = "esphome_device_id_123"
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("custom_components.linkerlabs.entity.async_get_parent_device", lambda hass, mac: mock_parent)
+        entity = OpenHVACEntity(mock_coordinator, "firmware_update")
+        assert entity._attr_device_info is None
+        assert entity.device_entry == mock_parent
+
+    # 2. Test fallback when no parent ESPHome device exists
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("custom_components.linkerlabs.entity.async_get_parent_device", lambda hass, mac: None)
+        entity_fallback = OpenHVACEntity(mock_coordinator, "firmware_update")
+        assert entity_fallback._attr_device_info == mock_coordinator.device_info
+
+
+def test_reconcile_device_attachment():
+    """Test that async_reconcile_device_attachment migrates entities and removes duplicate devices."""
+    from unittest.mock import MagicMock
+    from custom_components.linkerlabs.helpers import async_reconcile_device_attachment
+
+    mock_hass = MagicMock()
+    mock_parent = MagicMock()
+    mock_parent.id = "parent_esphome_id"
+
+    # Entities
+    mock_ent1 = MagicMock(entity_id="update.test_firmware", device_id="old_duplicate_id")
+    mock_ent2 = MagicMock(entity_id="sensor.test_sensor", device_id="parent_esphome_id")
+    mock_ent_reg = MagicMock()
+    mock_ent_reg.async_entries_for_config_entry.return_value = [mock_ent1, mock_ent2]
+
+    # Duplicate device
+    mock_dev_duplicate = MagicMock(id="old_duplicate_id")
+    mock_dev_reg = MagicMock()
+    mock_dev_reg.async_entries_for_config_entry.return_value = [mock_dev_duplicate]
+
+    mock_er_module = MagicMock()
+    mock_er_module.async_get.return_value = mock_ent_reg
+    mock_er_module.async_entries_for_config_entry.return_value = [mock_ent1, mock_ent2]
+
+    mock_dr_module = MagicMock()
+    mock_dr_module.async_get.return_value = mock_dev_reg
+    mock_dr_module.async_entries_for_config_entry.return_value = [mock_dev_duplicate]
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("custom_components.linkerlabs.helpers.async_get_parent_device", lambda hass, mac: mock_parent)
+        mp.setattr("custom_components.linkerlabs.helpers.er", mock_er_module)
+        mp.setattr("custom_components.linkerlabs.helpers.dr", mock_dr_module)
+
+        result = async_reconcile_device_attachment(mock_hass, "entry_123", "a0:a3:b3:97:4b:30")
+        assert result == mock_parent
+
+        # Verify ent1 was updated to parent_esphome_id
+        mock_ent_reg.async_update_entity.assert_called_once_with("update.test_firmware", device_id="parent_esphome_id")
+
+        # Verify duplicate device was purged
+        mock_dev_reg.async_remove_device.assert_called_once_with("old_duplicate_id")
+

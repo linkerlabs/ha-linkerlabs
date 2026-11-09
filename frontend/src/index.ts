@@ -1,6 +1,6 @@
-import { OpenHVACCard } from "./openhvac-card";
-import { OpenHVACPanel } from "./openhvac-panel";
-import type { CustomCardEntry } from "./types";
+import { OpenHVACCard } from "./card/openhvac-card";
+import { OpenHVACPanel } from "./panel/openhvac-panel";
+import type { CustomCardEntry } from "./common/types";
 
 declare global {
   interface Window {

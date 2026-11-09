@@ -123,7 +123,11 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
 
     def evaluate_is_online(self) -> bool:
-        """Evaluate device presence based on adopted child entities or socket reachability."""
+        """Evaluate device presence based on socket reachability and adopted child entities."""
+        # 1. Ground truth: If TCP network probe failed, device is definitely OFFLINE
+        if not self._is_reachable:
+            return False
+
         parent = async_get_parent_device(self.hass, self.mac)
         if parent:
             ent_reg = er.async_get(self.hass)
@@ -134,11 +138,15 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if e.platform != DOMAIN and not e.entity_id.startswith(f"{DOMAIN}.")
             ]
             if adopted_entries:
-                for entry in adopted_entries:
-                    state_obj = self.hass.states.get(entry.entity_id)
-                    if state_obj and state_obj.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN):
-                        return True
-                return False
+                # If all adopted entities are unavailable or unknown, ESPHome disconnected
+                all_unavailable = all(
+                    (state_obj := self.hass.states.get(entry.entity_id)) is None
+                    or state_obj.state in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+                    for entry in adopted_entries
+                )
+                if all_unavailable:
+                    self._is_reachable = False
+                    return False
 
         return self._is_reachable
 
@@ -192,6 +200,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_check_reachability(self, timeout: float = 1.0) -> bool:
         """Check TCP reachability of the device over LAN."""
+        self._last_probe_time = asyncio.get_running_loop().time()
         for port in (self.ota_port, 6053):
             try:
                 reader, writer = await asyncio.wait_for(
@@ -208,8 +217,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 continue
 
         self._is_reachable = False
-        if not self._tracked_entity_ids:
-            self.is_online = False
+        self.is_online = False
         return False
 
     def to_fleet_node_dict(self) -> dict[str, Any]:
@@ -275,11 +283,10 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         }
 
     async def async_setup(self) -> None:
-        """Initial setup: discover releases, attach presence tracking, and populate targets."""
+        """Initial setup: discover releases, attach presence tracking, and verify reachability."""
         await self.async_refresh_releases()
         self.async_setup_state_tracking()
-        if not self._tracked_entity_ids:
-            await self.async_check_reachability(timeout=1.0)
+        await self.async_check_reachability(timeout=1.0)
 
     async def async_disconnect(self) -> None:
         """Clean teardown on unload."""

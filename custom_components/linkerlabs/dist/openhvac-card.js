@@ -1333,7 +1333,7 @@ class _ extends L {
         type: "linkerlabs/fleet/refresh"
       }), await this.hass.connection.sendMessagePromise({
         type: "linkerlabs/fleet/probe_node"
-      });
+      }), await this._fetchFleet(!0);
     } catch (e) {
       console.error("Failed to refresh fleet releases and node health:", e);
     } finally {
@@ -1346,7 +1346,7 @@ class _ extends L {
         await this.hass.connection.sendMessagePromise({
           type: "linkerlabs/fleet/probe_node",
           entry_id: e
-        });
+        }), await this._fetchFleet(!0);
       } catch (t) {
         console.debug("On-demand node probe completed:", t);
       }

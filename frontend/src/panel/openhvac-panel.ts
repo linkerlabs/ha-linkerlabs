@@ -144,6 +144,7 @@ export class OpenHVACPanel extends LitElement {
       await this.hass.connection.sendMessagePromise({
         type: "linkerlabs/fleet/probe_node",
       });
+      await this._fetchFleet(true);
     } catch (err) {
       console.error("Failed to refresh fleet releases and node health:", err);
     } finally {
@@ -159,6 +160,7 @@ export class OpenHVACPanel extends LitElement {
         type: "linkerlabs/fleet/probe_node",
         entry_id: entryId,
       });
+      await this._fetchFleet(true);
     } catch (err) {
       console.debug("On-demand node probe completed:", err);
     }

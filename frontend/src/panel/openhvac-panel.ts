@@ -1,4 +1,4 @@
-import { LitElement, html, nothing } from "lit";
+import { LitElement, html, nothing, PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
 import { panelStyles } from "./openhvac-panel.styles";
 import { renderKpiStrip } from "./components/kpi-strip";
@@ -30,20 +30,74 @@ export class OpenHVACPanel extends LitElement {
   @state() private _submitting: Record<string, boolean> = {};
   @state() private _errors: Record<string, string> = {};
 
-  private _pollTimer?: any;
+  private _unsubFleet?: () => void;
 
   static override styles = panelStyles;
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this._fetchFleet();
-    this._pollTimer = setInterval(() => this._fetchFleet(true), 4000);
+    this._subscribeFleet();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    if (this._pollTimer) {
-      clearInterval(this._pollTimer);
+    if (this._unsubFleet) {
+      this._unsubFleet();
+      this._unsubFleet = undefined;
+    }
+  }
+
+  override updated(changedProperties: PropertyValues): void {
+    super.updated(changedProperties);
+    // On-the-fly reactivity: sync hardware telemetry whenever any adopted entity updates in hass.states
+    if (changedProperties.has("hass") && this.hass?.states && this._fleetNodes.length > 0) {
+      let hasTelemetryChange = false;
+      for (const node of this._fleetNodes) {
+        if (!node.diagnostics) continue;
+        for (const diag of Object.values(node.diagnostics)) {
+          const liveEntity = this.hass.states[diag.entity_id];
+          if (liveEntity && liveEntity.state !== diag.state) {
+            diag.state = liveEntity.state;
+            hasTelemetryChange = true;
+          }
+        }
+      }
+      if (hasTelemetryChange) {
+        this.requestUpdate();
+      }
+    }
+  }
+
+  private async _subscribeFleet(): Promise<void> {
+    if (!this.hass?.connection) return;
+
+    this._isLoading = true;
+    try {
+      this._unsubFleet = await this.hass.connection.subscribeMessage<FleetResponse>(
+        (data) => {
+          this._fleetNodes = data.managed_nodes || [];
+          this._unmanagedCandidates = data.unmanaged_candidates || [];
+          this._isLoading = false;
+
+          for (const node of this._fleetNodes) {
+            if (!this._expandedNodes.has(node.node_id)) {
+              this._expandedNodes.add(node.node_id);
+            }
+            if (!this._selectedBrands[node.node_id]) {
+              this._selectedBrands[node.node_id] = node.brand;
+            }
+            if (!this._selectedVersions[node.node_id]) {
+              this._selectedVersions[node.node_id] =
+                node.latest_version || node.installed_version;
+            }
+          }
+          this.requestUpdate();
+        },
+        { type: "linkerlabs/fleet/subscribe" }
+      );
+    } catch (err) {
+      console.warn("Real-time fleet subscription failed, falling back to one-time query:", err);
+      await this._fetchFleet();
     }
   }
 
@@ -61,7 +115,6 @@ export class OpenHVACPanel extends LitElement {
       this._fleetNodes = resp.managed_nodes || [];
       this._unmanagedCandidates = resp.unmanaged_candidates || [];
 
-      // Expand all nodes by default if first load
       for (const node of this._fleetNodes) {
         if (!this._expandedNodes.has(node.node_id)) {
           this._expandedNodes.add(node.node_id);

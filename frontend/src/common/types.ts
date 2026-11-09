@@ -1,6 +1,10 @@
 export interface HomeAssistant {
   connection: {
     sendMessagePromise: <T = any>(message: Record<string, unknown>) => Promise<T>;
+    subscribeMessage: <T = any>(
+      callback: (data: T) => void,
+      subscribeMessage: Record<string, unknown>
+    ) => Promise<() => void>;
   };
   states: Record<string, HassEntity>;
   callService: (

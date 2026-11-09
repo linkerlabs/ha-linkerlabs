@@ -19,20 +19,13 @@ from ..helpers import (
 _LOGGER = logging.getLogger(__name__)
 
 WS_TYPE_GET_FLEET = f"{DOMAIN}/fleet/get_devices"
+WS_TYPE_SUBSCRIBE_FLEET = f"{DOMAIN}/fleet/subscribe"
 WS_TYPE_FLASH_NODE = f"{DOMAIN}/fleet/flash_node"
 WS_TYPE_REFRESH_FLEET = f"{DOMAIN}/fleet/refresh"
 
 
-@callback
-@websocket_api.websocket_command({
-    vol.Required("type"): WS_TYPE_GET_FLEET,
-})
-def ws_get_fleet(
-    hass: HomeAssistant,
-    connection: websocket_api.ActiveConnection,
-    msg: dict[str, Any],
-) -> None:
-    """Return all managed OpenHVAC fleet nodes and unmanaged candidates."""
+def serialize_fleet_payload(hass: HomeAssistant) -> dict[str, Any]:
+    """Serialize all managed OpenHVAC coordinators and unmanaged candidates into a standard DTO."""
     coordinators: dict[str, Any] = hass.data.get(DOMAIN, {})
 
     managed_nodes = [
@@ -53,15 +46,60 @@ def ws_get_fleet(
         for c in async_get_unmanaged_openhvac_candidates(hass)
     ]
 
-    connection.send_result(
-        msg["id"],
-        {
-            "product": "OpenHVAC",
-            "fleet_count": len(managed_nodes),
-            "managed_nodes": managed_nodes,
-            "unmanaged_candidates": unmanaged,
-        },
-    )
+    return {
+        "product": "OpenHVAC",
+        "fleet_count": len(managed_nodes),
+        "managed_nodes": managed_nodes,
+        "unmanaged_candidates": unmanaged,
+    }
+
+
+@callback
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_GET_FLEET,
+})
+def ws_get_fleet(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Return all managed OpenHVAC fleet nodes and unmanaged candidates (one-time request)."""
+    connection.send_result(msg["id"], serialize_fleet_payload(hass))
+
+
+@callback
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_SUBSCRIBE_FLEET,
+})
+def ws_subscribe_fleet(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Subscribe to real-time LinkerLabs fleet status and OTA progress streaming."""
+    msg_id = msg["id"]
+
+    @callback
+    def _send_fleet_update() -> None:
+        """Push real-time fleet snapshot to this active client connection."""
+        connection.send_event(msg_id, serialize_fleet_payload(hass))
+
+    coordinators: dict[str, Any] = hass.data.get(DOMAIN, {})
+    unsubs: list[Any] = []
+    for coord in coordinators.values():
+        if isinstance(coord, OpenHVACCoordinator) and hasattr(coord, "async_add_listener"):
+            unsubs.append(coord.async_add_listener(_send_fleet_update))
+
+    @callback
+    def _unsubscribe() -> None:
+        """Clean up listeners when client disconnects or unmounts."""
+        for unsub in unsubs:
+            unsub()
+
+    connection.subscriptions[msg_id] = _unsubscribe
+    connection.send_result(msg_id)
+    # Immediately dispatch initial state snapshot to the client
+    connection.send_event(msg_id, serialize_fleet_payload(hass))
 
 
 @websocket_api.websocket_command({
@@ -146,5 +184,6 @@ async def ws_refresh_fleet(
 def async_register_websocket_commands(hass: HomeAssistant) -> None:
     """Register all LinkerLabs WebSocket commands."""
     websocket_api.async_register_command(hass, ws_get_fleet)
+    websocket_api.async_register_command(hass, ws_subscribe_fleet)
     websocket_api.async_register_command(hass, ws_flash_node)
     websocket_api.async_register_command(hass, ws_refresh_fleet)

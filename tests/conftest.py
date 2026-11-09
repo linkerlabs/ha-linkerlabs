@@ -40,6 +40,15 @@ if "homeassistant" not in sys.modules:
             self.name = name
             self.update_interval = update_interval
             self.data: Any = {}
+            self._listeners: list[Any] = []
+
+        def async_add_listener(self, update_callback: Any) -> Any:
+            self._listeners.append(update_callback)
+            return lambda: self._listeners.remove(update_callback) if update_callback in self._listeners else None
+
+        def async_update_listeners(self) -> None:
+            for listener in list(self._listeners):
+                listener()
 
         def __class_getitem__(cls, item: Any) -> Any:
             return cls

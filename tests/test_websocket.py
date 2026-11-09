@@ -21,6 +21,7 @@ from custom_components.linkerlabs.websocket.commands import (
     ws_flash_node,
     ws_get_fleet,
     ws_refresh_fleet,
+    ws_subscribe_fleet,
 )
 
 
@@ -136,9 +137,67 @@ async def test_ws_flash_node_not_found():
     )
 
 
+@pytest.mark.asyncio
+async def test_ws_subscribe_fleet():
+    """Test subscribing to real-time fleet push updates and listener callbacks."""
+    from custom_components.linkerlabs.coordinator import OpenHVACCoordinator
+
+    class MockCoordinator(OpenHVACCoordinator):
+        def __init__(self) -> None:
+            self._listeners: list[Any] = []
+
+        def async_add_listener(self, update_callback: Any) -> Any:
+            self._listeners.append(update_callback)
+            return lambda: self._listeners.remove(update_callback) if update_callback in self._listeners else None
+
+        def async_update_listeners(self) -> None:
+            for listener in list(self._listeners):
+                listener()
+
+    mock_hass = MagicMock()
+    mock_coord = MockCoordinator()
+    mock_coord.to_fleet_node_dict = MagicMock(return_value={
+        "node_id": "openhvac_974b30",
+        "name": "Living Room AC",
+        "mac": "a0:a3:b3:97:4b:30",
+        "brand": "mitsubishi",
+        "installed_version": "1.0.0",
+        "active_slot": "ota_0",
+    })
+
+    mock_hass.data = {DOMAIN: {"entry_1": mock_coord}}
+    mock_connection = MagicMock()
+    mock_connection.subscriptions = {}
+
+    msg = {"id": 10, "type": "linkerlabs/fleet/subscribe"}
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(
+            "custom_components.linkerlabs.websocket.commands.async_get_unmanaged_openhvac_candidates",
+            lambda hass: [],
+        )
+        ws_subscribe_fleet(mock_hass, mock_connection, msg)
+
+    # 1. Acknowledged subscription
+    mock_connection.send_result.assert_called_once_with(10)
+    # 2. Sent initial snapshot
+    mock_connection.send_event.assert_called_once()
+    initial_event = mock_connection.send_event.call_args[0][1]
+    assert initial_event["fleet_count"] == 1
+
+    # 3. Verify real-time coordinator listener triggers push event
+    mock_coord.async_update_listeners()
+    assert mock_connection.send_event.call_count == 2
+
+    # 4. Verify cleanup unsubscription
+    assert 10 in mock_connection.subscriptions
+    mock_connection.subscriptions[10]()
+    assert len(mock_coord._listeners) == 0
+
+
 def test_command_registration():
     """Test that all websocket commands are registered."""
     mock_hass = MagicMock()
     async_register_websocket_commands(mock_hass)
     from homeassistant.components import websocket_api
-    assert websocket_api.async_register_command.call_count == 3
+    assert websocket_api.async_register_command.call_count == 4

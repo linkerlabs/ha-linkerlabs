@@ -56,7 +56,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
 
   return (
     <div
-      className={`rounded-xl border border-[var(--ha-card-border,rgba(255,255,255,0.12))] bg-[var(--ha-card,#111827)] shadow-sm transition-all mb-4 ${
+      className={`rounded-xl border border-ha-border bg-ha-card shadow-sm transition-all mb-4 ${
         isExpanded ? "overflow-visible" : "overflow-hidden"
       }`}
     >
@@ -71,10 +71,10 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
             className={`p-2 rounded-lg border transition-transform duration-200 shrink-0 ${
               isExpanded
                 ? "bg-slate-800 border-slate-700 rotate-180"
-                : "bg-slate-900 border-[var(--ha-card-border,rgba(255,255,255,0.12))]"
+                : "bg-slate-900 border-ha-border"
             }`}
           >
-            <ChevronDown className="h-4 w-4 text-[var(--ha-text-secondary,#9ca3af)]" />
+            <ChevronDown className="h-4 w-4 text-ha-muted" />
           </div>
 
           {/* Connection Status Dot: Vertically centered in front of name and room */}
@@ -82,24 +82,24 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
 
           {/* Device Title & Details */}
           <div className="min-w-0">
-            <div className="text-base font-semibold text-[var(--ha-text-primary,#f3f4f6)] flex items-center gap-2 truncate">
+            <div className="text-base font-semibold text-ha-text flex items-center gap-2 truncate">
               <span className="truncate">{node.name || "OpenHVAC"}</span>
               {node.serial_number && (
-                <span className="font-mono text-sm text-[var(--ha-text-secondary,#9ca3af)] font-normal">
+                <span className="font-mono text-sm text-ha-muted font-normal">
                   • SN: {node.serial_number}
                 </span>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--ha-text-secondary,#9ca3af)] mt-0.5 font-mono">
-              <span className="text-[var(--ha-text-primary,#f3f4f6)] font-sans">
+            <div className="flex flex-wrap items-center gap-2 text-sm text-ha-muted mt-0.5 font-mono">
+              <span className="text-ha-text font-sans">
                 {node.area || "Unassigned"}
               </span>
               <span>•</span>
               <span
                 className={
                   isOnline
-                    ? "text-[var(--ha-text-secondary,#9ca3af)]"
+                    ? "text-ha-muted"
                     : "text-rose-400 font-semibold"
                 }
               >
@@ -127,9 +127,9 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
 
       {/* Expanded Control & Diagnostics Drawer (overflow-visible to prevent clipping popovers) */}
       {isExpanded && (
-        <div className="p-4 sm:p-5 pt-3 border-t border-[var(--ha-card-border,rgba(255,255,255,0.12))] bg-[var(--ha-bg,#0b0f19)]/60 space-y-5 overflow-visible animate-in fade-in-50 duration-150">
+        <div className="p-4 sm:p-5 pt-3 border-t border-ha-border bg-ha-bg/60 space-y-5 overflow-visible animate-in fade-in-50 duration-150">
           {/* Quick Node Action Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-[var(--ha-card-border,rgba(255,255,255,0.1))]">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-ha-border">
             <div className="flex items-center gap-2.5">
               <Button
                 variant="outline"
@@ -138,7 +138,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
                   e.stopPropagation();
                   setActiveModal("restart", node);
                 }}
-                className="h-9 px-3 text-sm border-[var(--ha-card-border,rgba(255,255,255,0.15))] bg-[var(--ha-card,#111827)] text-[var(--ha-text-primary,#f3f4f6)] hover:bg-slate-800 flex items-center gap-2"
+                className="h-9 px-3 text-sm border-ha-border bg-ha-card text-ha-text hover:bg-slate-800 flex items-center gap-2"
               >
                 <RotateCcw className="h-4 w-4 text-amber-400" />
                 <span>Restart</span>
@@ -151,7 +151,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
                   e.stopPropagation();
                   setActiveModal("rollback", node);
                 }}
-                className="h-9 px-3 text-sm border-[var(--ha-card-border,rgba(255,255,255,0.15))] bg-[var(--ha-card,#111827)] text-[var(--ha-text-primary,#f3f4f6)] hover:bg-slate-800 flex items-center gap-2"
+                className="h-9 px-3 text-sm border-ha-border bg-ha-card text-ha-text hover:bg-slate-800 flex items-center gap-2"
               >
                 <History className="h-4 w-4 text-sky-400" />
                 <span>Slot Rollback</span>
@@ -164,9 +164,9 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
                   e.stopPropagation();
                   setActiveModal("changelog", node);
                 }}
-                className="h-9 px-3 text-sm border-[var(--ha-card-border,rgba(255,255,255,0.15))] bg-[var(--ha-card,#111827)] text-[var(--ha-text-primary,#f3f4f6)] hover:bg-slate-800 flex items-center gap-2"
+                className="h-9 px-3 text-sm border-ha-border bg-ha-card text-ha-text hover:bg-slate-800 flex items-center gap-2"
               >
-                <FileText className="h-4 w-4 text-[var(--ha-text-secondary,#9ca3af)]" />
+                <FileText className="h-4 w-4 text-ha-muted" />
                 <span>Changelog</span>
               </Button>
 
@@ -177,7 +177,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
                   e.stopPropagation();
                   setActiveModal("terminal", node);
                 }}
-                className="h-9 px-3 text-sm border-[var(--ha-card-border,rgba(255,255,255,0.15))] bg-[var(--ha-card,#111827)] text-[var(--ha-text-primary,#f3f4f6)] hover:bg-slate-800 flex items-center gap-2"
+                className="h-9 px-3 text-sm border-ha-border bg-ha-card text-ha-text hover:bg-slate-800 flex items-center gap-2"
                 title="Open live on-demand diagnostic stream and bus sniffer"
               >
                 <Terminal className="h-4 w-4 text-emerald-400" />
@@ -203,7 +203,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
 
           {/* Section 1: Hardware & Bus Diagnostics Grid */}
           <div>
-            <div className="text-sm font-semibold text-[var(--ha-text-secondary,#9ca3af)] flex items-center gap-2 mb-3">
+            <div className="text-sm font-semibold text-ha-muted flex items-center gap-2 mb-3">
               <Activity className="h-4 w-4 text-sky-400" />
               <span>Hardware & Bus Diagnostics</span>
             </div>
@@ -211,7 +211,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
           </div>
 
           {/* Section 2: Reusable Firmware Flashing Control */}
-          <div className="pt-3 border-t border-[var(--ha-card-border,rgba(255,255,255,0.1))] overflow-visible">
+          <div className="pt-3 border-t border-ha-border overflow-visible">
             <FirmwareFlashControl
               id={node.node_id}
               currentBrand={node.brand}

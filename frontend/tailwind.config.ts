@@ -9,6 +9,18 @@ export default {
   theme: {
     extend: {
       colors: {
+        ha: {
+          bg: "var(--ha-bg)",
+          card: "var(--ha-card)",
+          "card-subtle": "var(--ha-card-subtle)",
+          border: "var(--ha-card-border)",
+          primary: "var(--ha-primary)",
+          text: "var(--ha-text-primary)",
+          muted: "var(--ha-text-secondary)",
+          success: "var(--ha-success)",
+          warning: "var(--ha-warning)",
+          error: "var(--ha-error)",
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

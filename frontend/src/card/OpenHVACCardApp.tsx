@@ -115,7 +115,7 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
 
   if (!hass || !targetEntity) {
     return (
-      <div className="p-4 text-xs text-[var(--ha-text-secondary,#9ca3af)]">
+      <div className="p-4 text-xs text-ha-muted">
         Searching for OpenHVAC firmware entities...
       </div>
     );
@@ -154,7 +154,7 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
     Boolean(attrs.latest_version) && attrs.latest_version !== currentVersion;
 
   return (
-    <div className="rounded-xl border border-[var(--ha-card-border,rgba(255,255,255,0.12))] bg-[var(--ha-card,#111827)] text-[var(--ha-text-primary,#f3f4f6)] shadow-sm p-4 space-y-4 font-sans select-none">
+    <div className="rounded-xl border border-ha-border bg-ha-card text-ha-text shadow-sm p-4 space-y-4 font-sans select-none">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -162,10 +162,10 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
             <Cpu className="h-4 w-4" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-[var(--ha-text-primary,#f3f4f6)] tracking-tight">
+            <h3 className="text-sm font-semibold text-ha-text tracking-tight">
               {deviceTitle}
             </h3>
-            <p className="text-[11px] text-[var(--ha-text-secondary,#9ca3af)]">
+            <p className="text-[11px] text-ha-muted">
               {subtitleParts.join(" • ")}
             </p>
           </div>

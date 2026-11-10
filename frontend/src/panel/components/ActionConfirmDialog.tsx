@@ -61,17 +61,17 @@ export const ActionConfirmDialog: React.FC<ActionConfirmDialogProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-md bg-[var(--ha-card,#111827)] border border-[var(--ha-card-border,rgba(255,255,255,0.12))] text-[var(--ha-text-primary,#f3f4f6)] rounded-xl shadow-2xl">
+      <DialogContent className="max-w-md bg-ha-card border border-ha-border text-ha-text rounded-xl shadow-2xl">
         <DialogHeader>
           <div
             className={`h-10 w-10 rounded-xl flex items-center justify-center mb-2 ${iconContainerClass}`}
           >
             {icon}
           </div>
-          <DialogTitle className="text-base font-semibold text-[var(--ha-text-primary,#f3f4f6)]">
+          <DialogTitle className="text-base font-semibold text-ha-text">
             {title}
           </DialogTitle>
-          <DialogDescription className="text-xs text-[var(--ha-text-secondary,#9ca3af)] pt-1 leading-relaxed">
+          <DialogDescription className="text-xs text-ha-muted pt-1 leading-relaxed">
             {description}
           </DialogDescription>
         </DialogHeader>
@@ -82,7 +82,7 @@ export const ActionConfirmDialog: React.FC<ActionConfirmDialogProps> = ({
             size="sm"
             disabled={isLoading}
             onClick={handleClose}
-            className="text-xs border-[var(--ha-card-border,rgba(255,255,255,0.15))] bg-[var(--ha-bg,#0b0f19)] text-[var(--ha-text-secondary,#9ca3af)] hover:text-white"
+            className="text-xs border-ha-border bg-ha-bg text-ha-muted hover:text-ha-text"
           >
             Cancel
           </Button>

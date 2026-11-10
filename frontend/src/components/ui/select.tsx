@@ -66,7 +66,7 @@ export const SelectTrigger = React.forwardRef<
       disabled={disabled}
       onClick={() => !disabled && setOpen(!open)}
       className={cn(
-        "flex h-10 w-full items-center justify-between rounded-lg border border-[var(--ha-card-border,rgba(255,255,255,0.15))] bg-[var(--ha-card,#111827)] px-3.5 py-2 text-sm text-[var(--ha-text-primary,#f3f4f6)] shadow-sm placeholder:text-[var(--ha-text-secondary,#9ca3af)]/60 focus:outline-none focus:ring-1 focus:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50",
+        "flex h-10 w-full items-center justify-between rounded-lg border border-ha-border bg-ha-card px-3.5 py-2 text-sm text-ha-text shadow-sm placeholder:text-ha-muted/60 focus:outline-none focus:ring-1 focus:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       {...props}
@@ -126,7 +126,7 @@ export const SelectContent = React.forwardRef<
         else if (ref) (ref as any).current = node;
       }}
       className={cn(
-        "absolute top-full left-0 mt-1.5 z-50 w-full min-w-[8rem] max-h-64 overflow-y-auto rounded-lg border border-[var(--ha-card-border,rgba(255,255,255,0.18))] bg-[var(--ha-card,#111827)] text-[var(--ha-text-primary,#f3f4f6)] shadow-2xl p-1.5 animate-in fade-in zoom-in-95 duration-100",
+        "absolute top-full left-0 mt-1.5 z-50 w-full min-w-[8rem] max-h-64 overflow-y-auto rounded-lg border border-ha-border bg-ha-card text-ha-text shadow-2xl p-1.5 animate-in fade-in zoom-in-95 duration-100",
         className
       )}
       {...props}
@@ -144,7 +144,7 @@ export const SelectLabel = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "px-3 py-1.5 text-xs font-semibold text-[var(--ha-text-secondary,#9ca3af)]",
+      "px-3 py-1.5 text-xs font-semibold text-ha-muted",
       className
     )}
     {...props}
@@ -192,7 +192,7 @@ export const SelectSeparator = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("-mx-1 my-1 h-px bg-[var(--ha-card-border,rgba(255,255,255,0.1))]", className)}
+    className={cn("-mx-1 my-1 h-px bg-ha-border", className)}
     {...props}
   />
 ));

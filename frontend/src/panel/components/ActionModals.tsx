@@ -108,24 +108,24 @@ export const ActionModals: React.FC = () => {
       {/* 3. Changelog / Release Notes Modal */}
       {activeModal.type === "changelog" && (
         <Dialog open={true} onOpenChange={handleClose}>
-          <DialogContent className="max-w-xl bg-[var(--ha-card,#111827)] border border-[var(--ha-card-border,rgba(255,255,255,0.12))] text-[var(--ha-text-primary,#f3f4f6)] max-h-[80vh] flex flex-col rounded-xl shadow-2xl">
+          <DialogContent className="max-w-xl bg-ha-card border border-ha-border text-ha-text max-h-[80vh] flex flex-col rounded-xl shadow-2xl">
             <DialogHeader>
               <div className="flex items-center gap-2">
                 <FileText className="h-5 w-5 text-sky-400" />
-                <DialogTitle className="text-base text-[var(--ha-text-primary,#f3f4f6)] font-semibold">
+                <DialogTitle className="text-base text-ha-text font-semibold">
                   Firmware Changelog —{" "}
                   {node.latest_version || node.installed_version}
                 </DialogTitle>
               </div>
-              <DialogDescription className="text-xs text-[var(--ha-text-secondary,#9ca3af)] mt-1">
+              <DialogDescription className="text-xs text-ha-muted mt-1">
                 Official release notes and differential update summary from
                 GitHub Releases.
               </DialogDescription>
             </DialogHeader>
 
-            <div className="flex-1 overflow-y-auto my-3 p-3.5 rounded-lg bg-[var(--ha-bg,#0b0f19)] border border-[var(--ha-card-border,rgba(255,255,255,0.12))] font-mono text-xs text-[var(--ha-text-primary,#f3f4f6)] whitespace-pre-wrap leading-relaxed select-text shadow-inner">
+            <div className="flex-1 overflow-y-auto my-3 p-3.5 rounded-lg bg-ha-bg border border-ha-border font-mono text-xs text-ha-text whitespace-pre-wrap leading-relaxed select-text shadow-inner">
               {isLoadingNotes ? (
-                <div className="flex items-center justify-center p-8 gap-2 text-[var(--ha-text-secondary,#9ca3af)]">
+                <div className="flex items-center justify-center p-8 gap-2 text-ha-muted">
                   <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
                   <span>Loading release notes...</span>
                 </div>
@@ -139,7 +139,7 @@ export const ActionModals: React.FC = () => {
                 variant="outline"
                 size="sm"
                 onClick={handleClose}
-                className="text-xs border-[var(--ha-card-border,rgba(255,255,255,0.15))] bg-[var(--ha-bg,#0b0f19)] text-[var(--ha-text-secondary,#9ca3af)] hover:text-white"
+                className="text-xs border-ha-border bg-ha-bg text-ha-muted hover:text-ha-text"
               >
                 Close
               </Button>

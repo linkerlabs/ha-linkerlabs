@@ -12,7 +12,8 @@
 
 :host,
 :root,
-.openhvac-scope {
+.openhvac-scope,
+#ha-portal-root {
   --radius: 0.5rem;
 
   /* Home Assistant Native Theme Variables Bridge */

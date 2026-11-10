@@ -65,7 +65,7 @@ export const FirmwareFlashControl: React.FC<FirmwareFlashControlProps> = ({
   return (
     <div className="space-y-3.5 font-sans">
       {!compact && (
-        <div className="text-sm font-semibold text-[var(--ha-text-secondary,#9ca3af)] flex items-center gap-2 mb-1.5">
+        <div className="text-sm font-semibold text-ha-muted flex items-center gap-2 mb-1.5">
           <Cpu className="h-4 w-4 text-sky-400" />
           <span>Firmware Lifecycle & Differential Flashing</span>
         </div>
@@ -74,7 +74,7 @@ export const FirmwareFlashControl: React.FC<FirmwareFlashControlProps> = ({
       {/* Selectors Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label className="text-xs font-semibold text-[var(--ha-text-secondary,#9ca3af)] mb-1.5 block">
+          <label className="text-xs font-semibold text-ha-muted mb-1.5 block">
             HVAC Protocol Engine
           </label>
           <Select
@@ -96,7 +96,7 @@ export const FirmwareFlashControl: React.FC<FirmwareFlashControlProps> = ({
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-[var(--ha-text-secondary,#9ca3af)] mb-1.5 block">
+          <label className="text-xs font-semibold text-ha-muted mb-1.5 block">
             Target Release
           </label>
           <Select
@@ -120,7 +120,7 @@ export const FirmwareFlashControl: React.FC<FirmwareFlashControlProps> = ({
 
       {/* Action / Flashing Progress */}
       {isFlashing ? (
-        <div className="rounded-lg bg-[var(--ha-card,#111827)] border border-sky-500/30 p-3.5 space-y-2.5">
+        <div className="rounded-lg bg-ha-card border border-sky-500/30 p-3.5 space-y-2.5">
           <div className="flex items-center justify-between text-sm font-medium text-sky-300">
             <span className="flex items-center gap-2">
               <span className="h-2.5 w-2.5 rounded-full bg-sky-400 animate-ping" />
@@ -146,7 +146,7 @@ export const FirmwareFlashControl: React.FC<FirmwareFlashControlProps> = ({
             </span>
           </Button>
 
-          <span className="text-xs font-mono text-[var(--ha-text-secondary,#9ca3af)] hidden sm:inline">
+          <span className="text-xs font-mono text-ha-muted hidden sm:inline">
             Port 3232 Direct LAN Push
           </span>
         </div>

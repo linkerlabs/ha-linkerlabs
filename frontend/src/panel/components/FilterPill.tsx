@@ -22,7 +22,7 @@ export const FilterPill: React.FC<FilterPillProps> = ({
       className={`px-3 py-1.5 text-sm rounded-lg font-medium transition-colors flex items-center gap-2 shrink-0 select-none ${
         active
           ? "bg-sky-500 text-white shadow-sm"
-          : "bg-[var(--ha-bg,#0b0f19)] text-[var(--ha-text-secondary,#9ca3af)] hover:text-white border border-[var(--ha-card-border,rgba(255,255,255,0.12))]"
+          : "bg-ha-bg text-ha-muted hover:text-ha-text border border-ha-border"
       }`}
     >
       <span>{label}</span>

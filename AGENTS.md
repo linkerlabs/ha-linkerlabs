@@ -56,43 +56,22 @@ Home Assistant runs on a single async Python event loop (`asyncio`). Any blockin
   python -m esptool --port <PORT> erase_region 0x9000 0x4000
   ```
 
-### 2.5 Frontend & Lit Component Architecture (UI/UX Guidelines)
-The frontend (`frontend/src/`) powers both the **Lovelace Custom Card** (`openhvac-card.ts`) and the **OpenHVAC Management Panel** (`openhvac-panel.ts`).
-1. **Strict Lit Standard**: All UI code must use `lit` (LitElement / `html` tagged templates). Do **NOT** introduce React, JSX runtimes, or heavy third-party UI libraries.
-2. **Zero String-Interpolated Inline Styles**:
-   * **FORBIDDEN**: `style="${cond ? "color: red;" : "color: green;"}"` or manual CSS string concatenation.
-   * **REQUIRED**: Use CSS utility classes (e.g. `.badge-online`, `.status-warning`), Lit's `classMap` (`lit/directives/class-map.js`), or `styleMap` (`lit/directives/style-map.js`).
-3. **Pure Functional Sub-Components**:
-   * For reusable UI parts inside cards or panels, avoid creating heavy nested custom elements unless isolated Shadow DOM is required.
-   * Prefer pure functions exporting `renderComponent(props: ComponentProps): TemplateResult`.
-4. **Data-Driven Declarative Lists**:
-   * Never copy-paste repeated HTML blocks. Map over typed configuration arrays (e.g. `items.map(renderItem)`).
-5. **Standard Functional Component Boilerplate**:
-   ```typescript
-   import { html, TemplateResult } from "lit";
-   import { classMap } from "lit/directives/class-map.js";
-
-   export interface MyComponentProps {
-     title: string;
-     status: "online" | "warning" | "offline";
-     value: string | TemplateResult;
-   }
-
-   export function renderMyComponent(props: MyComponentProps): TemplateResult {
-     const statusClasses = classMap({
-       "status-dot": true,
-       [`dot-${props.status}`]: true,
-     });
-
-     return html`
-       <div class="component-card">
-         <span class="component-title">${props.title}</span>
-         <span class=${statusClasses}></span>
-         <div class="component-body">${props.value}</div>
-       </div>
-     `;
-   }
-   ```
+### 2.5 Frontend & React Component Architecture (UI/UX Guidelines)
+The frontend (`frontend/src/`) powers both the **Lovelace Custom Card** (`OpenHVACCardBridge` -> `<OpenHVACCardApp />`) and the **OpenHVAC Management Panel** (`OpenHVACPanelBridge` -> `<OpenHVACPanelApp />`).
+1. **Modern React Standard**: The UI is built with **React 19, TypeScript, Tailwind CSS, shadcn/ui (Radix primitives), and Zustand**.
+2. **Thin Web Component Bridge**:
+   * Custom element classes (`OpenHVACPanelBridge` and `OpenHVACCardBridge`) mount React roots via `createRoot(container)` inside an `.openhvac-scope` container.
+   * On `set hass(h)`, the bridge synchronizes Home Assistant state directly into the Zustand store (`useOpenHVACStore.getState().setHass(h)`).
+   * Unmount cleanups are handled in `disconnectedCallback()`.
+3. **CSS Scoping & Isolation**:
+   * Tailwind CSS utility classes are strictly scoped with `important: ".openhvac-scope"` and global preflight disabled so that Home Assistant's header, sidebar, and other cards are never affected.
+   * Radix UI portaled elements (`SelectContent`, `DialogContent`) are rendered with the `.openhvac-scope` class to inherit custom properties and theme tokens.
+4. **Zustand Reactive Store**:
+   * Components subscribe selector-style (`useOpenHVACStore(s => s.nodes[mac])`) to prevent wasteful re-renders when Home Assistant broadcasts unrelated entity state changes.
+   * WebSocket commands (`linkerlabs/fleet/*`) live cleanly inside Zustand actions.
+5. **Single Self-Contained Bundle & Cache Invalidation**:
+   * Built via Vite with `vite-plugin-css-injected-by-js` into a single file (`custom_components/linkerlabs/dist/openhvac-card.js`).
+   * Dynamic SHA-256 content hashes (`?v=<hash>`) ensure instantaneous cache invalidation upon every release or rebuild.
 
 ---
 
@@ -119,17 +98,27 @@ ha-openhvac/
 │       ├── strings.json         # Localization template
 │       ├── translations/        # English & other UI strings
 │       └── dist/                # Bundled frontend assets (openhvac-card.js)
-├── frontend/                    # Vite + TypeScript + Lit frontend workspace
+├── frontend/                    # Vite + TypeScript + React + shadcn + Zustand workspace
 │   ├── package.json
 │   ├── vite.config.ts
+│   ├── tailwind.config.ts
+│   ├── components.json
 │   └── src/
-│       ├── index.ts             # Entry point exporting custom elements
-│       ├── card/                # Lovelace Custom Card (OpenHVACCard)
-│       ├── panel/               # Fullscreen Management Panel (OpenHVACPanel)
-│       │   ├── openhvac-panel.ts
-│       │   ├── openhvac-panel.css
-│       │   └── components/      # Functional UI components (kpi-strip, device-accordion)
-│       └── common/              # Shared types, icons, and API helpers
+│       ├── index.ts             # Custom Element registration & Home Assistant iconset
+│       ├── index.css            # Scoped Tailwind CSS & shadcn slate theme
+│       ├── bridges/             # Thin Custom Element bridges (createRoot mount/unmount)
+│       │   ├── panel-bridge.tsx # OpenHVACPanelBridge
+│       │   └── card-bridge.tsx  # OpenHVACCardBridge
+│       ├── store/               # Zustand reactive store (Hass sync & WebSocket commands)
+│       │   └── useOpenHVACStore.ts
+│       ├── panel/               # Fullscreen Management Panel (React + shadcn)
+│       │   ├── OpenHVACPanelApp.tsx
+│       │   └── components/      # KpiStrip, NodeAccordion, UnmanagedBanner
+│       ├── card/                # Lovelace Custom Card (React + shadcn)
+│       │   └── OpenHVACCardApp.tsx
+│       ├── components/ui/       # shadcn/ui primitives (button, badge, select, progress, etc.)
+│       ├── lib/                 # Tailwind utility helpers (cn)
+│       └── common/              # Shared TypeScript types and formatters
 ├── docs/                        # Architectural specifications and test protocols
 ├── hacs.json                    # HACS repository configuration
 ├── README.md                    # Customer-facing documentation with 1-click badges
@@ -180,6 +169,6 @@ docker start ha-dev
 - [ ] OTA updates stream over port 3232 without requiring local C++ compilation.
 - [ ] All user-facing strings are defined in `strings.json` and `translations/en.json`.
 - [ ] Frontend builds cleanly without TypeScript or bundler errors (`cd frontend && npm run build`).
-- [ ] Lit templates avoid string-interpolated inline styles; dynamic styles use `classMap` or CSS classes.
-- [ ] Reusable UI components follow the typed `Props -> TemplateResult` functional pattern.
+- [ ] React UI components use scoped Tailwind styling (`.openhvac-scope`) and shadcn primitives.
+- [ ] High-frequency Home Assistant entity states update through the Zustand store without full-tree re-renders.
 - [ ] **NO autonomous git commits or git pushes performed.**

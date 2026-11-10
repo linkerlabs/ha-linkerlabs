@@ -1,11 +1,24 @@
 import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import cssInjectedByJsPlugin from "vite-plugin-css-injected-by-js";
 import path from "path";
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), cssInjectedByJsPlugin()],
+  define: {
+    "process.env.NODE_ENV": JSON.stringify(
+      mode === "production" ? "production" : "development"
+    ),
+  },
+  resolve: {
+    alias: {
+      "@": path.resolve(__dirname, "./src"),
+    },
+  },
   build: {
     lib: {
       entry: path.resolve(__dirname, "src/index.ts"),
-      name: "OpenHVACCard",
+      name: "OpenHVACFrontend",
       fileName: () => "openhvac-card.js",
       formats: ["es"],
     },
@@ -19,4 +32,11 @@ export default defineConfig({
     minify: "esbuild",
     target: "es2022",
   },
-});
+  server: {
+    port: 5173,
+    cors: true,
+    hmr: {
+      host: "localhost",
+    },
+  },
+}));

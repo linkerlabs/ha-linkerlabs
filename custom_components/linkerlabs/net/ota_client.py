@@ -183,10 +183,8 @@ class OpenHVACOTAClient:
             await self._writer.drain()
 
             # 5. Read Feature Acknowledgment
-            # Supports OTA_RESPONSE_HEADER_OK (0x40), OTA_RESPONSE_SUPPORTS_COMPRESSION (0x46), or OTA_RESPONSE_FEATURE_FLAGS (0x48)
             feat_ack = await self._read_exactly(1, "feature acknowledgment", timeout=HANDSHAKE_TIMEOUT)
             if feat_ack[0] == OTA_RESPONSE_FEATURE_FLAGS:
-                # Extended protocol: server sends a 2nd byte of feature flags
                 await self._read_exactly(1, "server feature flags", timeout=HANDSHAKE_TIMEOUT)
             elif feat_ack[0] not in (OTA_RESPONSE_HEADER_OK, OTA_RESPONSE_SUPPORTS_COMPRESSION):
                 self._check_error_code(feat_ack[0], "feature negotiation")
@@ -233,7 +231,6 @@ class OpenHVACOTAClient:
                 )
 
             # 11. Stream Binary Chunks with Paced Acknowledgment
-            # ESPHome OTA v2 transmits and sends OTA_RESPONSE_CHUNK_OK (0x47) for every 8192 bytes
             offset = 0
             while offset < file_size:
                 chunk = file_contents[offset : offset + CHUNK_SIZE]
@@ -368,7 +365,6 @@ class OpenHVACOTAClient:
                     connect_coro, timeout=CONNECT_TIMEOUT
                 )
 
-                # Harden raw TCP socket: disable Nagle's algorithm and enable keepalive
                 sock = writer.get_extra_info("socket")
                 if sock is not None:
                     try:
@@ -403,12 +399,10 @@ class OpenHVACOTAClient:
             )
 
         if challenge_type == OTA_RESPONSE_REQUEST_AUTH:
-            # MD5 password auth
             pass_md5 = hashlib.md5(self.password.encode("utf-8")).hexdigest()
             self._writer.write(pass_md5.encode("ascii"))
             await self._writer.drain()
         elif challenge_type == OTA_RESPONSE_REQUEST_SHA256_AUTH:
-            # SHA256 password auth
             pass_sha = hashlib.sha256(self.password.encode("utf-8")).hexdigest()
             self._writer.write(pass_sha.encode("ascii"))
             await self._writer.drain()

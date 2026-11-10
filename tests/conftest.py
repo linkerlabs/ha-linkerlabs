@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
 import sys
 from typing import Any, AsyncGenerator
 from unittest.mock import MagicMock
 import aiohttp
 from aiohttp import web
 import pytest
+
+_REPO_ROOT = Path(__file__).parents[1]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
 # Register homeassistant test stubs if not installed in the host test environment
 if "homeassistant" not in sys.modules:

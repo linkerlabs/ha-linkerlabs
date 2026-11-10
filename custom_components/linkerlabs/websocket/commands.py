@@ -10,11 +10,11 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
 from ..const import DOMAIN
-from ..helpers import (
+from ..core.helpers import (
     async_get_unmanaged_openhvac_candidates,
     clean_mac,
 )
-from ..hub import OpenHVACFleetHub
+from ..core.hub import OpenHVACFleetHub
 
 _LOGGER = logging.getLogger(__name__)
 

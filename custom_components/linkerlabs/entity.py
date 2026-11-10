@@ -10,7 +10,7 @@ from typing import Any
 
 from .const import DOMAIN
 from .coordinator import OpenHVACCoordinator
-from .helpers import (
+from .core.helpers import (
     async_get_parent_device,
     async_reconcile_device_attachment,
 )

@@ -2,39 +2,22 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from typing import Any
 
-try:
-    from homeassistant.config_entries import ConfigEntry
-    from homeassistant.const import CONF_HOST, CONF_PASSWORD
-except ImportError:
-    ConfigEntry = Any  # type: ignore
-    CONF_HOST = "host"
-    CONF_PASSWORD = "password"
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_HOST, CONF_PASSWORD
 
-try:
-    from .const import (
-        CONF_ACTIVE_SLOT,
-        CONF_BOARD_REV,
-        CONF_BRAND,
-        CONF_FIRMWARE_VERSION,
-        CONF_MAC,
-        CONF_MODEL,
-        CONF_OTA_PORT,
-        DEFAULT_OTA_PORT,
-    )
-except ImportError:
-    from const import (
-        CONF_ACTIVE_SLOT,
-        CONF_BOARD_REV,
-        CONF_BRAND,
-        CONF_FIRMWARE_VERSION,
-        CONF_MAC,
-        CONF_MODEL,
-        CONF_OTA_PORT,
-        DEFAULT_OTA_PORT,
-    )
+from ..const import (
+    CONF_ACTIVE_SLOT,
+    CONF_BOARD_REV,
+    CONF_BRAND,
+    CONF_FIRMWARE_VERSION,
+    CONF_MAC,
+    CONF_MODEL,
+    CONF_OTA_PORT,
+    DEFAULT_OTA_PORT,
+)
 
 
 @dataclass(frozen=True)
@@ -98,6 +81,7 @@ class OpenHVACDiscoveryCandidate:
     mac: str
     brand: str
     model: str = "openhvac"
+    hw_rev: str = "1.0"
 
     @property
     def display_name(self) -> str:

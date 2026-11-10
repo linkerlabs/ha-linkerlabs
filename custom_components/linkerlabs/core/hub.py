@@ -7,14 +7,16 @@ from collections.abc import Callable, Iterator, MutableMapping
 import logging
 from typing import Any
 
+from homeassistant import config_entries
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import EVENT_DEVICE_REGISTRY_UPDATED
 from homeassistant.helpers.entity_registry import EVENT_ENTITY_REGISTRY_UPDATED
 
-from .const import DOMAIN
-from .github_client import GitHubReleaseManager
+from ..const import DOMAIN
+from ..net.github_client import GitHubReleaseManager
+from ..net.terminal import OpenHVACTerminalManager
 from .helpers import async_get_unmanaged_openhvac_candidates
-from .terminal import OpenHVACTerminalManager
+from .models import LinkerLabsConfigData
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -211,7 +213,6 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
                 "is_online": is_online,
                 "latency_ms": elapsed_ms,
             }
-            # Dispatch granular status update
             self.async_dispatch("node_status", res)
             return res
 
@@ -241,9 +242,6 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
         if not target:
             _LOGGER.warning("Candidate %s not found for adoption", candidate_entry_id)
             return False
-
-        from homeassistant import config_entries
-        from .models import LinkerLabsConfigData
 
         config_data = LinkerLabsConfigData(
             host=target.host,

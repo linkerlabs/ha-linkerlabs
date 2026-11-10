@@ -24,14 +24,14 @@ from .const import (
     DEFAULT_OTA_PORT,
     DOMAIN,
 )
-from .github_client import normalize_brand, normalize_version
-from .helpers import (
+from .core.helpers import (
     async_get_unmanaged_openhvac_candidates,
     clean_mac,
     format_mac_address,
     mac_suffix,
 )
-from .models import LinkerLabsConfigData
+from .core.models import LinkerLabsConfigData
+from .net.github_client import normalize_brand, normalize_version
 
 _LOGGER = logging.getLogger(__name__)
 

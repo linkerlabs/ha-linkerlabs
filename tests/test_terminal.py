@@ -4,7 +4,7 @@ import asyncio
 from unittest.mock import MagicMock
 import pytest
 
-from custom_components.linkerlabs.terminal import (
+from custom_components.linkerlabs.net.terminal import (
     OpenHVACTerminalManager,
     OpenHVACTerminalSession,
     classify_diagnostic_line,

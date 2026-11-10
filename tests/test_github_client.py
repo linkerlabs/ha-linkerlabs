@@ -6,11 +6,7 @@ import hashlib
 from pathlib import Path
 import sys
 
-_COMPONENT_PATH = Path(__file__).parents[1] / "custom_components" / "linkerlabs"
-if str(_COMPONENT_PATH) not in sys.path:
-    sys.path.insert(0, str(_COMPONENT_PATH))
-
-from github_client import GitHubReleaseManager
+from custom_components.linkerlabs.net.github_client import GitHubReleaseManager
 
 
 def test_compute_file_sha256(tmp_path: Path) -> None:

@@ -18,16 +18,13 @@ from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import UpdateFailed
 import homeassistant.util.dt as dt_util
 
-from .const import (
-    CONF_TARGET_BRAND,
-    DOMAIN,
-    MANUFACTURER,
-)
-from .github_client import (
+from ..const import CONF_TARGET_BRAND, DOMAIN, MANUFACTURER
+from ..net.github_client import (
     GitHubReleaseManager,
     normalize_brand,
     normalize_version,
 )
+from ..net.ota_client import OpenHVACOTAClient
 from .helpers import (
     async_get_device_area_name,
     async_get_parent_device,
@@ -36,7 +33,6 @@ from .helpers import (
     mac_suffix,
 )
 from .models import LinkerLabsConfigData
-from .ota_client import OpenHVACOTAClient
 
 if TYPE_CHECKING:
     from .hub import OpenHVACFleetHub

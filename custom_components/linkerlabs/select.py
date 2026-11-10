@@ -16,7 +16,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import DOMAIN
 from .coordinator import OpenHVACCoordinator
 from .entity import OpenHVACEntity
-from .github_client import normalize_brand, normalize_version
+from .net.github_client import normalize_brand, normalize_version
 
 _LOGGER = logging.getLogger(__name__)
 

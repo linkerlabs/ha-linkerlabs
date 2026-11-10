@@ -5,23 +5,15 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 
-_REPO_ROOT = Path(__file__).parents[1]
-if str(_REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(_REPO_ROOT))
-
-_COMPONENT_PATH = _REPO_ROOT / "custom_components" / "linkerlabs"
-if str(_COMPONENT_PATH) not in sys.path:
-    sys.path.insert(0, str(_COMPONENT_PATH))
-
 import pytest
 
-from helpers import (
+from custom_components.linkerlabs.core.helpers import (
     clean_mac,
     format_mac_address,
     infer_brand_from_text,
     mac_suffix,
 )
-from models import (
+from custom_components.linkerlabs.core.models import (
     LinkerLabsConfigData,
     OpenHVACDiscoveryCandidate,
 )
@@ -124,7 +116,7 @@ async def test_entity_single_device_attachment():
 def test_reconcile_device_attachment():
     """Test that async_reconcile_device_attachment migrates entities and removes duplicate devices."""
     from unittest.mock import MagicMock
-    from custom_components.linkerlabs.helpers import async_reconcile_device_attachment
+    from custom_components.linkerlabs.core.helpers import async_reconcile_device_attachment
 
     mock_hass = MagicMock()
     mock_parent = MagicMock()
@@ -150,9 +142,9 @@ def test_reconcile_device_attachment():
     mock_dr_module.async_entries_for_config_entry.return_value = [mock_dev_duplicate]
 
     with pytest.MonkeyPatch.context() as mp:
-        mp.setattr("custom_components.linkerlabs.helpers.async_get_parent_device", lambda hass, mac: mock_parent)
-        mp.setattr("custom_components.linkerlabs.helpers.er", mock_er_module)
-        mp.setattr("custom_components.linkerlabs.helpers.dr", mock_dr_module)
+        mp.setattr("custom_components.linkerlabs.core.helpers.async_get_parent_device", lambda hass, mac: mock_parent)
+        mp.setattr("custom_components.linkerlabs.core.helpers.er", mock_er_module)
+        mp.setattr("custom_components.linkerlabs.core.helpers.dr", mock_dr_module)
 
         result = async_reconcile_device_attachment(mock_hass, "entry_123", "a0:a3:b3:97:4b:30")
         assert result == mock_parent

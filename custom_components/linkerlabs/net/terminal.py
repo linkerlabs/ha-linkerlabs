@@ -17,7 +17,7 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant, callback
 
-from .const import (
+from ..const import (
     DEFAULT_DIAG_PORT,
     DIAG_BUFFER_MAX_LINES,
     DIAG_HEARTBEAT_INTERVAL_SEC,
@@ -299,7 +299,6 @@ class OpenHVACTerminalManager:
 
             session.add_listener(listener)
 
-            # If not yet connected, open socket
             if not session.is_connected:
                 await session.async_connect()
 

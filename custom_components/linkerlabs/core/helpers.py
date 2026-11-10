@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import (
@@ -17,15 +17,8 @@ from homeassistant.helpers.device_registry import (
     format_mac,
 )
 
-try:
-    from .const import CONF_HOST, CONF_MAC, DEFAULT_OTA_PORT, DOMAIN
-    from .models import OpenHVACDiscoveryCandidate
-except ImportError:
-    from const import CONF_HOST, CONF_MAC, DEFAULT_OTA_PORT, DOMAIN
-    from models import OpenHVACDiscoveryCandidate
-
-if TYPE_CHECKING:
-    pass
+from ..const import CONF_HOST, CONF_MAC, DEFAULT_OTA_PORT, DOMAIN
+from .models import OpenHVACDiscoveryCandidate
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -63,10 +56,7 @@ def infer_brand_from_text(text: str, default: str = "mitsubishi") -> str:
 
 
 def async_get_parent_device(hass: HomeAssistant, mac: str) -> DeviceEntry | None:
-    """Look up parent ESPHome device in registry using the physical hardware MAC.
-    
-    Supports both modern async_get_devices (HA 2026+) and legacy async_get_device.
-    """
+    """Look up parent ESPHome device in registry using the physical hardware MAC."""
     formatted = format_mac_address(mac)
     if not formatted or len(clean_mac(formatted)) < 12:
         return None
@@ -91,7 +81,6 @@ def async_reconcile_device_attachment(
     mac: str,
 ) -> DeviceEntry | None:
     """Ensure all entities for this config entry attach to the primary ESPHome device,
-
     and purge any duplicate standalone devices created in the device registry.
     """
     parent = async_get_parent_device(hass, mac)
@@ -191,7 +180,6 @@ def async_get_unmanaged_openhvac_candidates(hass: HomeAssistant) -> list[OpenHVA
                 host=host,
                 mac=formatted,
                 brand=brand,
-                model="openhvac",
             )
         )
 

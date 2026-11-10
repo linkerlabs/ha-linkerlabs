@@ -5,7 +5,7 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, MagicMock
 import pytest
 
-from custom_components.linkerlabs.hub import OpenHVACFleetHub
+from custom_components.linkerlabs.core.hub import OpenHVACFleetHub
 
 
 @pytest.fixture
@@ -67,7 +67,7 @@ async def test_fleet_hub_node_registration_lifecycle(mock_hass):
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(
-            "custom_components.linkerlabs.hub.async_get_unmanaged_openhvac_candidates",
+            "custom_components.linkerlabs.core.hub.async_get_unmanaged_openhvac_candidates",
             lambda hass: [],
         )
         await hub.async_register_node(mock_node)

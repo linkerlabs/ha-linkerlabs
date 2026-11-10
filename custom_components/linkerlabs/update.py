@@ -17,7 +17,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import DOMAIN, GITHUB_FIRMWARE_REPO
 from .coordinator import OpenHVACCoordinator
 from .entity import OpenHVACEntity
-from .helpers import (
+from .core.helpers import (
     async_get_device_area_name,
     async_get_parent_device,
     mac_suffix,

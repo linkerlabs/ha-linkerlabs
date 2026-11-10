@@ -16,7 +16,7 @@ if str(_COMPONENT_PATH) not in sys.path:
 
 import pytest
 from custom_components.linkerlabs.const import DOMAIN
-from custom_components.linkerlabs.hub import OpenHVACFleetHub
+from custom_components.linkerlabs.core.hub import OpenHVACFleetHub
 from custom_components.linkerlabs.websocket.commands import (
     async_register_websocket_commands,
     ws_flash_node,

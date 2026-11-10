@@ -2,8 +2,8 @@ import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
-import { OpenHVACPanelApp } from "@/panel/OpenHVACPanelApp";
-import { OpenHVACCardApp } from "@/card/OpenHVACCardApp";
+import { OpenHVACPanelApp } from "@/apps/panel";
+import { OpenHVACCardApp } from "@/apps/card";
 import type { FleetNode, HomeAssistant, UnmanagedCandidate } from "@/common/types";
 import { LayoutDashboard, CreditCard, RotateCcw } from "lucide-react";
 

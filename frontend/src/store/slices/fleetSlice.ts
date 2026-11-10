@@ -1,0 +1,225 @@
+import type { StateCreator } from "zustand";
+import type { RootStore, FleetSlice } from "./types";
+import type { FleetResponse, FleetWebSocketEvent } from "@/common/types";
+import { callRpc } from "../utils/callRpc";
+
+export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (set, get) => ({
+  fleetNodes: [],
+  unmanagedCandidates: [],
+  fleetSummary: null,
+  isLoading: true,
+  isRefreshing: false,
+
+  subscribeFleet: async () => {
+    const { hass, fetchFleet } = get();
+    if (!hass?.connection) return () => {};
+
+    set({ isLoading: true });
+
+    try {
+      const unsub = await hass.connection.subscribeMessage<FleetWebSocketEvent>(
+        (event) => {
+          if (!event || !event.event) return;
+
+          switch (event.event) {
+            case "snapshot": {
+              const snapshotData = event.data;
+              const nodes =
+                snapshotData?.managed_nodes || event.managed_nodes || [];
+              const candidates =
+                snapshotData?.unmanaged_candidates ||
+                event.unmanaged_candidates ||
+                [];
+              const summary = snapshotData?.summary || null;
+
+              // Populate default brands/versions if missing
+              set((state) => {
+                const brands = { ...state.selectedBrands };
+                const versions = { ...state.selectedVersions };
+                for (const node of nodes) {
+                  if (!brands[node.node_id]) brands[node.node_id] = node.brand;
+                  if (!versions[node.node_id]) {
+                    versions[node.node_id] =
+                      node.latest_version || node.installed_version;
+                  }
+                }
+                return {
+                  fleetNodes: nodes,
+                  unmanagedCandidates: candidates,
+                  fleetSummary: summary,
+                  isLoading: false,
+                  selectedBrands: brands,
+                  selectedVersions: versions,
+                };
+              });
+              break;
+            }
+
+            case "ota_progress": {
+              const { node_id, in_progress, progress, status } = event.data;
+              set((state) => ({
+                fleetNodes: state.fleetNodes.map((n) =>
+                  n.node_id === node_id
+                    ? {
+                        ...n,
+                        ota_in_progress: in_progress,
+                        ota_progress: progress,
+                        status_message: status,
+                      }
+                    : n
+                ),
+              }));
+              break;
+            }
+
+            case "node_status": {
+              const { node_id, is_online } = event.data;
+              set((state) => ({
+                fleetNodes: state.fleetNodes.map((n) =>
+                  n.node_id === node_id ? { ...n, is_online } : n
+                ),
+              }));
+              break;
+            }
+
+            case "node_registered":
+            case "node_updated": {
+              const updatedNode = event.data.node;
+              set((state) => {
+                const exists = state.fleetNodes.some(
+                  (n) => n.node_id === updatedNode.node_id
+                );
+                return {
+                  fleetNodes: exists
+                    ? state.fleetNodes.map((n) =>
+                        n.node_id === updatedNode.node_id ? updatedNode : n
+                      )
+                    : [...state.fleetNodes, updatedNode],
+                };
+              });
+              break;
+            }
+
+            case "node_unregistered": {
+              const { node_id } = event.data;
+              set((state) => ({
+                fleetNodes: state.fleetNodes.filter((n) => n.node_id !== node_id),
+              }));
+              break;
+            }
+
+            case "candidates_updated": {
+              set({ unmanagedCandidates: event.data.candidates || [] });
+              break;
+            }
+          }
+        },
+        { type: "linkerlabs/fleet/subscribe" }
+      );
+      return unsub;
+    } catch (err) {
+      console.warn("WebSocket subscription fallback to polling:", err);
+      await fetchFleet();
+      return () => {};
+    }
+  },
+
+  fetchFleet: async (silent: boolean = false) => {
+    const { hass } = get();
+    if (!hass) return;
+
+    if (!silent) set({ isLoading: true });
+
+    const resp = await callRpc<FleetResponse>(hass, {
+      type: "linkerlabs/fleet/get_devices",
+    });
+
+    if (resp) {
+      const nodes = resp.managed_nodes || [];
+      const candidates = resp.unmanaged_candidates || [];
+      const summary = resp.summary || null;
+
+      set((state) => {
+        const brands = { ...state.selectedBrands };
+        const versions = { ...state.selectedVersions };
+        for (const node of nodes) {
+          if (!brands[node.node_id]) brands[node.node_id] = node.brand;
+          if (!versions[node.node_id]) {
+            versions[node.node_id] =
+              node.latest_version || node.installed_version;
+          }
+        }
+        return {
+          fleetNodes: nodes,
+          unmanagedCandidates: candidates,
+          fleetSummary: summary,
+          isLoading: false,
+          selectedBrands: brands,
+          selectedVersions: versions,
+        };
+      });
+    } else {
+      set({ isLoading: false });
+    }
+  },
+
+  refreshFleet: async () => {
+    const { hass, fetchFleet } = get();
+    if (!hass) return;
+
+    set({ isRefreshing: true });
+    try {
+      await callRpc(hass, { type: "linkerlabs/fleet/refresh" });
+      await callRpc(hass, { type: "linkerlabs/fleet/probe_node" });
+      await fetchFleet(true);
+    } catch (err) {
+      console.error("Fleet refresh failed:", err);
+    } finally {
+      set({ isRefreshing: false });
+    }
+  },
+
+  probeNode: async (entryId?: string) => {
+    const { hass, fetchFleet } = get();
+    if (!hass) return;
+
+    const msg: Record<string, unknown> = {
+      type: "linkerlabs/fleet/probe_node",
+    };
+    if (entryId) msg.entry_id = entryId;
+
+    await callRpc(hass, msg);
+    await fetchFleet(true);
+  },
+
+  restartNode: async (nodeIdOrEntryId: string) => {
+    const { hass } = get();
+    if (!hass) return false;
+    const resp = await callRpc<{ success: boolean }>(hass, {
+      type: "linkerlabs/fleet/restart_node",
+      entry_id: nodeIdOrEntryId,
+    });
+    return resp?.success ?? false;
+  },
+
+  adoptCandidate: async (candidateId: string) => {
+    const { hass, unmanagedCandidates, fetchFleet } = get();
+    const candidate = unmanagedCandidates.find(
+      (c) => c.entry_id === candidateId || c.mac === candidateId
+    );
+    if (!candidate || !hass) return false;
+
+    const res = await callRpc<{ success: boolean }>(hass, {
+      type: "linkerlabs/fleet/adopt_device",
+      entry_id: candidate.entry_id,
+      mac: candidate.mac,
+      host: candidate.host,
+    });
+
+    if (res && res.success !== false) {
+      await fetchFleet(true);
+      return true;
+    }
+    return false;
+  },
+});

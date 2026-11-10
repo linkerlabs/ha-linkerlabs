@@ -68,8 +68,8 @@ The frontend (`frontend/src/`) powers both the **Lovelace Custom Card** (`OpenHV
    * All shared state, optimistic actions, entity selections, and WebSocket communication (`linkerlabs/fleet/*`) live strictly inside Zustand stores (`useOpenHVACStore.ts`).
    * On `bridge.hass = hass`, the bridge updates the store (`useOpenHVACStore.getState().setHass(hass)`). Components subscribe selector-style (`useOpenHVACStore(s => s.fleetNodes)`) to prevent unnecessary re-renders when Home Assistant updates unrelated entities.
    * Avoid local state duplication: Cards and Panels must share action dispatchers and selection state from Zustand.
-4. **DRY Component Extraction**:
-   * Shared interactive UI blocks (e.g. `<FirmwareFlashControl />`) must be extracted into `src/common/components/` and shared between Lovelace Cards and Panels to guarantee visual and functional parity.
+4. **DRY Component & Feature Extraction**:
+   * Interactive UI and business logic are structured into **feature domain modules** (`src/features/fleet/`, `src/features/firmware/`, `src/features/terminal/`, `src/features/node-actions/`). Shared UI primitives (e.g. `<FirmwareFlashControl />`) are exported through feature index endpoints.
 5. **Single Self-Contained Bundle & Cache Invalidation**:
    * Built via Vite library mode into a single file (`custom_components/linkerlabs/dist/openhvac-card.js`).
    * Dynamic SHA-256 content hashes (`?v=<hash>`) ensure instantaneous cache invalidation upon every release or rebuild.
@@ -107,24 +107,26 @@ ha-openhvac/
 │   └── src/
 │       ├── index.ts             # Custom Element registration & Home Assistant iconset
 │       ├── index.css            # Scoped Tailwind CSS & shadcn slate theme
-│       ├── boilerplate/         # Universal React -> Home Assistant Shadow DOM bridge
-│       │   ├── createHassElement.tsx
-│       │   ├── PortalContext.tsx
-│       │   └── createAdoptedStylesheet.ts
-│       ├── bridges/             # Thin Custom Element bridges (createRoot mount/unmount)
-│       │   ├── panel-bridge.tsx # OpenHVACPanelBridge
-│       │   └── card-bridge.tsx  # OpenHVACCardBridge
-│       ├── store/               # Zustand reactive store (Hass sync & WebSocket commands)
+│       ├── core/                # Framework primitives (zero domain logic)
+│       │   ├── boilerplate/     # Shadow DOM bridge factory & Radix portal routing
+│       │   ├── types/           # HomeAssistant, HassEntity, OpenHVACAttributes
+│       │   └── utils/           # cn class merger, formatters (voltage, uptime, RSSI)
+│       ├── features/            # Feature-driven business domain modules
+│       │   ├── fleet/           # NodeAccordion, NodeDiagnosticsGrid, UnmanagedBanner, Badges
+│       │   ├── firmware/        # FirmwareFlashControl (differential flashing engine)
+│       │   ├── terminal/        # LiveTerminalModal (real-time TCP diagnostic stream)
+│       │   └── node-actions/    # ActionModals, ActionConfirmDialog (reboot, rollback, notes)
+│       ├── store/               # Zustand reactive store composed from domain slices
+│       │   ├── slices/          # fleetSlice, firmwareSlice, terminalSlice, uiSlice
+│       │   ├── utils/           # callRpc typed WebSocket helper
 │       │   └── useOpenHVACStore.ts
-│       ├── panel/               # Fullscreen Management Panel (React + shadcn)
-│       │   ├── OpenHVACPanelApp.tsx
-│       │   └── components/      # KpiStrip, NodeAccordion, UnmanagedBanner
-│       ├── card/                # Lovelace Custom Card (React + shadcn)
-│       │   └── OpenHVACCardApp.tsx
-│       ├── components/ui/       # shadcn/ui primitives (button, badge, select, progress, etc.)
-│       ├── lib/                 # Tailwind utility helpers (cn)
-│       └── common/              # Shared TypeScript types and formatters
+│       ├── apps/                # Deployable Home Assistant entry points
+│       │   ├── panel/           # Fullscreen Management Panel (OpenHVACPanelApp + bridge)
+│       │   └── card/            # Lovelace Custom Card (OpenHVACCardApp + bridge)
+│       ├── components/ui/       # shadcn/ui primitives (button, badge, select, progress, dialog)
+│       └── dev.tsx              # Standalone browser dev testbed with mock HA state
 ├── docs/                        # Architectural specifications and test protocols
+│   ├── frontend-architecture.md # Feature-driven guide, Zustand slices & Shadow DOM rules
 ├── hacs.json                    # HACS repository configuration
 ├── README.md                    # Customer-facing documentation with 1-click badges
 └── LICENSE                      # MIT License

@@ -1,8 +1,8 @@
-import { OpenHVACPanelBridge } from "./bridges/panel-bridge";
-import { OpenHVACCardBridge } from "./bridges/card-bridge";
+import { OpenHVACPanelBridge } from "./apps/panel/panel-bridge";
+import { OpenHVACCardBridge } from "./apps/card/card-bridge";
 import type { CustomCardEntry } from "./common/types";
 
-export * from "./boilerplate";
+export * from "./core/boilerplate";
 
 declare global {
   interface Window {

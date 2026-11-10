@@ -1,9 +1,10 @@
 /**
  * Format uptime seconds into human-readable compact duration (e.g. "3d 4h" or "2h 15m").
  */
-export function formatUptime(secondsStr: string): string {
-  const totalSecs = parseInt(secondsStr, 10);
-  if (isNaN(totalSecs)) return secondsStr;
+export function formatUptime(secondsStr: string | number | null | undefined): string {
+  if (secondsStr === null || secondsStr === undefined || secondsStr === "") return "N/A";
+  const totalSecs = typeof secondsStr === "number" ? secondsStr : parseInt(String(secondsStr), 10);
+  if (isNaN(totalSecs)) return String(secondsStr);
   const hrs = Math.floor(totalSecs / 3600);
   const mins = Math.floor((totalSecs % 3600) / 60);
   if (hrs > 24) {
@@ -25,4 +26,56 @@ export function getFriendlyBrand(brand: string): string {
     hisense: "Hisense (UART)",
   };
   return map[brand.toLowerCase()] || brand.toUpperCase();
+}
+
+export interface WifiSignalInfo {
+  bars: number;
+  label: string;
+  raw: string;
+  color: string;
+}
+
+/**
+ * Calculate Wi-Fi dBm quality and signal classification.
+ */
+export function formatWifiSignal(signalDbm: string | number | null | undefined): WifiSignalInfo {
+  if (signalDbm === null || signalDbm === undefined || signalDbm === "") {
+    return { bars: 0, label: "Unknown", raw: "N/A", color: "text-slate-500" };
+  }
+  const rawStr = String(signalDbm);
+  const dbm = typeof signalDbm === "number" ? signalDbm : parseInt(rawStr, 10);
+  if (isNaN(dbm)) {
+    return { bars: 0, label: rawStr, raw: rawStr, color: "text-slate-500" };
+  }
+  if (dbm >= -60) return { bars: 4, label: `${dbm} dBm (Excellent)`, raw: `${dbm} dBm`, color: "text-emerald-400" };
+  if (dbm >= -70) return { bars: 3, label: `${dbm} dBm (Good)`, raw: `${dbm} dBm`, color: "text-emerald-400" };
+  if (dbm >= -80) return { bars: 2, label: `${dbm} dBm (Fair)`, raw: `${dbm} dBm`, color: "text-amber-400" };
+  return { bars: 1, label: `${dbm} dBm (Weak)`, raw: `${dbm} dBm`, color: "text-rose-400" };
+}
+
+export interface VoltageHealthInfo {
+  status: "normal" | "warning" | "critical";
+  label: string;
+  volts: number | null;
+  badgeClass: string;
+}
+
+/**
+ * Audit 3.3V power supply rail for hardware stability.
+ */
+export function getVoltageHealth(voltsInput: string | number | null | undefined): VoltageHealthInfo {
+  if (voltsInput === null || voltsInput === undefined || voltsInput === "") {
+    return { status: "normal", label: "N/A", volts: null, badgeClass: "text-slate-400" };
+  }
+  const v = typeof voltsInput === "number" ? voltsInput : parseFloat(String(voltsInput));
+  if (isNaN(v)) {
+    return { status: "normal", label: String(voltsInput), volts: null, badgeClass: "text-slate-400" };
+  }
+  if (v >= 3.15 && v <= 3.45) {
+    return { status: "normal", label: `${v.toFixed(2)}V`, volts: v, badgeClass: "text-emerald-400" };
+  }
+  if (v >= 3.0 && v <= 3.6) {
+    return { status: "warning", label: `${v.toFixed(2)}V (Marginal)`, volts: v, badgeClass: "text-amber-400" };
+  }
+  return { status: "critical", label: `${v.toFixed(2)}V (Fault)`, volts: v, badgeClass: "text-rose-400 font-bold" };
 }

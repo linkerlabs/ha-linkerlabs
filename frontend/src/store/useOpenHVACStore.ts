@@ -23,7 +23,7 @@ interface OpenHVACStore {
   fleetSummary: FleetSummary | null;
   isLoading: boolean;
   isRefreshing: boolean;
-  
+
   // UI & Viewport State (Pure client state, never clobbered by backend updates)
   expandedNodes: Set<string>;
   searchQuery: string;
@@ -61,6 +61,23 @@ interface OpenHVACStore {
   adoptCandidate: (candidateId: string) => Promise<boolean>;
   batchFlash: (targetVersion?: string, targetBrand?: string, nodeIds?: string[]) => Promise<void>;
   getReleaseNotes: (version?: string) => Promise<string | null>;
+}
+
+/**
+ * Generic typed WebSocket RPC helper.
+ * Manages connection validation and unified error logging.
+ */
+async function callRpc<T = any>(
+  hass: HomeAssistant | null,
+  msg: Record<string, unknown>
+): Promise<T | null> {
+  if (!hass?.connection) return null;
+  try {
+    return await hass.connection.sendMessagePromise<T>(msg);
+  } catch (err) {
+    console.error(`WebSocket RPC failed [${msg.type}]:`, err);
+    return null;
+  }
 }
 
 /**
@@ -305,70 +322,49 @@ export const useOpenHVACStore = create<OpenHVACStore>((set, get) => ({
 
   fetchFleet: async (silent: boolean = false) => {
     const { hass } = get();
-    if (!hass?.connection) return;
-
     if (!silent) set({ isLoading: true });
 
-    try {
-      const resp = await hass.connection.sendMessagePromise<FleetResponse>({
-        type: "linkerlabs/fleet/get_devices",
-      });
+    const resp = await callRpc<FleetResponse>(hass, {
+      type: "linkerlabs/fleet/get_devices",
+    });
 
-      const nodes = resp.managed_nodes || [];
-      const candidates = resp.unmanaged_candidates || [];
-      const summary = resp.summary || null;
-
-      set((state) => {
-        const { brands, versions } = normalizeFleetDefaults(
-          nodes,
-          state.selectedBrands,
-          state.selectedVersions
-        );
-
-        return {
-          fleetNodes: nodes,
-          unmanagedCandidates: candidates,
-          fleetSummary: summary || state.fleetSummary,
-          isLoading: false,
-          selectedBrands: brands,
-          selectedVersions: versions,
-        };
-      });
-    } catch (err) {
-      console.error("Failed to query LinkerLabs fleet:", err);
+    if (!resp) {
       set({ isLoading: false });
+      return;
     }
+
+    const nodes = resp.managed_nodes || [];
+    const candidates = resp.unmanaged_candidates || [];
+    const summary = resp.summary || null;
+
+    set((state) => {
+      const { brands, versions } = normalizeFleetDefaults(
+        nodes,
+        state.selectedBrands,
+        state.selectedVersions
+      );
+
+      return {
+        fleetNodes: nodes,
+        unmanagedCandidates: candidates,
+        fleetSummary: summary || state.fleetSummary,
+        isLoading: false,
+        selectedBrands: brands,
+        selectedVersions: versions,
+      };
+    });
   },
 
   refreshFleet: async () => {
-    const { hass } = get();
-    if (!hass?.connection) return;
-
     set({ isRefreshing: true });
-    try {
-      await hass.connection.sendMessagePromise({
-        type: "linkerlabs/fleet/refresh",
-      });
-    } catch (err) {
-      console.error("Fleet refresh failed:", err);
-    } finally {
-      set({ isRefreshing: false });
-    }
+    await callRpc(get().hass, { type: "linkerlabs/fleet/refresh" });
+    set({ isRefreshing: false });
   },
 
   probeNode: async (entryId?: string) => {
-    const { hass } = get();
-    if (!hass?.connection) return;
-
-    try {
-      const msg: Record<string, unknown> = {
-        type: "linkerlabs/fleet/probe_node",
-      };
-      if (entryId) msg.entry_id = entryId;
-      await hass.connection.sendMessagePromise(msg);
-    } catch (err) {
-      console.debug("On-demand node probe completed:", err);
-    }
+    const msg: Record<string, unknown> = { type: "linkerlabs/fleet/probe_node" };
+    if (entryId) msg.entry_id = entryId;
+    await callRpc(get().hass, msg);
   },
 
   flashNode: async (node: FleetNode) => {
@@ -430,103 +426,61 @@ export const useOpenHVACStore = create<OpenHVACStore>((set, get) => ({
   },
 
   restartNode: async (nodeIdOrEntryId: string) => {
-    const { hass } = get();
-    if (!hass?.connection) return false;
-    try {
-      const resp = await hass.connection.sendMessagePromise<{ success: boolean }>({
-        type: "linkerlabs/fleet/restart_node",
-        entry_id: nodeIdOrEntryId,
-      });
-      return resp.success;
-    } catch (err) {
-      console.error("Failed to restart node:", err);
-      return false;
-    }
+    const resp = await callRpc<{ success: boolean }>(get().hass, {
+      type: "linkerlabs/fleet/restart_node",
+      entry_id: nodeIdOrEntryId,
+    });
+    return resp?.success ?? false;
   },
 
   rollbackNode: async (nodeIdOrEntryId: string) => {
-    const { hass } = get();
-    if (!hass?.connection) return false;
-    try {
-      const resp = await hass.connection.sendMessagePromise<{ success: boolean }>({
-        type: "linkerlabs/fleet/rollback_node",
-        entry_id: nodeIdOrEntryId,
-      });
-      return resp.success;
-    } catch (err) {
-      console.error("Failed to rollback node:", err);
-      return false;
-    }
+    const resp = await callRpc<{ success: boolean }>(get().hass, {
+      type: "linkerlabs/fleet/rollback_node",
+      entry_id: nodeIdOrEntryId,
+    });
+    return resp?.success ?? false;
   },
 
   cancelFlash: async (nodeIdOrEntryId: string) => {
-    const { hass } = get();
-    if (!hass?.connection) return false;
-    try {
-      const resp = await hass.connection.sendMessagePromise<{ success: boolean }>({
-        type: "linkerlabs/fleet/cancel_flash",
-        entry_id: nodeIdOrEntryId,
-      });
-      return resp.success;
-    } catch (err) {
-      console.error("Failed to cancel flash:", err);
-      return false;
-    }
+    const resp = await callRpc<{ success: boolean }>(get().hass, {
+      type: "linkerlabs/fleet/cancel_flash",
+      entry_id: nodeIdOrEntryId,
+    });
+    return resp?.success ?? false;
   },
 
   adoptCandidate: async (candidateId: string) => {
-    const { hass } = get();
-    if (!hass?.connection) return false;
-    try {
-      const resp = await hass.connection.sendMessagePromise<{ success: boolean }>({
-        type: "linkerlabs/fleet/adopt_node",
-        candidate_id: candidateId,
-      });
-      return resp.success;
-    } catch (err) {
-      console.error("Failed to adopt candidate:", err);
-      return false;
-    }
+    const resp = await callRpc<{ success: boolean }>(get().hass, {
+      type: "linkerlabs/fleet/adopt_node",
+      candidate_id: candidateId,
+    });
+    return resp?.success ?? false;
   },
 
   batchFlash: async (targetVersion?: string, targetBrand?: string, nodeIds?: string[]) => {
-    const { hass } = get();
-    if (!hass?.connection) return;
-    try {
-      const msg: Record<string, unknown> = {
-        type: "linkerlabs/fleet/batch_flash",
-      };
-      if (targetVersion) msg.target_version = targetVersion;
-      if (targetBrand) msg.target_brand = targetBrand;
-      if (nodeIds && nodeIds.length > 0) msg.node_ids = nodeIds;
-      await hass.connection.sendMessagePromise(msg);
-    } catch (err) {
-      console.error("Failed to trigger batch flash:", err);
-    }
+    const msg: Record<string, unknown> = { type: "linkerlabs/fleet/batch_flash" };
+    if (targetVersion) msg.target_version = targetVersion;
+    if (targetBrand) msg.target_brand = targetBrand;
+    if (nodeIds && nodeIds.length > 0) msg.node_ids = nodeIds;
+    await callRpc(get().hass, msg);
   },
 
   getReleaseNotes: async (version?: string) => {
     const { hass, changelogCache } = get();
-    if (!hass?.connection) return null;
     const cacheKey = version || "latest";
     if (changelogCache[cacheKey]) {
       return changelogCache[cacheKey];
     }
-    try {
-      const msg: Record<string, unknown> = {
-        type: "linkerlabs/fleet/get_release_notes",
-      };
-      if (version) msg.version = version;
-      const resp = await hass.connection.sendMessagePromise<{ release_notes: string | null }>(msg);
-      if (resp.release_notes) {
-        set((state) => ({
-          changelogCache: { ...state.changelogCache, [cacheKey]: resp.release_notes! },
-        }));
-      }
-      return resp.release_notes;
-    } catch (err) {
-      console.error("Failed to get release notes:", err);
-      return null;
+
+    const msg: Record<string, unknown> = { type: "linkerlabs/fleet/get_release_notes" };
+    if (version) msg.version = version;
+
+    const resp = await callRpc<{ release_notes: string | null }>(hass, msg);
+    if (resp?.release_notes) {
+      set((state) => ({
+        changelogCache: { ...state.changelogCache, [cacheKey]: resp.release_notes! },
+      }));
     }
+    return resp?.release_notes ?? null;
   },
 }));

@@ -1,6 +1,7 @@
 import React from "react";
 import { createRoot, Root } from "react-dom/client";
 import { PortalProvider } from "./PortalContext";
+import { HassErrorBoundary } from "./HassErrorBoundary";
 import { createAdoptedStylesheet, adoptStylesheet } from "./createAdoptedStylesheet";
 import type { HomeAssistant } from "@/common/types";
 
@@ -141,10 +142,15 @@ export function createHassElement<TProps = any, TConfig = any>(
         panel: this._panel,
       };
 
+      const componentName =
+        (Component as any).displayName || Component.name || "OpenHVAC";
+
       this._root.render(
-        <PortalProvider container={this._portalContainer}>
-          <Component {...props} />
-        </PortalProvider>
+        <HassErrorBoundary name={componentName}>
+          <PortalProvider container={this._portalContainer}>
+            <Component {...props} />
+          </PortalProvider>
+        </HassErrorBoundary>
       );
     }
   }

@@ -9,7 +9,11 @@ import sys
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
-from custom_components.linkerlabs.net.github_client import GitHubReleaseManager
+from custom_components.linkerlabs.net.github_client import (
+    BrandDescriptor,
+    GitHubReleaseManager,
+    normalize_brand,
+)
 
 
 def test_compute_file_sha256(tmp_path: Path) -> None:
@@ -79,3 +83,68 @@ async def test_github_release_manager_methods(tmp_path: Path) -> None:
     assert isinstance(brands, list)
     assert "mitsubishi" in brands
     assert "daikin" in brands
+
+
+def test_normalize_brand_handles_future_and_variant_brands() -> None:
+    """Verify normalize_brand does not truncate or collide with variants."""
+    assert normalize_brand("openhvac-carrier") == "carrier"
+    assert normalize_brand("Carrier (AB Bus)") == "carrier"
+    assert normalize_brand("openhvac-hisense_druidblack") == "hisense_druidblack"
+    assert normalize_brand("Toshiba") == "toshiba"
+    assert normalize_brand("linkerlabs.openhvac-mitsubishi") == "mitsubishi"
+
+
+async def test_dynamic_manifest_brand_descriptors(tmp_path: Path) -> None:
+    """Verify BrandDescriptor extracts metadata dynamically from release_manifest.json."""
+    mock_hass = MagicMock()
+    mock_hass.config.path.return_value = str(tmp_path / "cache")
+    mock_hass.async_add_executor_job = AsyncMock(side_effect=lambda func, *args: func(*args))
+
+    manager = GitHubReleaseManager(mock_hass)
+
+    mock_manifest = {
+        "version": "1.2.0",
+        "brands": {
+            "carrier": {
+                "brand": "carrier",
+                "display_name": "Carrier / Toshiba",
+                "protocol_port": "AB Bus",
+                "home_assistant_ota": {
+                    "filename": "openhvac-carrier-rev1_0-1.2.0.ota.bin",
+                    "sha256": "abc12345" * 8,
+                    "size_bytes": 1024000,
+                },
+            },
+            "hisense_druidblack": {
+                "brand": "hisense_druidblack",
+                "display_name": "Hisense DruidBlack",
+                "protocol_port": "UART",
+                "home_assistant_ota": {
+                    "filename": "openhvac-hisense_druidblack-rev1_0-1.2.0.ota.bin",
+                    "sha256": "def67890" * 8,
+                    "size_bytes": 980000,
+                },
+            },
+        },
+    }
+
+    manager.async_get_release_manifest = AsyncMock(return_value=mock_manifest)
+
+    descriptors = await manager.async_get_brand_descriptors("v1.2.0")
+    assert "carrier" in descriptors
+    assert "hisense_druidblack" in descriptors
+
+    carrier = descriptors["carrier"]
+    assert carrier.display_name == "Carrier / Toshiba"
+    assert carrier.protocol_port == "AB Bus"
+    assert carrier.label == "Carrier / Toshiba (AB Bus)"
+    assert carrier.filename == "openhvac-carrier-rev1_0-1.2.0.ota.bin"
+
+    hisense = descriptors["hisense_druidblack"]
+    assert hisense.display_name == "Hisense DruidBlack"
+    assert hisense.label == "Hisense DruidBlack"
+
+    # Verify brands list derived from descriptors
+    brands = await manager.async_get_available_brands("v1.2.0")
+    assert brands == ["carrier", "hisense_druidblack"]
+

@@ -8,6 +8,12 @@ export interface DiagnosticEntry {
   category?: string | null;
 }
 
+export interface BrandDescriptor {
+  key: string;
+  label: string;
+  port?: string;
+}
+
 export interface FleetNode {
   entry_id: string;
   node_id: string;
@@ -27,6 +33,7 @@ export interface FleetNode {
   latest_version: string;
   active_slot: string;
   available_brands: string[];
+  available_brand_descriptors?: BrandDescriptor[];
   available_versions: string[];
   is_online?: boolean;
   last_seen?: string | null;

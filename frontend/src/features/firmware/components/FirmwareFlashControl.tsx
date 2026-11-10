@@ -17,6 +17,7 @@ export interface FirmwareFlashControlProps {
   currentVersion: string;
   latestVersion?: string;
   availableBrands: string[];
+  availableBrandDescriptors?: { key: string; label: string; port?: string }[];
   availableVersions: string[];
   isOnline: boolean;
   isFlashing: boolean;
@@ -38,6 +39,7 @@ export const FirmwareFlashControl: React.FC<FirmwareFlashControlProps> = ({
   currentVersion,
   latestVersion,
   availableBrands,
+  availableBrandDescriptors,
   availableVersions,
   isOnline,
   isFlashing,
@@ -56,6 +58,14 @@ export const FirmwareFlashControl: React.FC<FirmwareFlashControlProps> = ({
   const isIdentical =
     selectedBrand.toLowerCase() === currentBrand.toLowerCase() &&
     selectedVersion.toLowerCase() === currentVersion.toLowerCase();
+
+  const brandDescriptorsMap = React.useMemo(() => {
+    const map: Record<string, string> = {};
+    availableBrandDescriptors?.forEach((d) => {
+      map[d.key.toLowerCase()] = d.label;
+    });
+    return map;
+  }, [availableBrandDescriptors]);
 
   const brandOptions =
     availableBrands.length > 0 ? availableBrands : [currentBrand];
@@ -88,7 +98,7 @@ export const FirmwareFlashControl: React.FC<FirmwareFlashControlProps> = ({
             <SelectContent>
               {brandOptions.map((brand) => (
                 <SelectItem key={brand} value={brand}>
-                  {getFriendlyBrand(brand)}
+                  {brandDescriptorsMap[brand.toLowerCase()] || getFriendlyBrand(brand)}
                 </SelectItem>
               ))}
             </SelectContent>

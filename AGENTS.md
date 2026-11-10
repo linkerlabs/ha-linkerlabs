@@ -58,7 +58,7 @@ Home Assistant runs on a single async Python event loop (`asyncio`). Any blockin
 
 ### 2.5 Frontend & React Component Architecture (UI/UX Guidelines)
 The frontend (`frontend/src/`) powers both the **Lovelace Custom Card** (`OpenHVACCardBridge` -> `<OpenHVACCardApp />`) and the **OpenHVAC Management Panel** (`OpenHVACPanelBridge` -> `<OpenHVACPanelApp />`).
-1. **Modern React Standard**: The UI is built with **React 19, TypeScript, Tailwind CSS, shadcn/ui (Radix primitives), and Zustand**.
+1. **Modern React Standard (Preact Runtime)**: The UI is authored in standard **React/TSX, TypeScript, Tailwind CSS, shadcn/ui, and Zustand**, bundled via **Preact** (`preact/compat`) for ultra-lean Home Assistant performance (~170 kB vs 586 kB).
 2. **Universal Shadow DOM Bridge Boilerplate (`src/boilerplate/`)**:
    * All Custom Elements are created via the universal factory `createHassElement({ component, styles, onHassChange, cardSize, getStubConfig })`.
    * **W3C Constructable Stylesheets**: Stylesheets are loaded via Vite's native `import styles from "./index.css?inline"` and adopted once per element via `shadowRoot.adoptedStyleSheets = [sheet]`. Never inject un-scoped `<style>` tags into `document.head`.

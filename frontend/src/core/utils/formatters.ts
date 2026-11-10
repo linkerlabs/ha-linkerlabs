@@ -25,7 +25,12 @@ export function getFriendlyBrand(brand: string): string {
     panasonic: "Panasonic (CZ-TACG1)",
     hisense: "Hisense (UART)",
   };
-  return map[brand.toLowerCase()] || brand.toUpperCase();
+  return (
+    map[brand.toLowerCase()] ||
+    brand
+      .replace(/_/g, " ")
+      .replace(/\b\w/g, (c) => c.toUpperCase())
+  );
 }
 
 export interface WifiSignalInfo {

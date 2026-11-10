@@ -17,14 +17,6 @@ from ..const import GITHUB_API_RELEASES_URL, GITHUB_FIRMWARE_REPO, MANIFEST_FILE
 
 _LOGGER = logging.getLogger(__name__)
 
-SUPPORTED_CANONICAL_BRANDS: tuple[str, ...] = (
-    "mitsubishi",
-    "daikin",
-    "hisense",
-    "midea",
-    "panasonic",
-)
-
 
 def normalize_brand(raw_brand: str | None) -> str:
     """Normalize any raw brand slug, project name, or label to canonical key.
@@ -33,7 +25,8 @@ def normalize_brand(raw_brand: str | None) -> str:
         'linkerlabs.openhvac-mitsubishi' -> 'mitsubishi'
         'openhvac-hisense' -> 'hisense'
         'Daikin (S21)' -> 'daikin'
-        'Mitsubishi Electric' -> 'mitsubishi'
+        'openhvac-hisense_druidblack' -> 'hisense_druidblack'
+        'Carrier' -> 'carrier'
     """
     if not raw_brand:
         return "mitsubishi"
@@ -44,10 +37,7 @@ def normalize_brand(raw_brand: str | None) -> str:
         s = s.replace("openhvac-", "")
     if "(" in s:
         s = s.split("(")[0].strip()
-    for brand_key in SUPPORTED_CANONICAL_BRANDS:
-        if brand_key in s:
-            return brand_key
-    return s
+    return s.strip()
 
 
 def normalize_version(raw_version: str | None) -> str:
@@ -64,6 +54,25 @@ def normalize_version(raw_version: str | None) -> str:
     if not v.startswith("v") and v and v[0].isdigit():
         v = f"v{v}"
     return v
+
+
+@dataclass(frozen=True)
+class BrandDescriptor:
+    """Dynamic brand metadata extracted from release manifest."""
+
+    key: str
+    display_name: str
+    protocol_port: str
+    filename: str
+    sha256: str
+    size_bytes: int = 0
+
+    @property
+    def label(self) -> str:
+        """Formatted display label including communication port."""
+        if self.protocol_port and self.protocol_port.upper() not in ("UART", "UNKNOWN"):
+            return f"{self.display_name} ({self.protocol_port})"
+        return self.display_name
 
 
 @dataclass
@@ -257,12 +266,66 @@ class GitHubReleaseManager:
 
         return None
 
+    async def async_get_brand_descriptors(
+        self, release_tag: str | None = None
+    ) -> dict[str, BrandDescriptor]:
+        """Extract all brand descriptors dynamically from release_manifest.json (Git Source of Truth)."""
+        manifest = await self.async_get_release_manifest(release_tag)
+        if not manifest or "brands" not in manifest:
+            return {}
+
+        descriptors: dict[str, BrandDescriptor] = {}
+        for raw_key, brand_data in manifest.get("brands", {}).items():
+            key = normalize_brand(raw_key)
+            embedded = brand_data.get("embedded_descriptor", {})
+            ota = brand_data.get("home_assistant_ota", {})
+
+            display_name = (
+                brand_data.get("display_name")
+                or embedded.get("brand_name")
+                or brand_data.get("brand_name")
+                or key.replace("_", " ").title()
+            )
+            protocol_port = (
+                brand_data.get("protocol_port")
+                or embedded.get("protocol_port")
+                or "UART"
+            )
+            filename = ota.get("filename") or ""
+            sha256 = ota.get("sha256") or ""
+            size_bytes = int(ota.get("size_bytes", 0))
+
+            descriptors[key] = BrandDescriptor(
+                key=key,
+                display_name=display_name,
+                protocol_port=protocol_port,
+                filename=filename,
+                sha256=sha256,
+                size_bytes=size_bytes,
+            )
+
+        return descriptors
+
     async def async_get_available_brands(self, release_tag: str | None = None) -> list[str]:
         """Extract available brand keys dynamically from release_manifest.json."""
-        manifest = await self.async_get_release_manifest(release_tag)
-        if manifest and "brands" in manifest:
-            return list(manifest["brands"].keys())
-        return list(SUPPORTED_CANONICAL_BRANDS)
+        descriptors = await self.async_get_brand_descriptors(release_tag)
+        if descriptors:
+            return list(descriptors.keys())
+
+        # Fallback: dynamic scan of bundled directory if manifest is absent
+        if self._releases_dir.exists():
+            clean_tag = normalize_version(release_tag)
+            tag_dir = self._releases_dir / clean_tag
+            search_dir = tag_dir if tag_dir.exists() else self._releases_dir
+            found_brands: set[str] = set()
+            for f in search_dir.rglob("openhvac-*.ota.bin"):
+                parts = f.name.replace(".ota.bin", "").split("-")
+                if len(parts) >= 2:
+                    found_brands.add(normalize_brand(parts[1]))
+            if found_brands:
+                return sorted(found_brands)
+
+        return ["mitsubishi"]
 
     async def async_get_available_brands_for_release(self, release_tag: str) -> list[str]:
         """Alias for async_get_available_brands."""
@@ -271,16 +334,25 @@ class GitHubReleaseManager:
     async def async_download_binary(
         self, release_tag: str, brand: str, board_rev: str
     ) -> tuple[Path | None, str | None]:
-        """Resolve the matching differential .ota.bin asset, verify SHA-256, and return local path."""
+        """Resolve matching differential .ota.bin asset, verify SHA-256, and return local path."""
         clean_brand = normalize_brand(brand)
         clean_tag = normalize_version(release_tag)
 
         manifest = await self.async_get_release_manifest(clean_tag)
-        if not manifest or "brands" not in manifest or clean_brand not in manifest["brands"]:
+        if not manifest or "brands" not in manifest:
+            _LOGGER.error("Manifest missing or invalid for release %s", clean_tag)
+            return None, None
+
+        brand_info = None
+        for b_key, b_data in manifest["brands"].items():
+            if normalize_brand(b_key) == clean_brand or b_key == clean_brand:
+                brand_info = b_data
+                break
+
+        if not brand_info:
             _LOGGER.error("Manifest does not contain build for brand '%s' (%s)", clean_brand, clean_tag)
             return None, None
 
-        brand_info = manifest["brands"][clean_brand]
         ota_info = brand_info.get("home_assistant_ota", {})
         target_filename = ota_info.get("filename")
         expected_sha256 = ota_info.get("sha256")

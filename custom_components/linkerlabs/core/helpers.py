@@ -52,6 +52,10 @@ def infer_brand_from_text(text: str, default: str = "mitsubishi") -> str:
     for brand in KNOWN_BRANDS:
         if brand in text_lower:
             return brand
+    if "openhvac-" in text_lower:
+        part = text_lower.split("openhvac-")[1].split(" ")[0].split("-")[0].strip()
+        if part:
+            return part
     return default
 
 

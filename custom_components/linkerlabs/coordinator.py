@@ -233,6 +233,12 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         else:
             self._available_brands = val
 
+    @property
+    def available_brand_descriptors(self) -> list[dict[str, Any]]:
+        if hasattr(self, "node"):
+            return self.node.available_brand_descriptors
+        return getattr(self, "_available_brand_descriptors", [])
+
     # --- Presence & Status ---
 
     @property
@@ -410,6 +416,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "brand": self.brand,
             "target_brand": self.target_brand,
             "available_brands": self.available_brands,
+            "available_brand_descriptors": self.available_brand_descriptors,
         }
 
     async def async_flash_target_firmware(

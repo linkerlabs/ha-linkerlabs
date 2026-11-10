@@ -218,6 +218,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
               currentVersion={node.installed_version}
               latestVersion={node.latest_version}
               availableBrands={node.available_brands || [node.brand]}
+              availableBrandDescriptors={node.available_brand_descriptors}
               availableVersions={
                 node.available_versions || [node.installed_version]
               }

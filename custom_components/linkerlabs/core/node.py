@@ -77,6 +77,7 @@ class OpenHVACNodeController:
 
         self.available_releases: list[str] = []
         self.available_brands: list[str] = [self.brand]
+        self.available_brand_descriptors: list[dict[str, Any]] = []
         self.target_firmware_version: str | None = None
         self.ota_in_progress: bool = False
         self.ota_progress_percentage: float = 0.0
@@ -341,6 +342,7 @@ class OpenHVACNodeController:
             "latest_version": self.available_releases[0] if self.available_releases else self.installed_version,
             "active_slot": self.active_slot,
             "available_brands": self.available_brands,
+            "available_brand_descriptors": self.available_brand_descriptors,
             "available_versions": self.available_releases,
             "is_online": self.is_online,
             "last_seen": self.last_seen,
@@ -374,9 +376,24 @@ class OpenHVACNodeController:
         if self.available_releases and not self.target_firmware_version:
             self.target_firmware_version = self.available_releases[0]
 
-        self.available_brands = await self.github_manager.async_get_available_brands(
+        descriptors = await self.github_manager.async_get_brand_descriptors(
             self.target_firmware_version
         )
+        if descriptors:
+            self.available_brands = list(descriptors.keys())
+            self.available_brand_descriptors = [
+                {"key": d.key, "label": d.label, "port": d.protocol_port}
+                for d in descriptors.values()
+            ]
+        else:
+            self.available_brands = await self.github_manager.async_get_available_brands(
+                self.target_firmware_version
+            )
+            self.available_brand_descriptors = [
+                {"key": b, "label": b.replace("_", " ").title(), "port": "UART"}
+                for b in self.available_brands
+            ]
+
         if self.target_brand not in self.available_brands and self.available_brands:
             self.target_brand = (
                 self.brand if self.brand in self.available_brands else self.available_brands[0]

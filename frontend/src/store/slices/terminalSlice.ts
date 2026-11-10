@@ -1,6 +1,6 @@
 import type { StateCreator } from "zustand";
 import type { RootStore, TerminalSlice } from "./types";
-import type { TerminalLine } from "@/common/types";
+import type { TerminalLine } from "@/features/terminal";
 import { callRpc } from "../utils/callRpc";
 
 export const createTerminalSlice: StateCreator<RootStore, [], [], TerminalSlice> = (set, get) => ({

@@ -4,7 +4,8 @@ import "./index.css";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { OpenHVACPanelApp } from "@/apps/panel";
 import { OpenHVACCardApp } from "@/apps/card";
-import type { FleetNode, HomeAssistant, UnmanagedCandidate } from "@/common/types";
+import type { HomeAssistant } from "@/core/types";
+import type { FleetNode, UnmanagedCandidate } from "@/features/fleet";
 import { LayoutDashboard, CreditCard, RotateCcw } from "lucide-react";
 
 const INITIAL_NODES: FleetNode[] = [

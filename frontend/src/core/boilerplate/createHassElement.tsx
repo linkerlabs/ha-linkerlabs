@@ -3,7 +3,7 @@ import { createRoot, Root } from "react-dom/client";
 import { PortalProvider } from "./PortalContext";
 import { HassErrorBoundary } from "./HassErrorBoundary";
 import { createAdoptedStylesheet, adoptStylesheet } from "./createAdoptedStylesheet";
-import type { HomeAssistant } from "@/common/types";
+import type { HomeAssistant } from "@/core/types";
 
 export interface HassBridgeOptions<TProps = any, TConfig = any> {
   /** React Component to render inside the Shadow DOM */

@@ -1,6 +1,6 @@
 import type { StateCreator } from "zustand";
 import type { RootStore, UISlice, FilterStatus, ModalType } from "./types";
-import type { FleetNode } from "@/common/types";
+import type { FleetNode } from "@/features/fleet";
 
 export const createUISlice: StateCreator<RootStore, [], [], UISlice> = (set, get) => ({
   expandedNodes: new Set<string>(),

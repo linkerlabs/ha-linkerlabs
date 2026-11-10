@@ -1,10 +1,10 @@
+import type { HomeAssistant } from "@/core/types";
 import type {
-  HomeAssistant,
   FleetNode,
   UnmanagedCandidate,
   FleetSummary,
-  TerminalLine,
-} from "@/common/types";
+} from "@/features/fleet";
+import type { TerminalLine } from "@/features/terminal";
 
 export type FilterStatus = "all" | "outdated" | "online" | "offline";
 export type ModalType = "restart" | "rollback" | "changelog" | "terminal" | null;

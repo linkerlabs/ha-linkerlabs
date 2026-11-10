@@ -1,6 +1,6 @@
 import { OpenHVACPanelBridge } from "./apps/panel/panel-bridge";
 import { OpenHVACCardBridge } from "./apps/card/card-bridge";
-import type { CustomCardEntry } from "./common/types";
+import type { CustomCardEntry } from "./core/types";
 
 export * from "./core/boilerplate";
 

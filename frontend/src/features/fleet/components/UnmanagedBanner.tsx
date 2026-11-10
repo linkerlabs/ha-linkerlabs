@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import type { UnmanagedCandidate } from "@/common/types";
+import type { UnmanagedCandidate } from "../types";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { Button } from "@/components/ui/button";
 import { Zap, Loader2, Check } from "lucide-react";

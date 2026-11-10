@@ -1,6 +1,6 @@
 import type { StateCreator } from "zustand";
 import type { RootStore, FirmwareSlice } from "./types";
-import type { FleetNode } from "@/common/types";
+import type { FleetNode } from "@/features/fleet";
 import { callRpc } from "../utils/callRpc";
 
 export const createFirmwareSlice: StateCreator<RootStore, [], [], FirmwareSlice> = (set, get) => ({

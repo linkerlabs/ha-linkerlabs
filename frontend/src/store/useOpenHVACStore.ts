@@ -4,7 +4,7 @@ import { createFleetSlice } from "./slices/fleetSlice";
 import { createFirmwareSlice } from "./slices/firmwareSlice";
 import { createTerminalSlice } from "./slices/terminalSlice";
 import { createUISlice } from "./slices/uiSlice";
-import type { HomeAssistant } from "@/common/types";
+import type { HomeAssistant } from "@/core/types";
 
 export type { FilterStatus, ModalType, ActiveModalState, RootStore } from "./slices/types";
 

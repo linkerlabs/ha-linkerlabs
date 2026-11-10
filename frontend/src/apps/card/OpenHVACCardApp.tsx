@@ -3,7 +3,7 @@ import type {
   HomeAssistant,
   OpenHVACCardConfig,
   OpenHVACAttributes,
-} from "@/common/types";
+} from "@/core/types";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import {
   ConnectionStatusIndicator,

@@ -1,4 +1,4 @@
-import type { HomeAssistant } from "@/common/types";
+import type { HomeAssistant } from "@/core/types";
 
 /**
  * Generic typed WebSocket RPC helper.

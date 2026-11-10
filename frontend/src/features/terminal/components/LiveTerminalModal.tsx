@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
-import type { TerminalLine } from "@/common/types";
+import type { TerminalLine } from "../types";
 import {
   Dialog,
   DialogContent,

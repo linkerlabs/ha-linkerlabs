@@ -1,5 +1,5 @@
 import React from "react";
-import type { FleetNode } from "@/common/types";
+import type { FleetNode } from "../types";
 import { useNodeTelemetry } from "../hooks/useNodeTelemetry";
 import {
   Activity,

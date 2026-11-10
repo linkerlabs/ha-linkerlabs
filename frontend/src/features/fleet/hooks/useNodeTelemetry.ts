@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import type { FleetNode, DiagnosticEntry, HomeAssistant } from "@/common/types";
+import type { FleetNode, DiagnosticEntry } from "../types";
+import type { HomeAssistant } from "@/core/types";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import {
   formatUptime,

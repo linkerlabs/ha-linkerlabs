@@ -1,6 +1,6 @@
 import type { StateCreator } from "zustand";
 import type { RootStore, FleetSlice } from "./types";
-import type { FleetResponse, FleetWebSocketEvent } from "@/common/types";
+import type { FleetResponse, FleetWebSocketEvent } from "@/features/fleet";
 import { callRpc } from "../utils/callRpc";
 
 export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (set, get) => ({

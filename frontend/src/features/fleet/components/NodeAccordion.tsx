@@ -1,5 +1,5 @@
 import React from "react";
-import type { FleetNode } from "@/common/types";
+import type { FleetNode } from "../types";
 import { Button } from "@/components/ui/button";
 import { FirmwareFlashControl } from "@/features/firmware";
 import { NodeDiagnosticsGrid } from "./NodeDiagnosticsGrid";

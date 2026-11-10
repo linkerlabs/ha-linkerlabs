@@ -1,8 +1,8 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { usePortalContainer } from "@/boilerplate";
+import { cn } from "@/core/utils";
+import { usePortalContainer } from "@/core/boilerplate";
 
 interface DialogContextValue {
   open?: boolean;

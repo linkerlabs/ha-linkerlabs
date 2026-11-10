@@ -19,7 +19,7 @@ export class HassErrorBoundary extends Component<
   HassErrorBoundaryProps,
   HassErrorBoundaryState
 > {
-  public override state: HassErrorBoundaryState = {
+  public state: HassErrorBoundaryState = {
     hasError: false,
     error: null,
   };

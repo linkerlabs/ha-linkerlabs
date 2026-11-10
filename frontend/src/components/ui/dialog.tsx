@@ -150,7 +150,7 @@ export const DialogTitle = React.forwardRef<
       "text-lg font-semibold leading-none tracking-tight text-foreground",
       className
     )}
-    {...props}
+    {...(props as any)}
   />
 ));
 DialogTitle.displayName = "DialogTitle";

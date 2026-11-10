@@ -1,6 +1,8 @@
 import React from "react";
-import { createRoot, Root } from "react-dom/client";
+import { createRoot } from "react-dom/client";
 import { PortalProvider } from "./PortalContext";
+
+type Root = ReturnType<typeof createRoot>;
 import { HassErrorBoundary } from "./HassErrorBoundary";
 import { createAdoptedStylesheet, adoptStylesheet } from "./createAdoptedStylesheet";
 import type { HomeAssistant } from "@/core/types";

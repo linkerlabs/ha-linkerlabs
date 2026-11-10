@@ -356,7 +356,7 @@ export const LiveTerminalModal: React.FC = () => {
               <input
                 type="text"
                 value={commandInput}
-                onChange={(e) => setCommandInput(e.target.value)}
+                onChange={(e) => setCommandInput((e.target as HTMLInputElement).value)}
                 placeholder="Type command or packet bytes (e.g. status) and press Enter..."
                 disabled={connectionState !== "connected" || isSending}
                 className="w-full pl-7 pr-3 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs font-mono text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/30 disabled:opacity-50"

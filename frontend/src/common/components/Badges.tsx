@@ -3,9 +3,26 @@ import { Badge } from "@/components/ui/badge";
 import { Layers, Sparkles } from "lucide-react";
 
 /**
- * Clean connection indicator:
- * - Pulsating emerald dot when online
- * - Static rose dot when offline
+ * Pulsating emerald dot when online, static rose dot when offline.
+ */
+export const ConnectionStatusDot: React.FC<{
+  isOnline: boolean;
+  className?: string;
+}> = ({ isOnline, className = "" }) => (
+  <div className={`relative flex items-center justify-center shrink-0 ${className}`}>
+    {isOnline ? (
+      <span className="relative flex h-2.5 w-2.5">
+        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
+      </span>
+    ) : (
+      <span className="inline-flex rounded-full h-2.5 w-2.5 bg-rose-500" />
+    )}
+  </div>
+);
+
+/**
+ * Clean connection indicator with optional text label.
  */
 export const ConnectionStatusIndicator: React.FC<{
   isOnline: boolean;
@@ -20,14 +37,7 @@ export const ConnectionStatusIndicator: React.FC<{
           : "border-rose-500/20 bg-rose-500/10 text-rose-400"
       } ${className}`}
     >
-      {isOnline ? (
-        <span className="relative flex h-2 w-2">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-          <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-        </span>
-      ) : (
-        <span className="inline-flex rounded-full h-2 w-2 bg-rose-500" />
-      )}
+      <ConnectionStatusDot isOnline={isOnline} />
       {showLabel && (
         <span className="font-sans text-[11px] font-medium">
           {isOnline ? "Online" : "Offline"}

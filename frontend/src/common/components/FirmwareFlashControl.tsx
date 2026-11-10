@@ -33,10 +33,6 @@ export interface FirmwareFlashControlProps {
   compact?: boolean;
 }
 
-/**
- * Universal Firmware Flashing Control.
- * Shared directly by both the Lovelace Custom Card and the Sidebar Management Panel.
- */
 export const FirmwareFlashControl: React.FC<FirmwareFlashControlProps> = ({
   currentBrand,
   currentVersion,
@@ -67,18 +63,18 @@ export const FirmwareFlashControl: React.FC<FirmwareFlashControlProps> = ({
     availableVersions.length > 0 ? availableVersions : [currentVersion];
 
   return (
-    <div className="space-y-3 font-sans">
+    <div className="space-y-3.5 font-sans">
       {!compact && (
-        <div className="text-xs font-semibold text-slate-400 flex items-center gap-1.5 mb-1">
-          <Cpu className="h-3.5 w-3.5 text-sky-400" />
+        <div className="text-sm font-semibold text-[var(--ha-text-secondary,#9ca3af)] flex items-center gap-2 mb-1.5">
+          <Cpu className="h-4 w-4 text-sky-400" />
           <span>Firmware Lifecycle & Differential Flashing</span>
         </div>
       )}
 
       {/* Selectors Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label className="text-[11px] font-medium text-muted-foreground mb-1 block">
+          <label className="text-xs font-semibold text-[var(--ha-text-secondary,#9ca3af)] mb-1.5 block">
             HVAC Protocol Engine
           </label>
           <Select
@@ -100,7 +96,7 @@ export const FirmwareFlashControl: React.FC<FirmwareFlashControlProps> = ({
         </div>
 
         <div>
-          <label className="text-[11px] font-medium text-muted-foreground mb-1 block">
+          <label className="text-xs font-semibold text-[var(--ha-text-secondary,#9ca3af)] mb-1.5 block">
             Target Release
           </label>
           <Select
@@ -124,36 +120,41 @@ export const FirmwareFlashControl: React.FC<FirmwareFlashControlProps> = ({
 
       {/* Action / Flashing Progress */}
       {isFlashing ? (
-        <div className="rounded-lg bg-slate-950/80 border border-sky-500/30 p-3 space-y-2">
-          <div className="flex items-center justify-between text-xs font-medium text-sky-300">
+        <div className="rounded-lg bg-[var(--ha-card,#111827)] border border-sky-500/30 p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between text-sm font-medium text-sky-300">
             <span className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-sky-400 animate-ping" />
-              {statusMessage || `Flashing target partition (${progress}%)...`}
+              <span className="h-2.5 w-2.5 rounded-full bg-sky-400 animate-ping" />
+              <span>{statusMessage || "Streaming binary over LAN..."}</span>
             </span>
-            <span className="font-mono">{progress}%</span>
+            <span className="font-mono font-semibold">{Math.round(progress)}%</span>
           </div>
-          <Progress value={progress} />
+          <Progress value={progress} className="h-2.5" />
         </div>
       ) : (
-        <Button
-          variant="flash"
-          size="default"
-          className="w-full flex items-center justify-center gap-2"
-          disabled={!isOnline || isIdentical || isSubmitting}
-          onClick={onFlash}
-        >
-          <UploadCloud className="h-4 w-4" />
-          {!isOnline
-            ? "Device Offline (Port 3232 Unreachable)"
-            : isIdentical
-            ? "Target Protocol Engine Already Active"
-            : buttonLabel || "Flash Engine via LAN (Port 3232)"}
-        </Button>
+        <div className="flex items-center gap-3 pt-1">
+          <Button
+            size="sm"
+            onClick={onFlash}
+            disabled={!isOnline || isSubmitting}
+            className="h-10 px-4 text-sm font-medium bg-sky-600 hover:bg-sky-500 text-white flex items-center gap-2 shadow-sm"
+          >
+            <UploadCloud className="h-4 w-4" />
+            <span>
+              {isSubmitting
+                ? "Initiating OTA..."
+                : buttonLabel || (isIdentical ? "Re-flash Selected Firmware" : "Flash Differential Firmware")}
+            </span>
+          </Button>
+
+          <span className="text-xs font-mono text-[var(--ha-text-secondary,#9ca3af)] hidden sm:inline">
+            Port 3232 Direct LAN Push
+          </span>
+        </div>
       )}
 
-      {/* Inline Error */}
+      {/* Error Message */}
       {errorMessage && (
-        <div className="rounded-md border border-rose-500/30 bg-rose-500/10 p-2.5 text-xs text-rose-300 flex items-center gap-2">
+        <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm flex items-center gap-2">
           <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
           <span>{errorMessage}</span>
         </div>

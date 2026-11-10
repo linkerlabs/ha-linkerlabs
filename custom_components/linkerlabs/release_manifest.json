@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-10T15:08:50.297620+00:00",
+  "generated_at": "2026-11-10T16:03:44.119901+00:00",
   "brands": {
     "mitsubishi": {
       "brand": "mitsubishi",
@@ -240,6 +240,13 @@
                 "size_kb": 1920.0
               }
             ]
+          }
+        },
+        "rev1_1": {
+          "ota_image": {
+            "filename": "openhvac-mitsubishi-rev1_1-1.2.0.ota.bin",
+            "size_bytes": 910,
+            "sha256": "rev1_1_sha"
           }
         }
       },

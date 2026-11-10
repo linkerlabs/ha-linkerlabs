@@ -47,7 +47,7 @@ export const SelectValue: React.FC<{
 }> = ({ placeholder }) => {
   const { value } = React.useContext(SelectContext);
   return (
-    <span className="truncate block">
+    <span className="truncate block font-medium">
       {value || placeholder || "Select option..."}
     </span>
   );
@@ -66,7 +66,7 @@ export const SelectTrigger = React.forwardRef<
       disabled={disabled}
       onClick={() => !disabled && setOpen(!open)}
       className={cn(
-        "flex h-9 w-full items-center justify-between rounded-md border border-slate-700 bg-slate-900/90 px-3 py-2 text-sm text-foreground shadow-sm placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50",
+        "flex h-10 w-full items-center justify-between rounded-lg border border-[var(--ha-card-border,rgba(255,255,255,0.15))] bg-[var(--ha-card,#111827)] px-3.5 py-2 text-sm text-[var(--ha-text-primary,#f3f4f6)] shadow-sm placeholder:text-[var(--ha-text-secondary,#9ca3af)]/60 focus:outline-none focus:ring-1 focus:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       {...props}
@@ -74,7 +74,7 @@ export const SelectTrigger = React.forwardRef<
       <div className="flex-1 text-left truncate">{children}</div>
       <ChevronDown
         className={cn(
-          "h-4 w-4 opacity-50 ml-2 shrink-0 transition-transform duration-150",
+          "h-4 w-4 opacity-60 ml-2 shrink-0 transition-transform duration-150",
           open && "rotate-180"
         )}
       />
@@ -126,7 +126,7 @@ export const SelectContent = React.forwardRef<
         else if (ref) (ref as any).current = node;
       }}
       className={cn(
-        "absolute top-full left-0 mt-1 z-50 w-full min-w-[8rem] max-h-60 overflow-y-auto rounded-md border border-slate-700 bg-slate-900 text-foreground shadow-xl p-1 animate-in fade-in zoom-in-95 duration-100",
+        "absolute top-full left-0 mt-1.5 z-50 w-full min-w-[8rem] max-h-64 overflow-y-auto rounded-lg border border-[var(--ha-card-border,rgba(255,255,255,0.18))] bg-[var(--ha-card,#111827)] text-[var(--ha-text-primary,#f3f4f6)] shadow-2xl p-1.5 animate-in fade-in zoom-in-95 duration-100",
         className
       )}
       {...props}
@@ -144,7 +144,7 @@ export const SelectLabel = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "px-2 py-1.5 text-xs font-semibold text-muted-foreground",
+      "px-3 py-1.5 text-xs font-semibold text-[var(--ha-text-secondary,#9ca3af)]",
       className
     )}
     {...props}
@@ -169,15 +169,15 @@ export const SelectItem = React.forwardRef<
         setOpen(false);
       }}
       className={cn(
-        "relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none hover:bg-slate-800 hover:text-white transition-colors",
-        isSelected && "bg-slate-800 text-sky-400 font-medium",
+        "relative flex w-full cursor-pointer select-none items-center rounded-md py-2 pl-3 pr-8 text-sm outline-none hover:bg-slate-800 hover:text-white transition-colors",
+        isSelected && "bg-slate-800 text-sky-400 font-semibold",
         className
       )}
       {...props}
     >
       <span className="truncate">{children}</span>
       {isSelected && (
-        <span className="absolute right-2 flex h-3.5 w-3.5 items-center justify-center">
+        <span className="absolute right-2.5 flex h-4 w-4 items-center justify-center">
           <Check className="h-4 w-4 text-sky-400" />
         </span>
       )}
@@ -192,7 +192,7 @@ export const SelectSeparator = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("-mx-1 my-1 h-px bg-slate-800", className)}
+    className={cn("-mx-1 my-1 h-px bg-[var(--ha-card-border,rgba(255,255,255,0.1))]", className)}
     {...props}
   />
 ));

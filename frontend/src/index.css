@@ -2,6 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
+:host {
+  display: block;
+  height: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 :host,
 :root,
 .openhvac-scope {
@@ -19,9 +27,17 @@
   --ha-warning: var(--warning-color, #f59e0b);
   --ha-error: var(--error-color, #ef4444);
 
-  display: block;
+  font-size: 14px;
+  line-height: 1.5;
   font-family: var(--ha-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
   color: var(--ha-text-primary);
+  background-color: var(--ha-bg);
+}
+
+.ha-react-app-root {
+  min-height: 100%;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 *,

@@ -21,13 +21,43 @@ interface OpenHVACStore {
   // Lifecycle & Actions
   setHass: (hass: HomeAssistant) => void;
   toggleAccordion: (nodeId: string) => void;
-  setSelectedBrand: (nodeId: string, brand: string) => void;
-  setSelectedVersion: (nodeId: string, version: string) => void;
+  setSelectedBrand: (key: string, brand: string) => void;
+  setSelectedVersion: (key: string, version: string) => void;
   subscribeFleet: () => Promise<() => void>;
   fetchFleet: (silent?: boolean) => Promise<void>;
   refreshFleet: () => Promise<void>;
   probeNode: (entryId?: string) => Promise<void>;
   flashNode: (node: FleetNode) => Promise<void>;
+  flashEntity: (entityId: string, targetBrand: string, targetVersion: string) => Promise<void>;
+}
+
+/**
+ * Pure helper function to populate default brand, version, and expansion state
+ * for incoming fleet nodes without mutating or duplicating state logic.
+ */
+function normalizeFleetState(
+  nodes: FleetNode[],
+  currentExpanded: Set<string>,
+  currentBrands: Record<string, string>,
+  currentVersions: Record<string, string>
+) {
+  const expanded = new Set(currentExpanded);
+  const brands = { ...currentBrands };
+  const versions = { ...currentVersions };
+
+  for (const node of nodes) {
+    if (!expanded.has(node.node_id)) {
+      expanded.add(node.node_id);
+    }
+    if (!brands[node.node_id]) {
+      brands[node.node_id] = node.brand;
+    }
+    if (!versions[node.node_id]) {
+      versions[node.node_id] = node.latest_version || node.installed_version;
+    }
+  }
+
+  return { expanded, brands, versions };
 }
 
 export const useOpenHVACStore = create<OpenHVACStore>((set, get) => ({
@@ -44,7 +74,7 @@ export const useOpenHVACStore = create<OpenHVACStore>((set, get) => ({
 
   setHass: (hass: HomeAssistant) => {
     const prev = get();
-    // Fast path: sync hardware telemetry from hass.states
+    // Fast path: sync live hardware telemetry from hass.states without roundtrip
     if (hass.states && prev.fleetNodes.length > 0) {
       let anyStatusChanged = false;
       const updatedNodes = prev.fleetNodes.map((node) => {
@@ -100,15 +130,15 @@ export const useOpenHVACStore = create<OpenHVACStore>((set, get) => ({
     set({ expandedNodes: newExpanded });
   },
 
-  setSelectedBrand: (nodeId: string, brand: string) => {
+  setSelectedBrand: (key: string, brand: string) => {
     set((state) => ({
-      selectedBrands: { ...state.selectedBrands, [nodeId]: brand },
+      selectedBrands: { ...state.selectedBrands, [key]: brand },
     }));
   },
 
-  setSelectedVersion: (nodeId: string, version: string) => {
+  setSelectedVersion: (key: string, version: string) => {
     set((state) => ({
-      selectedVersions: { ...state.selectedVersions, [nodeId]: version },
+      selectedVersions: { ...state.selectedVersions, [key]: version },
     }));
   },
 
@@ -125,22 +155,12 @@ export const useOpenHVACStore = create<OpenHVACStore>((set, get) => ({
           const candidates = data.unmanaged_candidates || [];
 
           set((state) => {
-            const expanded = new Set(state.expandedNodes);
-            const brands = { ...state.selectedBrands };
-            const versions = { ...state.selectedVersions };
-
-            for (const node of nodes) {
-              if (!expanded.has(node.node_id)) {
-                expanded.add(node.node_id);
-              }
-              if (!brands[node.node_id]) {
-                brands[node.node_id] = node.brand;
-              }
-              if (!versions[node.node_id]) {
-                versions[node.node_id] =
-                  node.latest_version || node.installed_version;
-              }
-            }
+            const { expanded, brands, versions } = normalizeFleetState(
+              nodes,
+              state.expandedNodes,
+              state.selectedBrands,
+              state.selectedVersions
+            );
 
             return {
               fleetNodes: nodes,
@@ -177,22 +197,12 @@ export const useOpenHVACStore = create<OpenHVACStore>((set, get) => ({
       const candidates = resp.unmanaged_candidates || [];
 
       set((state) => {
-        const expanded = new Set(state.expandedNodes);
-        const brands = { ...state.selectedBrands };
-        const versions = { ...state.selectedVersions };
-
-        for (const node of nodes) {
-          if (!expanded.has(node.node_id)) {
-            expanded.add(node.node_id);
-          }
-          if (!brands[node.node_id]) {
-            brands[node.node_id] = node.brand;
-          }
-          if (!versions[node.node_id]) {
-            versions[node.node_id] =
-              node.latest_version || node.installed_version;
-          }
-        }
+        const { expanded, brands, versions } = normalizeFleetState(
+          nodes,
+          state.expandedNodes,
+          state.selectedBrands,
+          state.selectedVersions
+        );
 
         return {
           fleetNodes: nodes,
@@ -265,16 +275,41 @@ export const useOpenHVACStore = create<OpenHVACStore>((set, get) => ({
         target_version: targetVersion,
       });
       await fetchFleet(true);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
       set((state) => ({
-        errors: {
-          ...state.errors,
-          [node.node_id]: err?.message || String(err),
-        },
+        errors: { ...state.errors, [node.node_id]: msg },
       }));
     } finally {
       set((state) => ({
         submitting: { ...state.submitting, [node.node_id]: false },
+      }));
+    }
+  },
+
+  flashEntity: async (entityId: string, targetBrand: string, targetVersion: string) => {
+    const { hass } = get();
+    if (!hass) return;
+
+    set((state) => ({
+      submitting: { ...state.submitting, [entityId]: true },
+      errors: { ...state.errors, [entityId]: "" },
+    }));
+
+    try {
+      await hass.callService("linkerlabs", "flash_firmware", {
+        entity_id: entityId,
+        target_brand: targetBrand,
+        target_version: targetVersion,
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      set((state) => ({
+        errors: { ...state.errors, [entityId]: msg },
+      }));
+    } finally {
+      set((state) => ({
+        submitting: { ...state.submitting, [entityId]: false },
       }));
     }
   },

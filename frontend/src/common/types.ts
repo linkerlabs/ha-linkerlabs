@@ -1,7 +1,7 @@
 export interface HomeAssistant {
   connection: {
-    sendMessagePromise: <T = any>(message: Record<string, unknown>) => Promise<T>;
-    subscribeMessage: <T = any>(
+    sendMessagePromise: <T = unknown>(message: Record<string, unknown>) => Promise<T>;
+    subscribeMessage: <T = unknown>(
       callback: (data: T) => void,
       subscribeMessage: Record<string, unknown>
     ) => Promise<() => void>;
@@ -18,10 +18,10 @@ export interface HomeAssistant {
   };
 }
 
-export interface HassEntity {
+export interface HassEntity<TAttributes = Record<string, unknown>> {
   entity_id: string;
   state: string;
-  attributes: Record<string, any>;
+  attributes: TAttributes;
   last_changed: string;
   last_updated: string;
 }
@@ -114,4 +114,12 @@ export interface CustomCardEntry {
   description: string;
   preview?: boolean;
   documentationURL?: string;
+}
+
+export interface FlashTargetParams {
+  key: string;
+  targetBrand: string;
+  targetVersion: string;
+  entityId?: string;
+  entryId?: string;
 }

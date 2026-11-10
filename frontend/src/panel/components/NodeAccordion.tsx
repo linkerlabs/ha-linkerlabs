@@ -1,28 +1,16 @@
 import React from "react";
 import type { FleetNode } from "@/common/types";
-import { formatUptime, getFriendlyBrand } from "@/panel/formatters";
+import { formatUptime } from "@/panel/formatters";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { FirmwareFlashControl } from "@/common/components/FirmwareFlashControl";
 import {
   ChevronDown,
   Activity,
-  Cpu,
-  UploadCloud,
   CheckCircle2,
-  AlertCircle,
   Wifi,
   Clock,
   Thermometer,
   Gauge,
-  Radio,
 } from "lucide-react";
 
 interface NodeAccordionProps {
@@ -51,9 +39,6 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
   onFlash,
 }) => {
   const isOnline = node.is_online !== false;
-  const isIdentical =
-    selectedBrand.toLowerCase() === node.brand.toLowerCase() &&
-    selectedVersion.toLowerCase() === node.installed_version.toLowerCase();
 
   const diagnostics = node.diagnostics || {};
   const diagEntries = Object.values(diagnostics);
@@ -66,16 +51,6 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
   const compDiag = diagEntries.find((d) =>
     d.entity_id.includes("compressor_frequency")
   );
-
-  const availableBrands =
-    node.available_brands && node.available_brands.length > 0
-      ? node.available_brands
-      : [node.brand];
-
-  const availableVersions =
-    node.available_versions && node.available_versions.length > 0
-      ? node.available_versions
-      : [node.installed_version];
 
   return (
     <div className="rounded-xl border border-slate-800 bg-slate-900/90 shadow-sm transition-all overflow-hidden mb-3">
@@ -134,7 +109,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
       {/* Expanded Drawer */}
       {isExpanded && (
         <div className="p-4 pt-3 border-t border-slate-800/80 bg-slate-950/60 space-y-5 animate-in fade-in-50 duration-150">
-          {/* Diagnostics Grid */}
+          {/* Section 1: Diagnostics Grid */}
           <div>
             <div className="text-xs font-semibold text-slate-400 flex items-center gap-1.5 mb-2.5">
               <Activity className="h-3.5 w-3.5 text-sky-400" />
@@ -230,94 +205,27 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
             </div>
           </div>
 
-          {/* Firmware Lifecycle Flashing */}
+          {/* Section 2: Reusable Firmware Flashing Control */}
           <div className="pt-2 border-t border-slate-800/60">
-            <div className="text-xs font-semibold text-slate-400 flex items-center gap-1.5 mb-2.5">
-              <Cpu className="h-3.5 w-3.5 text-sky-400" />
-              <span>Firmware Lifecycle & Differential Flashing</span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-              <div>
-                <label className="text-[11px] font-medium text-muted-foreground mb-1 block">
-                  HVAC Protocol Engine
-                </label>
-                <Select
-                  value={selectedBrand}
-                  disabled={node.ota_in_progress}
-                  onValueChange={(val) => onBrandChange(node.node_id, val)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select HVAC brand" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableBrands.map((b) => (
-                      <SelectItem key={b} value={b}>
-                        {getFriendlyBrand(b)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <label className="text-[11px] font-medium text-muted-foreground mb-1 block">
-                  Target Release
-                </label>
-                <Select
-                  value={selectedVersion}
-                  disabled={node.ota_in_progress}
-                  onValueChange={(val) => onVersionChange(node.node_id, val)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select firmware release" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableVersions.map((v) => (
-                      <SelectItem key={v} value={v}>
-                        {v} {v === node.latest_version ? "(Latest)" : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            {/* Action / Progress */}
-            {node.ota_in_progress ? (
-              <div className="rounded-lg bg-slate-900/90 border border-sky-500/30 p-3 space-y-2">
-                <div className="flex items-center justify-between text-xs font-medium text-sky-300">
-                  <span className="flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-sky-400 animate-ping" />
-                    {node.status_message || "Streaming OTA binary over port 3232..."}
-                  </span>
-                  <span className="font-mono">{node.ota_progress}%</span>
-                </div>
-                <Progress value={node.ota_progress} />
-              </div>
-            ) : (
-              <Button
-                variant="flash"
-                size="default"
-                className="w-full flex items-center justify-center gap-2"
-                disabled={!isOnline || isIdentical || isSubmitting}
-                onClick={() => onFlash(node)}
-              >
-                <UploadCloud className="h-4 w-4" />
-                {!isOnline
-                  ? "Device Offline (Port 3232 Unreachable)"
-                  : isIdentical
-                  ? "Target Protocol Engine Already Active"
-                  : "Flash Engine via LAN (Port 3232)"}
-              </Button>
-            )}
-
-            {errorMessage && (
-              <div className="mt-2.5 rounded-md border border-rose-500/30 bg-rose-500/10 p-2.5 text-xs text-rose-300 flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
-                <span>{errorMessage}</span>
-              </div>
-            )}
+            <FirmwareFlashControl
+              id={node.node_id}
+              currentBrand={node.brand}
+              currentVersion={node.installed_version}
+              latestVersion={node.latest_version}
+              availableBrands={node.available_brands || [node.brand]}
+              availableVersions={node.available_versions || [node.installed_version]}
+              isOnline={isOnline}
+              isFlashing={node.ota_in_progress}
+              progress={node.ota_progress}
+              statusMessage={node.status_message}
+              selectedBrand={selectedBrand}
+              selectedVersion={selectedVersion}
+              isSubmitting={isSubmitting}
+              errorMessage={errorMessage}
+              onBrandChange={(val) => onBrandChange(node.node_id, val)}
+              onVersionChange={(val) => onVersionChange(node.node_id, val)}
+              onFlash={() => onFlash(node)}
+            />
           </div>
         </div>
       )}

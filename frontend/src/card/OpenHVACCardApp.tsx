@@ -1,43 +1,36 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect } from "react";
 import type {
   HomeAssistant,
   OpenHVACCardConfig,
   OpenHVACAttributes,
 } from "@/common/types";
-import { getFriendlyBrand } from "@/panel/formatters";
+import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Cpu,
-  UploadCloud,
-  CheckCircle2,
-  AlertCircle,
-  Radio,
-} from "lucide-react";
+import { FirmwareFlashControl } from "@/common/components/FirmwareFlashControl";
+import { Cpu, CheckCircle2 } from "lucide-react";
 
 interface OpenHVACCardAppProps {
-  hass: HomeAssistant;
-  config: OpenHVACCardConfig;
+  hass?: HomeAssistant;
+  config?: OpenHVACCardConfig;
 }
 
 export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
-  hass,
+  hass: propHass,
   config,
 }) => {
-  const [selectedBrand, setSelectedBrand] = useState<string>("");
-  const [selectedVersion, setSelectedVersion] = useState<string>("");
-  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-  const [errorMessage, setErrorMessage] = useState<string>("");
+  // Zustand store is the single source of truth
+  const storeHass = useOpenHVACStore((s) => s.hass);
+  const selectedBrands = useOpenHVACStore((s) => s.selectedBrands);
+  const selectedVersions = useOpenHVACStore((s) => s.selectedVersions);
+  const submitting = useOpenHVACStore((s) => s.submitting);
+  const errors = useOpenHVACStore((s) => s.errors);
+  const setSelectedBrand = useOpenHVACStore((s) => s.setSelectedBrand);
+  const setSelectedVersion = useOpenHVACStore((s) => s.setSelectedVersion);
+  const flashEntity = useOpenHVACStore((s) => s.flashEntity);
 
-  // Find target update entity
+  const hass = propHass || storeHass;
+
+  // Resolve target firmware entity
   const targetEntity = React.useMemo(() => {
     if (config?.entity) return config.entity;
     if (hass?.states) {
@@ -53,11 +46,11 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
   }, [config?.entity, hass?.states]);
 
   const entity = targetEntity ? hass?.states[targetEntity] : undefined;
-
   const attrs = (entity?.attributes || {}) as OpenHVACAttributes;
-  const isOnline = entity && entity.state !== "unavailable";
-  const isFlashing = Boolean(attrs.in_progress || isSubmitting);
+  const isOnline = Boolean(entity && entity.state !== "unavailable");
   const progress = Math.min(Math.max(attrs.update_percentage ?? 0, 0), 100);
+  const isFlashing = Boolean(attrs.in_progress || (targetEntity && submitting[targetEntity]));
+
   const currentBrand = (attrs.current_brand || "mitsubishi").toLowerCase();
   const currentVersion =
     attrs.installed_version ||
@@ -67,60 +60,50 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
       ? entity?.state
       : "v1.0.0") ||
     "v1.0.0";
+
   const hwRevision = attrs.hw_revision || "Rev 1.0";
   const activeSlot = attrs.active_partition || "ota_0";
   const statusMessage =
     attrs.status_message || `Flashing target partition (${progress}%)...`;
 
-  const availableBrands: string[] =
+  const availableBrands =
     attrs.available_brands && attrs.available_brands.length > 0
       ? attrs.available_brands
       : ["mitsubishi", "daikin", "panasonic", "hisense", "midea"];
 
-  const availableVersions: string[] =
+  const availableVersions =
     attrs.available_versions && attrs.available_versions.length > 0
       ? attrs.available_versions
       : [currentVersion, attrs.latest_version].filter(Boolean) as string[];
 
-  // Sync default selection values
+  // Sync initial brand & version selections in Zustand store
   useEffect(() => {
-    if (!selectedBrand && availableBrands.length > 0) {
-      setSelectedBrand(
-        availableBrands.includes(currentBrand) ? currentBrand : availableBrands[0]
-      );
+    if (!targetEntity) return;
+
+    if (!selectedBrands[targetEntity] && availableBrands.length > 0) {
+      const defaultBrand = availableBrands.includes(currentBrand)
+        ? currentBrand
+        : availableBrands[0];
+      setSelectedBrand(targetEntity, defaultBrand);
     }
-  }, [selectedBrand, availableBrands, currentBrand]);
 
-  useEffect(() => {
-    if (!selectedVersion && availableVersions.length > 0) {
-      setSelectedVersion(
-        attrs.latest_version || currentVersion || availableVersions[0]
-      );
+    if (!selectedVersions[targetEntity] && availableVersions.length > 0) {
+      const defaultVer =
+        attrs.latest_version || currentVersion || availableVersions[0];
+      setSelectedVersion(targetEntity, defaultVer);
     }
-  }, [selectedVersion, availableVersions, attrs.latest_version, currentVersion]);
-
-  const isIdentical =
-    selectedBrand.toLowerCase() === currentBrand &&
-    selectedVersion.toLowerCase() === currentVersion.toLowerCase();
-
-  const handleFlash = async () => {
-    if (!hass || !targetEntity) return;
-
-    setIsSubmitting(true);
-    setErrorMessage("");
-
-    try {
-      await hass.callService("linkerlabs", "flash_firmware", {
-        entity_id: targetEntity,
-        target_brand: selectedBrand,
-        target_version: selectedVersion,
-      });
-    } catch (err: any) {
-      setErrorMessage(err?.message || "Failed to trigger firmware flash service");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+  }, [
+    targetEntity,
+    selectedBrands,
+    selectedVersions,
+    availableBrands,
+    availableVersions,
+    currentBrand,
+    currentVersion,
+    attrs.latest_version,
+    setSelectedBrand,
+    setSelectedVersion,
+  ]);
 
   if (!hass || !targetEntity) {
     return (
@@ -138,6 +121,12 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
     );
   }
 
+  const selectedBrand = selectedBrands[targetEntity] || currentBrand;
+  const selectedVersion =
+    selectedVersions[targetEntity] || attrs.latest_version || currentVersion;
+  const isSubmitting = Boolean(submitting[targetEntity]);
+  const errorMessage = errors[targetEntity];
+
   const deviceTitle =
     config?.title ||
     attrs.device_name ||
@@ -148,6 +137,10 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
     attrs.area ? `Area: ${attrs.area}` : null,
     attrs.ip_address ? attrs.ip_address : null,
   ].filter(Boolean);
+
+  const handleFlash = () => {
+    flashEntity(targetEntity, selectedBrand, selectedVersion);
+  };
 
   return (
     <div className="rounded-xl border border-slate-800 bg-slate-900/95 text-card-foreground shadow-md p-4 space-y-4 font-sans select-none">
@@ -195,89 +188,28 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
         </span>
       </div>
 
-      {/* Selectors */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <div>
-          <label className="text-[11px] font-medium text-muted-foreground mb-1 block">
-            HVAC Protocol Engine
-          </label>
-          <Select
-            value={selectedBrand}
-            disabled={isFlashing}
-            onValueChange={setSelectedBrand}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Select brand" />
-            </SelectTrigger>
-            <SelectContent>
-              {availableBrands.map((brand) => (
-                <SelectItem key={brand} value={brand}>
-                  {getFriendlyBrand(brand)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div>
-          <label className="text-[11px] font-medium text-muted-foreground mb-1 block">
-            Target Release
-          </label>
-          <Select
-            value={selectedVersion}
-            disabled={isFlashing}
-            onValueChange={setSelectedVersion}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Select release" />
-            </SelectTrigger>
-            <SelectContent>
-              {availableVersions.map((ver) => (
-                <SelectItem key={ver} value={ver}>
-                  {ver} {ver === attrs.latest_version ? "(Latest)" : ""}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      {/* Action / Flashing Progress */}
-      {isFlashing ? (
-        <div className="rounded-lg bg-slate-950/80 border border-sky-500/30 p-3 space-y-2">
-          <div className="flex items-center justify-between text-xs font-medium text-sky-300">
-            <span className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-sky-400 animate-ping" />
-              {statusMessage}
-            </span>
-            <span className="font-mono">{progress}%</span>
-          </div>
-          <Progress value={progress} />
-        </div>
-      ) : (
-        <Button
-          variant="flash"
-          size="default"
-          className="w-full flex items-center justify-center gap-2"
-          disabled={!isOnline || isIdentical || isSubmitting}
-          onClick={handleFlash}
-        >
-          <UploadCloud className="h-4 w-4" />
-          {!isOnline
-            ? "Device Offline (Port 3232 Unreachable)"
-            : isIdentical
-            ? "Target Engine Already Active"
-            : "Flash Engine via LAN"}
-        </Button>
-      )}
-
-      {/* Inline Error */}
-      {errorMessage && (
-        <div className="rounded-md border border-rose-500/30 bg-rose-500/10 p-2.5 text-xs text-rose-300 flex items-center gap-2">
-          <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
-          <span>{errorMessage}</span>
-        </div>
-      )}
+      {/* Reusable Firmware Flashing Control */}
+      <FirmwareFlashControl
+        id={targetEntity}
+        currentBrand={currentBrand}
+        currentVersion={currentVersion}
+        latestVersion={attrs.latest_version}
+        availableBrands={availableBrands}
+        availableVersions={availableVersions}
+        isOnline={isOnline}
+        isFlashing={isFlashing}
+        progress={progress}
+        statusMessage={statusMessage}
+        selectedBrand={selectedBrand}
+        selectedVersion={selectedVersion}
+        isSubmitting={isSubmitting}
+        errorMessage={errorMessage}
+        onBrandChange={(brand) => setSelectedBrand(targetEntity, brand)}
+        onVersionChange={(ver) => setSelectedVersion(targetEntity, ver)}
+        onFlash={handleFlash}
+        buttonLabel="Flash Engine via LAN"
+        compact
+      />
     </div>
   );
 };

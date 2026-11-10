@@ -51,10 +51,10 @@ export function createHassElement<TProps = any, TConfig = any>(
 
       // 2. Create React mount target & Radix portal anchor
       this._appContainer = document.createElement("div");
-      this._appContainer.className = "ha-react-app-root w-full min-h-full";
+      this._appContainer.className = "ha-react-app-root w-full min-h-full dark";
 
       this._portalContainer = document.createElement("div");
-      this._portalContainer.className = "ha-react-portal-root";
+      this._portalContainer.className = "ha-react-portal-root dark";
 
       this._shadowRoot.appendChild(this._appContainer);
       this._shadowRoot.appendChild(this._portalContainer);
@@ -83,6 +83,7 @@ export function createHassElement<TProps = any, TConfig = any>(
     // --- Home Assistant Panel & Card State Sync ---
     public set hass(hass: HomeAssistant) {
       this._hass = hass;
+      this._syncTheme();
       if (onHassChange) {
         onHassChange(hass);
       }
@@ -104,6 +105,7 @@ export function createHassElement<TProps = any, TConfig = any>(
       if (!this._root) {
         this._root = createRoot(this._appContainer);
       }
+      this._syncTheme();
       this._render();
     }
 
@@ -111,6 +113,21 @@ export function createHassElement<TProps = any, TConfig = any>(
       if (this._root) {
         this._root.unmount();
         this._root = undefined;
+      }
+    }
+
+    private _syncTheme(): void {
+      const isDark = this._hass?.themes?.darkMode !== false;
+      if (isDark) {
+        this._appContainer.classList.add("dark");
+        this._portalContainer.classList.add("dark");
+        this._appContainer.classList.remove("light");
+        this._portalContainer.classList.remove("light");
+      } else {
+        this._appContainer.classList.remove("dark");
+        this._portalContainer.classList.remove("dark");
+        this._appContainer.classList.add("light");
+        this._portalContainer.classList.add("light");
       }
     }
 

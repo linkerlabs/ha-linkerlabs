@@ -59,18 +59,19 @@ Home Assistant runs on a single async Python event loop (`asyncio`). Any blockin
 ### 2.5 Frontend & React Component Architecture (UI/UX Guidelines)
 The frontend (`frontend/src/`) powers both the **Lovelace Custom Card** (`OpenHVACCardBridge` -> `<OpenHVACCardApp />`) and the **OpenHVAC Management Panel** (`OpenHVACPanelBridge` -> `<OpenHVACPanelApp />`).
 1. **Modern React Standard**: The UI is built with **React 19, TypeScript, Tailwind CSS, shadcn/ui (Radix primitives), and Zustand**.
-2. **Thin Web Component Bridge**:
-   * Custom element classes (`OpenHVACPanelBridge` and `OpenHVACCardBridge`) mount React roots via `createRoot(container)` inside an `.openhvac-scope` container.
-   * On `set hass(h)`, the bridge synchronizes Home Assistant state directly into the Zustand store (`useOpenHVACStore.getState().setHass(h)`).
-   * Unmount cleanups are handled in `disconnectedCallback()`.
-3. **CSS Scoping & Isolation**:
-   * Tailwind CSS utility classes are strictly scoped with `important: ".openhvac-scope"` and global preflight disabled so that Home Assistant's header, sidebar, and other cards are never affected.
-   * Radix UI portaled elements (`SelectContent`, `DialogContent`) are rendered with the `.openhvac-scope` class to inherit custom properties and theme tokens.
-4. **Zustand Reactive Store**:
-   * Components subscribe selector-style (`useOpenHVACStore(s => s.nodes[mac])`) to prevent wasteful re-renders when Home Assistant broadcasts unrelated entity state changes.
-   * WebSocket commands (`linkerlabs/fleet/*`) live cleanly inside Zustand actions.
+2. **Universal Shadow DOM Bridge Boilerplate (`src/boilerplate/`)**:
+   * All Custom Elements are created via the universal factory `createHassElement({ component, styles, onHassChange, cardSize, getStubConfig })`.
+   * **W3C Constructable Stylesheets**: Stylesheets are loaded via Vite's native `import styles from "./index.css?inline"` and adopted once per element via `shadowRoot.adoptedStyleSheets = [sheet]`. Never inject un-scoped `<style>` tags into `document.head`.
+   * **Shadow DOM Isolation**: The custom element encapsulates its UI inside `this.attachShadow({ mode: "open" })`. Home Assistant's styles cannot leak in, and integration styles cannot leak out.
+   * **In-Tree Radix Portal Routing**: Portaled shadcn components (`SelectContent`, `DialogContent`, `TooltipContent`) must use `usePortalContainer()` to render inside `#ha-portal-root` in the Shadow DOM so they inherit the adopted stylesheet without clipping or unstyled flashes.
+3. **Zustand as the Single Source of Truth**:
+   * All shared state, optimistic actions, entity selections, and WebSocket communication (`linkerlabs/fleet/*`) live strictly inside Zustand stores (`useOpenHVACStore.ts`).
+   * On `bridge.hass = hass`, the bridge updates the store (`useOpenHVACStore.getState().setHass(hass)`). Components subscribe selector-style (`useOpenHVACStore(s => s.fleetNodes)`) to prevent unnecessary re-renders when Home Assistant updates unrelated entities.
+   * Avoid local state duplication: Cards and Panels must share action dispatchers and selection state from Zustand.
+4. **DRY Component Extraction**:
+   * Shared interactive UI blocks (e.g. `<FirmwareFlashControl />`) must be extracted into `src/common/components/` and shared between Lovelace Cards and Panels to guarantee visual and functional parity.
 5. **Single Self-Contained Bundle & Cache Invalidation**:
-   * Built via Vite with `vite-plugin-css-injected-by-js` into a single file (`custom_components/linkerlabs/dist/openhvac-card.js`).
+   * Built via Vite library mode into a single file (`custom_components/linkerlabs/dist/openhvac-card.js`).
    * Dynamic SHA-256 content hashes (`?v=<hash>`) ensure instantaneous cache invalidation upon every release or rebuild.
 
 ---
@@ -106,6 +107,10 @@ ha-openhvac/
 │   └── src/
 │       ├── index.ts             # Custom Element registration & Home Assistant iconset
 │       ├── index.css            # Scoped Tailwind CSS & shadcn slate theme
+│       ├── boilerplate/         # Universal React -> Home Assistant Shadow DOM bridge
+│       │   ├── createHassElement.tsx
+│       │   ├── PortalContext.tsx
+│       │   └── createAdoptedStylesheet.ts
 │       ├── bridges/             # Thin Custom Element bridges (createRoot mount/unmount)
 │       │   ├── panel-bridge.tsx # OpenHVACPanelBridge
 │       │   └── card-bridge.tsx  # OpenHVACCardBridge

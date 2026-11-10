@@ -1,24 +1,28 @@
 {
-  "generated_at": "2026-11-08T20:00:00Z",
+  "generated_at": "2026-11-10T15:08:50.297620+00:00",
   "brands": {
     "mitsubishi": {
       "brand": "mitsubishi",
       "board": "rev1_0",
       "firmware_version": "1.0.0",
-      "build_timestamp": "20261108-1945",
-      "build_duration_seconds": 103.1,
-      "generated_at": "2026-11-08T19:46:48.578481+00:00",
+      "build_timestamp": "20261110-1420",
+      "build_duration_seconds": 100.3,
+      "generated_at": "2026-11-10T14:40:56.761786+00:00",
       "embedded_descriptor": {
-        "file": "openhvac-mitsubishi-rev1_0-1.0.0-20261108-1945.factory.bin",
+        "file": "openhvac-mitsubishi-rev1_0-1.0.0-20261110-1420.factory.bin",
         "descriptor_offset": "0x20020",
-        "brand": "diag_tcp",
-        "firmware_version": "unknown",
+        "brand": "mitsubishi",
+        "brand_name": "Mitsubishi Electric",
+        "protocol_port": "CN105",
+        "firmware_version": "1.0.0",
         "board_revision": "Universal (OH-ESP32-R10, OH-ESP32-R11)",
-        "git_commit": "693dcf4-dirty",
+        "build_timestamp": "Nov 10 2026 14:39:59",
+        "git_commit": "4d6fc65-dirty",
         "esphome_core_version": "2026.10.2",
         "idf_version": "v5.5.6",
-        "elf_sha256": "e0f6f97b03121d636797f00ade6480823d5e461a7efe179e83be8c1a847e95c9",
-        "idf_project_name": "openhvac-mitsubishi"
+        "elf_sha256": "51e84225c3a58d14d231b4e9d1d7453adebf42d3d948978c26488ac04546f686",
+        "short_sha": "51e84225",
+        "idf_project_name": "openhvac"
       },
       "memory_analysis": {
         "brand": "mitsubishi",
@@ -26,15 +30,15 @@
         "app_partition_name": "ota_0",
         "app_partition_offset": "0x020000",
         "app_partition_size_bytes": 1966080,
-        "app_binary_size_bytes": 993648,
-        "app_free_bytes": 972432,
-        "app_used_pct": 50.54,
-        "app_free_pct": 49.46,
+        "app_binary_size_bytes": 1000624,
+        "app_free_bytes": 965456,
+        "app_used_pct": 50.89,
+        "app_free_pct": 49.11,
         "dram": {
-          "used_bytes": 51756,
+          "used_bytes": 52604,
           "total_bytes": 180736,
-          "free_bytes": 128980,
-          "used_pct": 28.64
+          "free_bytes": 128132,
+          "used_pct": 29.11
         },
         "iram": {
           "used_bytes": 77299,
@@ -43,22 +47,22 @@
           "used_pct": 58.97
         },
         "flash_code": {
-          "used_bytes": 755188,
+          "used_bytes": 759716,
           "total_bytes": 0,
           "free_bytes": 0,
           "used_pct": 0.0
         },
         "flash_data": {
-          "used_bytes": 144944,
+          "used_bytes": 147348,
           "total_bytes": 0,
           "free_bytes": 0,
           "used_pct": 0.0
         },
         "rtc_slow": {
-          "used_bytes": 80,
+          "used_bytes": 84,
           "total_bytes": 8192,
-          "free_bytes": 8112,
-          "used_pct": 0.98
+          "free_bytes": 8108,
+          "used_pct": 1.03
         },
         "partitions": [
           {
@@ -117,14 +121,136 @@
           }
         ]
       },
+      "boards": {
+        "rev1_0": {
+          "board": "rev1_0",
+          "home_assistant_ota": {
+            "filename": "openhvac-mitsubishi-rev1_0-1.0.0-20261110-1420.ota.bin",
+            "size_bytes": 1000624,
+            "sha256": "6fb6ffbf39f8b352be53db6b8dc51eff7e9706d29786e8da8c19b6d4fa3e7cf6",
+            "elf_sha256": "51e84225c3a58d14d231b4e9d1d7453adebf42d3d948978c26488ac04546f686",
+            "short_sha": "51e84225"
+          },
+          "factory_image": {
+            "filename": "openhvac-mitsubishi-rev1_0-1.0.0-20261110-1420.factory.bin",
+            "flash_offset": "0x0",
+            "size_bytes": 1131696,
+            "sha256": "b24a0aea3144bfd47f3d134c12c78fa7d1739f0c9c3acb81018e54f2443c7b09"
+          },
+          "nvs_image": {
+            "filename": "openhvac-rev1_0.factory_nvs.bin",
+            "flash_offset": "0xf000",
+            "partition_name": "factory_cal",
+            "size_bytes": 16384,
+            "sha256": "dee714fad12e61f0c3daa80442948a377c1c29cb0ba5ce3cc7d9deaf528ddf0a"
+          },
+          "memory_analysis": {
+            "brand": "mitsubishi",
+            "board": "rev1_0",
+            "app_partition_name": "ota_0",
+            "app_partition_offset": "0x020000",
+            "app_partition_size_bytes": 1966080,
+            "app_binary_size_bytes": 1000624,
+            "app_free_bytes": 965456,
+            "app_used_pct": 50.89,
+            "app_free_pct": 49.11,
+            "dram": {
+              "used_bytes": 52604,
+              "total_bytes": 180736,
+              "free_bytes": 128132,
+              "used_pct": 29.11
+            },
+            "iram": {
+              "used_bytes": 77299,
+              "total_bytes": 131072,
+              "free_bytes": 53773,
+              "used_pct": 58.97
+            },
+            "flash_code": {
+              "used_bytes": 759716,
+              "total_bytes": 0,
+              "free_bytes": 0,
+              "used_pct": 0.0
+            },
+            "flash_data": {
+              "used_bytes": 147348,
+              "total_bytes": 0,
+              "free_bytes": 0,
+              "used_pct": 0.0
+            },
+            "rtc_slow": {
+              "used_bytes": 84,
+              "total_bytes": 8192,
+              "free_bytes": 8108,
+              "used_pct": 1.03
+            },
+            "partitions": [
+              {
+                "name": "nvs",
+                "type": "data",
+                "subtype": "nvs",
+                "offset": 36864,
+                "offset_hex": "0x009000",
+                "size_bytes": 16384,
+                "size_kb": 16.0
+              },
+              {
+                "name": "otadata",
+                "type": "data",
+                "subtype": "ota",
+                "offset": 53248,
+                "offset_hex": "0x00D000",
+                "size_bytes": 8192,
+                "size_kb": 8.0
+              },
+              {
+                "name": "factory_cal",
+                "type": "data",
+                "subtype": "nvs",
+                "offset": 61440,
+                "offset_hex": "0x00F000",
+                "size_bytes": 16384,
+                "size_kb": 16.0
+              },
+              {
+                "name": "phy_init",
+                "type": "data",
+                "subtype": "phy",
+                "offset": 77824,
+                "offset_hex": "0x013000",
+                "size_bytes": 4096,
+                "size_kb": 4.0
+              },
+              {
+                "name": "ota_0",
+                "type": "app",
+                "subtype": "ota_0",
+                "offset": 131072,
+                "offset_hex": "0x020000",
+                "size_bytes": 1966080,
+                "size_kb": 1920.0
+              },
+              {
+                "name": "ota_1",
+                "type": "app",
+                "subtype": "ota_1",
+                "offset": 2097152,
+                "offset_hex": "0x200000",
+                "size_bytes": 1966080,
+                "size_kb": 1920.0
+              }
+            ]
+          }
+        }
+      },
       "jig_provisioning": {
         "flash_layout": [
           {
             "name": "factory_firmware",
-            "filename": "openhvac-mitsubishi-rev1_0-1.0.0-20261108-1945.factory.bin",
+            "filename": "openhvac-mitsubishi-rev1_0-1.0.0-20261110-1420.factory.bin",
             "flash_offset": "0x0",
-            "size_bytes": 1124720,
-            "sha256": "360d52fd751f18874c8110e345b9c548730f5c4855deb8d5aa811f15719bfe94",
+            "size_bytes": 1131696,
+            "sha256": "b24a0aea3144bfd47f3d134c12c78fa7d1739f0c9c3acb81018e54f2443c7b09",
             "description": "Monolithic turnkey image (pre-spliced with hardware NVS at 0xf000)"
           }
         ],
@@ -134,52 +260,60 @@
           "flash_offset": "0xf000",
           "partition_name": "factory_cal",
           "size_bytes": 16384,
-          "sha256": "79c60524c112b568ba77c591a712d930280bfd6f560260cd67305007a793345e",
+          "sha256": "dee714fad12e61f0c3daa80442948a377c1c29cb0ba5ce3cc7d9deaf528ddf0a",
           "description": "Standalone NVS partition for bench calibration updates only"
         }
       },
       "home_assistant_ota": {
-        "filename": "openhvac-mitsubishi-rev1_0-1.0.0-20261108-1945.ota.bin",
-        "size_bytes": 993648,
-        "sha256": "5c0b815df892fd65b0d15061d210b17d445cb45ba7506b8e1da7c90745a365dd"
+        "filename": "openhvac-mitsubishi-rev1_0-1.0.0-20261110-1420.ota.bin",
+        "size_bytes": 1000624,
+        "sha256": "6fb6ffbf39f8b352be53db6b8dc51eff7e9706d29786e8da8c19b6d4fa3e7cf6",
+        "elf_sha256": "51e84225c3a58d14d231b4e9d1d7453adebf42d3d948978c26488ac04546f686",
+        "short_sha": "51e84225"
       },
       "factory_image": {
-        "filename": "openhvac-mitsubishi-rev1_0-1.0.0-20261108-1945.factory.bin",
+        "filename": "openhvac-mitsubishi-rev1_0-1.0.0-20261110-1420.factory.bin",
         "flash_offset": "0x0",
-        "size_bytes": 1124720,
-        "sha256": "360d52fd751f18874c8110e345b9c548730f5c4855deb8d5aa811f15719bfe94"
+        "size_bytes": 1131696,
+        "sha256": "b24a0aea3144bfd47f3d134c12c78fa7d1739f0c9c3acb81018e54f2443c7b09"
       },
       "nvs_image": {
         "filename": "openhvac-rev1_0.factory_nvs.bin",
         "flash_offset": "0xf000",
         "partition_name": "factory_cal",
         "size_bytes": 16384,
-        "sha256": "79c60524c112b568ba77c591a712d930280bfd6f560260cd67305007a793345e"
+        "sha256": "dee714fad12e61f0c3daa80442948a377c1c29cb0ba5ce3cc7d9deaf528ddf0a"
       },
       "ota_image": {
-        "filename": "openhvac-mitsubishi-rev1_0-1.0.0-20261108-1945.ota.bin",
-        "size_bytes": 993648,
-        "sha256": "5c0b815df892fd65b0d15061d210b17d445cb45ba7506b8e1da7c90745a365dd"
+        "filename": "openhvac-mitsubishi-rev1_0-1.0.0-20261110-1420.ota.bin",
+        "size_bytes": 1000624,
+        "sha256": "6fb6ffbf39f8b352be53db6b8dc51eff7e9706d29786e8da8c19b6d4fa3e7cf6",
+        "elf_sha256": "51e84225c3a58d14d231b4e9d1d7453adebf42d3d948978c26488ac04546f686",
+        "short_sha": "51e84225"
       }
     },
     "daikin": {
       "brand": "daikin",
       "board": "rev1_0",
       "firmware_version": "1.0.0",
-      "build_timestamp": "20261108-1604",
-      "build_duration_seconds": 76.9,
-      "generated_at": "2026-11-08T16:05:22.750300+00:00",
+      "build_timestamp": "20261110-1420",
+      "build_duration_seconds": 416.4,
+      "generated_at": "2026-11-10T14:27:36.377343+00:00",
       "embedded_descriptor": {
-        "file": "openhvac-daikin-rev1_0-1.0.0-20261108-1604.factory.bin",
+        "file": "openhvac-daikin-rev1_0-1.0.0-20261110-1420.factory.bin",
         "descriptor_offset": "0x20020",
-        "brand": "diag_tcp",
-        "firmware_version": "unknown",
+        "brand": "daikin",
+        "brand_name": "Daikin",
+        "protocol_port": "S21",
+        "firmware_version": "1.0.0",
         "board_revision": "Universal (OH-ESP32-R10, OH-ESP32-R11)",
-        "git_commit": "0e5b35d-dirty",
+        "build_timestamp": "Nov 10 2026 14:26:40",
+        "git_commit": "4d6fc65-dirty",
         "esphome_core_version": "2026.10.2",
         "idf_version": "v5.5.6",
-        "elf_sha256": "6ec3de8049453c1ba6c5a908ee19d4acea91d9ec776d737d621e0972fa778287",
-        "idf_project_name": "openhvac-daikin"
+        "elf_sha256": "78d0651f7e7cc2beb78136defe9b2d4fb33605a0711f756e0d34835737fd03fa",
+        "short_sha": "78d0651f",
+        "idf_project_name": "openhvac"
       },
       "memory_analysis": {
         "brand": "daikin",
@@ -187,15 +321,15 @@
         "app_partition_name": "ota_0",
         "app_partition_offset": "0x020000",
         "app_partition_size_bytes": 1966080,
-        "app_binary_size_bytes": 941488,
-        "app_free_bytes": 1024592,
-        "app_used_pct": 47.89,
-        "app_free_pct": 52.11,
+        "app_binary_size_bytes": 971328,
+        "app_free_bytes": 994752,
+        "app_used_pct": 49.4,
+        "app_free_pct": 50.6,
         "dram": {
-          "used_bytes": 50348,
+          "used_bytes": 51604,
           "total_bytes": 180736,
-          "free_bytes": 130388,
-          "used_pct": 27.86
+          "free_bytes": 129132,
+          "used_pct": 28.55
         },
         "iram": {
           "used_bytes": 77299,
@@ -204,22 +338,22 @@
           "used_pct": 58.97
         },
         "flash_code": {
-          "used_bytes": 715416,
+          "used_bytes": 740320,
           "total_bytes": 0,
           "free_bytes": 0,
           "used_pct": 0.0
         },
         "flash_data": {
-          "used_bytes": 132820,
+          "used_bytes": 137704,
           "total_bytes": 0,
           "free_bytes": 0,
           "used_pct": 0.0
         },
         "rtc_slow": {
-          "used_bytes": 80,
+          "used_bytes": 84,
           "total_bytes": 8192,
-          "free_bytes": 8112,
-          "used_pct": 0.98
+          "free_bytes": 8108,
+          "used_pct": 1.03
         },
         "partitions": [
           {
@@ -278,14 +412,136 @@
           }
         ]
       },
+      "boards": {
+        "rev1_0": {
+          "board": "rev1_0",
+          "home_assistant_ota": {
+            "filename": "openhvac-daikin-rev1_0-1.0.0-20261110-1420.ota.bin",
+            "size_bytes": 971328,
+            "sha256": "22008975b540c532e2f73857fd092310ef0c90a1e64fe7867ae3b2eff2dda501",
+            "elf_sha256": "78d0651f7e7cc2beb78136defe9b2d4fb33605a0711f756e0d34835737fd03fa",
+            "short_sha": "78d0651f"
+          },
+          "factory_image": {
+            "filename": "openhvac-daikin-rev1_0-1.0.0-20261110-1420.factory.bin",
+            "flash_offset": "0x0",
+            "size_bytes": 1102400,
+            "sha256": "b0827a5f729b0397676cd27dcc17b2bdcc188d2816c388c01c56a917165b84df"
+          },
+          "nvs_image": {
+            "filename": "openhvac-rev1_0.factory_nvs.bin",
+            "flash_offset": "0xf000",
+            "partition_name": "factory_cal",
+            "size_bytes": 16384,
+            "sha256": "dee714fad12e61f0c3daa80442948a377c1c29cb0ba5ce3cc7d9deaf528ddf0a"
+          },
+          "memory_analysis": {
+            "brand": "daikin",
+            "board": "rev1_0",
+            "app_partition_name": "ota_0",
+            "app_partition_offset": "0x020000",
+            "app_partition_size_bytes": 1966080,
+            "app_binary_size_bytes": 971328,
+            "app_free_bytes": 994752,
+            "app_used_pct": 49.4,
+            "app_free_pct": 50.6,
+            "dram": {
+              "used_bytes": 51604,
+              "total_bytes": 180736,
+              "free_bytes": 129132,
+              "used_pct": 28.55
+            },
+            "iram": {
+              "used_bytes": 77299,
+              "total_bytes": 131072,
+              "free_bytes": 53773,
+              "used_pct": 58.97
+            },
+            "flash_code": {
+              "used_bytes": 740320,
+              "total_bytes": 0,
+              "free_bytes": 0,
+              "used_pct": 0.0
+            },
+            "flash_data": {
+              "used_bytes": 137704,
+              "total_bytes": 0,
+              "free_bytes": 0,
+              "used_pct": 0.0
+            },
+            "rtc_slow": {
+              "used_bytes": 84,
+              "total_bytes": 8192,
+              "free_bytes": 8108,
+              "used_pct": 1.03
+            },
+            "partitions": [
+              {
+                "name": "nvs",
+                "type": "data",
+                "subtype": "nvs",
+                "offset": 36864,
+                "offset_hex": "0x009000",
+                "size_bytes": 16384,
+                "size_kb": 16.0
+              },
+              {
+                "name": "otadata",
+                "type": "data",
+                "subtype": "ota",
+                "offset": 53248,
+                "offset_hex": "0x00D000",
+                "size_bytes": 8192,
+                "size_kb": 8.0
+              },
+              {
+                "name": "factory_cal",
+                "type": "data",
+                "subtype": "nvs",
+                "offset": 61440,
+                "offset_hex": "0x00F000",
+                "size_bytes": 16384,
+                "size_kb": 16.0
+              },
+              {
+                "name": "phy_init",
+                "type": "data",
+                "subtype": "phy",
+                "offset": 77824,
+                "offset_hex": "0x013000",
+                "size_bytes": 4096,
+                "size_kb": 4.0
+              },
+              {
+                "name": "ota_0",
+                "type": "app",
+                "subtype": "ota_0",
+                "offset": 131072,
+                "offset_hex": "0x020000",
+                "size_bytes": 1966080,
+                "size_kb": 1920.0
+              },
+              {
+                "name": "ota_1",
+                "type": "app",
+                "subtype": "ota_1",
+                "offset": 2097152,
+                "offset_hex": "0x200000",
+                "size_bytes": 1966080,
+                "size_kb": 1920.0
+              }
+            ]
+          }
+        }
+      },
       "jig_provisioning": {
         "flash_layout": [
           {
             "name": "factory_firmware",
-            "filename": "openhvac-daikin-rev1_0-1.0.0-20261108-1604.factory.bin",
+            "filename": "openhvac-daikin-rev1_0-1.0.0-20261110-1420.factory.bin",
             "flash_offset": "0x0",
-            "size_bytes": 1072560,
-            "sha256": "6da4c019a0cbb4dca07cdc2a2e1e60221ff900b1b053b110c7edd641234c488c",
+            "size_bytes": 1102400,
+            "sha256": "b0827a5f729b0397676cd27dcc17b2bdcc188d2816c388c01c56a917165b84df",
             "description": "Monolithic turnkey image (pre-spliced with hardware NVS at 0xf000)"
           }
         ],
@@ -295,374 +551,60 @@
           "flash_offset": "0xf000",
           "partition_name": "factory_cal",
           "size_bytes": 16384,
-          "sha256": "79c60524c112b568ba77c591a712d930280bfd6f560260cd67305007a793345e",
+          "sha256": "dee714fad12e61f0c3daa80442948a377c1c29cb0ba5ce3cc7d9deaf528ddf0a",
           "description": "Standalone NVS partition for bench calibration updates only"
         }
       },
       "home_assistant_ota": {
-        "filename": "openhvac-daikin-rev1_0-1.0.0-20261108-1604.ota.bin",
-        "size_bytes": 941488,
-        "sha256": "0d5b5c4d8332328f436014593b631aab4ac43c6e4d033c9b137a76bb2ba36f83"
+        "filename": "openhvac-daikin-rev1_0-1.0.0-20261110-1420.ota.bin",
+        "size_bytes": 971328,
+        "sha256": "22008975b540c532e2f73857fd092310ef0c90a1e64fe7867ae3b2eff2dda501",
+        "elf_sha256": "78d0651f7e7cc2beb78136defe9b2d4fb33605a0711f756e0d34835737fd03fa",
+        "short_sha": "78d0651f"
       },
       "factory_image": {
-        "filename": "openhvac-daikin-rev1_0-1.0.0-20261108-1604.factory.bin",
+        "filename": "openhvac-daikin-rev1_0-1.0.0-20261110-1420.factory.bin",
         "flash_offset": "0x0",
-        "size_bytes": 1072560,
-        "sha256": "6da4c019a0cbb4dca07cdc2a2e1e60221ff900b1b053b110c7edd641234c488c"
+        "size_bytes": 1102400,
+        "sha256": "b0827a5f729b0397676cd27dcc17b2bdcc188d2816c388c01c56a917165b84df"
       },
       "nvs_image": {
         "filename": "openhvac-rev1_0.factory_nvs.bin",
         "flash_offset": "0xf000",
         "partition_name": "factory_cal",
         "size_bytes": 16384,
-        "sha256": "79c60524c112b568ba77c591a712d930280bfd6f560260cd67305007a793345e"
+        "sha256": "dee714fad12e61f0c3daa80442948a377c1c29cb0ba5ce3cc7d9deaf528ddf0a"
       },
       "ota_image": {
-        "filename": "openhvac-daikin-rev1_0-1.0.0-20261108-1604.ota.bin",
-        "size_bytes": 941488,
-        "sha256": "0d5b5c4d8332328f436014593b631aab4ac43c6e4d033c9b137a76bb2ba36f83"
-      }
-    },
-    "midea": {
-      "brand": "midea",
-      "board": "rev1_0",
-      "firmware_version": "1.0.0",
-      "build_timestamp": "20261108-1604",
-      "build_duration_seconds": 100.0,
-      "generated_at": "2026-11-08T16:07:36.389373+00:00",
-      "embedded_descriptor": {
-        "file": "openhvac-midea-rev1_0-1.0.0-20261108-1604.factory.bin",
-        "descriptor_offset": "0x20020",
-        "brand": "diag_tcp",
-        "firmware_version": "unknown",
-        "board_revision": "Universal (OH-ESP32-R10, OH-ESP32-R11)",
-        "git_commit": "0e5b35d-dirty",
-        "esphome_core_version": "2026.10.2",
-        "idf_version": "v5.5.6",
-        "elf_sha256": "10bc75317ccf74d794627ca86fdac2b4c778398ffdc9d9fd47af73a5bce7b53d",
-        "idf_project_name": "openhvac-midea"
-      },
-      "memory_analysis": {
-        "brand": "midea",
-        "board": "rev1_0",
-        "app_partition_name": "ota_0",
-        "app_partition_offset": "0x020000",
-        "app_partition_size_bytes": 1966080,
-        "app_binary_size_bytes": 946992,
-        "app_free_bytes": 1019088,
-        "app_used_pct": 48.17,
-        "app_free_pct": 51.83,
-        "dram": {
-          "used_bytes": 50528,
-          "total_bytes": 180736,
-          "free_bytes": 130208,
-          "used_pct": 27.96
-        },
-        "iram": {
-          "used_bytes": 77299,
-          "total_bytes": 131072,
-          "free_bytes": 53773,
-          "used_pct": 58.97
-        },
-        "flash_code": {
-          "used_bytes": 719144,
-          "total_bytes": 0,
-          "free_bytes": 0,
-          "used_pct": 0.0
-        },
-        "flash_data": {
-          "used_bytes": 134624,
-          "total_bytes": 0,
-          "free_bytes": 0,
-          "used_pct": 0.0
-        },
-        "rtc_slow": {
-          "used_bytes": 80,
-          "total_bytes": 8192,
-          "free_bytes": 8112,
-          "used_pct": 0.98
-        },
-        "partitions": [
-          {
-            "name": "nvs",
-            "type": "data",
-            "subtype": "nvs",
-            "offset": 36864,
-            "offset_hex": "0x009000",
-            "size_bytes": 16384,
-            "size_kb": 16.0
-          },
-          {
-            "name": "otadata",
-            "type": "data",
-            "subtype": "ota",
-            "offset": 53248,
-            "offset_hex": "0x00D000",
-            "size_bytes": 8192,
-            "size_kb": 8.0
-          },
-          {
-            "name": "factory_cal",
-            "type": "data",
-            "subtype": "nvs",
-            "offset": 61440,
-            "offset_hex": "0x00F000",
-            "size_bytes": 16384,
-            "size_kb": 16.0
-          },
-          {
-            "name": "phy_init",
-            "type": "data",
-            "subtype": "phy",
-            "offset": 77824,
-            "offset_hex": "0x013000",
-            "size_bytes": 4096,
-            "size_kb": 4.0
-          },
-          {
-            "name": "ota_0",
-            "type": "app",
-            "subtype": "ota_0",
-            "offset": 131072,
-            "offset_hex": "0x020000",
-            "size_bytes": 1966080,
-            "size_kb": 1920.0
-          },
-          {
-            "name": "ota_1",
-            "type": "app",
-            "subtype": "ota_1",
-            "offset": 2097152,
-            "offset_hex": "0x200000",
-            "size_bytes": 1966080,
-            "size_kb": 1920.0
-          }
-        ]
-      },
-      "jig_provisioning": {
-        "flash_layout": [
-          {
-            "name": "factory_firmware",
-            "filename": "openhvac-midea-rev1_0-1.0.0-20261108-1604.factory.bin",
-            "flash_offset": "0x0",
-            "size_bytes": 1078064,
-            "sha256": "240e96378ff2e2f64f9655be540170ede4e60495a90d120db950472652b67604",
-            "description": "Monolithic turnkey image (pre-spliced with hardware NVS at 0xf000)"
-          }
-        ],
-        "standalone_nvs_update": {
-          "name": "hardware_nvs",
-          "filename": "openhvac-rev1_0.factory_nvs.bin",
-          "flash_offset": "0xf000",
-          "partition_name": "factory_cal",
-          "size_bytes": 16384,
-          "sha256": "79c60524c112b568ba77c591a712d930280bfd6f560260cd67305007a793345e",
-          "description": "Standalone NVS partition for bench calibration updates only"
-        }
-      },
-      "home_assistant_ota": {
-        "filename": "openhvac-midea-rev1_0-1.0.0-20261108-1604.ota.bin",
-        "size_bytes": 946992,
-        "sha256": "2a4bdb4b53afd99950039055b53fa54bbabfafd8a42d099121b89b0be1650497"
-      },
-      "factory_image": {
-        "filename": "openhvac-midea-rev1_0-1.0.0-20261108-1604.factory.bin",
-        "flash_offset": "0x0",
-        "size_bytes": 1078064,
-        "sha256": "240e96378ff2e2f64f9655be540170ede4e60495a90d120db950472652b67604"
-      },
-      "nvs_image": {
-        "filename": "openhvac-rev1_0.factory_nvs.bin",
-        "flash_offset": "0xf000",
-        "partition_name": "factory_cal",
-        "size_bytes": 16384,
-        "sha256": "79c60524c112b568ba77c591a712d930280bfd6f560260cd67305007a793345e"
-      },
-      "ota_image": {
-        "filename": "openhvac-midea-rev1_0-1.0.0-20261108-1604.ota.bin",
-        "size_bytes": 946992,
-        "sha256": "2a4bdb4b53afd99950039055b53fa54bbabfafd8a42d099121b89b0be1650497"
-      }
-    },
-    "panasonic": {
-      "brand": "panasonic",
-      "board": "rev1_0",
-      "firmware_version": "1.0.0",
-      "build_timestamp": "20261108-1604",
-      "build_duration_seconds": 387.1,
-      "generated_at": "2026-11-08T16:15:20.733333+00:00",
-      "embedded_descriptor": {
-        "file": "openhvac-panasonic-rev1_0-1.0.0-20261108-1604.factory.bin",
-        "descriptor_offset": "0x20020",
-        "brand": "diag_tcp",
-        "firmware_version": "unknown",
-        "board_revision": "Universal (OH-ESP32-R10, OH-ESP32-R11)",
-        "git_commit": "0e5b35d-dirty",
-        "esphome_core_version": "2026.10.2",
-        "idf_version": "v5.5.6",
-        "elf_sha256": "382f12b6bc92e0d5102c6ef4cd18066adff5878584ef4c13e4f58c436649cba6",
-        "idf_project_name": "openhvac-panasonic"
-      },
-      "memory_analysis": {
-        "brand": "panasonic",
-        "board": "rev1_0",
-        "app_partition_name": "ota_0",
-        "app_partition_offset": "0x020000",
-        "app_partition_size_bytes": 1966080,
-        "app_binary_size_bytes": 929136,
-        "app_free_bytes": 1036944,
-        "app_used_pct": 47.26,
-        "app_free_pct": 52.74,
-        "dram": {
-          "used_bytes": 50060,
-          "total_bytes": 180736,
-          "free_bytes": 130676,
-          "used_pct": 27.7
-        },
-        "iram": {
-          "used_bytes": 77299,
-          "total_bytes": 131072,
-          "free_bytes": 53773,
-          "used_pct": 58.97
-        },
-        "flash_code": {
-          "used_bytes": 703708,
-          "total_bytes": 0,
-          "free_bytes": 0,
-          "used_pct": 0.0
-        },
-        "flash_data": {
-          "used_bytes": 132204,
-          "total_bytes": 0,
-          "free_bytes": 0,
-          "used_pct": 0.0
-        },
-        "rtc_slow": {
-          "used_bytes": 80,
-          "total_bytes": 8192,
-          "free_bytes": 8112,
-          "used_pct": 0.98
-        },
-        "partitions": [
-          {
-            "name": "nvs",
-            "type": "data",
-            "subtype": "nvs",
-            "offset": 36864,
-            "offset_hex": "0x009000",
-            "size_bytes": 16384,
-            "size_kb": 16.0
-          },
-          {
-            "name": "otadata",
-            "type": "data",
-            "subtype": "ota",
-            "offset": 53248,
-            "offset_hex": "0x00D000",
-            "size_bytes": 8192,
-            "size_kb": 8.0
-          },
-          {
-            "name": "factory_cal",
-            "type": "data",
-            "subtype": "nvs",
-            "offset": 61440,
-            "offset_hex": "0x00F000",
-            "size_bytes": 16384,
-            "size_kb": 16.0
-          },
-          {
-            "name": "phy_init",
-            "type": "data",
-            "subtype": "phy",
-            "offset": 77824,
-            "offset_hex": "0x013000",
-            "size_bytes": 4096,
-            "size_kb": 4.0
-          },
-          {
-            "name": "ota_0",
-            "type": "app",
-            "subtype": "ota_0",
-            "offset": 131072,
-            "offset_hex": "0x020000",
-            "size_bytes": 1966080,
-            "size_kb": 1920.0
-          },
-          {
-            "name": "ota_1",
-            "type": "app",
-            "subtype": "ota_1",
-            "offset": 2097152,
-            "offset_hex": "0x200000",
-            "size_bytes": 1966080,
-            "size_kb": 1920.0
-          }
-        ]
-      },
-      "jig_provisioning": {
-        "flash_layout": [
-          {
-            "name": "factory_firmware",
-            "filename": "openhvac-panasonic-rev1_0-1.0.0-20261108-1604.factory.bin",
-            "flash_offset": "0x0",
-            "size_bytes": 1060208,
-            "sha256": "6e6d0c3d011772c9a978b717587256cc4acc03ce63516755968a08c959201971",
-            "description": "Monolithic turnkey image (pre-spliced with hardware NVS at 0xf000)"
-          }
-        ],
-        "standalone_nvs_update": {
-          "name": "hardware_nvs",
-          "filename": "openhvac-rev1_0.factory_nvs.bin",
-          "flash_offset": "0xf000",
-          "partition_name": "factory_cal",
-          "size_bytes": 16384,
-          "sha256": "79c60524c112b568ba77c591a712d930280bfd6f560260cd67305007a793345e",
-          "description": "Standalone NVS partition for bench calibration updates only"
-        }
-      },
-      "home_assistant_ota": {
-        "filename": "openhvac-panasonic-rev1_0-1.0.0-20261108-1604.ota.bin",
-        "size_bytes": 929136,
-        "sha256": "f2f9e19029e8c503ac070c34fd0fc97e7aa86d5fe4033fa3fc2ccecb28ff9ebf"
-      },
-      "factory_image": {
-        "filename": "openhvac-panasonic-rev1_0-1.0.0-20261108-1604.factory.bin",
-        "flash_offset": "0x0",
-        "size_bytes": 1060208,
-        "sha256": "6e6d0c3d011772c9a978b717587256cc4acc03ce63516755968a08c959201971"
-      },
-      "nvs_image": {
-        "filename": "openhvac-rev1_0.factory_nvs.bin",
-        "flash_offset": "0xf000",
-        "partition_name": "factory_cal",
-        "size_bytes": 16384,
-        "sha256": "79c60524c112b568ba77c591a712d930280bfd6f560260cd67305007a793345e"
-      },
-      "ota_image": {
-        "filename": "openhvac-panasonic-rev1_0-1.0.0-20261108-1604.ota.bin",
-        "size_bytes": 929136,
-        "sha256": "f2f9e19029e8c503ac070c34fd0fc97e7aa86d5fe4033fa3fc2ccecb28ff9ebf"
+        "filename": "openhvac-daikin-rev1_0-1.0.0-20261110-1420.ota.bin",
+        "size_bytes": 971328,
+        "sha256": "22008975b540c532e2f73857fd092310ef0c90a1e64fe7867ae3b2eff2dda501",
+        "elf_sha256": "78d0651f7e7cc2beb78136defe9b2d4fb33605a0711f756e0d34835737fd03fa",
+        "short_sha": "78d0651f"
       }
     },
     "hisense": {
       "brand": "hisense",
       "board": "rev1_0",
       "firmware_version": "1.0.0",
-      "build_timestamp": "20261108-1604",
-      "build_duration_seconds": 33.6,
-      "generated_at": "2026-11-08T16:05:56.347640+00:00",
+      "build_timestamp": "20261110-1420",
+      "build_duration_seconds": 260.2,
+      "generated_at": "2026-11-10T14:31:56.586247+00:00",
       "embedded_descriptor": {
-        "file": "openhvac-hisense-rev1_0-1.0.0-20261108-1604.factory.bin",
+        "file": "openhvac-hisense-rev1_0-1.0.0-20261110-1420.factory.bin",
         "descriptor_offset": "0x20020",
-        "brand": "diag_tcp",
-        "firmware_version": "unknown",
+        "brand": "hisense",
+        "brand_name": "Hisense",
+        "protocol_port": "AEH-W4 (RS-485)",
+        "firmware_version": "1.0.0",
         "board_revision": "Universal (OH-ESP32-R10, OH-ESP32-R11)",
-        "git_commit": "0e5b35d-dirty",
+        "build_timestamp": "Nov 10 2026 14:31:05",
+        "git_commit": "4d6fc65-dirty",
         "esphome_core_version": "2026.10.2",
         "idf_version": "v5.5.6",
-        "elf_sha256": "0a0224087cafdc1e383974ec34849486d296bc70082699282964be2007a1c4f8",
-        "idf_project_name": "openhvac-hisense"
+        "elf_sha256": "0b9072b58470f3d312269298d6d0c5a9cd6325b031839eaefa9b9815657a6b68",
+        "short_sha": "0b9072b5",
+        "idf_project_name": "openhvac"
       },
       "memory_analysis": {
         "brand": "hisense",
@@ -670,15 +612,15 @@
         "app_partition_name": "ota_0",
         "app_partition_offset": "0x020000",
         "app_partition_size_bytes": 1966080,
-        "app_binary_size_bytes": 883040,
-        "app_free_bytes": 1083040,
-        "app_used_pct": 44.91,
-        "app_free_pct": 55.09,
+        "app_binary_size_bytes": 912880,
+        "app_free_bytes": 1053200,
+        "app_used_pct": 46.43,
+        "app_free_pct": 53.57,
         "dram": {
-          "used_bytes": 48708,
+          "used_bytes": 49836,
           "total_bytes": 180736,
-          "free_bytes": 132028,
-          "used_pct": 26.95
+          "free_bytes": 130900,
+          "used_pct": 27.57
         },
         "iram": {
           "used_bytes": 77683,
@@ -687,22 +629,22 @@
           "used_pct": 59.27
         },
         "flash_code": {
-          "used_bytes": 664328,
+          "used_bytes": 689208,
           "total_bytes": 0,
           "free_bytes": 0,
           "used_pct": 0.0
         },
         "flash_data": {
-          "used_bytes": 125136,
+          "used_bytes": 130024,
           "total_bytes": 0,
           "free_bytes": 0,
           "used_pct": 0.0
         },
         "rtc_slow": {
-          "used_bytes": 80,
+          "used_bytes": 84,
           "total_bytes": 8192,
-          "free_bytes": 8112,
-          "used_pct": 0.98
+          "free_bytes": 8108,
+          "used_pct": 1.03
         },
         "partitions": [
           {
@@ -761,14 +703,136 @@
           }
         ]
       },
+      "boards": {
+        "rev1_0": {
+          "board": "rev1_0",
+          "home_assistant_ota": {
+            "filename": "openhvac-hisense-rev1_0-1.0.0-20261110-1420.ota.bin",
+            "size_bytes": 912880,
+            "sha256": "6c37443d75e8a04ffba598d9e512a9dacca9f1fed5360959cb2284846c66a9cc",
+            "elf_sha256": "0b9072b58470f3d312269298d6d0c5a9cd6325b031839eaefa9b9815657a6b68",
+            "short_sha": "0b9072b5"
+          },
+          "factory_image": {
+            "filename": "openhvac-hisense-rev1_0-1.0.0-20261110-1420.factory.bin",
+            "flash_offset": "0x0",
+            "size_bytes": 1043952,
+            "sha256": "a1a3cb8f8af0ad3147b8443463ae1abbb6fae9ff9630456b5841ac98698f1f96"
+          },
+          "nvs_image": {
+            "filename": "openhvac-rev1_0.factory_nvs.bin",
+            "flash_offset": "0xf000",
+            "partition_name": "factory_cal",
+            "size_bytes": 16384,
+            "sha256": "dee714fad12e61f0c3daa80442948a377c1c29cb0ba5ce3cc7d9deaf528ddf0a"
+          },
+          "memory_analysis": {
+            "brand": "hisense",
+            "board": "rev1_0",
+            "app_partition_name": "ota_0",
+            "app_partition_offset": "0x020000",
+            "app_partition_size_bytes": 1966080,
+            "app_binary_size_bytes": 912880,
+            "app_free_bytes": 1053200,
+            "app_used_pct": 46.43,
+            "app_free_pct": 53.57,
+            "dram": {
+              "used_bytes": 49836,
+              "total_bytes": 180736,
+              "free_bytes": 130900,
+              "used_pct": 27.57
+            },
+            "iram": {
+              "used_bytes": 77683,
+              "total_bytes": 131072,
+              "free_bytes": 53389,
+              "used_pct": 59.27
+            },
+            "flash_code": {
+              "used_bytes": 689208,
+              "total_bytes": 0,
+              "free_bytes": 0,
+              "used_pct": 0.0
+            },
+            "flash_data": {
+              "used_bytes": 130024,
+              "total_bytes": 0,
+              "free_bytes": 0,
+              "used_pct": 0.0
+            },
+            "rtc_slow": {
+              "used_bytes": 84,
+              "total_bytes": 8192,
+              "free_bytes": 8108,
+              "used_pct": 1.03
+            },
+            "partitions": [
+              {
+                "name": "nvs",
+                "type": "data",
+                "subtype": "nvs",
+                "offset": 36864,
+                "offset_hex": "0x009000",
+                "size_bytes": 16384,
+                "size_kb": 16.0
+              },
+              {
+                "name": "otadata",
+                "type": "data",
+                "subtype": "ota",
+                "offset": 53248,
+                "offset_hex": "0x00D000",
+                "size_bytes": 8192,
+                "size_kb": 8.0
+              },
+              {
+                "name": "factory_cal",
+                "type": "data",
+                "subtype": "nvs",
+                "offset": 61440,
+                "offset_hex": "0x00F000",
+                "size_bytes": 16384,
+                "size_kb": 16.0
+              },
+              {
+                "name": "phy_init",
+                "type": "data",
+                "subtype": "phy",
+                "offset": 77824,
+                "offset_hex": "0x013000",
+                "size_bytes": 4096,
+                "size_kb": 4.0
+              },
+              {
+                "name": "ota_0",
+                "type": "app",
+                "subtype": "ota_0",
+                "offset": 131072,
+                "offset_hex": "0x020000",
+                "size_bytes": 1966080,
+                "size_kb": 1920.0
+              },
+              {
+                "name": "ota_1",
+                "type": "app",
+                "subtype": "ota_1",
+                "offset": 2097152,
+                "offset_hex": "0x200000",
+                "size_bytes": 1966080,
+                "size_kb": 1920.0
+              }
+            ]
+          }
+        }
+      },
       "jig_provisioning": {
         "flash_layout": [
           {
             "name": "factory_firmware",
-            "filename": "openhvac-hisense-rev1_0-1.0.0-20261108-1604.factory.bin",
+            "filename": "openhvac-hisense-rev1_0-1.0.0-20261110-1420.factory.bin",
             "flash_offset": "0x0",
-            "size_bytes": 1014112,
-            "sha256": "1e0dad1f01f27065b7463c4a6bfa9572eec84e2219c778cc015b49d87aec2336",
+            "size_bytes": 1043952,
+            "sha256": "a1a3cb8f8af0ad3147b8443463ae1abbb6fae9ff9630456b5841ac98698f1f96",
             "description": "Monolithic turnkey image (pre-spliced with hardware NVS at 0xf000)"
           }
         ],
@@ -778,32 +842,909 @@
           "flash_offset": "0xf000",
           "partition_name": "factory_cal",
           "size_bytes": 16384,
-          "sha256": "79c60524c112b568ba77c591a712d930280bfd6f560260cd67305007a793345e",
+          "sha256": "dee714fad12e61f0c3daa80442948a377c1c29cb0ba5ce3cc7d9deaf528ddf0a",
           "description": "Standalone NVS partition for bench calibration updates only"
         }
       },
       "home_assistant_ota": {
-        "filename": "openhvac-hisense-rev1_0-1.0.0-20261108-1604.ota.bin",
-        "size_bytes": 883040,
-        "sha256": "f7639c5092b78de6667e62c1265e383cc7006ec5bd1a94e70524f9dce2a80244"
+        "filename": "openhvac-hisense-rev1_0-1.0.0-20261110-1420.ota.bin",
+        "size_bytes": 912880,
+        "sha256": "6c37443d75e8a04ffba598d9e512a9dacca9f1fed5360959cb2284846c66a9cc",
+        "elf_sha256": "0b9072b58470f3d312269298d6d0c5a9cd6325b031839eaefa9b9815657a6b68",
+        "short_sha": "0b9072b5"
       },
       "factory_image": {
-        "filename": "openhvac-hisense-rev1_0-1.0.0-20261108-1604.factory.bin",
+        "filename": "openhvac-hisense-rev1_0-1.0.0-20261110-1420.factory.bin",
         "flash_offset": "0x0",
-        "size_bytes": 1014112,
-        "sha256": "1e0dad1f01f27065b7463c4a6bfa9572eec84e2219c778cc015b49d87aec2336"
+        "size_bytes": 1043952,
+        "sha256": "a1a3cb8f8af0ad3147b8443463ae1abbb6fae9ff9630456b5841ac98698f1f96"
       },
       "nvs_image": {
         "filename": "openhvac-rev1_0.factory_nvs.bin",
         "flash_offset": "0xf000",
         "partition_name": "factory_cal",
         "size_bytes": 16384,
-        "sha256": "79c60524c112b568ba77c591a712d930280bfd6f560260cd67305007a793345e"
+        "sha256": "dee714fad12e61f0c3daa80442948a377c1c29cb0ba5ce3cc7d9deaf528ddf0a"
       },
       "ota_image": {
-        "filename": "openhvac-hisense-rev1_0-1.0.0-20261108-1604.ota.bin",
-        "size_bytes": 883040,
-        "sha256": "f7639c5092b78de6667e62c1265e383cc7006ec5bd1a94e70524f9dce2a80244"
+        "filename": "openhvac-hisense-rev1_0-1.0.0-20261110-1420.ota.bin",
+        "size_bytes": 912880,
+        "sha256": "6c37443d75e8a04ffba598d9e512a9dacca9f1fed5360959cb2284846c66a9cc",
+        "elf_sha256": "0b9072b58470f3d312269298d6d0c5a9cd6325b031839eaefa9b9815657a6b68",
+        "short_sha": "0b9072b5"
+      }
+    },
+    "midea": {
+      "brand": "midea",
+      "board": "rev1_0",
+      "firmware_version": "1.0.0",
+      "build_timestamp": "20261110-1420",
+      "build_duration_seconds": 439.8,
+      "generated_at": "2026-11-10T14:39:16.443490+00:00",
+      "embedded_descriptor": {
+        "file": "openhvac-midea-rev1_0-1.0.0-20261110-1420.factory.bin",
+        "descriptor_offset": "0x20020",
+        "brand": "midea",
+        "brand_name": "Midea",
+        "protocol_port": "UART SmartPort",
+        "firmware_version": "1.0.0",
+        "board_revision": "Universal (OH-ESP32-R10, OH-ESP32-R11)",
+        "build_timestamp": "Nov 10 2026 14:38:15",
+        "git_commit": "4d6fc65-dirty",
+        "esphome_core_version": "2026.10.2",
+        "idf_version": "v5.5.6",
+        "elf_sha256": "bb0d9d6316a02ffc3b67bac9a3579b8309b5a730bbbc5f8b60789edadec4c121",
+        "short_sha": "bb0d9d63",
+        "idf_project_name": "openhvac"
+      },
+      "memory_analysis": {
+        "brand": "midea",
+        "board": "rev1_0",
+        "app_partition_name": "ota_0",
+        "app_partition_offset": "0x020000",
+        "app_partition_size_bytes": 1966080,
+        "app_binary_size_bytes": 976912,
+        "app_free_bytes": 989168,
+        "app_used_pct": 49.69,
+        "app_free_pct": 50.31,
+        "dram": {
+          "used_bytes": 51792,
+          "total_bytes": 180736,
+          "free_bytes": 128944,
+          "used_pct": 28.66
+        },
+        "iram": {
+          "used_bytes": 77299,
+          "total_bytes": 131072,
+          "free_bytes": 53773,
+          "used_pct": 58.97
+        },
+        "flash_code": {
+          "used_bytes": 744116,
+          "total_bytes": 0,
+          "free_bytes": 0,
+          "used_pct": 0.0
+        },
+        "flash_data": {
+          "used_bytes": 139508,
+          "total_bytes": 0,
+          "free_bytes": 0,
+          "used_pct": 0.0
+        },
+        "rtc_slow": {
+          "used_bytes": 84,
+          "total_bytes": 8192,
+          "free_bytes": 8108,
+          "used_pct": 1.03
+        },
+        "partitions": [
+          {
+            "name": "nvs",
+            "type": "data",
+            "subtype": "nvs",
+            "offset": 36864,
+            "offset_hex": "0x009000",
+            "size_bytes": 16384,
+            "size_kb": 16.0
+          },
+          {
+            "name": "otadata",
+            "type": "data",
+            "subtype": "ota",
+            "offset": 53248,
+            "offset_hex": "0x00D000",
+            "size_bytes": 8192,
+            "size_kb": 8.0
+          },
+          {
+            "name": "factory_cal",
+            "type": "data",
+            "subtype": "nvs",
+            "offset": 61440,
+            "offset_hex": "0x00F000",
+            "size_bytes": 16384,
+            "size_kb": 16.0
+          },
+          {
+            "name": "phy_init",
+            "type": "data",
+            "subtype": "phy",
+            "offset": 77824,
+            "offset_hex": "0x013000",
+            "size_bytes": 4096,
+            "size_kb": 4.0
+          },
+          {
+            "name": "ota_0",
+            "type": "app",
+            "subtype": "ota_0",
+            "offset": 131072,
+            "offset_hex": "0x020000",
+            "size_bytes": 1966080,
+            "size_kb": 1920.0
+          },
+          {
+            "name": "ota_1",
+            "type": "app",
+            "subtype": "ota_1",
+            "offset": 2097152,
+            "offset_hex": "0x200000",
+            "size_bytes": 1966080,
+            "size_kb": 1920.0
+          }
+        ]
+      },
+      "boards": {
+        "rev1_0": {
+          "board": "rev1_0",
+          "home_assistant_ota": {
+            "filename": "openhvac-midea-rev1_0-1.0.0-20261110-1420.ota.bin",
+            "size_bytes": 976912,
+            "sha256": "838534c4b8b4ae239e7a7b731a5bc294d13a3c016625b69ba1e2d4ad9e328e12",
+            "elf_sha256": "bb0d9d6316a02ffc3b67bac9a3579b8309b5a730bbbc5f8b60789edadec4c121",
+            "short_sha": "bb0d9d63"
+          },
+          "factory_image": {
+            "filename": "openhvac-midea-rev1_0-1.0.0-20261110-1420.factory.bin",
+            "flash_offset": "0x0",
+            "size_bytes": 1107984,
+            "sha256": "c680f58354cc2eb3a9198bd9b1bc964e15f4937fb4219933e8112ab0faa0f852"
+          },
+          "nvs_image": {
+            "filename": "openhvac-rev1_0.factory_nvs.bin",
+            "flash_offset": "0xf000",
+            "partition_name": "factory_cal",
+            "size_bytes": 16384,
+            "sha256": "dee714fad12e61f0c3daa80442948a377c1c29cb0ba5ce3cc7d9deaf528ddf0a"
+          },
+          "memory_analysis": {
+            "brand": "midea",
+            "board": "rev1_0",
+            "app_partition_name": "ota_0",
+            "app_partition_offset": "0x020000",
+            "app_partition_size_bytes": 1966080,
+            "app_binary_size_bytes": 976912,
+            "app_free_bytes": 989168,
+            "app_used_pct": 49.69,
+            "app_free_pct": 50.31,
+            "dram": {
+              "used_bytes": 51792,
+              "total_bytes": 180736,
+              "free_bytes": 128944,
+              "used_pct": 28.66
+            },
+            "iram": {
+              "used_bytes": 77299,
+              "total_bytes": 131072,
+              "free_bytes": 53773,
+              "used_pct": 58.97
+            },
+            "flash_code": {
+              "used_bytes": 744116,
+              "total_bytes": 0,
+              "free_bytes": 0,
+              "used_pct": 0.0
+            },
+            "flash_data": {
+              "used_bytes": 139508,
+              "total_bytes": 0,
+              "free_bytes": 0,
+              "used_pct": 0.0
+            },
+            "rtc_slow": {
+              "used_bytes": 84,
+              "total_bytes": 8192,
+              "free_bytes": 8108,
+              "used_pct": 1.03
+            },
+            "partitions": [
+              {
+                "name": "nvs",
+                "type": "data",
+                "subtype": "nvs",
+                "offset": 36864,
+                "offset_hex": "0x009000",
+                "size_bytes": 16384,
+                "size_kb": 16.0
+              },
+              {
+                "name": "otadata",
+                "type": "data",
+                "subtype": "ota",
+                "offset": 53248,
+                "offset_hex": "0x00D000",
+                "size_bytes": 8192,
+                "size_kb": 8.0
+              },
+              {
+                "name": "factory_cal",
+                "type": "data",
+                "subtype": "nvs",
+                "offset": 61440,
+                "offset_hex": "0x00F000",
+                "size_bytes": 16384,
+                "size_kb": 16.0
+              },
+              {
+                "name": "phy_init",
+                "type": "data",
+                "subtype": "phy",
+                "offset": 77824,
+                "offset_hex": "0x013000",
+                "size_bytes": 4096,
+                "size_kb": 4.0
+              },
+              {
+                "name": "ota_0",
+                "type": "app",
+                "subtype": "ota_0",
+                "offset": 131072,
+                "offset_hex": "0x020000",
+                "size_bytes": 1966080,
+                "size_kb": 1920.0
+              },
+              {
+                "name": "ota_1",
+                "type": "app",
+                "subtype": "ota_1",
+                "offset": 2097152,
+                "offset_hex": "0x200000",
+                "size_bytes": 1966080,
+                "size_kb": 1920.0
+              }
+            ]
+          }
+        }
+      },
+      "jig_provisioning": {
+        "flash_layout": [
+          {
+            "name": "factory_firmware",
+            "filename": "openhvac-midea-rev1_0-1.0.0-20261110-1420.factory.bin",
+            "flash_offset": "0x0",
+            "size_bytes": 1107984,
+            "sha256": "c680f58354cc2eb3a9198bd9b1bc964e15f4937fb4219933e8112ab0faa0f852",
+            "description": "Monolithic turnkey image (pre-spliced with hardware NVS at 0xf000)"
+          }
+        ],
+        "standalone_nvs_update": {
+          "name": "hardware_nvs",
+          "filename": "openhvac-rev1_0.factory_nvs.bin",
+          "flash_offset": "0xf000",
+          "partition_name": "factory_cal",
+          "size_bytes": 16384,
+          "sha256": "dee714fad12e61f0c3daa80442948a377c1c29cb0ba5ce3cc7d9deaf528ddf0a",
+          "description": "Standalone NVS partition for bench calibration updates only"
+        }
+      },
+      "home_assistant_ota": {
+        "filename": "openhvac-midea-rev1_0-1.0.0-20261110-1420.ota.bin",
+        "size_bytes": 976912,
+        "sha256": "838534c4b8b4ae239e7a7b731a5bc294d13a3c016625b69ba1e2d4ad9e328e12",
+        "elf_sha256": "bb0d9d6316a02ffc3b67bac9a3579b8309b5a730bbbc5f8b60789edadec4c121",
+        "short_sha": "bb0d9d63"
+      },
+      "factory_image": {
+        "filename": "openhvac-midea-rev1_0-1.0.0-20261110-1420.factory.bin",
+        "flash_offset": "0x0",
+        "size_bytes": 1107984,
+        "sha256": "c680f58354cc2eb3a9198bd9b1bc964e15f4937fb4219933e8112ab0faa0f852"
+      },
+      "nvs_image": {
+        "filename": "openhvac-rev1_0.factory_nvs.bin",
+        "flash_offset": "0xf000",
+        "partition_name": "factory_cal",
+        "size_bytes": 16384,
+        "sha256": "dee714fad12e61f0c3daa80442948a377c1c29cb0ba5ce3cc7d9deaf528ddf0a"
+      },
+      "ota_image": {
+        "filename": "openhvac-midea-rev1_0-1.0.0-20261110-1420.ota.bin",
+        "size_bytes": 976912,
+        "sha256": "838534c4b8b4ae239e7a7b731a5bc294d13a3c016625b69ba1e2d4ad9e328e12",
+        "elf_sha256": "bb0d9d6316a02ffc3b67bac9a3579b8309b5a730bbbc5f8b60789edadec4c121",
+        "short_sha": "bb0d9d63"
+      }
+    },
+    "panasonic": {
+      "brand": "panasonic",
+      "board": "rev1_0",
+      "firmware_version": "1.0.0",
+      "build_timestamp": "20261110-1420",
+      "build_duration_seconds": 429.4,
+      "generated_at": "2026-11-10T14:48:06.139396+00:00",
+      "embedded_descriptor": {
+        "file": "openhvac-panasonic-rev1_0-1.0.0-20261110-1420.factory.bin",
+        "descriptor_offset": "0x20020",
+        "brand": "panasonic",
+        "brand_name": "Panasonic",
+        "protocol_port": "CN-CNT",
+        "firmware_version": "1.0.0",
+        "board_revision": "Universal (OH-ESP32-R10, OH-ESP32-R11)",
+        "build_timestamp": "Nov 10 2026 14:47:08",
+        "git_commit": "4d6fc65-dirty",
+        "esphome_core_version": "2026.10.2",
+        "idf_version": "v5.5.6",
+        "elf_sha256": "6ca1ca0c4c14ed9482a8892e5e6a3072abf848fe25dd280698fc65b973fcdff5",
+        "short_sha": "6ca1ca0c",
+        "idf_project_name": "openhvac"
+      },
+      "memory_analysis": {
+        "brand": "panasonic",
+        "board": "rev1_0",
+        "app_partition_name": "ota_0",
+        "app_partition_offset": "0x020000",
+        "app_partition_size_bytes": 1966080,
+        "app_binary_size_bytes": 959072,
+        "app_free_bytes": 1007008,
+        "app_used_pct": 48.78,
+        "app_free_pct": 51.22,
+        "dram": {
+          "used_bytes": 51332,
+          "total_bytes": 180736,
+          "free_bytes": 129404,
+          "used_pct": 28.4
+        },
+        "iram": {
+          "used_bytes": 77299,
+          "total_bytes": 131072,
+          "free_bytes": 53773,
+          "used_pct": 58.97
+        },
+        "flash_code": {
+          "used_bytes": 728712,
+          "total_bytes": 0,
+          "free_bytes": 0,
+          "used_pct": 0.0
+        },
+        "flash_data": {
+          "used_bytes": 137072,
+          "total_bytes": 0,
+          "free_bytes": 0,
+          "used_pct": 0.0
+        },
+        "rtc_slow": {
+          "used_bytes": 84,
+          "total_bytes": 8192,
+          "free_bytes": 8108,
+          "used_pct": 1.03
+        },
+        "partitions": [
+          {
+            "name": "nvs",
+            "type": "data",
+            "subtype": "nvs",
+            "offset": 36864,
+            "offset_hex": "0x009000",
+            "size_bytes": 16384,
+            "size_kb": 16.0
+          },
+          {
+            "name": "otadata",
+            "type": "data",
+            "subtype": "ota",
+            "offset": 53248,
+            "offset_hex": "0x00D000",
+            "size_bytes": 8192,
+            "size_kb": 8.0
+          },
+          {
+            "name": "factory_cal",
+            "type": "data",
+            "subtype": "nvs",
+            "offset": 61440,
+            "offset_hex": "0x00F000",
+            "size_bytes": 16384,
+            "size_kb": 16.0
+          },
+          {
+            "name": "phy_init",
+            "type": "data",
+            "subtype": "phy",
+            "offset": 77824,
+            "offset_hex": "0x013000",
+            "size_bytes": 4096,
+            "size_kb": 4.0
+          },
+          {
+            "name": "ota_0",
+            "type": "app",
+            "subtype": "ota_0",
+            "offset": 131072,
+            "offset_hex": "0x020000",
+            "size_bytes": 1966080,
+            "size_kb": 1920.0
+          },
+          {
+            "name": "ota_1",
+            "type": "app",
+            "subtype": "ota_1",
+            "offset": 2097152,
+            "offset_hex": "0x200000",
+            "size_bytes": 1966080,
+            "size_kb": 1920.0
+          }
+        ]
+      },
+      "boards": {
+        "rev1_0": {
+          "board": "rev1_0",
+          "home_assistant_ota": {
+            "filename": "openhvac-panasonic-rev1_0-1.0.0-20261110-1420.ota.bin",
+            "size_bytes": 959072,
+            "sha256": "2a3357ef8ab08f9210e3d290c6c8d91db1df07e0d5c9913d85bf206a545146bc",
+            "elf_sha256": "6ca1ca0c4c14ed9482a8892e5e6a3072abf848fe25dd280698fc65b973fcdff5",
+            "short_sha": "6ca1ca0c"
+          },
+          "factory_image": {
+            "filename": "openhvac-panasonic-rev1_0-1.0.0-20261110-1420.factory.bin",
+            "flash_offset": "0x0",
+            "size_bytes": 1090144,
+            "sha256": "2fd85efd180b181e6a6cb64a53fc45a461658018eced9e0725a39e5ebd519bd5"
+          },
+          "nvs_image": {
+            "filename": "openhvac-rev1_0.factory_nvs.bin",
+            "flash_offset": "0xf000",
+            "partition_name": "factory_cal",
+            "size_bytes": 16384,
+            "sha256": "dee714fad12e61f0c3daa80442948a377c1c29cb0ba5ce3cc7d9deaf528ddf0a"
+          },
+          "memory_analysis": {
+            "brand": "panasonic",
+            "board": "rev1_0",
+            "app_partition_name": "ota_0",
+            "app_partition_offset": "0x020000",
+            "app_partition_size_bytes": 1966080,
+            "app_binary_size_bytes": 959072,
+            "app_free_bytes": 1007008,
+            "app_used_pct": 48.78,
+            "app_free_pct": 51.22,
+            "dram": {
+              "used_bytes": 51332,
+              "total_bytes": 180736,
+              "free_bytes": 129404,
+              "used_pct": 28.4
+            },
+            "iram": {
+              "used_bytes": 77299,
+              "total_bytes": 131072,
+              "free_bytes": 53773,
+              "used_pct": 58.97
+            },
+            "flash_code": {
+              "used_bytes": 728712,
+              "total_bytes": 0,
+              "free_bytes": 0,
+              "used_pct": 0.0
+            },
+            "flash_data": {
+              "used_bytes": 137072,
+              "total_bytes": 0,
+              "free_bytes": 0,
+              "used_pct": 0.0
+            },
+            "rtc_slow": {
+              "used_bytes": 84,
+              "total_bytes": 8192,
+              "free_bytes": 8108,
+              "used_pct": 1.03
+            },
+            "partitions": [
+              {
+                "name": "nvs",
+                "type": "data",
+                "subtype": "nvs",
+                "offset": 36864,
+                "offset_hex": "0x009000",
+                "size_bytes": 16384,
+                "size_kb": 16.0
+              },
+              {
+                "name": "otadata",
+                "type": "data",
+                "subtype": "ota",
+                "offset": 53248,
+                "offset_hex": "0x00D000",
+                "size_bytes": 8192,
+                "size_kb": 8.0
+              },
+              {
+                "name": "factory_cal",
+                "type": "data",
+                "subtype": "nvs",
+                "offset": 61440,
+                "offset_hex": "0x00F000",
+                "size_bytes": 16384,
+                "size_kb": 16.0
+              },
+              {
+                "name": "phy_init",
+                "type": "data",
+                "subtype": "phy",
+                "offset": 77824,
+                "offset_hex": "0x013000",
+                "size_bytes": 4096,
+                "size_kb": 4.0
+              },
+              {
+                "name": "ota_0",
+                "type": "app",
+                "subtype": "ota_0",
+                "offset": 131072,
+                "offset_hex": "0x020000",
+                "size_bytes": 1966080,
+                "size_kb": 1920.0
+              },
+              {
+                "name": "ota_1",
+                "type": "app",
+                "subtype": "ota_1",
+                "offset": 2097152,
+                "offset_hex": "0x200000",
+                "size_bytes": 1966080,
+                "size_kb": 1920.0
+              }
+            ]
+          }
+        }
+      },
+      "jig_provisioning": {
+        "flash_layout": [
+          {
+            "name": "factory_firmware",
+            "filename": "openhvac-panasonic-rev1_0-1.0.0-20261110-1420.factory.bin",
+            "flash_offset": "0x0",
+            "size_bytes": 1090144,
+            "sha256": "2fd85efd180b181e6a6cb64a53fc45a461658018eced9e0725a39e5ebd519bd5",
+            "description": "Monolithic turnkey image (pre-spliced with hardware NVS at 0xf000)"
+          }
+        ],
+        "standalone_nvs_update": {
+          "name": "hardware_nvs",
+          "filename": "openhvac-rev1_0.factory_nvs.bin",
+          "flash_offset": "0xf000",
+          "partition_name": "factory_cal",
+          "size_bytes": 16384,
+          "sha256": "dee714fad12e61f0c3daa80442948a377c1c29cb0ba5ce3cc7d9deaf528ddf0a",
+          "description": "Standalone NVS partition for bench calibration updates only"
+        }
+      },
+      "home_assistant_ota": {
+        "filename": "openhvac-panasonic-rev1_0-1.0.0-20261110-1420.ota.bin",
+        "size_bytes": 959072,
+        "sha256": "2a3357ef8ab08f9210e3d290c6c8d91db1df07e0d5c9913d85bf206a545146bc",
+        "elf_sha256": "6ca1ca0c4c14ed9482a8892e5e6a3072abf848fe25dd280698fc65b973fcdff5",
+        "short_sha": "6ca1ca0c"
+      },
+      "factory_image": {
+        "filename": "openhvac-panasonic-rev1_0-1.0.0-20261110-1420.factory.bin",
+        "flash_offset": "0x0",
+        "size_bytes": 1090144,
+        "sha256": "2fd85efd180b181e6a6cb64a53fc45a461658018eced9e0725a39e5ebd519bd5"
+      },
+      "nvs_image": {
+        "filename": "openhvac-rev1_0.factory_nvs.bin",
+        "flash_offset": "0xf000",
+        "partition_name": "factory_cal",
+        "size_bytes": 16384,
+        "sha256": "dee714fad12e61f0c3daa80442948a377c1c29cb0ba5ce3cc7d9deaf528ddf0a"
+      },
+      "ota_image": {
+        "filename": "openhvac-panasonic-rev1_0-1.0.0-20261110-1420.ota.bin",
+        "size_bytes": 959072,
+        "sha256": "2a3357ef8ab08f9210e3d290c6c8d91db1df07e0d5c9913d85bf206a545146bc",
+        "elf_sha256": "6ca1ca0c4c14ed9482a8892e5e6a3072abf848fe25dd280698fc65b973fcdff5",
+        "short_sha": "6ca1ca0c"
+      }
+    },
+    "hisense_druidblack": {
+      "brand": "hisense_druidblack",
+      "board": "rev1_0",
+      "firmware_version": "1.0.0",
+      "build_timestamp": "20261110-1504",
+      "build_duration_seconds": 288.0,
+      "generated_at": "2026-11-10T15:08:49.711361+00:00",
+      "embedded_descriptor": {
+        "file": "openhvac-hisense_druidblack-rev1_0-1.0.0-20261110-1504.factory.bin",
+        "descriptor_offset": "0x20020",
+        "brand": "hisense",
+        "brand_name": "Hisense",
+        "protocol_port": "AEH-W4 (RS-485)",
+        "firmware_version": "1.0.0",
+        "board_revision": "Universal (OH-ESP32-R10, OH-ESP32-R11)",
+        "build_timestamp": "Nov 10 2026 15:07:54",
+        "git_commit": "4d6fc65-dirty",
+        "esphome_core_version": "2026.10.2",
+        "idf_version": "v5.5.6",
+        "elf_sha256": "c2795b57257db828067d439f4600ca9d71c5afc298b36d0911c9876d344af96e",
+        "short_sha": "c2795b57",
+        "idf_project_name": "openhvac"
+      },
+      "memory_analysis": {
+        "brand": "hisense_druidblack",
+        "board": "rev1_0",
+        "app_partition_name": "ota_0",
+        "app_partition_offset": "0x020000",
+        "app_partition_size_bytes": 1966080,
+        "app_binary_size_bytes": 931584,
+        "app_free_bytes": 1034496,
+        "app_used_pct": 47.38,
+        "app_free_pct": 52.62,
+        "dram": {
+          "used_bytes": 50636,
+          "total_bytes": 180736,
+          "free_bytes": 130100,
+          "used_pct": 28.02
+        },
+        "iram": {
+          "used_bytes": 77683,
+          "total_bytes": 131072,
+          "free_bytes": 53389,
+          "used_pct": 59.27
+        },
+        "flash_code": {
+          "used_bytes": 702976,
+          "total_bytes": 0,
+          "free_bytes": 0,
+          "used_pct": 0.0
+        },
+        "flash_data": {
+          "used_bytes": 134960,
+          "total_bytes": 0,
+          "free_bytes": 0,
+          "used_pct": 0.0
+        },
+        "rtc_slow": {
+          "used_bytes": 84,
+          "total_bytes": 8192,
+          "free_bytes": 8108,
+          "used_pct": 1.03
+        },
+        "partitions": [
+          {
+            "name": "nvs",
+            "type": "data",
+            "subtype": "nvs",
+            "offset": 36864,
+            "offset_hex": "0x009000",
+            "size_bytes": 16384,
+            "size_kb": 16.0
+          },
+          {
+            "name": "otadata",
+            "type": "data",
+            "subtype": "ota",
+            "offset": 53248,
+            "offset_hex": "0x00D000",
+            "size_bytes": 8192,
+            "size_kb": 8.0
+          },
+          {
+            "name": "factory_cal",
+            "type": "data",
+            "subtype": "nvs",
+            "offset": 61440,
+            "offset_hex": "0x00F000",
+            "size_bytes": 16384,
+            "size_kb": 16.0
+          },
+          {
+            "name": "phy_init",
+            "type": "data",
+            "subtype": "phy",
+            "offset": 77824,
+            "offset_hex": "0x013000",
+            "size_bytes": 4096,
+            "size_kb": 4.0
+          },
+          {
+            "name": "ota_0",
+            "type": "app",
+            "subtype": "ota_0",
+            "offset": 131072,
+            "offset_hex": "0x020000",
+            "size_bytes": 1966080,
+            "size_kb": 1920.0
+          },
+          {
+            "name": "ota_1",
+            "type": "app",
+            "subtype": "ota_1",
+            "offset": 2097152,
+            "offset_hex": "0x200000",
+            "size_bytes": 1966080,
+            "size_kb": 1920.0
+          }
+        ]
+      },
+      "boards": {
+        "rev1_0": {
+          "board": "rev1_0",
+          "home_assistant_ota": {
+            "filename": "openhvac-hisense_druidblack-rev1_0-1.0.0-20261110-1504.ota.bin",
+            "size_bytes": 931584,
+            "sha256": "67c269cba4a7f1ca5fcb55e7d2b2aed2da366529e6ad430ed71a435ec028f111",
+            "elf_sha256": "c2795b57257db828067d439f4600ca9d71c5afc298b36d0911c9876d344af96e",
+            "short_sha": "c2795b57"
+          },
+          "factory_image": {
+            "filename": "openhvac-hisense_druidblack-rev1_0-1.0.0-20261110-1504.factory.bin",
+            "flash_offset": "0x0",
+            "size_bytes": 1062656,
+            "sha256": "3feaddfa0ad6f9e929335f15df61cf7ac7b9062acda72144f6ba9da046685bbc"
+          },
+          "nvs_image": {
+            "filename": "openhvac-rev1_0.factory_nvs.bin",
+            "flash_offset": "0xf000",
+            "partition_name": "factory_cal",
+            "size_bytes": 16384,
+            "sha256": "dee714fad12e61f0c3daa80442948a377c1c29cb0ba5ce3cc7d9deaf528ddf0a"
+          },
+          "memory_analysis": {
+            "brand": "hisense_druidblack",
+            "board": "rev1_0",
+            "app_partition_name": "ota_0",
+            "app_partition_offset": "0x020000",
+            "app_partition_size_bytes": 1966080,
+            "app_binary_size_bytes": 931584,
+            "app_free_bytes": 1034496,
+            "app_used_pct": 47.38,
+            "app_free_pct": 52.62,
+            "dram": {
+              "used_bytes": 50636,
+              "total_bytes": 180736,
+              "free_bytes": 130100,
+              "used_pct": 28.02
+            },
+            "iram": {
+              "used_bytes": 77683,
+              "total_bytes": 131072,
+              "free_bytes": 53389,
+              "used_pct": 59.27
+            },
+            "flash_code": {
+              "used_bytes": 702976,
+              "total_bytes": 0,
+              "free_bytes": 0,
+              "used_pct": 0.0
+            },
+            "flash_data": {
+              "used_bytes": 134960,
+              "total_bytes": 0,
+              "free_bytes": 0,
+              "used_pct": 0.0
+            },
+            "rtc_slow": {
+              "used_bytes": 84,
+              "total_bytes": 8192,
+              "free_bytes": 8108,
+              "used_pct": 1.03
+            },
+            "partitions": [
+              {
+                "name": "nvs",
+                "type": "data",
+                "subtype": "nvs",
+                "offset": 36864,
+                "offset_hex": "0x009000",
+                "size_bytes": 16384,
+                "size_kb": 16.0
+              },
+              {
+                "name": "otadata",
+                "type": "data",
+                "subtype": "ota",
+                "offset": 53248,
+                "offset_hex": "0x00D000",
+                "size_bytes": 8192,
+                "size_kb": 8.0
+              },
+              {
+                "name": "factory_cal",
+                "type": "data",
+                "subtype": "nvs",
+                "offset": 61440,
+                "offset_hex": "0x00F000",
+                "size_bytes": 16384,
+                "size_kb": 16.0
+              },
+              {
+                "name": "phy_init",
+                "type": "data",
+                "subtype": "phy",
+                "offset": 77824,
+                "offset_hex": "0x013000",
+                "size_bytes": 4096,
+                "size_kb": 4.0
+              },
+              {
+                "name": "ota_0",
+                "type": "app",
+                "subtype": "ota_0",
+                "offset": 131072,
+                "offset_hex": "0x020000",
+                "size_bytes": 1966080,
+                "size_kb": 1920.0
+              },
+              {
+                "name": "ota_1",
+                "type": "app",
+                "subtype": "ota_1",
+                "offset": 2097152,
+                "offset_hex": "0x200000",
+                "size_bytes": 1966080,
+                "size_kb": 1920.0
+              }
+            ]
+          }
+        }
+      },
+      "jig_provisioning": {
+        "flash_layout": [
+          {
+            "name": "factory_firmware",
+            "filename": "openhvac-hisense_druidblack-rev1_0-1.0.0-20261110-1504.factory.bin",
+            "flash_offset": "0x0",
+            "size_bytes": 1062656,
+            "sha256": "3feaddfa0ad6f9e929335f15df61cf7ac7b9062acda72144f6ba9da046685bbc",
+            "description": "Monolithic turnkey image (pre-spliced with hardware NVS at 0xf000)"
+          }
+        ],
+        "standalone_nvs_update": {
+          "name": "hardware_nvs",
+          "filename": "openhvac-rev1_0.factory_nvs.bin",
+          "flash_offset": "0xf000",
+          "partition_name": "factory_cal",
+          "size_bytes": 16384,
+          "sha256": "dee714fad12e61f0c3daa80442948a377c1c29cb0ba5ce3cc7d9deaf528ddf0a",
+          "description": "Standalone NVS partition for bench calibration updates only"
+        }
+      },
+      "home_assistant_ota": {
+        "filename": "openhvac-hisense_druidblack-rev1_0-1.0.0-20261110-1504.ota.bin",
+        "size_bytes": 931584,
+        "sha256": "67c269cba4a7f1ca5fcb55e7d2b2aed2da366529e6ad430ed71a435ec028f111",
+        "elf_sha256": "c2795b57257db828067d439f4600ca9d71c5afc298b36d0911c9876d344af96e",
+        "short_sha": "c2795b57"
+      },
+      "factory_image": {
+        "filename": "openhvac-hisense_druidblack-rev1_0-1.0.0-20261110-1504.factory.bin",
+        "flash_offset": "0x0",
+        "size_bytes": 1062656,
+        "sha256": "3feaddfa0ad6f9e929335f15df61cf7ac7b9062acda72144f6ba9da046685bbc"
+      },
+      "nvs_image": {
+        "filename": "openhvac-rev1_0.factory_nvs.bin",
+        "flash_offset": "0xf000",
+        "partition_name": "factory_cal",
+        "size_bytes": 16384,
+        "sha256": "dee714fad12e61f0c3daa80442948a377c1c29cb0ba5ce3cc7d9deaf528ddf0a"
+      },
+      "ota_image": {
+        "filename": "openhvac-hisense_druidblack-rev1_0-1.0.0-20261110-1504.ota.bin",
+        "size_bytes": 931584,
+        "sha256": "67c269cba4a7f1ca5fcb55e7d2b2aed2da366529e6ad430ed71a435ec028f111",
+        "elf_sha256": "c2795b57257db828067d439f4600ca9d71c5afc298b36d0911c9876d344af96e",
+        "short_sha": "c2795b57"
       }
     }
   }

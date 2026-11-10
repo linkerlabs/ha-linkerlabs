@@ -5,7 +5,13 @@ import type {
   OpenHVACAttributes,
 } from "@/common/types";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
-import { Badge } from "@/components/ui/badge";
+import {
+  ConnectionStatusIndicator,
+  BrandBadge,
+  SlotBadge,
+  VersionBadge,
+  HwRevisionBadge,
+} from "@/common/components/Badges";
 import { FirmwareFlashControl } from "@/common/components/FirmwareFlashControl";
 import { Cpu, CheckCircle2 } from "lucide-react";
 
@@ -49,7 +55,9 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
   const attrs = (entity?.attributes || {}) as OpenHVACAttributes;
   const isOnline = Boolean(entity && entity.state !== "unavailable");
   const progress = Math.min(Math.max(attrs.update_percentage ?? 0, 0), 100);
-  const isFlashing = Boolean(attrs.in_progress || (targetEntity && submitting[targetEntity]));
+  const isFlashing = Boolean(
+    attrs.in_progress || (targetEntity && submitting[targetEntity])
+  );
 
   const currentBrand = (attrs.current_brand || "mitsubishi").toLowerCase();
   const currentVersion =
@@ -74,7 +82,7 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
   const availableVersions =
     attrs.available_versions && attrs.available_versions.length > 0
       ? attrs.available_versions
-      : [currentVersion, attrs.latest_version].filter(Boolean) as string[];
+      : ([currentVersion, attrs.latest_version].filter(Boolean) as string[]);
 
   // Sync initial brand & version selections in Zustand store
   useEffect(() => {
@@ -107,7 +115,7 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
 
   if (!hass || !targetEntity) {
     return (
-      <div className="p-4 text-xs text-muted-foreground">
+      <div className="p-4 text-xs text-[var(--ha-text-secondary,#9ca3af)]">
         Searching for OpenHVAC firmware entities...
       </div>
     );
@@ -133,7 +141,7 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
     (attrs.mac_suffix ? `OpenHVAC — ${attrs.mac_suffix}` : "OpenHVAC");
 
   const subtitleParts = [
-    attrs.serial_number ? `SN: ${attrs.serial_number}` : "Firmware Lifecycle Supervisor",
+    attrs.serial_number ? `SN: ${attrs.serial_number}` : "Firmware Manager",
     attrs.area ? `Area: ${attrs.area}` : null,
     attrs.ip_address ? attrs.ip_address : null,
   ].filter(Boolean);
@@ -142,8 +150,11 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
     flashEntity(targetEntity, selectedBrand, selectedVersion);
   };
 
+  const hasUpdate =
+    Boolean(attrs.latest_version) && attrs.latest_version !== currentVersion;
+
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/95 text-card-foreground shadow-md p-4 space-y-4 font-sans select-none">
+    <div className="rounded-xl border border-[var(--ha-card-border,rgba(255,255,255,0.12))] bg-[var(--ha-card,#111827)] text-[var(--ha-text-primary,#f3f4f6)] shadow-sm p-4 space-y-4 font-sans select-none">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -151,17 +162,15 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
             <Cpu className="h-4 w-4" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-foreground tracking-tight">
+            <h3 className="text-sm font-semibold text-[var(--ha-text-primary,#f3f4f6)] tracking-tight">
               {deviceTitle}
             </h3>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[11px] text-[var(--ha-text-secondary,#9ca3af)]">
               {subtitleParts.join(" • ")}
             </p>
           </div>
         </div>
-        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700/60">
-          {hwRevision}
-        </span>
+        <HwRevisionBadge rev={hwRevision} />
       </div>
 
       {/* Badges Bar */}
@@ -171,18 +180,10 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
             SN: {attrs.mac_suffix}
           </span>
         )}
-        <Badge variant={isOnline ? "online" : "offline"}>
-          ● {isOnline ? "Online" : "Offline"}
-        </Badge>
-        <Badge variant="brand">
-          {currentBrand.toUpperCase()}
-        </Badge>
-        <Badge variant="version">
-          v{currentVersion}
-        </Badge>
-        <Badge variant="slot">
-          Slot: {activeSlot}
-        </Badge>
+        <ConnectionStatusIndicator isOnline={isOnline} />
+        <BrandBadge brand={currentBrand} />
+        <SlotBadge slot={activeSlot} />
+        <VersionBadge version={currentVersion} hasUpdate={hasUpdate} />
         <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center gap-1 font-medium">
           <CheckCircle2 className="h-3 w-3" /> CRC-32 OK
         </span>

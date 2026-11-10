@@ -3,6 +3,7 @@ import { useOpenHVACStore, type FilterStatus } from "@/store/useOpenHVACStore";
 import { UnmanagedBanner } from "./components/UnmanagedBanner";
 import { NodeAccordion } from "./components/NodeAccordion";
 import { ActionModals } from "./components/ActionModals";
+import { LiveTerminalModal } from "./components/LiveTerminalModal";
 import { Button } from "@/components/ui/button";
 import {
   RefreshCw,
@@ -117,8 +118,9 @@ export const OpenHVACPanelApp: React.FC = () => {
 
   return (
     <div className="min-h-full flex flex-col bg-[var(--ha-bg,#0b0f19)] text-[var(--ha-text-primary,#f3f4f6)] font-sans selection:bg-sky-500/30">
-      {/* Action Modals Container (Restart, Rollback, Changelog) */}
+      {/* Action Modals Container (Restart, Rollback, Changelog, Live Terminal) */}
       <ActionModals />
+      <LiveTerminalModal />
 
       {/* App Header (Non-sticky to avoid clipping under Home Assistant toolbars) */}
       <header className="flex items-center justify-between border-b border-[var(--ha-card-border,rgba(255,255,255,0.12))] bg-[var(--ha-card,#111827)] px-4 sm:px-6 py-4 shadow-sm">

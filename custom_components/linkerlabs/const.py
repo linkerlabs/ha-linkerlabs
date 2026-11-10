@@ -20,6 +20,11 @@ MANUFACTURER: Final = "LinkerLabs"
 
 # Default Network Ports
 DEFAULT_OTA_PORT: Final = 3232
+DEFAULT_DIAG_PORT: Final = 8888
+
+# Diagnostic Stream Watchdog & Buffering
+DIAG_HEARTBEAT_INTERVAL_SEC: Final = 4
+DIAG_BUFFER_MAX_LINES: Final = 500
 
 # Configuration Keys
 CONF_HOST: Final = "host"

@@ -6,10 +6,11 @@ import type {
   FleetResponse,
   FleetSummary,
   FleetWebSocketEvent,
+  TerminalLine,
 } from "@/common/types";
 
 export type FilterStatus = "all" | "outdated" | "online" | "offline";
-export type ModalType = "restart" | "rollback" | "changelog" | null;
+export type ModalType = "restart" | "rollback" | "changelog" | "terminal" | null;
 
 interface ActiveModalState {
   type: ModalType;
@@ -61,6 +62,13 @@ interface OpenHVACStore {
   adoptCandidate: (candidateId: string) => Promise<boolean>;
   batchFlash: (targetVersion?: string, targetBrand?: string, nodeIds?: string[]) => Promise<void>;
   getReleaseNotes: (version?: string) => Promise<string | null>;
+  subscribeTerminal: (
+    entryId: string,
+    onLine: (line: TerminalLine) => void,
+    onHistory?: (lines: TerminalLine[]) => void,
+    onState?: (state: string, detail?: string) => void
+  ) => Promise<() => void>;
+  sendTerminalData: (entryId: string, data: string) => Promise<boolean>;
 }
 
 /**
@@ -482,5 +490,47 @@ export const useOpenHVACStore = create<OpenHVACStore>((set, get) => ({
       }));
     }
     return resp?.release_notes ?? null;
+  },
+
+  subscribeTerminal: async (
+    entryId: string,
+    onLine: (line: TerminalLine) => void,
+    onHistory?: (lines: TerminalLine[]) => void,
+    onState?: (state: string, detail?: string) => void
+  ) => {
+    const { hass } = get();
+    if (!hass?.connection) return () => {};
+
+    try {
+      const unsub = await hass.connection.subscribeMessage<any>(
+        (event) => {
+          if (event?.type === "line" && event.line) {
+            onLine(event.line);
+          } else if (event?.type === "history" && Array.isArray(event.history)) {
+            onHistory?.(event.history);
+          } else if (event?.type === "state" && event.state) {
+            onState?.(event.state, event.detail);
+          }
+        },
+        {
+          type: "linkerlabs/terminal/subscribe",
+          entry_id: entryId,
+        }
+      );
+      return unsub;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      onState?.("error", msg);
+      return () => {};
+    }
+  },
+
+  sendTerminalData: async (entryId: string, data: string) => {
+    const resp = await callRpc<{ success: boolean }>(get().hass, {
+      type: "linkerlabs/terminal/send",
+      entry_id: entryId,
+      data,
+    });
+    return resp?.success ?? false;
   },
 }));

@@ -29,6 +29,8 @@ WS_TYPE_CANCEL_FLASH = f"{DOMAIN}/fleet/cancel_flash"
 WS_TYPE_GET_RELEASE_NOTES = f"{DOMAIN}/fleet/get_release_notes"
 WS_TYPE_ADOPT_NODE = f"{DOMAIN}/fleet/adopt_node"
 WS_TYPE_BATCH_FLASH = f"{DOMAIN}/fleet/batch_flash"
+WS_TYPE_TERMINAL_SUBSCRIBE = f"{DOMAIN}/terminal/subscribe"
+WS_TYPE_TERMINAL_SEND = f"{DOMAIN}/terminal/send"
 
 
 def _get_hub(hass: HomeAssistant) -> OpenHVACFleetHub:
@@ -384,6 +386,95 @@ async def ws_batch_flash(
     connection.send_result(msg["id"], {"success": True, **res})
 
 
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_TERMINAL_SUBSCRIBE,
+    vol.Required("entry_id"): str,
+})
+@websocket_api.async_response
+async def ws_subscribe_terminal(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Subscribe to on-demand diagnostic TCP terminal streaming for a node."""
+    hub, node = _resolve_target_node(hass, connection, msg)
+    if not node:
+        return
+
+    entry_id = msg["entry_id"]
+    host = getattr(node, "host", None) or getattr(node, "ip_address", None)
+    if not host and hasattr(node, "config_data"):
+        host = getattr(node.config_data, "host", None)
+
+    if not host:
+        connection.send_error(
+            msg["id"],
+            "missing_host",
+            f"Node {entry_id} has no valid IP address or host configured",
+        )
+        return
+
+    msg_id = msg["id"]
+
+    @callback
+    def _on_event(event_data: dict[str, Any]) -> None:
+        connection.send_event(msg_id, event_data)
+
+    try:
+        unsub, history = await hub.terminal_manager.async_subscribe(
+            entry_id=entry_id,
+            host=host,
+            listener=_on_event,
+        )
+    except Exception as err:
+        connection.send_error(
+            msg_id,
+            "connection_failed",
+            f"Failed to connect to diagnostic terminal at {host}:8888: {err}",
+        )
+        return
+
+    connection.subscriptions[msg_id] = unsub
+    connection.send_result(
+        msg_id,
+        {
+            "status": "connected",
+            "entry_id": entry_id,
+            "host": host,
+            "history": history,
+        },
+    )
+    if history:
+        connection.send_event(msg_id, {"type": "history", "history": history})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_TERMINAL_SEND,
+    vol.Required("entry_id"): str,
+    vol.Required("data"): str,
+})
+@websocket_api.async_response
+async def ws_send_terminal(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Send text data or command to the active diagnostic terminal session."""
+    hub = _get_hub(hass)
+    entry_id = msg["entry_id"]
+    data = msg["data"]
+
+    try:
+        await hub.terminal_manager.async_send(entry_id, data)
+        connection.send_result(msg["id"], {"success": True})
+    except Exception as err:
+        connection.send_error(
+            msg["id"],
+            "send_failed",
+            f"Failed to send data to terminal {entry_id}: {err}",
+        )
+
+
 ALL_WS_COMMANDS = (
     ws_get_fleet,
     ws_subscribe_fleet,
@@ -396,6 +487,8 @@ ALL_WS_COMMANDS = (
     ws_get_release_notes,
     ws_adopt_node,
     ws_batch_flash,
+    ws_subscribe_terminal,
+    ws_send_terminal,
 )
 
 

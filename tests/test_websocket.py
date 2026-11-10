@@ -16,6 +16,7 @@ if str(_COMPONENT_PATH) not in sys.path:
 
 import pytest
 from custom_components.linkerlabs.const import DOMAIN
+from custom_components.linkerlabs.hub import OpenHVACFleetHub
 from custom_components.linkerlabs.websocket.commands import (
     async_register_websocket_commands,
     ws_flash_node,
@@ -241,4 +242,77 @@ def test_command_registration():
     mock_hass = MagicMock()
     async_register_websocket_commands(mock_hass)
     from homeassistant.components import websocket_api
-    assert websocket_api.async_register_command.call_count == 11
+    assert websocket_api.async_register_command.call_count == 13
+
+
+@pytest.mark.asyncio
+async def test_ws_terminal_commands_flow():
+    """Test ws_subscribe_terminal and ws_send_terminal."""
+    from custom_components.linkerlabs.websocket.commands import (
+        ws_subscribe_terminal,
+        ws_send_terminal,
+    )
+
+    mock_hass = MagicMock()
+    mock_conn = MagicMock()
+    mock_conn.subscriptions = {}
+
+    hub = OpenHVACFleetHub(mock_hass)
+    mock_hass.data = {DOMAIN: hub}
+
+    # Test node not found
+    await ws_subscribe_terminal(
+        mock_hass,
+        mock_conn,
+        {"id": 1, "type": "linkerlabs/terminal/subscribe", "entry_id": "nonexistent"},
+    )
+    mock_conn.send_error.assert_called_with(
+        1, "node_not_found", "No active LinkerLabs node found for ID 'nonexistent'"
+    )
+
+    # Add mock node
+    mock_node = MagicMock()
+    mock_node.entry_id = "node_123"
+    mock_node.host = "192.168.3.100"
+    hub["node_123"] = mock_node
+
+    # Mock terminal manager methods
+    unsub_called = False
+    def mock_unsub():
+        nonlocal unsub_called
+        unsub_called = True
+
+    hub.terminal_manager.async_subscribe = AsyncMock(
+        return_value=(mock_unsub, [{"timestamp": "12:00:00", "text": "BOOT", "level": "system"}])
+    )
+    hub.terminal_manager.async_send = AsyncMock(return_value=None)
+
+    # Test subscribe success
+    await ws_subscribe_terminal(
+        mock_hass,
+        mock_conn,
+        {"id": 2, "type": "linkerlabs/terminal/subscribe", "entry_id": "node_123"},
+    )
+    mock_conn.send_result.assert_called_with(
+        2,
+        {
+            "status": "connected",
+            "entry_id": "node_123",
+            "host": "192.168.3.100",
+            "history": [{"timestamp": "12:00:00", "text": "BOOT", "level": "system"}],
+        },
+    )
+    assert 2 in mock_conn.subscriptions
+
+    # Unsubscribe test
+    mock_conn.subscriptions[2]()
+    assert unsub_called is True
+
+    # Test send command
+    await ws_send_terminal(
+        mock_hass,
+        mock_conn,
+        {"id": 3, "type": "linkerlabs/terminal/send", "entry_id": "node_123", "data": "status"},
+    )
+    hub.terminal_manager.async_send.assert_called_with("node_123", "status")
+    mock_conn.send_result.assert_called_with(3, {"success": True})

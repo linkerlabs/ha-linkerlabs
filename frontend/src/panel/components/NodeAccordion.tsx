@@ -18,6 +18,7 @@ import {
   FileText,
   Activity,
   Ban,
+  Terminal,
 } from "lucide-react";
 
 interface NodeAccordionProps {
@@ -167,6 +168,20 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
               >
                 <FileText className="h-4 w-4 text-[var(--ha-text-secondary,#9ca3af)]" />
                 <span>Changelog</span>
+              </Button>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveModal("terminal", node);
+                }}
+                className="h-9 px-3 text-sm border-[var(--ha-card-border,rgba(255,255,255,0.15))] bg-[var(--ha-card,#111827)] text-[var(--ha-text-primary,#f3f4f6)] hover:bg-slate-800 flex items-center gap-2"
+                title="Open live on-demand diagnostic stream and bus sniffer"
+              >
+                <Terminal className="h-4 w-4 text-emerald-400" />
+                <span>Live Terminal</span>
               </Button>
             </div>
 

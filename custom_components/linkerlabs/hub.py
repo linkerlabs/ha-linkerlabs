@@ -14,6 +14,7 @@ from homeassistant.helpers.entity_registry import EVENT_ENTITY_REGISTRY_UPDATED
 from .const import DOMAIN
 from .github_client import GitHubReleaseManager
 from .helpers import async_get_unmanaged_openhvac_candidates
+from .terminal import OpenHVACTerminalManager
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,6 +30,7 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
         """Initialize the OpenHVAC Fleet Hub."""
         self.hass = hass
         self.github_manager = GitHubReleaseManager(hass)
+        self.terminal_manager = OpenHVACTerminalManager(hass)
         self._nodes: dict[str, Any] = {}
         self._subscribers: dict[int, Callable[[str, dict[str, Any]], None]] = {}
         self._sub_counter: int = 0
@@ -320,6 +322,7 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
 
     async def async_teardown(self) -> None:
         """Clean teardown on integration unload."""
+        await self.terminal_manager.async_teardown_all()
         for unsub in self._unsub_listeners:
             unsub()
         self._unsub_listeners.clear()

@@ -11,11 +11,11 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
 from ..const import DOMAIN
-from ..coordinator import OpenHVACCoordinator
 from ..helpers import (
     async_get_unmanaged_openhvac_candidates,
     clean_mac,
 )
+from ..hub import OpenHVACFleetHub
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -24,17 +24,43 @@ WS_TYPE_SUBSCRIBE_FLEET = f"{DOMAIN}/fleet/subscribe"
 WS_TYPE_FLASH_NODE = f"{DOMAIN}/fleet/flash_node"
 WS_TYPE_REFRESH_FLEET = f"{DOMAIN}/fleet/refresh"
 WS_TYPE_PROBE_NODE = f"{DOMAIN}/fleet/probe_node"
+WS_TYPE_RESTART_NODE = f"{DOMAIN}/fleet/restart_node"
+WS_TYPE_ROLLBACK_NODE = f"{DOMAIN}/fleet/rollback_node"
+WS_TYPE_CANCEL_FLASH = f"{DOMAIN}/fleet/cancel_flash"
+WS_TYPE_GET_RELEASE_NOTES = f"{DOMAIN}/fleet/get_release_notes"
+WS_TYPE_ADOPT_NODE = f"{DOMAIN}/fleet/adopt_node"
+WS_TYPE_BATCH_FLASH = f"{DOMAIN}/fleet/batch_flash"
+
+
+def _get_hub(hass: HomeAssistant) -> OpenHVACFleetHub:
+    """Resolve the FleetHub singleton from hass.data, ensuring backward compatibility."""
+    hub = hass.data.get(DOMAIN)
+    if isinstance(hub, OpenHVACFleetHub):
+        return hub
+
+    # Fallback wrapper for tests or legacy dict storage
+    compat_hub = OpenHVACFleetHub(hass)
+    if isinstance(hub, dict):
+        for k, v in hub.items():
+            compat_hub[k] = v
+    hass.data[DOMAIN] = compat_hub
+    return compat_hub
 
 
 def serialize_fleet_payload(hass: HomeAssistant) -> dict[str, Any]:
-    """Serialize all managed OpenHVAC coordinators and unmanaged candidates into a standard DTO."""
-    coordinators: dict[str, Any] = hass.data.get(DOMAIN, {})
+    """Serialize all managed OpenHVAC coordinators/nodes and unmanaged candidates into standard DTO."""
+    hub_data = hass.data.get(DOMAIN)
+    if isinstance(hub_data, OpenHVACFleetHub):
+        return hub_data.get_fleet_snapshot()
 
-    managed_nodes = [
-        coord.to_fleet_node_dict()
-        for coord in coordinators.values()
-        if isinstance(coord, OpenHVACCoordinator)
-    ]
+    coordinators: dict[str, Any] = hub_data if isinstance(hub_data, dict) else {}
+
+    managed_nodes = []
+    for coord in coordinators.values():
+        if hasattr(coord, "to_fleet_node_dict"):
+            managed_nodes.append(coord.to_fleet_node_dict())
+        elif hasattr(coord, "to_dict"):
+            managed_nodes.append(coord.to_dict())
 
     unmanaged = [
         {
@@ -80,30 +106,48 @@ def ws_subscribe_fleet(
 ) -> None:
     """Subscribe to real-time LinkerLabs fleet status and OTA progress streaming."""
     msg_id = msg["id"]
+    hub = _get_hub(hass)
 
     @callback
-    def _send_fleet_update() -> None:
-        """Push real-time fleet snapshot to this active client connection."""
-        connection.send_event(msg_id, serialize_fleet_payload(hass))
+    def _send_fleet_event(event_type: str, data: dict[str, Any]) -> None:
+        """Push granular fleet event to this active client connection."""
+        connection.send_event(
+            msg_id,
+            {"event": event_type, "data": data},
+        )
 
-    coordinators: dict[str, Any] = hass.data.get(DOMAIN, {})
-    unsubs: list[Any] = []
-    for coord in coordinators.values():
-        if isinstance(coord, OpenHVACCoordinator) and hasattr(coord, "async_add_listener"):
-            unsubs.append(coord.async_add_listener(_send_fleet_update))
-            if hasattr(hass, "async_create_task") and hasattr(coord, "async_check_reachability"):
-                hass.async_create_task(coord.async_check_reachability(timeout=1.0))
+    # Subscribe with automatic cleanup
+    unsub_hub = hub.async_subscribe(_send_fleet_event)
+
+    # Also attach coordinator listeners for legacy test mocks that bypass hub
+    unsubs_coord: list[Any] = []
+    for coord in list(hub.values()):
+        if hasattr(coord, "async_add_listener"):
+            @callback
+            def _send_compat_update() -> None:
+                connection.send_event(msg_id, serialize_fleet_payload(hass))
+            unsubs_coord.append(coord.async_add_listener(_send_compat_update))
 
     @callback
     def _unsubscribe() -> None:
         """Clean up listeners when client disconnects or unmounts."""
-        for unsub in unsubs:
+        unsub_hub()
+        for unsub in unsubs_coord:
             unsub()
 
     connection.subscriptions[msg_id] = _unsubscribe
     connection.send_result(msg_id)
+
     # Immediately dispatch initial state snapshot to the client
-    connection.send_event(msg_id, serialize_fleet_payload(hass))
+    initial_snapshot = hub.get_fleet_snapshot()
+    connection.send_event(
+        msg_id,
+        {
+            "event": "snapshot",
+            **initial_snapshot,
+            "data": initial_snapshot,
+        },
+    )
 
 
 @websocket_api.websocket_command({
@@ -123,16 +167,10 @@ async def ws_flash_node(
     target_brand = msg.get("target_brand")
     target_version = msg.get("target_version")
 
-    coordinator: OpenHVACCoordinator | None = hass.data.get(DOMAIN, {}).get(entry_id)
-    if not coordinator:
-        # Fallback: check if entry_id was passed as a MAC
-        clean_target = clean_mac(entry_id)
-        for coord in hass.data.get(DOMAIN, {}).values():
-            if isinstance(coord, OpenHVACCoordinator) and coord.clean_mac == clean_target:
-                coordinator = coord
-                break
+    hub = _get_hub(hass)
+    target_node = hub.get_node(entry_id)
 
-    if not coordinator:
+    if not target_node:
         connection.send_error(
             msg["id"],
             "node_not_found",
@@ -142,14 +180,15 @@ async def ws_flash_node(
 
     _LOGGER.info(
         "WebSocket flash requested for node %s: brand=%s, version=%s",
-        coordinator.mac,
+        getattr(target_node, "mac", entry_id),
         target_brand,
         target_version,
     )
 
     try:
+        clean_mac_val = getattr(target_node, "clean_mac", clean_mac(entry_id))
         hass.async_create_task(
-            coordinator.async_flash_target_firmware(
+            target_node.async_flash_target_firmware(
                 brand=target_brand,
                 version=target_version,
             )
@@ -158,7 +197,7 @@ async def ws_flash_node(
             msg["id"],
             {
                 "success": True,
-                "node_id": f"openhvac_{coordinator.clean_mac}",
+                "node_id": f"openhvac_{clean_mac_val}",
                 "status": "flashing_started",
             },
         )
@@ -176,13 +215,8 @@ async def ws_refresh_fleet(
     msg: dict[str, Any],
 ) -> None:
     """Force refresh GitHub releases and hardware states across the entire fleet."""
-    coordinators: dict[str, Any] = hass.data.get(DOMAIN, {})
-    for coord in list(coordinators.values()):
-        if isinstance(coord, OpenHVACCoordinator):
-            await coord.async_refresh_releases(force_refresh=True)
-            await coord.async_check_reachability(timeout=1.0)
-            coord.async_update_listeners()
-
+    hub = _get_hub(hass)
+    await hub.async_refresh_fleet()
     connection.send_result(msg["id"], {"success": True, "refreshed": True})
 
 
@@ -198,36 +232,17 @@ async def ws_probe_node(
 ) -> None:
     """Perform fast, non-blocking on-demand TCP presence probe."""
     entry_id: str | None = msg.get("entry_id")
-    coordinators: dict[str, Any] = hass.data.get(DOMAIN, {})
+    hub = _get_hub(hass)
 
-    if entry_id:
-        coord = coordinators.get(entry_id)
-        if not coord or not isinstance(coord, OpenHVACCoordinator):
-            connection.send_error(
-                msg["id"],
-                "node_not_found",
-                f"No active LinkerLabs node found for ID '{entry_id}'",
-            )
-            return
-        target_coords = [coord]
-    else:
-        target_coords = [
-            c for c in coordinators.values() if isinstance(c, OpenHVACCoordinator)
-        ]
+    if entry_id and not hub.get_node(entry_id):
+        connection.send_error(
+            msg["id"],
+            "node_not_found",
+            f"No active LinkerLabs node found for ID '{entry_id}'",
+        )
+        return
 
-    results: list[dict[str, Any]] = []
-    loop = asyncio.get_running_loop()
-    for coord in target_coords:
-        start_time = loop.time()
-        is_online = await coord.async_check_reachability(timeout=1.0)
-        elapsed_ms = round((loop.time() - start_time) * 1000, 1)
-        coord.async_update_listeners()
-        results.append({
-            "entry_id": coord.entry.entry_id,
-            "node_id": f"openhvac_{coord.clean_mac}",
-            "is_online": is_online,
-            "latency_ms": elapsed_ms,
-        })
+    results = await hub.async_probe_nodes(entry_id)
 
     connection.send_result(
         msg["id"],
@@ -239,6 +254,152 @@ async def ws_probe_node(
     )
 
 
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_RESTART_NODE,
+    vol.Required("entry_id"): str,
+})
+@websocket_api.async_response
+async def ws_restart_node(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Trigger controller reboot for a specific OpenHVAC node."""
+    entry_id = msg["entry_id"]
+    hub = _get_hub(hass)
+    target_node = hub.get_node(entry_id)
+
+    if not target_node:
+        connection.send_error(
+            msg["id"],
+            "node_not_found",
+            f"No active LinkerLabs node found for ID '{entry_id}'",
+        )
+        return
+
+    success = await target_node.async_restart()
+    connection.send_result(msg["id"], {"success": success, "reboot_triggered": True})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_ROLLBACK_NODE,
+    vol.Required("entry_id"): str,
+})
+@websocket_api.async_response
+async def ws_rollback_node(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Flip ping-pong boot partition (ota_0 <-> ota_1) for safe rollback."""
+    entry_id = msg["entry_id"]
+    hub = _get_hub(hass)
+    target_node = hub.get_node(entry_id)
+
+    if not target_node:
+        connection.send_error(
+            msg["id"],
+            "node_not_found",
+            f"No active LinkerLabs node found for ID '{entry_id}'",
+        )
+        return
+
+    success = await target_node.async_rollback()
+    connection.send_result(
+        msg["id"],
+        {
+            "success": success,
+            "active_slot": getattr(target_node, "active_slot", "unknown"),
+        },
+    )
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_CANCEL_FLASH,
+    vol.Required("entry_id"): str,
+})
+@websocket_api.async_response
+async def ws_cancel_flash(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Cancel in-flight OTA streaming operation."""
+    entry_id = msg["entry_id"]
+    hub = _get_hub(hass)
+    target_node = hub.get_node(entry_id)
+
+    if not target_node:
+        connection.send_error(
+            msg["id"],
+            "node_not_found",
+            f"No active LinkerLabs node found for ID '{entry_id}'",
+        )
+        return
+
+    cancelled = await target_node.async_cancel_flash()
+    connection.send_result(msg["id"], {"success": True, "cancelled": cancelled})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_GET_RELEASE_NOTES,
+    vol.Optional("version"): str,
+})
+@websocket_api.async_response
+async def ws_get_release_notes(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Return markdown changelog and release notes for a specific version."""
+    version = msg.get("version")
+    hub = _get_hub(hass)
+    notes = await hub.async_get_release_notes(version)
+    connection.send_result(msg["id"], {"version": version, "release_notes": notes})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_ADOPT_NODE,
+    vol.Required("candidate_id"): str,
+})
+@websocket_api.async_response
+async def ws_adopt_node(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Adopt an unmanaged ESPHome candidate with 1 click from the UI banner."""
+    candidate_id = msg["candidate_id"]
+    hub = _get_hub(hass)
+    success = await hub.async_adopt_candidate(candidate_id)
+    if success:
+        connection.send_result(msg["id"], {"success": True, "adopted": candidate_id})
+    else:
+        connection.send_error(msg["id"], "candidate_not_found", f"Candidate {candidate_id} not found")
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_BATCH_FLASH,
+    vol.Optional("node_ids"): [str],
+    vol.Optional("target_version"): str,
+    vol.Optional("target_brand"): str,
+})
+@websocket_api.async_response
+async def ws_batch_flash(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Trigger throttled batch OTA flash across multiple or all outdated nodes."""
+    hub = _get_hub(hass)
+    res = await hub.async_batch_flash(
+        node_ids=msg.get("node_ids"),
+        target_version=msg.get("target_version"),
+        target_brand=msg.get("target_brand"),
+    )
+    connection.send_result(msg["id"], {"success": True, **res})
+
+
 @callback
 def async_register_websocket_commands(hass: HomeAssistant) -> None:
     """Register all LinkerLabs WebSocket commands."""
@@ -247,3 +408,9 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_flash_node)
     websocket_api.async_register_command(hass, ws_refresh_fleet)
     websocket_api.async_register_command(hass, ws_probe_node)
+    websocket_api.async_register_command(hass, ws_restart_node)
+    websocket_api.async_register_command(hass, ws_rollback_node)
+    websocket_api.async_register_command(hass, ws_cancel_flash)
+    websocket_api.async_register_command(hass, ws_get_release_notes)
+    websocket_api.async_register_command(hass, ws_adopt_node)
+    websocket_api.async_register_command(hass, ws_batch_flash)

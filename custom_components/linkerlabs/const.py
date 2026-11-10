@@ -12,6 +12,7 @@ except ImportError:
     class Platform(StrEnum):
         UPDATE = "update"
         BUTTON = "button"
+        SELECT = "select"
         SENSOR = "sensor"
 
 DOMAIN: Final = "linkerlabs"
@@ -49,6 +50,9 @@ MANIFEST_FILENAME: Final = "release_manifest.json"
 # Supported Platforms for the Supervisor Plane (Single Source of Truth)
 PLATFORMS: Final = [
     Platform.UPDATE,
+    Platform.BUTTON,
+    Platform.SELECT,
+    Platform.SENSOR,
 ]
 
 # Update Cadences

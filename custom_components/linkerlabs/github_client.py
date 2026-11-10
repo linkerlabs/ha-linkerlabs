@@ -381,6 +381,20 @@ class GitHubReleaseManager:
         _LOGGER.error("Could not resolve binary %s for brand %s", target_filename, clean_brand)
         return None, None
 
+    async def async_get_release_notes(self, release_tag: str | None = None) -> str | None:
+        """Fetch release body/notes for a given release tag from cache or GitHub."""
+        releases = await self.async_get_releases()
+        if not releases:
+            return None
+
+        clean_tag = normalize_version(release_tag) if release_tag else None
+        for release in releases:
+            tag = release.get("tag_name")
+            if not clean_tag or tag == clean_tag or normalize_version(tag) == clean_tag:
+                return release.get("body") or f"Release notes for {tag or clean_tag}"
+
+        return None
+
     @staticmethod
     def _compute_file_sha256(path: Path) -> str:
         """Synchronously compute SHA-256 of file in executor thread."""

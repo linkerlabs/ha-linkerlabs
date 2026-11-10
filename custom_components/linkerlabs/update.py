@@ -17,7 +17,6 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import DOMAIN, GITHUB_FIRMWARE_REPO
 from .coordinator import OpenHVACCoordinator
 from .entity import OpenHVACEntity
-from .github_client import normalize_version
 from .helpers import (
     async_get_device_area_name,
     async_get_parent_device,
@@ -33,7 +32,11 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up OpenHVAC Update entity."""
-    coordinator: OpenHVACCoordinator = hass.data[DOMAIN][entry.entry_id]
+    if hasattr(entry, "runtime_data") and getattr(entry, "runtime_data", None) is not None:
+        coordinator: OpenHVACCoordinator = entry.runtime_data.coordinator
+    else:
+        coordinator = hass.data[DOMAIN][entry.entry_id]
+
     async_add_entities([OpenHVACUpdateEntity(coordinator)])
 
 
@@ -81,13 +84,19 @@ class OpenHVACUpdateEntity(OpenHVACEntity, UpdateEntity):
         """Return URL to release notes on GitHub."""
         return f"https://github.com/{GITHUB_FIRMWARE_REPO}/releases"
 
+    async def async_release_notes(self) -> str | None:
+        """Return release notes/changelog for target version."""
+        version = self.coordinator.target_firmware_version or self.coordinator.installed_version
+        if hasattr(self.coordinator, "node") and hasattr(self.coordinator.node, "github_manager"):
+            return await self.coordinator.node.github_manager.async_get_release_notes(version)
+        return None
+
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return device state attributes for the LinkerLabs card."""
         active_slot = self.coordinator.active_slot
         suffix = mac_suffix(self.coordinator.mac)
         parent = async_get_parent_device(self.hass, self.coordinator.mac)
-        area_name = async_get_device_area_name(self.hass, parent) if parent else None
         friendly_name = parent.name if parent and parent.name else f"OpenHVAC ({suffix})"
         return {
             "current_brand": self.coordinator.brand,
@@ -98,35 +107,18 @@ class OpenHVACUpdateEntity(OpenHVACEntity, UpdateEntity):
             "available_versions": self.coordinator.available_releases,
             "in_progress": self.coordinator.ota_in_progress,
             "update_percentage": int(self.coordinator.ota_progress_percentage),
-            "status_message": getattr(self.coordinator, "status_message", "Idle"),
+            "status_message": self.coordinator.status_message,
+            "installed_version": self.coordinator.installed_version,
+            "latest_version": self.coordinator.available_releases[0] if self.coordinator.available_releases else self.coordinator.installed_version,
             "serial_number": f"LL-OH10-{suffix}",
             "mac_suffix": suffix,
             "mac_address": self.coordinator.formatted_mac,
             "ip_address": self.coordinator.host,
             "device_name": friendly_name,
-            "area": area_name,
         }
 
     async def async_install(
-        self, version: str | None, backup: bool, **kwargs: Any
+        self, version: str | None = None, backup: bool = False, **kwargs: Any
     ) -> None:
-        """Download binary from GitHub and push over LAN port 3232."""
-        if version:
-            self.coordinator.target_firmware_version = normalize_version(version)
-
-        _LOGGER.info(
-            "Triggering OTA update for brand %s (%s) on %s",
-            self.coordinator.target_brand,
-            self.coordinator.target_firmware_version,
-            self.coordinator.host,
-        )
-        await self.coordinator.async_flash_target_firmware()
-
-    async def async_release_notes(self) -> str | None:
-        """Fetch release changelog markdown from GitHub."""
-        target = self.coordinator.target_firmware_version or self.coordinator.installed_version
-        releases = await self.coordinator.github_manager.async_get_releases()
-        target_rel = next((r for r in releases if r.get("tag_name") == target), None)
-        if target_rel:
-            return target_rel.get("body")
-        return f"Release {target} notes unavailable."
+        """Flash target firmware over port 3232."""
+        await self.coordinator.async_flash_target_firmware(version=version)

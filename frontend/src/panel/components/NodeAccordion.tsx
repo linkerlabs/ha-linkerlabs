@@ -3,6 +3,7 @@ import type { FleetNode } from "@/common/types";
 import { formatUptime } from "@/panel/formatters";
 import { Badge } from "@/components/ui/badge";
 import { FirmwareFlashControl } from "@/common/components/FirmwareFlashControl";
+import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import {
   ChevronDown,
   Activity,
@@ -38,18 +39,27 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
   onVersionChange,
   onFlash,
 }) => {
+  const hass = useOpenHVACStore((s) => s.hass);
   const isOnline = node.is_online !== false;
 
   const diagnostics = node.diagnostics || {};
   const diagEntries = Object.values(diagnostics);
 
-  const wifiDiag = diagEntries.find((d) => d.entity_id.includes("wifi_signal"));
-  const uptimeDiag = diagEntries.find((d) => d.entity_id.includes("uptime"));
-  const outdoorDiag = diagEntries.find((d) =>
-    d.entity_id.includes("outdoor_temperature")
+  const resolveLiveState = (diag?: (typeof diagEntries)[0]) => {
+    if (!diag) return undefined;
+    const live = hass?.states?.[diag.entity_id];
+    return live && live.state !== "unavailable" && live.state !== "unknown"
+      ? { ...diag, state: live.state }
+      : diag;
+  };
+
+  const wifiDiag = resolveLiveState(diagEntries.find((d) => d.entity_id.includes("wifi_signal")));
+  const uptimeDiag = resolveLiveState(diagEntries.find((d) => d.entity_id.includes("uptime")));
+  const outdoorDiag = resolveLiveState(
+    diagEntries.find((d) => d.entity_id.includes("outdoor_temperature"))
   );
-  const compDiag = diagEntries.find((d) =>
-    d.entity_id.includes("compressor_frequency")
+  const compDiag = resolveLiveState(
+    diagEntries.find((d) => d.entity_id.includes("compressor_frequency"))
   );
 
   return (

@@ -95,12 +95,74 @@ export interface UnmanagedCandidate {
   hw_rev?: string;
 }
 
+export interface FleetSummary {
+  total_nodes: number;
+  online_nodes: number;
+  offline_nodes: number;
+  flashing_nodes: number;
+  outdated_nodes: number;
+  brands: Record<string, number>;
+}
+
 export interface FleetResponse {
   product: string;
   fleet_count: number;
   managed_nodes: FleetNode[];
   unmanaged_candidates: UnmanagedCandidate[];
+  summary?: FleetSummary;
 }
+
+export type FleetWebSocketEvent =
+  | {
+      event: "snapshot";
+      data: FleetResponse;
+      managed_nodes?: FleetNode[];
+      unmanaged_candidates?: UnmanagedCandidate[];
+    }
+  | {
+      event: "ota_progress";
+      data: {
+        node_id: string;
+        entry_id: string;
+        in_progress: boolean;
+        progress: number;
+        status: string;
+      };
+    }
+  | {
+      event: "node_status";
+      data: {
+        node_id: string;
+        entry_id: string;
+        is_online: boolean;
+        latency_ms?: number;
+      };
+    }
+  | {
+      event: "node_registered";
+      data: {
+        node: FleetNode;
+      };
+    }
+  | {
+      event: "node_unregistered";
+      data: {
+        entry_id: string;
+        node_id: string;
+      };
+    }
+  | {
+      event: "node_updated";
+      data: {
+        node: FleetNode;
+      };
+    }
+  | {
+      event: "candidates_updated";
+      data: {
+        candidates: UnmanagedCandidate[];
+      };
+    };
 
 export interface OpenHVACCardConfig {
   type: string;

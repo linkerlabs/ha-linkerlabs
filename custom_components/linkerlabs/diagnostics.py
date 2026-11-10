@@ -27,7 +27,10 @@ async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: ConfigEntry
 ) -> dict[str, Any]:
     """Return diagnostic snapshot for a LinkerLabs config entry."""
-    coordinator: OpenHVACCoordinator = hass.data[DOMAIN][entry.entry_id]
+    if hasattr(entry, "runtime_data") and getattr(entry, "runtime_data", None) is not None:
+        coordinator: OpenHVACCoordinator = entry.runtime_data.coordinator
+    else:
+        coordinator = hass.data[DOMAIN][entry.entry_id]
 
     diag_data: dict[str, Any] = {
         "entry": {

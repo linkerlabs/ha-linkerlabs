@@ -17,6 +17,9 @@ if "homeassistant" not in sys.modules:
     sys.modules["homeassistant.components"] = ha_mock.components
     sys.modules["homeassistant.components.http"] = ha_mock.components.http
     sys.modules["homeassistant.components.update"] = ha_mock.components.update
+    sys.modules["homeassistant.components.button"] = ha_mock.components.button
+    sys.modules["homeassistant.components.select"] = ha_mock.components.select
+    sys.modules["homeassistant.components.sensor"] = ha_mock.components.sensor
     sys.modules["homeassistant.components.websocket_api"] = ha_mock.components.websocket_api
     ha_mock.components.websocket_api.websocket_command = lambda schema: lambda func: func
     ha_mock.components.websocket_api.async_response = lambda func: func

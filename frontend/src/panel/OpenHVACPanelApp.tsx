@@ -36,17 +36,11 @@ export const OpenHVACPanelApp: React.FC = () => {
       unsub = cleanup;
     });
 
-    // Initial probe
+    // Initial presence probe on mount
     probeNode();
-
-    // Periodic foreground presence check
-    const interval = window.setInterval(() => {
-      probeNode();
-    }, 8000);
 
     return () => {
       if (unsub) unsub();
-      window.clearInterval(interval);
     };
   }, [subscribeFleet, probeNode]);
 

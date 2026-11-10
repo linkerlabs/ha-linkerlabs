@@ -1,0 +1,326 @@
+"""Fleet Hub domain manager for LinkerLabs OpenHVAC."""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable, Iterator, MutableMapping
+import logging
+from typing import Any
+
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.device_registry import EVENT_DEVICE_REGISTRY_UPDATED
+from homeassistant.helpers.entity_registry import EVENT_ENTITY_REGISTRY_UPDATED
+
+from .const import DOMAIN
+from .github_client import GitHubReleaseManager
+from .helpers import async_get_unmanaged_openhvac_candidates
+
+_LOGGER = logging.getLogger(__name__)
+
+
+class OpenHVACFleetHub(MutableMapping[str, Any]):
+    """Singleton domain manager for LinkerLabs OpenHVAC fleet state and WebSockets.
+    
+    Implements MutableMapping to maintain 100% backward compatibility with
+    code and tests that treat hass.data[DOMAIN] as a dict of nodes/coordinators.
+    """
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Initialize the OpenHVAC Fleet Hub."""
+        self.hass = hass
+        self.github_manager = GitHubReleaseManager(hass)
+        self._nodes: dict[str, Any] = {}
+        self._subscribers: dict[int, Callable[[str, dict[str, Any]], None]] = {}
+        self._sub_counter: int = 0
+        self._unsub_listeners: list[Callable[[], None]] = []
+
+    # MutableMapping interface for dict backward compatibility
+    def __getitem__(self, key: str) -> Any:
+        return self._nodes[key]
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        self._nodes[key] = value
+
+    def __delitem__(self, key: str) -> None:
+        del self._nodes[key]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._nodes)
+
+    def __len__(self) -> int:
+        return len(self._nodes)
+
+    def get_node(self, node_id_or_entry_id: str) -> Any | None:
+        """Find a node controller by either entry_id or clean MAC / node_id."""
+        if node_id_or_entry_id in self._nodes:
+            return self._nodes[node_id_or_entry_id]
+
+        target = node_id_or_entry_id.lower().replace("openhvac_", "").replace(":", "").replace("-", "")
+        for node in self._nodes.values():
+            clean = getattr(node, "clean_mac", None)
+            if clean and clean.lower() == target:
+                return node
+        return None
+
+    def async_subscribe(
+        self, callback_fn: Callable[[str, dict[str, Any]], None]
+    ) -> Callable[[], None]:
+        """Subscribe to real-time fleet events. Returns an unsubscribe callback."""
+        self._sub_counter += 1
+        sub_id = self._sub_counter
+        self._subscribers[sub_id] = callback_fn
+        _LOGGER.debug("FleetHub: client #%s subscribed (active=%s)", sub_id, len(self._subscribers))
+
+        @callback
+        def _unsubscribe() -> None:
+            self._subscribers.pop(sub_id, None)
+            _LOGGER.debug("FleetHub: client #%s unsubscribed (active=%s)", sub_id, len(self._subscribers))
+
+        return _unsubscribe
+
+    @callback
+    def async_dispatch(self, event_type: str, data: dict[str, Any]) -> None:
+        """Broadcast a fleet event to all active WebSocket subscribers."""
+        for sub_id, cb in list(self._subscribers.items()):
+            try:
+                cb(event_type, data)
+            except Exception as err:
+                _LOGGER.warning("FleetHub: Error dispatching event to subscriber #%s: %s", sub_id, err)
+
+    def get_fleet_summary(self) -> dict[str, Any]:
+        """Compute aggregate fleet telemetry and KPIs."""
+        total = len(self._nodes)
+        online = sum(1 for n in self._nodes.values() if getattr(n, "is_online", False))
+        offline = total - online
+        flashing = sum(1 for n in self._nodes.values() if getattr(n, "ota_in_progress", False))
+        outdated = sum(
+            1 for n in self._nodes.values()
+            if getattr(n, "installed_version", "") != getattr(n, "latest_version", "")
+        )
+        brands: dict[str, int] = {}
+        for n in self._nodes.values():
+            b = getattr(n, "brand", "unknown")
+            brands[b] = brands.get(b, 0) + 1
+
+        return {
+            "total_nodes": total,
+            "online_nodes": online,
+            "offline_nodes": offline,
+            "flashing_nodes": flashing,
+            "outdated_nodes": outdated,
+            "brands": brands,
+        }
+
+    def get_fleet_snapshot(self) -> dict[str, Any]:
+        """Serialize all managed nodes and unmanaged candidates into standard DTO."""
+        managed_nodes = []
+        for node in self._nodes.values():
+            if hasattr(node, "to_dict"):
+                managed_nodes.append(node.to_dict())
+            elif hasattr(node, "to_fleet_node_dict"):
+                managed_nodes.append(node.to_fleet_node_dict())
+
+        unmanaged = [
+            {
+                "entry_id": c.entry_id,
+                "title": c.title,
+                "host": c.host,
+                "mac": c.mac,
+                "brand": c.brand,
+                "hw_rev": c.hw_rev,
+            }
+            for c in async_get_unmanaged_openhvac_candidates(self.hass)
+        ]
+
+        return {
+            "product": "OpenHVAC",
+            "fleet_count": len(managed_nodes),
+            "managed_nodes": managed_nodes,
+            "unmanaged_candidates": unmanaged,
+            "summary": self.get_fleet_summary(),
+        }
+
+    async def async_register_node(self, node: Any) -> None:
+        """Register a node controller and notify subscribers."""
+        entry_id = getattr(node, "entry_id", None) or getattr(node, "entry", None) and node.entry.entry_id
+        if not entry_id:
+            raise ValueError("Node must have an entry_id to register with FleetHub")
+
+        self._nodes[entry_id] = node
+        _LOGGER.info("FleetHub: registered node %s (%s)", getattr(node, "mac", "unknown"), entry_id)
+
+        node_dict = node.to_dict() if hasattr(node, "to_dict") else (
+            node.to_fleet_node_dict() if hasattr(node, "to_fleet_node_dict") else {}
+        )
+        self.async_dispatch("node_registered", {"node": node_dict})
+        self.async_dispatch("candidates_updated", {"candidates": self.get_unmanaged_candidates()})
+
+    async def async_unregister_node(self, entry_id: str) -> None:
+        """Unregister a node controller and notify subscribers."""
+        node = self._nodes.pop(entry_id, None)
+        if node:
+            clean_mac = getattr(node, "clean_mac", entry_id)
+            node_id = f"openhvac_{clean_mac}"
+            _LOGGER.info("FleetHub: unregistered node %s", node_id)
+            if hasattr(node, "async_teardown"):
+                await node.async_teardown()
+            self.async_dispatch("node_unregistered", {"entry_id": entry_id, "node_id": node_id})
+            self.async_dispatch("candidates_updated", {"candidates": self.get_unmanaged_candidates()})
+
+    def get_unmanaged_candidates(self) -> list[dict[str, Any]]:
+        """Return list of candidate OpenHVAC devices not yet managed."""
+        return [
+            {
+                "entry_id": c.entry_id,
+                "title": c.title,
+                "host": c.host,
+                "mac": c.mac,
+                "brand": c.brand,
+                "hw_rev": c.hw_rev,
+            }
+            for c in async_get_unmanaged_openhvac_candidates(self.hass)
+        ]
+
+    async def async_probe_nodes(self, entry_id: str | None = None) -> list[dict[str, Any]]:
+        """Probe targeted node or all nodes concurrently over TCP."""
+        if entry_id:
+            node = self.get_node(entry_id)
+            targets = [node] if node else []
+        else:
+            targets = list(self._nodes.values())
+
+        results: list[dict[str, Any]] = []
+        loop = asyncio.get_running_loop()
+
+        async def _probe_single(target: Any) -> dict[str, Any]:
+            start_time = loop.time()
+            is_online = await target.async_check_reachability(timeout=1.0)
+            elapsed_ms = round((loop.time() - start_time) * 1000, 1)
+
+            entry_id_val = getattr(target, "entry_id", None) or (
+                target.entry.entry_id if hasattr(target, "entry") else ""
+            )
+            clean_mac_val = getattr(target, "clean_mac", entry_id_val)
+            node_id_val = f"openhvac_{clean_mac_val}"
+
+            res = {
+                "entry_id": entry_id_val,
+                "node_id": node_id_val,
+                "is_online": is_online,
+                "latency_ms": elapsed_ms,
+            }
+            # Dispatch granular status update
+            self.async_dispatch("node_status", res)
+            return res
+
+        if targets:
+            results = await asyncio.gather(*[_probe_single(t) for t in targets])
+
+        return results
+
+    async def async_refresh_fleet(self) -> None:
+        """Force refresh releases and hardware states across all nodes."""
+        await self.github_manager.async_get_available_versions(force_refresh=True)
+
+        for node in list(self._nodes.values()):
+            if hasattr(node, "async_refresh_releases"):
+                await node.async_refresh_releases(force_refresh=True)
+
+        await self.async_probe_nodes()
+        self.async_dispatch("candidates_updated", {"candidates": self.get_unmanaged_candidates()})
+
+    async def async_adopt_candidate(self, candidate_entry_id: str) -> bool:
+        """Adopt an unmanaged ESPHome OpenHVAC candidate by triggering a companion discovery flow."""
+        candidates = async_get_unmanaged_openhvac_candidates(self.hass)
+        target = next(
+            (c for c in candidates if c.entry_id == candidate_entry_id or c.mac == candidate_entry_id),
+            None,
+        )
+        if not target:
+            _LOGGER.warning("Candidate %s not found for adoption", candidate_entry_id)
+            return False
+
+        from homeassistant import config_entries
+        from .models import LinkerLabsConfigData
+
+        config_data = LinkerLabsConfigData(
+            host=target.host,
+            mac=target.mac,
+            brand=target.brand,
+        )
+        self.hass.async_create_task(
+            self.hass.config_entries.flow.async_init(
+                DOMAIN,
+                context={"source": config_entries.SOURCE_INTEGRATION_DISCOVERY},
+                data=config_data.to_dict(),
+            )
+        )
+        _LOGGER.info("Triggered companion adoption flow for %s (%s)", target.host, target.mac)
+        return True
+
+    async def async_batch_flash(
+        self,
+        node_ids: list[str] | None = None,
+        target_version: str | None = None,
+        target_brand: str | None = None,
+        max_concurrency: int = 2,
+    ) -> dict[str, Any]:
+        """Trigger concurrency-throttled batch OTA flash across multiple nodes."""
+        targets = []
+        if node_ids:
+            for nid in node_ids:
+                node = self.get_node(nid)
+                if node:
+                    targets.append(node)
+        else:
+            targets = [
+                n for n in self._nodes.values()
+                if getattr(n, "is_online", False) and not getattr(n, "ota_in_progress", False)
+            ]
+
+        semaphore = asyncio.Semaphore(max_concurrency)
+
+        async def _flash_with_semaphore(node: Any) -> bool:
+            async with semaphore:
+                try:
+                    return await node.async_flash_target_firmware(
+                        brand=target_brand,
+                        version=target_version,
+                    )
+                except Exception as err:
+                    _LOGGER.error("Batch flash failed for node %s: %s", getattr(node, "node_id", "unknown"), err)
+                    return False
+
+        for target in targets:
+            self.hass.async_create_task(_flash_with_semaphore(target))
+
+        return {
+            "queued": len(targets),
+            "target_nodes": [getattr(t, "node_id", "") for t in targets],
+            "target_version": target_version,
+        }
+
+    async def async_get_release_notes(self, version: str | None = None) -> str | None:
+        """Fetch release notes/changelog for a specific firmware release tag."""
+        return await self.github_manager.async_get_release_notes(version)
+
+    async def async_setup(self) -> None:
+        """Attach registry listeners for live candidate and adoption tracking."""
+        @callback
+        def _on_registry_change(event: Any) -> None:
+            if getattr(event, "data", {}).get("action") in ("create", "remove", "update"):
+                self.async_dispatch("candidates_updated", {"candidates": self.get_unmanaged_candidates()})
+
+        self._unsub_listeners.append(
+            self.hass.bus.async_listen(EVENT_DEVICE_REGISTRY_UPDATED, _on_registry_change)
+        )
+        self._unsub_listeners.append(
+            self.hass.bus.async_listen(EVENT_ENTITY_REGISTRY_UPDATED, _on_registry_change)
+        )
+
+    async def async_teardown(self) -> None:
+        """Clean teardown on integration unload."""
+        for unsub in self._unsub_listeners:
+            unsub()
+        self._unsub_listeners.clear()
+        self._subscribers.clear()

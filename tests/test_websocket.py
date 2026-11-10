@@ -241,4 +241,4 @@ def test_command_registration():
     mock_hass = MagicMock()
     async_register_websocket_commands(mock_hass)
     from homeassistant.components import websocket_api
-    assert websocket_api.async_register_command.call_count == 5
+    assert websocket_api.async_register_command.call_count == 11

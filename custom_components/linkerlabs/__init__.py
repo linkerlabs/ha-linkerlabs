@@ -2,19 +2,19 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 import hashlib
 import logging
 from pathlib import Path
 from typing import Any
 
-from homeassistant.components.http import StaticPathConfig
 from homeassistant import config_entries
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, EVENT_HOMEASSISTANT_STARTED
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import (
-    device_registry as dr,
     entity_registry as er,
 )
 from homeassistant.helpers.device_registry import EVENT_DEVICE_REGISTRY_UPDATED
@@ -29,13 +29,25 @@ from .const import (
 )
 from .coordinator import OpenHVACCoordinator
 from .helpers import (
-    async_get_unmanaged_openhvac_candidates,
     async_reconcile_device_attachment,
 )
+from .hub import OpenHVACFleetHub
 from .models import LinkerLabsConfigData
+from .node import OpenHVACNodeController
 from .websocket import async_setup_websocket
 
 _LOGGER = logging.getLogger(__name__)
+
+
+@dataclass
+class OpenHVACRuntimeData:
+    """Strongly typed runtime data stored in ConfigEntry.runtime_data (HA Core standard)."""
+
+    node: OpenHVACNodeController
+    coordinator: OpenHVACCoordinator
+
+
+type OpenHVACConfigEntry = ConfigEntry[OpenHVACRuntimeData]
 
 
 def _sync_get_frontend_cache_key() -> str:
@@ -124,12 +136,15 @@ async def async_register_panel(hass: HomeAssistant) -> None:
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """Set up the LinkerLabs integration, register static assets, and register services."""
-    hass.data.setdefault(DOMAIN, {})
+    # 1. Initialize the FleetHub domain singleton
+    hub = OpenHVACFleetHub(hass)
+    hass.data[DOMAIN] = hub
+    await hub.async_setup()
 
-    # 1. Register WebSocket API commands for fleet management
+    # 2. Register WebSocket API commands for fleet management
     async_setup_websocket(hass)
 
-    # 2. Register static path hosting for compiled Lit frontend cards and panel
+    # 3. Register static path hosting for compiled Lit frontend cards and panel
     dist_dir = Path(__file__).parent / "dist"
     if dist_dir.exists():
         await hass.http.async_register_static_paths(
@@ -143,7 +158,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         )
         _LOGGER.debug("Registered LinkerLabs static assets at %s -> %s", URL_BASE, dist_dir)
 
-    # 2. Automatically register sidebar panel and Lovelace card once Home Assistant is started
+    # 4. Automatically register sidebar panel and Lovelace card once Home Assistant is started
     async def _async_register_frontend(*_: Any) -> None:
         """Register the LinkerLabs sidebar panel and Lovelace resource."""
         await async_register_panel(hass)
@@ -153,7 +168,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     else:
         hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _async_register_frontend)
 
-    # 3. Register the universal flash_firmware service
+    # 5. Register the universal flash_firmware service
     async def _async_handle_flash_firmware(call: ServiceCall) -> None:
         """Handle the flash_firmware service call."""
         entity_id: str | None = call.data.get("entity_id")
@@ -168,9 +183,9 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         if not entity_entry or not entity_entry.config_entry_id:
             raise HomeAssistantError(f"Entity {entity_id} is not associated with an active LinkerLabs entry")
 
-        coordinator: OpenHVACCoordinator | None = hass.data.get(DOMAIN, {}).get(entity_entry.config_entry_id)
-        if not coordinator:
-            raise HomeAssistantError(f"No active LinkerLabs coordinator for {entity_id}")
+        target_node = hub.get_node(entity_entry.config_entry_id)
+        if not target_node:
+            raise HomeAssistantError(f"No active LinkerLabs node for {entity_id}")
 
         _LOGGER.info(
             "Service flash_firmware invoked for %s: brand=%s, version=%s",
@@ -178,7 +193,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             target_brand,
             target_version,
         )
-        await coordinator.async_flash_target_firmware(
+        await target_node.async_flash_target_firmware(
             brand=target_brand, version=target_version
         )
 
@@ -189,20 +204,19 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             _async_handle_flash_firmware,
         )
 
-    # 4. Proactively discover adopted ESPHome OpenHVAC devices missing LinkerLabs supervisor
+    # 6. Proactively discover adopted ESPHome OpenHVAC devices missing LinkerLabs supervisor
     async def _async_discover_unattached_openhvac() -> None:
         """Scan adopted ESPHome entries and register discovery flows for unmanaged OpenHVAC devices."""
-        candidates = async_get_unmanaged_openhvac_candidates(hass)
-        for candidate in candidates:
+        for candidate in hub.get_unmanaged_candidates():
             _LOGGER.info(
                 "Detected unmanaged ESPHome OpenHVAC device at %s (%s); triggering LinkerLabs companion discovery",
-                candidate.host,
-                candidate.mac,
+                candidate["host"],
+                candidate["mac"],
             )
             config_data = LinkerLabsConfigData(
-                host=candidate.host,
-                mac=candidate.mac,
-                brand=candidate.brand,
+                host=candidate["host"],
+                mac=candidate["mac"],
+                brand=candidate["brand"],
             )
             hass.async_create_task(
                 hass.config_entries.flow.async_init(
@@ -219,13 +233,21 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up LinkerLabs from a config entry."""
-    coordinator = OpenHVACCoordinator(hass, entry)
+    hub: OpenHVACFleetHub = hass.data[DOMAIN]
+    node = OpenHVACNodeController(hass, entry, hub=hub)
+    await node.async_setup()
+
+    coordinator = OpenHVACCoordinator(hass, entry, node=node, hub=hub)
     await coordinator.async_setup()
 
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
+    # HA Core Bronze Standard: Store in entry.runtime_data
+    entry.runtime_data = OpenHVACRuntimeData(node=node, coordinator=coordinator)
+
+    # Register into the FleetHub singleton
+    await hub.async_register_node(node)
 
     # Single Device UX: Reconcile now and subscribe for late ESPHome adoption
-    async_reconcile_device_attachment(hass, entry.entry_id, coordinator.mac)
+    async_reconcile_device_attachment(hass, entry.entry_id, node.mac)
 
     # Ensure frontend sidebar panel and Lovelace card are registered
     hass.async_create_task(async_register_panel(hass))
@@ -233,8 +255,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     async def _async_on_device_registry_change(event: Any) -> None:
         """Dynamically attach if ESPHome OpenHVAC device is adopted later."""
         if getattr(event, "data", {}).get("action") in ("create", "update"):
-            async_reconcile_device_attachment(hass, entry.entry_id, coordinator.mac)
-            coordinator.async_setup_state_tracking()
+            async_reconcile_device_attachment(hass, entry.entry_id, node.mac)
+            node.async_setup_state_tracking()
 
     entry.async_on_unload(
         hass.bus.async_listen(EVENT_DEVICE_REGISTRY_UPDATED, _async_on_device_registry_change)
@@ -251,6 +273,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a LinkerLabs config entry."""
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
-        coordinator: OpenHVACCoordinator = hass.data[DOMAIN].pop(entry.entry_id)
-        await coordinator.async_disconnect()
+        hub: OpenHVACFleetHub = hass.data.get(DOMAIN)
+        if hub:
+            await hub.async_unregister_node(entry.entry_id)
     return unload_ok

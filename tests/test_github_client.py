@@ -6,6 +6,9 @@ import hashlib
 from pathlib import Path
 import sys
 
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock
+
 from custom_components.linkerlabs.net.github_client import GitHubReleaseManager
 
 
@@ -55,3 +58,24 @@ def test_manifest_parsing_structure() -> None:
     assert "daikin" in mock_manifest["brands"]
     daikin_ota = mock_manifest["brands"]["daikin"]["home_assistant_ota"]
     assert daikin_ota["filename"] == "openhvac-daikin-rev1_0-1.0.1.ota.bin"
+
+
+async def test_github_release_manager_methods(tmp_path: Path) -> None:
+    """Verify GitHubReleaseManager provides all required catalog and resolution APIs."""
+    mock_hass = MagicMock()
+    mock_hass.config.path.return_value = str(tmp_path / "cache")
+    mock_hass.async_add_executor_job = AsyncMock(side_effect=lambda func, *args: func(*args))
+
+    manager = GitHubReleaseManager(mock_hass)
+
+    # Verify method presence
+    assert hasattr(manager, "async_get_available_versions")
+    assert hasattr(manager, "async_get_available_brands")
+    assert hasattr(manager, "async_download_binary")
+    assert hasattr(manager, "async_get_release_notes")
+
+    # Verify fallback brands when no release exists
+    brands = await manager.async_get_available_brands("v1.0.0")
+    assert isinstance(brands, list)
+    assert "mitsubishi" in brands
+    assert "daikin" in brands

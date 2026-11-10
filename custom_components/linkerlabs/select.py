@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Coroutine
+from dataclasses import dataclass
 import logging
-from typing import Any
+from typing import Any, Callable
 
-from homeassistant.components.select import SelectEntity
+from homeassistant.components.select import SelectEntity, SelectEntityDescription
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
@@ -19,70 +21,92 @@ from .github_client import normalize_brand, normalize_version
 _LOGGER = logging.getLogger(__name__)
 
 
+@dataclass(frozen=True, kw_only=True)
+class OpenHVACSelectEntityDescription(SelectEntityDescription):
+    """Describes OpenHVAC select entity."""
+
+    options_fn: Callable[[OpenHVACCoordinator], list[str]]
+    current_option_fn: Callable[[OpenHVACCoordinator], str | None]
+    select_option_fn: Callable[[OpenHVACCoordinator, str], Coroutine[Any, Any, None]]
+
+
+async def _select_brand(coord: OpenHVACCoordinator, option: str) -> None:
+    coord.target_brand = normalize_brand(option)
+    coord.async_update_listeners()
+
+
+async def _select_version(coord: OpenHVACCoordinator, option: str) -> None:
+    coord.target_firmware_version = normalize_version(option)
+    coord.async_update_listeners()
+
+
+SELECT_DESCRIPTIONS: tuple[OpenHVACSelectEntityDescription, ...] = (
+    OpenHVACSelectEntityDescription(
+        key="target_brand",
+        name="Target Brand",
+        entity_category=EntityCategory.CONFIG,
+        options_fn=lambda coord: coord.available_brands or [coord.brand],
+        current_option_fn=lambda coord: coord.target_brand,
+        select_option_fn=_select_brand,
+    ),
+    OpenHVACSelectEntityDescription(
+        key="target_version",
+        name="Target Version",
+        entity_category=EntityCategory.CONFIG,
+        options_fn=lambda coord: coord.available_releases or [coord.installed_version],
+        current_option_fn=lambda coord: coord.target_firmware_version or coord.installed_version,
+        select_option_fn=_select_version,
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up OpenHVAC Select entities."""
+    """Set up OpenHVAC Select entities via entity descriptions."""
     if hasattr(entry, "runtime_data") and getattr(entry, "runtime_data", None) is not None:
         coordinator: OpenHVACCoordinator = entry.runtime_data.coordinator
     else:
         coordinator = hass.data[DOMAIN][entry.entry_id]
 
-    async_add_entities([
-        OpenHVACTargetBrandSelect(coordinator),
-        OpenHVACTargetVersionSelect(coordinator),
-    ])
+    async_add_entities(
+        OpenHVACSelectEntity(coordinator, description)
+        for description in SELECT_DESCRIPTIONS
+    )
 
 
-class OpenHVACTargetBrandSelect(OpenHVACEntity, SelectEntity):
-    """Dropdown entity to select target HVAC communication protocol/brand to flash."""
+class OpenHVACSelectEntity(OpenHVACEntity, SelectEntity):
+    """OpenHVAC dropdown select driven by EntityDescription."""
 
-    _attr_entity_category = EntityCategory.CONFIG
+    entity_description: OpenHVACSelectEntityDescription
 
-    def __init__(self, coordinator: OpenHVACCoordinator) -> None:
-        """Initialize the target brand selector."""
-        super().__init__(coordinator, "target_brand")
-        self._attr_name = "Target Brand"
-
-    @property
-    def options(self) -> list[str]:
-        """Return available brand choices."""
-        return self.coordinator.available_brands or [self.coordinator.brand]
-
-    @property
-    def current_option(self) -> str | None:
-        """Return current selected target brand."""
-        return self.coordinator.target_brand
-
-    async def async_select_option(self, option: str) -> None:
-        """Update selected target brand."""
-        self.coordinator.target_brand = normalize_brand(option)
-        self.coordinator.async_update_listeners()
-
-
-class OpenHVACTargetVersionSelect(OpenHVACEntity, SelectEntity):
-    """Dropdown entity to select target firmware version to flash."""
-
-    _attr_entity_category = EntityCategory.CONFIG
-
-    def __init__(self, coordinator: OpenHVACCoordinator) -> None:
-        """Initialize the target version selector."""
-        super().__init__(coordinator, "target_version")
-        self._attr_name = "Target Version"
+    def __init__(
+        self,
+        coordinator: OpenHVACCoordinator,
+        description: OpenHVACSelectEntityDescription,
+    ) -> None:
+        """Initialize select entity."""
+        super().__init__(coordinator, description.key)
+        self.entity_description = description
+        self._attr_name = description.name
 
     @property
     def options(self) -> list[str]:
-        """Return available version choices."""
-        return self.coordinator.available_releases or [self.coordinator.installed_version]
+        """Return available options via descriptor."""
+        return self.entity_description.options_fn(self.coordinator)
 
     @property
     def current_option(self) -> str | None:
-        """Return current selected target version."""
-        return self.coordinator.target_firmware_version or self.coordinator.installed_version
+        """Return currently selected option via descriptor."""
+        return self.entity_description.current_option_fn(self.coordinator)
 
     async def async_select_option(self, option: str) -> None:
-        """Update selected target version."""
-        self.coordinator.target_firmware_version = normalize_version(option)
-        self.coordinator.async_update_listeners()
+        """Handle option selection via descriptor."""
+        await self.entity_description.select_option_fn(self.coordinator, option)
+
+
+# Backward-compatibility aliases
+OpenHVACTargetBrandSelect = OpenHVACSelectEntity
+OpenHVACTargetVersionSelect = OpenHVACSelectEntity

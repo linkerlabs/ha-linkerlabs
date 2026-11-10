@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Coroutine
+from dataclasses import dataclass
 import logging
-from typing import Any
+from typing import Any, Callable
 
 from homeassistant.components.button import (
     ButtonDeviceClass,
     ButtonEntity,
+    ButtonEntityDescription,
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
@@ -21,50 +24,68 @@ from .entity import OpenHVACEntity
 _LOGGER = logging.getLogger(__name__)
 
 
+@dataclass(frozen=True, kw_only=True)
+class OpenHVACButtonEntityDescription(ButtonEntityDescription):
+    """Describes OpenHVAC button entity."""
+
+    press_fn: Callable[[OpenHVACCoordinator], Coroutine[Any, Any, None]]
+
+
+BUTTON_DESCRIPTIONS: tuple[OpenHVACButtonEntityDescription, ...] = (
+    OpenHVACButtonEntityDescription(
+        key="restart",
+        name="Restart Controller",
+        device_class=ButtonDeviceClass.RESTART,
+        entity_category=EntityCategory.CONFIG,
+        press_fn=lambda coord: coord.async_restart(),
+    ),
+    OpenHVACButtonEntityDescription(
+        key="check_updates",
+        name="Check Firmware Updates",
+        device_class=ButtonDeviceClass.UPDATE,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        press_fn=lambda coord: coord.async_refresh_releases(force_refresh=True),
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up OpenHVAC Button entities."""
+    """Set up OpenHVAC Button entities via entity descriptions."""
     if hasattr(entry, "runtime_data") and getattr(entry, "runtime_data", None) is not None:
         coordinator: OpenHVACCoordinator = entry.runtime_data.coordinator
     else:
         coordinator = hass.data[DOMAIN][entry.entry_id]
 
-    async_add_entities([
-        OpenHVACRestartButton(coordinator),
-        OpenHVACCheckUpdatesButton(coordinator),
-    ])
+    async_add_entities(
+        OpenHVACButtonEntity(coordinator, description)
+        for description in BUTTON_DESCRIPTIONS
+    )
 
 
-class OpenHVACRestartButton(OpenHVACEntity, ButtonEntity):
-    """Button to trigger controller restart/reboot."""
+class OpenHVACButtonEntity(OpenHVACEntity, ButtonEntity):
+    """OpenHVAC action button driven by EntityDescription."""
 
-    _attr_device_class = ButtonDeviceClass.RESTART
-    _attr_entity_category = EntityCategory.CONFIG
+    entity_description: OpenHVACButtonEntityDescription
 
-    def __init__(self, coordinator: OpenHVACCoordinator) -> None:
-        """Initialize restart button."""
-        super().__init__(coordinator, "restart")
-        self._attr_name = "Restart Controller"
-
-    async def async_press(self) -> None:
-        """Press the button to restart controller."""
-        await self.coordinator.async_restart()
-
-
-class OpenHVACCheckUpdatesButton(OpenHVACEntity, ButtonEntity):
-    """Button to force check for latest firmware releases."""
-
-    _attr_device_class = ButtonDeviceClass.UPDATE
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
-
-    def __init__(self, coordinator: OpenHVACCoordinator) -> None:
-        """Initialize check updates button."""
-        super().__init__(coordinator, "check_updates")
-        self._attr_name = "Check Firmware Updates"
+    def __init__(
+        self,
+        coordinator: OpenHVACCoordinator,
+        description: OpenHVACButtonEntityDescription,
+    ) -> None:
+        """Initialize button with descriptor."""
+        super().__init__(coordinator, description.key)
+        self.entity_description = description
+        self._attr_name = description.name
 
     async def async_press(self) -> None:
-        """Press the button to force refresh GitHub releases."""
-        await self.coordinator.async_refresh_releases(force_refresh=True)
+        """Execute press function via descriptor."""
+        await self.entity_description.press_fn(self.coordinator)
+
+
+# Backward-compatibility aliases
+OpenHVACRestartButton = OpenHVACButtonEntity
+OpenHVACCheckUpdatesButton = OpenHVACButtonEntity

@@ -8,6 +8,14 @@ import type {
   FleetWebSocketEvent,
 } from "@/common/types";
 
+export type FilterStatus = "all" | "outdated" | "online" | "offline";
+export type ModalType = "restart" | "rollback" | "changelog" | null;
+
+interface ActiveModalState {
+  type: ModalType;
+  node: FleetNode | null;
+}
+
 interface OpenHVACStore {
   hass: HomeAssistant | null;
   fleetNodes: FleetNode[];
@@ -15,17 +23,32 @@ interface OpenHVACStore {
   fleetSummary: FleetSummary | null;
   isLoading: boolean;
   isRefreshing: boolean;
+  
+  // UI & Viewport State (Pure client state, never clobbered by backend updates)
   expandedNodes: Set<string>;
+  searchQuery: string;
+  filterStatus: FilterStatus;
+  activeModal: ActiveModalState;
+  changelogCache: Record<string, string>;
+
+  // Form selections & mutation status
   selectedBrands: Record<string, string>;
   selectedVersions: Record<string, string>;
   submitting: Record<string, boolean>;
   errors: Record<string, string>;
 
-  // Lifecycle & Actions
+  // UI Actions
   setHass: (hass: HomeAssistant) => void;
+  setSearchQuery: (query: string) => void;
+  setFilterStatus: (filter: FilterStatus) => void;
   toggleAccordion: (nodeId: string) => void;
+  expandAll: () => void;
+  collapseAll: () => void;
+  setActiveModal: (type: ModalType, node?: FleetNode | null) => void;
   setSelectedBrand: (key: string, brand: string) => void;
   setSelectedVersion: (key: string, version: string) => void;
+
+  // Backend Async Actions
   subscribeFleet: () => Promise<() => void>;
   fetchFleet: (silent?: boolean) => Promise<void>;
   refreshFleet: () => Promise<void>;
@@ -41,23 +64,18 @@ interface OpenHVACStore {
 }
 
 /**
- * Pure helper function to populate default brand, version, and expansion state
- * for incoming fleet nodes without mutating or duplicating state logic.
+ * Pure helper function to populate default brand and version selections
+ * without mutating or resetting the user's collapsible accordion UI state.
  */
-function normalizeFleetState(
+function normalizeFleetDefaults(
   nodes: FleetNode[],
-  currentExpanded: Set<string>,
   currentBrands: Record<string, string>,
   currentVersions: Record<string, string>
 ) {
-  const expanded = new Set(currentExpanded);
   const brands = { ...currentBrands };
   const versions = { ...currentVersions };
 
   for (const node of nodes) {
-    if (!expanded.has(node.node_id)) {
-      expanded.add(node.node_id);
-    }
     if (!brands[node.node_id]) {
       brands[node.node_id] = node.brand;
     }
@@ -66,7 +84,7 @@ function normalizeFleetState(
     }
   }
 
-  return { expanded, brands, versions };
+  return { brands, versions };
 }
 
 export const useOpenHVACStore = create<OpenHVACStore>((set, get) => ({
@@ -76,30 +94,54 @@ export const useOpenHVACStore = create<OpenHVACStore>((set, get) => ({
   fleetSummary: null,
   isLoading: true,
   isRefreshing: false,
+
+  // UI state initialized cleanly
   expandedNodes: new Set<string>(),
+  searchQuery: "",
+  filterStatus: "all",
+  activeModal: { type: null, node: null },
+  changelogCache: {},
+
   selectedBrands: {},
   selectedVersions: {},
   submitting: {},
   errors: {},
 
   setHass: (hass: HomeAssistant) => {
-    // Pure, non-blocking state update adhering to Zustand selector subscriptions
+    // Pure, non-blocking reference update adhering to selector subscriptions
     set({ hass });
   },
 
+  setSearchQuery: (searchQuery: string) => set({ searchQuery }),
+
+  setFilterStatus: (filterStatus: FilterStatus) => set({ filterStatus }),
+
   toggleAccordion: (nodeId: string) => {
     const { expandedNodes, fleetNodes, probeNode } = get();
-    const newExpanded = new Set(expandedNodes);
-    if (newExpanded.has(nodeId)) {
-      newExpanded.delete(nodeId);
+    const next = new Set(expandedNodes);
+    if (next.has(nodeId)) {
+      next.delete(nodeId);
     } else {
-      newExpanded.add(nodeId);
+      next.add(nodeId);
       const targetNode = fleetNodes.find((n) => n.node_id === nodeId);
       if (targetNode) {
         probeNode(targetNode.entry_id);
       }
     }
-    set({ expandedNodes: newExpanded });
+    set({ expandedNodes: next });
+  },
+
+  expandAll: () => {
+    const { fleetNodes } = get();
+    set({ expandedNodes: new Set(fleetNodes.map((n) => n.node_id)) });
+  },
+
+  collapseAll: () => {
+    set({ expandedNodes: new Set<string>() });
+  },
+
+  setActiveModal: (type: ModalType, node: FleetNode | null = null) => {
+    set({ activeModal: { type, node } });
   },
 
   setSelectedBrand: (key: string, brand: string) => {
@@ -134,9 +176,8 @@ export const useOpenHVACStore = create<OpenHVACStore>((set, get) => ({
               const summary = eventData?.summary || msg.summary || null;
 
               set((state) => {
-                const { expanded, brands, versions } = normalizeFleetState(
+                const { brands, versions } = normalizeFleetDefaults(
                   nodes,
-                  state.expandedNodes,
                   state.selectedBrands,
                   state.selectedVersions
                 );
@@ -146,7 +187,6 @@ export const useOpenHVACStore = create<OpenHVACStore>((set, get) => ({
                   unmanagedCandidates: candidates,
                   fleetSummary: summary || state.fleetSummary,
                   isLoading: false,
-                  expandedNodes: expanded,
                   selectedBrands: brands,
                   selectedVersions: versions,
                 };
@@ -192,15 +232,13 @@ export const useOpenHVACStore = create<OpenHVACStore>((set, get) => ({
                 const updated = exists
                   ? state.fleetNodes.map((n) => (n.node_id === newNode.node_id ? newNode : n))
                   : [...state.fleetNodes, newNode];
-                const { expanded, brands, versions } = normalizeFleetState(
+                const { brands, versions } = normalizeFleetDefaults(
                   updated,
-                  state.expandedNodes,
                   state.selectedBrands,
                   state.selectedVersions
                 );
                 return {
                   fleetNodes: updated,
-                  expandedNodes: expanded,
                   selectedBrands: brands,
                   selectedVersions: versions,
                 };
@@ -236,11 +274,11 @@ export const useOpenHVACStore = create<OpenHVACStore>((set, get) => ({
           // 2. Fallback to legacy full FleetResponse payload
           const nodes = (msg as any)?.managed_nodes || [];
           const candidates = (msg as any)?.unmanaged_candidates || [];
+          const summary = (msg as any)?.summary || null;
 
           set((state) => {
-            const { expanded, brands, versions } = normalizeFleetState(
+            const { brands, versions } = normalizeFleetDefaults(
               nodes,
-              state.expandedNodes,
               state.selectedBrands,
               state.selectedVersions
             );
@@ -248,8 +286,8 @@ export const useOpenHVACStore = create<OpenHVACStore>((set, get) => ({
             return {
               fleetNodes: nodes,
               unmanagedCandidates: candidates,
+              fleetSummary: summary || state.fleetSummary,
               isLoading: false,
-              expandedNodes: expanded,
               selectedBrands: brands,
               selectedVersions: versions,
             };
@@ -278,11 +316,11 @@ export const useOpenHVACStore = create<OpenHVACStore>((set, get) => ({
 
       const nodes = resp.managed_nodes || [];
       const candidates = resp.unmanaged_candidates || [];
+      const summary = resp.summary || null;
 
       set((state) => {
-        const { expanded, brands, versions } = normalizeFleetState(
+        const { brands, versions } = normalizeFleetDefaults(
           nodes,
-          state.expandedNodes,
           state.selectedBrands,
           state.selectedVersions
         );
@@ -290,8 +328,8 @@ export const useOpenHVACStore = create<OpenHVACStore>((set, get) => ({
         return {
           fleetNodes: nodes,
           unmanagedCandidates: candidates,
+          fleetSummary: summary || state.fleetSummary,
           isLoading: false,
-          expandedNodes: expanded,
           selectedBrands: brands,
           selectedVersions: versions,
         };
@@ -468,14 +506,23 @@ export const useOpenHVACStore = create<OpenHVACStore>((set, get) => ({
   },
 
   getReleaseNotes: async (version?: string) => {
-    const { hass } = get();
+    const { hass, changelogCache } = get();
     if (!hass?.connection) return null;
+    const cacheKey = version || "latest";
+    if (changelogCache[cacheKey]) {
+      return changelogCache[cacheKey];
+    }
     try {
       const msg: Record<string, unknown> = {
         type: "linkerlabs/fleet/get_release_notes",
       };
       if (version) msg.version = version;
       const resp = await hass.connection.sendMessagePromise<{ release_notes: string | null }>(msg);
+      if (resp.release_notes) {
+        set((state) => ({
+          changelogCache: { ...state.changelogCache, [cacheKey]: resp.release_notes! },
+        }));
+      }
       return resp.release_notes;
     } catch (err) {
       console.error("Failed to get release notes:", err);

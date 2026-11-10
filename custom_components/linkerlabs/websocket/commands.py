@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from typing import Any
 
@@ -45,6 +44,25 @@ def _get_hub(hass: HomeAssistant) -> OpenHVACFleetHub:
             compat_hub[k] = v
     hass.data[DOMAIN] = compat_hub
     return compat_hub
+
+
+def _resolve_target_node(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> tuple[OpenHVACFleetHub, Any] | tuple[None, None]:
+    """Resolve hub and target node, sending standard error if node not found."""
+    entry_id = msg.get("entry_id", "")
+    hub = _get_hub(hass)
+    node = hub.get_node(entry_id)
+    if not node:
+        connection.send_error(
+            msg["id"],
+            "node_not_found",
+            f"No active LinkerLabs node found for ID '{entry_id}'",
+        )
+        return None, None
+    return hub, node
 
 
 def serialize_fleet_payload(hass: HomeAssistant) -> dict[str, Any]:
@@ -111,15 +129,10 @@ def ws_subscribe_fleet(
     @callback
     def _send_fleet_event(event_type: str, data: dict[str, Any]) -> None:
         """Push granular fleet event to this active client connection."""
-        connection.send_event(
-            msg_id,
-            {"event": event_type, "data": data},
-        )
+        connection.send_event(msg_id, {"event": event_type, "data": data})
 
-    # Subscribe with automatic cleanup
     unsub_hub = hub.async_subscribe(_send_fleet_event)
 
-    # Also attach coordinator listeners for legacy test mocks that bypass hub
     unsubs_coord: list[Any] = []
     for coord in list(hub.values()):
         if hasattr(coord, "async_add_listener"):
@@ -164,20 +177,12 @@ async def ws_flash_node(
 ) -> None:
     """Trigger differential OTA flashing on a specific OpenHVAC node."""
     entry_id = msg["entry_id"]
-    target_brand = msg.get("target_brand")
-    target_version = msg.get("target_version")
-
-    hub = _get_hub(hass)
-    target_node = hub.get_node(entry_id)
-
+    _, target_node = _resolve_target_node(hass, connection, msg)
     if not target_node:
-        connection.send_error(
-            msg["id"],
-            "node_not_found",
-            f"No active LinkerLabs node found for ID '{entry_id}'",
-        )
         return
 
+    target_brand = msg.get("target_brand")
+    target_version = msg.get("target_version")
     _LOGGER.info(
         "WebSocket flash requested for node %s: brand=%s, version=%s",
         getattr(target_node, "mac", entry_id),
@@ -243,7 +248,6 @@ async def ws_probe_node(
         return
 
     results = await hub.async_probe_nodes(entry_id)
-
     connection.send_result(
         msg["id"],
         {
@@ -265,16 +269,8 @@ async def ws_restart_node(
     msg: dict[str, Any],
 ) -> None:
     """Trigger controller reboot for a specific OpenHVAC node."""
-    entry_id = msg["entry_id"]
-    hub = _get_hub(hass)
-    target_node = hub.get_node(entry_id)
-
+    _, target_node = _resolve_target_node(hass, connection, msg)
     if not target_node:
-        connection.send_error(
-            msg["id"],
-            "node_not_found",
-            f"No active LinkerLabs node found for ID '{entry_id}'",
-        )
         return
 
     success = await target_node.async_restart()
@@ -292,16 +288,8 @@ async def ws_rollback_node(
     msg: dict[str, Any],
 ) -> None:
     """Flip ping-pong boot partition (ota_0 <-> ota_1) for safe rollback."""
-    entry_id = msg["entry_id"]
-    hub = _get_hub(hass)
-    target_node = hub.get_node(entry_id)
-
+    _, target_node = _resolve_target_node(hass, connection, msg)
     if not target_node:
-        connection.send_error(
-            msg["id"],
-            "node_not_found",
-            f"No active LinkerLabs node found for ID '{entry_id}'",
-        )
         return
 
     success = await target_node.async_rollback()
@@ -325,16 +313,8 @@ async def ws_cancel_flash(
     msg: dict[str, Any],
 ) -> None:
     """Cancel in-flight OTA streaming operation."""
-    entry_id = msg["entry_id"]
-    hub = _get_hub(hass)
-    target_node = hub.get_node(entry_id)
-
+    _, target_node = _resolve_target_node(hass, connection, msg)
     if not target_node:
-        connection.send_error(
-            msg["id"],
-            "node_not_found",
-            f"No active LinkerLabs node found for ID '{entry_id}'",
-        )
         return
 
     cancelled = await target_node.async_cancel_flash()
@@ -375,7 +355,11 @@ async def ws_adopt_node(
     if success:
         connection.send_result(msg["id"], {"success": True, "adopted": candidate_id})
     else:
-        connection.send_error(msg["id"], "candidate_not_found", f"Candidate {candidate_id} not found")
+        connection.send_error(
+            msg["id"],
+            "candidate_not_found",
+            f"Candidate {candidate_id} not found",
+        )
 
 
 @websocket_api.websocket_command({
@@ -400,17 +384,23 @@ async def ws_batch_flash(
     connection.send_result(msg["id"], {"success": True, **res})
 
 
+ALL_WS_COMMANDS = (
+    ws_get_fleet,
+    ws_subscribe_fleet,
+    ws_flash_node,
+    ws_refresh_fleet,
+    ws_probe_node,
+    ws_restart_node,
+    ws_rollback_node,
+    ws_cancel_flash,
+    ws_get_release_notes,
+    ws_adopt_node,
+    ws_batch_flash,
+)
+
+
 @callback
 def async_register_websocket_commands(hass: HomeAssistant) -> None:
     """Register all LinkerLabs WebSocket commands."""
-    websocket_api.async_register_command(hass, ws_get_fleet)
-    websocket_api.async_register_command(hass, ws_subscribe_fleet)
-    websocket_api.async_register_command(hass, ws_flash_node)
-    websocket_api.async_register_command(hass, ws_refresh_fleet)
-    websocket_api.async_register_command(hass, ws_probe_node)
-    websocket_api.async_register_command(hass, ws_restart_node)
-    websocket_api.async_register_command(hass, ws_rollback_node)
-    websocket_api.async_register_command(hass, ws_cancel_flash)
-    websocket_api.async_register_command(hass, ws_get_release_notes)
-    websocket_api.async_register_command(hass, ws_adopt_node)
-    websocket_api.async_register_command(hass, ws_batch_flash)
+    for cmd in ALL_WS_COMMANDS:
+        websocket_api.async_register_command(hass, cmd)

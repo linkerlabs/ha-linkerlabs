@@ -4,6 +4,7 @@ import { UnmanagedBanner } from "./components/UnmanagedBanner";
 import { NodeAccordion } from "./components/NodeAccordion";
 import { ActionModals } from "./components/ActionModals";
 import { LiveTerminalModal } from "./components/LiveTerminalModal";
+import { FilterPill } from "./components/FilterPill";
 import { Button } from "@/components/ui/button";
 import {
   RefreshCw,
@@ -58,13 +59,18 @@ export const OpenHVACPanelApp: React.FC = () => {
     };
   }, [subscribeFleet, probeNode]);
 
-  // Support Home Assistant sidebar drawer toggle in narrow mode
+  // Support Home Assistant sidebar drawer toggle in narrow mode (mounted once)
   useEffect(() => {
-    if (menuButtonContainerRef.current) {
-      menuButtonContainerRef.current.innerHTML = "";
-      const menuBtn = document.createElement("ha-menu-button") as any;
-      if (hass) menuBtn.hass = hass;
-      menuButtonContainerRef.current.appendChild(menuBtn);
+    const container = menuButtonContainerRef.current;
+    if (!container) return;
+
+    let menuBtn = container.querySelector("ha-menu-button") as any;
+    if (!menuBtn) {
+      menuBtn = document.createElement("ha-menu-button");
+      container.appendChild(menuBtn);
+    }
+    if (hass) {
+      menuBtn.hass = hass;
     }
   }, [hass]);
 
@@ -197,35 +203,34 @@ export const OpenHVACPanelApp: React.FC = () => {
 
           {/* Filter Pills */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 select-none">
-            {(
-              [
-                { id: "all", label: "All", count: totalCount },
-                { id: "outdated", label: "Updates", count: outdatedCount },
-                { id: "online", label: "Online", count: onlineCount },
-                { id: "offline", label: "Offline", count: offlineCount },
-              ] as const
-            ).map((pill) => (
-              <button
-                key={pill.id}
-                onClick={() => setFilterStatus(pill.id as FilterStatus)}
-                className={`px-3 py-1.5 text-sm rounded-lg font-medium transition-colors flex items-center gap-2 shrink-0 ${
-                  filterStatus === pill.id
-                    ? "bg-sky-500 text-white shadow-sm"
-                    : "bg-[var(--ha-bg,#0b0f19)] text-[var(--ha-text-secondary,#9ca3af)] hover:text-white border border-[var(--ha-card-border,rgba(255,255,255,0.12))]"
-                }`}
-              >
-                <span>{pill.label}</span>
-                <span
-                  className={`text-xs px-2 py-0.5 rounded-full ${
-                    filterStatus === pill.id
-                      ? "bg-white/20 text-white font-semibold"
-                      : "bg-slate-800 text-slate-300"
-                  }`}
-                >
-                  {pill.count}
-                </span>
-              </button>
-            ))}
+            <FilterPill
+              id="all"
+              label="All"
+              count={totalCount}
+              active={filterStatus === "all"}
+              onClick={setFilterStatus}
+            />
+            <FilterPill
+              id="outdated"
+              label="Updates"
+              count={outdatedCount}
+              active={filterStatus === "outdated"}
+              onClick={setFilterStatus}
+            />
+            <FilterPill
+              id="online"
+              label="Online"
+              count={onlineCount}
+              active={filterStatus === "online"}
+              onClick={setFilterStatus}
+            />
+            <FilterPill
+              id="offline"
+              label="Offline"
+              count={offlineCount}
+              active={filterStatus === "offline"}
+              onClick={setFilterStatus}
+            />
 
             <div className="h-5 w-px bg-[var(--ha-card-border,rgba(255,255,255,0.12))] mx-1 shrink-0" />
 

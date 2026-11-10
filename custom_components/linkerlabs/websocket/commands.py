@@ -34,16 +34,15 @@ WS_TYPE_TERMINAL_SEND = f"{DOMAIN}/terminal/send"
 
 
 def _get_hub(hass: HomeAssistant) -> OpenHVACFleetHub:
-    """Resolve the FleetHub singleton from hass.data, ensuring backward compatibility."""
+    """Resolve the FleetHub singleton from hass.data."""
     hub = hass.data.get(DOMAIN)
     if isinstance(hub, OpenHVACFleetHub):
         return hub
 
-    # Fallback wrapper for tests or legacy dict storage
+    # Fallback initialization for tests or legacy dict storage
     compat_hub = OpenHVACFleetHub(hass)
     if isinstance(hub, dict):
-        for k, v in hub.items():
-            compat_hub[k] = v
+        compat_hub.update(hub)
     hass.data[DOMAIN] = compat_hub
     return compat_hub
 

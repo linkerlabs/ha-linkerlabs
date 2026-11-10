@@ -20,6 +20,11 @@ import {
   Circle,
 } from "lucide-react";
 
+function formatTerminalTimestamp(date: Date = new Date()): string {
+  const pad = (n: number, z = 2) => String(n).padStart(z, "0");
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}.${pad(date.getMilliseconds(), 3)}`;
+}
+
 export const LiveTerminalModal: React.FC = () => {
   const { activeModal, setActiveModal, subscribeTerminal, sendTerminalData } =
     useOpenHVACStore();
@@ -127,7 +132,7 @@ export const LiveTerminalModal: React.FC = () => {
       setIsSending(true);
       try {
         // Optimistically show user input in console
-        const nowStr = new Date().toTimeString().split(" ")[0] + ".000";
+        const nowStr = formatTerminalTimestamp();
         setLines((prev) => [
           ...prev.slice(-499),
           { timestamp: nowStr, text: `> ${cmd}`, level: "tx" },

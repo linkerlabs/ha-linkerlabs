@@ -2,10 +2,9 @@ import type { Config } from "tailwindcss";
 
 export default {
   darkMode: ["class"],
-  content: ["./src/**/*.{ts,tsx}"],
-  important: ".openhvac-scope",
+  content: ["./src/**/*.{ts,tsx}", "./index.html"],
   corePlugins: {
-    preflight: false,
+    preflight: true, // Now fully safe inside our isolated Shadow DOM!
   },
   theme: {
     extend: {

@@ -1,10 +1,9 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import cssInjectedByJsPlugin from "vite-plugin-css-injected-by-js";
 import path from "path";
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), cssInjectedByJsPlugin()],
+  plugins: [react()],
   define: {
     "process.env.NODE_ENV": JSON.stringify(
       mode === "production" ? "production" : "development"

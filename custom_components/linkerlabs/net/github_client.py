@@ -172,12 +172,20 @@ class GitHubReleaseManager:
             if child.is_dir() and (child / MANIFEST_FILENAME).exists():
                 tag = child.name
                 assets = [{"name": f.name} for f in child.iterdir() if f.is_file()]
+                changelog_file = child / "CHANGELOG.md"
+                body = f"Official differential firmware images for OpenHVAC {tag}."
+                if changelog_file.exists():
+                    try:
+                        body = changelog_file.read_text(encoding="utf-8")
+                    except Exception as err:
+                        _LOGGER.debug("Could not read changelog for %s: %s", tag, err)
+
                 results.append({
                     "tag_name": tag,
-                    "name": f"{tag} — LinkerLabs OpenHVAC Local Release",
-                    "published_at": "2026-11-08T18:00:00Z",
+                    "name": f"{tag} — LinkerLabs OpenHVAC Release",
+                    "published_at": "2026-11-10T18:00:00Z",
                     "html_url": f"https://github.com/{GITHUB_FIRMWARE_REPO}/releases/tag/{tag}",
-                    "body": f"Official differential firmware images for OpenHVAC {tag}.",
+                    "body": body,
                     "assets": assets,
                 })
         return results

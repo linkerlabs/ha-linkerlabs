@@ -182,10 +182,25 @@ function createMockHass(): HomeAssistant {
       ): Promise<() => void> => {
         console.log("Mock subscription:", msg);
         callback({
-          product: "openhvac",
-          fleet_count: INITIAL_NODES.length,
-          managed_nodes: INITIAL_NODES,
-          unmanaged_candidates: INITIAL_UNMANAGED,
+          event: "snapshot",
+          data: {
+            product: "openhvac",
+            fleet_count: INITIAL_NODES.length,
+            managed_nodes: INITIAL_NODES,
+            unmanaged_candidates: INITIAL_UNMANAGED,
+            summary: {
+              total_nodes: INITIAL_NODES.length,
+              online_nodes: INITIAL_NODES.filter((n) => n.is_online !== false).length,
+              offline_nodes: 0,
+              flashing_nodes: 0,
+              outdated_nodes: INITIAL_NODES.filter(
+                (n) => n.latest_version && n.latest_version !== n.installed_version
+              ).length,
+              latest_version: "v1.0.1",
+              available_versions: ["v1.0.1", "v1.0.0"],
+              brands: { mitsubishi: 1, daikin: 1 },
+            },
+          },
         } as unknown as T);
         return () => console.log("Unsubscribed mock");
       },

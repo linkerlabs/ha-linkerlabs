@@ -56,14 +56,20 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
 
   return (
     <div
-      className={`rounded-xl border border-ha-border bg-ha-card shadow-sm transition-all mb-4 ${
-        isExpanded ? "overflow-visible" : "overflow-hidden"
-      }`}
+      className={`rounded-xl border shadow-sm transition-all mb-4 ${
+        hasUpdate
+          ? "border-amber-500/40 bg-ha-card ring-1 ring-amber-500/20"
+          : "border-ha-border bg-ha-card"
+      } ${isExpanded ? "overflow-visible" : "overflow-hidden"}`}
     >
       {/* Primary Header Bar */}
       <div
         onClick={() => onToggle(node.node_id)}
-        className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-4.5 cursor-pointer hover:bg-slate-800/30 transition-colors gap-3 select-none"
+        className={`flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-4.5 cursor-pointer transition-colors gap-3 select-none ${
+          hasUpdate
+            ? "bg-amber-500/[0.03] hover:bg-amber-500/[0.07]"
+            : "hover:bg-slate-800/30"
+        }`}
       >
         <div className="flex items-center gap-3.5 min-w-0">
           {/* Chevron Collapsible Toggle */}

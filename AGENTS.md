@@ -56,10 +56,15 @@ Home Assistant runs on a single async Python event loop (`asyncio`). Any blockin
   python -m esptool --port <PORT> erase_region 0x9000 0x4000
   ```
 
-### 2.5 Frontend & React Component Architecture (UI/UX Guidelines)
+### 2.5 Frontend & Component Architecture (Preact Runtime Standards)
 The frontend (`frontend/src/`) powers both the **Lovelace Custom Card** (`OpenHVACCardBridge` -> `<OpenHVACCardApp />`) and the **OpenHVAC Management Panel** (`OpenHVACPanelBridge` -> `<OpenHVACPanelApp />`).
-1. **Modern React Standard (Preact Runtime)**: The UI is authored in standard **React/TSX, TypeScript, Tailwind CSS, shadcn/ui, and Zustand**, bundled via **Preact** (`preact/compat`) for ultra-lean Home Assistant performance (~170 kB vs 586 kB).
-2. **Universal Shadow DOM Bridge Boilerplate (`src/boilerplate/`)**:
+1. **Modern Preact Runtime via `@preact/preset-vite`**:
+   * The UI is authored in standard **TSX, Tailwind CSS, shadcn-compatible primitives, and Zustand**, compiled via **Preact** (`@preact/preset-vite`) for ultra-lean Home Assistant performance (~170 kB vs 586 kB with React 19).
+   * **Zero React Dependencies**: Never install `react`, `react-dom`, `@types/react`, or `@types/react-dom`. All React-compatible types are handled via Preact's native type mapping in `tsconfig.json`.
+   * **Event Typing Nuance**: Preact uses native DOM events rather than React's SyntheticEvent system. In change handlers, always type or read target value as `(e.target as HTMLInputElement).value` or `e.currentTarget.value`.
+   * **Strict ARIA Roles**: Preact strictly validates ARIA roles against HTML element specifications (e.g. `<h2 role="...">`). Do not apply unsupported roles to heading or list elements.
+   * **Escalation Guardrail (Announce Preact Issues)**: If any proposed feature, library, or pattern exhibits incompatibility with Preact (e.g. reliance on React Fiber internals, `useActionState`, or broken synthetic event assumptions), the agent **must explicitly announce the problem to the user immediately** rather than applying fragile workarounds or silently reinstalling heavy React dependencies.
+2. **Universal Shadow DOM Bridge Boilerplate (`src/core/boilerplate/`)**:
    * All Custom Elements are created via the universal factory `createHassElement({ component, styles, onHassChange, cardSize, getStubConfig })`.
    * **W3C Constructable Stylesheets**: Stylesheets are loaded via Vite's native `import styles from "./index.css?inline"` and adopted once per element via `shadowRoot.adoptedStyleSheets = [sheet]`. Never inject un-scoped `<style>` tags into `document.head`.
    * **Shadow DOM Isolation**: The custom element encapsulates its UI inside `this.attachShadow({ mode: "open" })`. Home Assistant's styles cannot leak in, and integration styles cannot leak out.
@@ -175,7 +180,9 @@ docker start ha-dev
 - [ ] All diagnostic sensors are flagged with `EntityCategory.DIAGNOSTIC`.
 - [ ] OTA updates stream over port 3232 without requiring local C++ compilation.
 - [ ] All user-facing strings are defined in `strings.json` and `translations/en.json`.
-- [ ] Frontend builds cleanly without TypeScript or bundler errors (`cd frontend && npm run build`).
-- [ ] React UI components use scoped Tailwind styling (`.openhvac-scope`) and shadcn primitives.
+- [ ] Frontend builds cleanly via `@preact/preset-vite` without TypeScript or bundler errors (`cd frontend && npm run build`).
+- [ ] Bundle size remains lean (~170 kB / ~40 kB gzip) with zero extraneous `react` or `react-dom` packages.
+- [ ] UI components use scoped Tailwind styling and self-contained shadcn primitives.
 - [ ] High-frequency Home Assistant entity states update through the Zustand store without full-tree re-renders.
+- [ ] Any Preact compatibility issues or pattern conflicts are immediately announced to the user.
 - [ ] **NO autonomous git commits or git pushes performed.**

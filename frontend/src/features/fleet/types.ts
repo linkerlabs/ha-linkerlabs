@@ -58,6 +58,8 @@ export interface FleetSummary {
   offline_nodes: number;
   flashing_nodes: number;
   outdated_nodes: number;
+  latest_version?: string;
+  available_versions?: string[];
   brands: Record<string, number>;
 }
 

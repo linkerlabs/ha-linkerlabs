@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import { useOpenHVACStore, type FilterStatus } from "@/store/useOpenHVACStore";
 import { UnmanagedBanner, NodeAccordion, FilterPill } from "@/features/fleet";
+import { FleetFirmwareBanner } from "@/features/firmware";
 import { ActionModals } from "@/features/node-actions";
 import { LiveTerminalModal } from "@/features/terminal";
 import { Button } from "@/components/ui/button";
@@ -182,6 +183,9 @@ export const OpenHVACPanelApp: React.FC = () => {
 
       {/* Main Content Area with generous bottom padding for dropdown menus */}
       <main className="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-5 pb-32">
+        {/* Top Fleet Firmware Status & Differential Update Banner */}
+        <FleetFirmwareBanner />
+
         {/* Unmanaged Discovery Alert with 1-Click Adoption */}
         <UnmanagedBanner candidates={unmanagedCandidates} />
 

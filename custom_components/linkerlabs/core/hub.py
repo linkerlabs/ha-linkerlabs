@@ -102,9 +102,17 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
             if getattr(n, "installed_version", "") != getattr(n, "latest_version", "")
         )
         brands: dict[str, int] = {}
+        all_versions: set[str] = set()
+        latest_version = ""
+
         for n in self._nodes.values():
             b = getattr(n, "brand", "unknown")
             brands[b] = brands.get(b, 0) + 1
+            node_latest = getattr(n, "latest_version", "")
+            if node_latest:
+                latest_version = node_latest
+            for v in getattr(n, "available_versions", []):
+                all_versions.add(v)
 
         return {
             "total_nodes": total,
@@ -112,6 +120,8 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
             "offline_nodes": offline,
             "flashing_nodes": flashing,
             "outdated_nodes": outdated,
+            "latest_version": latest_version,
+            "available_versions": sorted(list(all_versions), reverse=True),
             "brands": brands,
         }
 

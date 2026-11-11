@@ -148,3 +148,31 @@ async def test_dynamic_manifest_brand_descriptors(tmp_path: Path) -> None:
     brands = await manager.async_get_available_brands("v1.2.0")
     assert brands == ["carrier", "hisense_druidblack"]
 
+
+def test_github_token_authentication_headers(tmp_path: Path) -> None:
+    """Verify GitHubReleaseManager applies OPENHVAC_GITHUB_TOKEN to headers."""
+    import os
+
+    mock_hass = MagicMock()
+    mock_hass.config.path.return_value = str(tmp_path / "cache")
+
+    # Unauthenticated default
+    manager_anon = GitHubReleaseManager(mock_hass)
+    headers_anon = manager_anon._get_api_headers()
+    assert "Authorization" not in headers_anon
+
+    # Authenticated via parameter
+    manager_auth = GitHubReleaseManager(mock_hass, token="ghp_test123456")
+    headers_auth = manager_auth._get_api_headers()
+    assert headers_auth.get("Authorization") == "Bearer ghp_test123456"
+
+    # Authenticated via OPENHVAC_GITHUB_TOKEN environment variable
+    try:
+        os.environ["OPENHVAC_GITHUB_TOKEN"] = "ghp_envtoken999"
+        manager_env = GitHubReleaseManager(mock_hass)
+        headers_env = manager_env._get_api_headers()
+        assert headers_env.get("Authorization") == "Bearer ghp_envtoken999"
+    finally:
+        os.environ.pop("OPENHVAC_GITHUB_TOKEN", None)
+
+

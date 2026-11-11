@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import hashlib
 import json
 import logging
+import os
 from pathlib import Path
 from typing import Any
 
@@ -89,14 +90,30 @@ class ResolvedFirmware:
 class GitHubReleaseManager:
     """Manages fetching, caching, and resolving OpenHVAC firmware releases."""
 
-    def __init__(self, hass: HomeAssistant) -> None:
+    def __init__(self, hass: HomeAssistant, token: str | None = None) -> None:
         """Initialize the GitHub release and catalog manager."""
         self.hass = hass
         self._session: ClientSession = async_get_clientsession(hass)
+        self._token: str | None = token
         self._etag: str | None = None
         self._cached_releases: list[dict[str, Any]] = []
         self._cache_dir: Path = Path(hass.config.path(".storage", "openhvac_cache"))
         self._releases_dir: Path = Path(__file__).parents[1] / "releases"
+
+    def _get_api_headers(self, accept: str = "application/vnd.github.v3+json") -> dict[str, str]:
+        """Construct headers with optional bearer token for private repository support."""
+        headers: dict[str, str] = {
+            "Accept": accept,
+            "User-Agent": "HomeAssistant-LinkerLabs-OpenHVAC",
+        }
+        token = (
+            self._token
+            or os.environ.get("OPENHVAC_GITHUB_TOKEN")
+            or os.environ.get("GITHUB_TOKEN")
+        )
+        if token:
+            headers["Authorization"] = f"Bearer {token.strip()}"
+        return headers
 
     async def async_init(self) -> None:
         """Ensure local cache directory exists."""
@@ -106,10 +123,7 @@ class GitHubReleaseManager:
 
     async def async_get_releases(self, force_refresh: bool = False) -> list[dict[str, Any]]:
         """Fetch all official GitHub releases with HTTP ETag rate-limit protection and local fallback."""
-        headers: dict[str, str] = {
-            "Accept": "application/vnd.github.v3+json",
-            "User-Agent": "HomeAssistant-LinkerLabs-OpenHVAC",
-        }
+        headers = self._get_api_headers()
 
         if not force_refresh and self._etag:
             headers["If-None-Match"] = self._etag
@@ -200,7 +214,10 @@ class GitHubReleaseManager:
             local_manifest = Path(__file__).parents[1] / MANIFEST_FILENAME
             if local_manifest.exists():
                 try:
-                    manifest_data = json.loads(local_manifest.read_text(encoding="utf-8"))
+                    content = await self.hass.async_add_executor_job(
+                        local_manifest.read_text, "utf-8"
+                    )
+                    manifest_data = json.loads(content)
                     version = manifest_data.get("firmware_version")
                     if not version:
                         brands = manifest_data.get("brands", {})
@@ -258,19 +275,31 @@ class GitHubReleaseManager:
                 (a for a in target_release.get("assets", []) if a.get("name") == MANIFEST_FILENAME),
                 None,
             )
-            if manifest_asset and manifest_asset.get("browser_download_url"):
-                download_url = manifest_asset["browser_download_url"]
-                try:
-                    async with self._session.get(download_url, timeout=15) as resp:
-                        if resp.status == 200:
-                            data = await resp.json()
-                            tag_cache.parent.mkdir(parents=True, exist_ok=True)
-                            await self.hass.async_add_executor_job(
-                                tag_cache.write_text, json.dumps(data), "utf-8"
-                            )
-                            return data
-                except Exception as err:
-                    _LOGGER.debug("Remote manifest download failed: %s", err)
+            if manifest_asset:
+                token = (
+                    self._token
+                    or os.environ.get("OPENHVAC_GITHUB_TOKEN")
+                    or os.environ.get("GITHUB_TOKEN")
+                )
+                if token and manifest_asset.get("url"):
+                    download_url = manifest_asset["url"]
+                    headers = self._get_api_headers("application/octet-stream")
+                else:
+                    download_url = manifest_asset.get("browser_download_url") or manifest_asset.get("url")
+                    headers = self._get_api_headers()
+
+                if download_url:
+                    try:
+                        async with self._session.get(download_url, headers=headers, timeout=20) as resp:
+                            if resp.status == 200:
+                                data = await resp.json(content_type=None)
+                                tag_cache.parent.mkdir(parents=True, exist_ok=True)
+                                await self.hass.async_add_executor_job(
+                                    tag_cache.write_text, json.dumps(data), "utf-8"
+                                )
+                                return data
+                    except Exception as err:
+                        _LOGGER.debug("Remote manifest download failed: %s", err)
 
         return None
 
@@ -416,24 +445,36 @@ class GitHubReleaseManager:
                 (a for a in target_release.get("assets", []) if a.get("name") == target_filename),
                 None,
             )
-            if asset and asset.get("browser_download_url"):
-                download_url = asset["browser_download_url"]
-                _LOGGER.info("Downloading %s from GitHub: %s", target_filename, download_url)
-                try:
-                    async with self._session.get(download_url, timeout=60) as resp:
-                        if resp.status == 200:
-                            content = await resp.read()
-                            computed_sha = hashlib.sha256(content).hexdigest()
-                            if computed_sha == expected_sha256:
-                                storage_file.parent.mkdir(parents=True, exist_ok=True)
-                                await self.hass.async_add_executor_job(storage_file.write_bytes, content)
-                                _LOGGER.info("Successfully downloaded and cached %s", target_filename)
-                                return storage_file, expected_sha256
-                            _LOGGER.error("SHA-256 mismatch for downloaded %s", target_filename)
-                        else:
-                            _LOGGER.error("Failed downloading binary: HTTP %d", resp.status)
-                except Exception as err:
-                    _LOGGER.error("Error downloading binary from %s: %s", download_url, err)
+            if asset:
+                token = (
+                    self._token
+                    or os.environ.get("OPENHVAC_GITHUB_TOKEN")
+                    or os.environ.get("GITHUB_TOKEN")
+                )
+                if token and asset.get("url"):
+                    download_url = asset["url"]
+                    headers = self._get_api_headers("application/octet-stream")
+                else:
+                    download_url = asset.get("browser_download_url") or asset.get("url")
+                    headers = self._get_api_headers()
+
+                if download_url:
+                    _LOGGER.info("Downloading %s from GitHub: %s", target_filename, download_url)
+                    try:
+                        async with self._session.get(download_url, headers=headers, timeout=60) as resp:
+                            if resp.status == 200:
+                                content = await resp.read()
+                                computed_sha = hashlib.sha256(content).hexdigest()
+                                if computed_sha == expected_sha256:
+                                    storage_file.parent.mkdir(parents=True, exist_ok=True)
+                                    await self.hass.async_add_executor_job(storage_file.write_bytes, content)
+                                    _LOGGER.info("Successfully downloaded and cached %s", target_filename)
+                                    return storage_file, expected_sha256
+                                _LOGGER.error("SHA-256 mismatch for downloaded %s", target_filename)
+                            else:
+                                _LOGGER.error("Failed downloading binary: HTTP %d", resp.status)
+                    except Exception as err:
+                        _LOGGER.error("Error downloading binary from %s: %s", download_url, err)
 
         # 4. Tier 4: Brand prefix scan in releases/{tag} or releases/*
         if self._releases_dir.exists():

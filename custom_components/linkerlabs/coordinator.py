@@ -8,7 +8,7 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.const import CONF_HOST, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -335,74 +335,26 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     # --- Availability & Hardware Probe ---
 
     def evaluate_is_online(self) -> bool:
-        """Evaluate online state based on adopted child entities or socket probe."""
-        parent = async_get_parent_device(self.hass, self.mac)
-        if parent:
-            ent_reg = er.async_get(self.hass)
-            entries = er.async_entries_for_device(ent_reg, parent.id)
-            adopted_entries = [
-                e
-                for e in entries
-                if e.platform != "linkerlabs" and not e.entity_id.startswith("linkerlabs.")
-            ]
-            if adopted_entries:
-                for entry in adopted_entries:
-                    state_obj = self.hass.states.get(entry.entity_id)
-                    if state_obj and state_obj.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN):
-                        return True
-                return False
-
-        if hasattr(self, "node"):
+        """Evaluate online state delegating to node controller."""
+        if hasattr(self, "node") and self.node is not None:
             return self.node.evaluate_is_online()
-        return self.is_online
+        return getattr(self, "is_online", False)
 
     def async_setup_state_tracking(self) -> None:
         """Start tracking state changes of adopted parent entities."""
-        if hasattr(self, "node"):
+        if hasattr(self, "node") and self.node is not None:
             self.node.async_setup_state_tracking()
 
     async def _async_handle_state_change(self) -> None:
-        """Handle state change event for adopted entities or fallback to network probe."""
-        old_online = self.is_online
-        parent = async_get_parent_device(self.hass, self.mac)
-        if parent:
-            ent_reg = er.async_get(self.hass)
-            entries = er.async_entries_for_device(ent_reg, parent.id)
-            adopted_entries = [
-                e
-                for e in entries
-                if e.platform != "linkerlabs" and not e.entity_id.startswith("linkerlabs.")
-            ]
-            if adopted_entries:
-                for entry in adopted_entries:
-                    state_obj = self.hass.states.get(entry.entity_id)
-                    if state_obj and state_obj.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN):
-                        self.is_online = True
-                        if not old_online:
-                            self.async_update_listeners()
-                        return
-
-        new_online = await self.async_check_reachability(timeout=0.8)
-        self.is_online = new_online
-        if new_online != old_online or not old_online:
-            self.async_update_listeners()
+        """Handle state change event for adopted entities delegating to node."""
+        if hasattr(self, "node") and self.node is not None:
+            await self.node._async_handle_state_change()
+            self.is_online = self.node.is_online
 
     async def async_check_reachability(self, timeout: float = 0.8) -> bool:
-        """Probe TCP ports to check device reachability over LAN."""
-        for port in (self.ota_port, 6053):
-            try:
-                reader, writer = await asyncio.wait_for(
-                    asyncio.open_connection(self.host, port),
-                    timeout=timeout,
-                )
-                writer.close()
-                await writer.wait_closed()
-                self.is_online = True
-                return True
-            except (OSError, asyncio.TimeoutError):
-                continue
-
-        self.is_online = False
+        """Probe TCP ports to check device reachability over LAN delegating to node."""
+        if hasattr(self, "node") and self.node is not None:
+            return await self.node.async_check_reachability(timeout=timeout)
         return False
 
     def to_fleet_node_dict(self) -> dict[str, Any]:

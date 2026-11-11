@@ -213,6 +213,7 @@ async def test_terminal_manager_reconnects_on_ip_change(mock_hass):
     """Test that OpenHVACTerminalManager detects IP changes and reconnects to new host."""
     from custom_components.linkerlabs.net.terminal import OpenHVACTerminalManager
 
+    mock_hass.async_create_task = asyncio.create_task
     mgr = OpenHVACTerminalManager(mock_hass)
 
     with patch("asyncio.open_connection", AsyncMock(return_value=(MagicMock(), MagicMock()))):

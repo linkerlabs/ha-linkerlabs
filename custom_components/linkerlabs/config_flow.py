@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any
 import voluptuous as vol
@@ -219,27 +220,55 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
             # Look up physical MAC from existing ESPHome entry or fallback to host
             mac = host
+            companion_found = False
             for entry in self.hass.config_entries.async_entries("esphome"):
                 if str(entry.data.get("host")).lower() == host.lower():
                     mac = entry.unique_id or host
+                    companion_found = True
                     break
 
-            formatted_mac = format_mac_address(mac)
+            # Pre-flight LAN reachability check when adding standalone
+            if not companion_found:
+                reachable = False
+                for port in (ota_port, 6053):
+                    writer = None
+                    try:
+                        reader, writer = await asyncio.wait_for(
+                            asyncio.open_connection(host, port),
+                            timeout=1.5,
+                        )
+                        reachable = True
+                        break
+                    except (OSError, asyncio.TimeoutError):
+                        continue
+                    finally:
+                        if writer is not None:
+                            try:
+                                writer.close()
+                                await writer.wait_closed()
+                            except (OSError, asyncio.TimeoutError):
+                                pass
 
-            await self.async_set_unique_id(formatted_mac)
-            self._abort_if_unique_id_configured(updates={CONF_HOST: host, CONF_OTA_PORT: ota_port})
+                if not reachable:
+                    errors["base"] = "cannot_connect"
 
-            config_data = LinkerLabsConfigData(
-                host=host,
-                mac=formatted_mac,
-                ota_port=ota_port,
-                password=password,
-            )
-            suffix = mac_suffix(formatted_mac, 5)
-            return self.async_create_entry(
-                title=f"LinkerLabs Device ({suffix})",
-                data=config_data.to_dict(),
-            )
+            if not errors:
+                formatted_mac = format_mac_address(mac)
+
+                await self.async_set_unique_id(formatted_mac)
+                self._abort_if_unique_id_configured(updates={CONF_HOST: host, CONF_OTA_PORT: ota_port})
+
+                config_data = LinkerLabsConfigData(
+                    host=host,
+                    mac=formatted_mac,
+                    ota_port=ota_port,
+                    password=password,
+                )
+                suffix = mac_suffix(formatted_mac, 5)
+                return self.async_create_entry(
+                    title=f"LinkerLabs Device ({suffix})",
+                    data=config_data.to_dict(),
+                )
 
         schema = vol.Schema(
             {
@@ -266,7 +295,14 @@ class LinkerLabsOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         """Manage LinkerLabs supervisor options."""
-        coordinator = self.hass.data[DOMAIN][self.config_entry.entry_id]
+        if hasattr(self.config_entry, "runtime_data") and getattr(self.config_entry, "runtime_data", None) is not None:
+            coordinator = self.config_entry.runtime_data.coordinator
+        else:
+            hub = self.hass.data.get(DOMAIN)
+            coordinator = hub.get_node(self.config_entry.entry_id) if hub else None
+
+        if not coordinator:
+            return self.async_abort(reason="unknown")
 
         if user_input is not None:
             target_brand = normalize_brand(user_input.get(CONF_TARGET_BRAND, coordinator.brand))

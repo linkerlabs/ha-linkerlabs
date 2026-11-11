@@ -35,7 +35,11 @@ async def async_setup_entry(
     if hasattr(entry, "runtime_data") and getattr(entry, "runtime_data", None) is not None:
         coordinator: OpenHVACCoordinator = entry.runtime_data.coordinator
     else:
-        coordinator = hass.data[DOMAIN][entry.entry_id]
+        hub = hass.data.get(DOMAIN)
+        coordinator = hub.get_node(entry.entry_id) if hub else None
+
+    if not coordinator:
+        return
 
     async_add_entities([OpenHVACUpdateEntity(coordinator)])
 

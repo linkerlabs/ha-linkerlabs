@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
+import snarkdown from "snarkdown";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { ActionConfirmDialog } from "./ActionConfirmDialog";
 import {
@@ -34,6 +35,11 @@ export const ActionModals: React.FC = () => {
     (node ? selectedVersions[node.node_id] : undefined) ||
     node?.latest_version ||
     node?.installed_version;
+
+  const renderedHtml = useMemo(() => {
+    if (!releaseNotes) return "";
+    return snarkdown(releaseNotes);
+  }, [releaseNotes]);
 
   // Load changelog when changelog modal opens
   useEffect(() => {
@@ -147,14 +153,16 @@ export const ActionModals: React.FC = () => {
               </DialogDescription>
             </DialogHeader>
 
-            <div className="flex-1 overflow-y-auto my-3 p-3.5 rounded-lg bg-ha-bg border border-ha-border font-mono text-xs text-ha-text whitespace-pre-wrap leading-relaxed select-text shadow-inner">
+            <div className="flex-1 overflow-y-auto my-3 p-4 rounded-lg bg-ha-bg border border-ha-border text-xs text-ha-text leading-relaxed select-text shadow-inner [&_h1]:text-sm [&_h1]:font-bold [&_h1]:text-ha-text [&_h1]:mb-2.5 [&_h2]:text-xs [&_h2]:font-bold [&_h2]:text-sky-400 [&_h2]:mt-3.5 [&_h2]:mb-1.5 [&_h3]:text-xs [&_h3]:font-semibold [&_h3]:text-ha-text [&_h3]:mt-2.5 [&_p]:mb-2 [&_p]:text-ha-muted [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-2 [&_ul]:space-y-1 [&_li]:text-ha-muted [&_li]:text-xs [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:bg-ha-card [&_code]:text-amber-300 [&_code]:font-mono [&_code]:text-[11px] [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:bg-slate-900/80 [&_pre]:border [&_pre]:border-ha-border/60 [&_pre]:overflow-x-auto [&_pre]:my-2 [&_a]:text-sky-400 [&_a]:underline [&_strong]:text-ha-text [&_strong]:font-semibold">
               {isLoadingNotes ? (
                 <div className="flex items-center justify-center p-8 gap-2 text-ha-muted">
                   <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
                   <span>Loading release notes...</span>
                 </div>
+              ) : releaseNotes ? (
+                <div dangerouslySetInnerHTML={{ __html: renderedHtml }} />
               ) : (
-                releaseNotes
+                <span className="text-ha-muted italic">No release notes available for this version.</span>
               )}
             </div>
 

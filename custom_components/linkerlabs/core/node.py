@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
 import homeassistant.util.dt as dt_util
 
 from ..const import CONF_TARGET_BRAND, DOMAIN, MANUFACTURER
@@ -446,12 +446,16 @@ class OpenHVACNodeController:
     to_fleet_node_dict = to_dict
 
     async def async_setup(self) -> None:
-        """Initial setup: discover releases, attach presence tracking, and verify reachability."""
-        await self.async_refresh_releases()
+        """Initial setup: attach presence tracking, and offload releases and probe to background."""
         self.async_setup_state_tracking()
-        await self.async_check_reachability(timeout=1.0)
-        if self.is_online and not self.advanced_telemetry and hasattr(self.hass, "async_create_task"):
-            self.hass.async_create_task(self.async_request_advanced_telemetry(timeout=4.0))
+        if hasattr(self.hass, "async_create_task"):
+            self.hass.async_create_task(self.async_refresh_releases())
+            self.hass.async_create_task(self.async_check_reachability(timeout=1.0))
+            if not self.advanced_telemetry:
+                self.hass.async_create_task(self.async_request_advanced_telemetry(timeout=4.0))
+        else:
+            await self.async_refresh_releases()
+            await self.async_check_reachability(timeout=1.0)
 
     async def async_teardown(self) -> None:
         """Clean teardown on unload."""
@@ -459,79 +463,65 @@ class OpenHVACNodeController:
         self._listeners.clear()
 
     async def async_refresh_releases(self, force_refresh: bool = False) -> None:
-        """Fetch latest available releases from GitHub with brand scoping."""
-        # 1. Individual node presents all published releases for its brand (including pre-releases)
-        brand_releases = await self.github_manager.async_get_versions_for_brand(
-            self.brand, include_prereleases=True, force_refresh=force_refresh
+        """Fetch available releases and extract all brands directly from the single release manifest."""
+        # 1. Fetch release list once (ETag-cached)
+        descriptors = await self.github_manager.async_get_release_descriptors(
+            force_refresh=force_refresh
         )
-        self.available_releases = [r.clean_version for r in brand_releases]
+        if not descriptors:
+            return
 
-        # 2. Check for latest verified stable release (excludes pre-releases like alpha/beta)
-        stable_desc = await self.github_manager.async_get_latest_release_for_brand(
-            self.brand, include_prereleases=False, force_refresh=force_refresh
-        )
-        self.latest_stable_version = stable_desc.clean_version if stable_desc else None
+        # Scope releases to this board's brand and global fleet releases
+        matching_releases = [
+            d for d in descriptors
+            if d.brand in (self.brand, None)
+        ]
+        self.available_releases = [
+            r.clean_version for r in (matching_releases or descriptors)
+        ]
 
-        # 3. Latest release overall (can be pre-release or stable)
-        latest_desc = await self.github_manager.async_get_latest_release_for_brand(
-            self.brand, include_prereleases=True, force_refresh=force_refresh
-        )
-        if latest_desc:
-            self.latest_version = latest_desc.clean_version
-            self.latest_release_info = {
-                "tag": latest_desc.tag,
-                "version": latest_desc.clean_version,
-                "brand": latest_desc.brand,
-                "is_prerelease": latest_desc.is_prerelease,
-                "prerelease_stage": latest_desc.prerelease_stage,
-                "scope": latest_desc.scope,
-                "name": latest_desc.name,
-            }
-        else:
-            self.latest_version = self.installed_version
-            self.latest_release_info = None
+        stable_rel = next((d for d in matching_releases if not d.is_prerelease), None)
+        self.latest_stable_version = stable_rel.clean_version if stable_rel else None
+
+        latest_rel = matching_releases[0] if matching_releases else descriptors[0]
+        self.latest_version = latest_rel.clean_version
+        self.latest_release_info = {
+            "tag": latest_rel.tag,
+            "version": latest_rel.clean_version,
+            "brand": latest_rel.brand,
+            "is_prerelease": latest_rel.is_prerelease,
+            "prerelease_stage": latest_rel.prerelease_stage,
+            "scope": latest_rel.scope,
+            "name": latest_rel.name,
+        }
 
         if self.available_releases and not self.target_firmware_version:
             self.target_firmware_version = self.available_releases[0]
 
-        # 4. Available brands & descriptors
-        descriptors = await self.github_manager.async_get_brand_descriptors(
-            self.target_firmware_version, brand=self.brand
+        # 2. Fetch the single release_manifest.json once for the target release
+        target_tag = self.target_firmware_version or self.latest_version
+        brand_descriptors = await self.github_manager.async_get_brand_descriptors(
+            target_tag, brand=self.brand
         )
-        if descriptors:
-            self.available_brands = list(descriptors.keys())
+        if brand_descriptors:
+            self.available_brands = list(brand_descriptors.keys())
             self.available_brand_descriptors = [
-                {"key": d.key, "label": d.label, "port": d.protocol_port}
-                for d in descriptors.values()
+                {"key": d.key, "label": d.display_name, "port": d.protocol_port}
+                for d in brand_descriptors.values()
             ]
         else:
             self.available_brands = await self.github_manager.async_get_available_brands(
-                self.target_firmware_version, brand=self.brand
+                target_tag, brand=self.brand
             )
             self.available_brand_descriptors = [
                 {"key": b, "label": b.replace("_", " ").title(), "port": "UART"}
                 for b in self.available_brands
             ]
 
-        # 5. Map versions per brand for dynamic UI switching directly from Git
-        b_versions: dict[str, list[str]] = {}
-        for b in self.available_brands:
-            b_rels = await self.github_manager.async_get_versions_for_brand(
-                b, include_prereleases=True, force_refresh=force_refresh
-            )
-            b_versions[b] = [r.clean_version for r in b_rels] if b_rels else []
-        self.brand_available_versions = b_versions
-
-        # 6. Filter available brands strictly to brands with published releases on Git (plus current board brand)
-        published_brands = [
-            b for b in self.available_brands
-            if len(b_versions.get(b, [])) > 0 or b == self.brand
-        ]
-        self.available_brands = published_brands
-        self.available_brand_descriptors = [
-            d for d in self.available_brand_descriptors
-            if d["key"] in published_brands
-        ]
+        # 3. All brands in this release share the unified release catalog (zero extra HTTP calls)
+        self.brand_available_versions = {
+            b: self.available_releases for b in self.available_brands
+        }
 
         if self.target_brand not in self.available_brands and self.available_brands:
             self.target_brand = (

@@ -47,7 +47,7 @@ class OpenHVACEntity(CoordinatorEntity[OpenHVACCoordinator]):
         return self.coordinator.is_online and super().available
 
     async def async_added_to_hass(self) -> None:
-        """Reconcile entity registry and device registry on attachment."""
+        """Attach entity and ensure device metadata is up to date."""
         await super().async_added_to_hass()
         if hasattr(self.coordinator, "config_entry") and self.coordinator.config_entry:
             async_reconcile_device_attachment(

@@ -227,24 +227,6 @@ class GitHubReleaseManager:
         if token and token.strip():
             return token.strip()
 
-        # 4. Host Git Credential Manager (dev bench fallback)
-        try:
-            import subprocess
-            proc = subprocess.run(
-                ["git", "credential", "fill"],
-                input="protocol=https\nhost=github.com\n",
-                text=True,
-                capture_output=True,
-                timeout=3,
-            )
-            if proc.returncode == 0:
-                creds = dict(line.split("=", 1) for line in proc.stdout.splitlines() if "=" in line)
-                pwd = creds.get("password")
-                if pwd and (pwd.startswith("ghp_") or pwd.startswith("gho_") or pwd.startswith("github_pat_")):
-                    return pwd.strip()
-        except Exception:
-            pass
-
         return None
 
     def _get_api_headers(self, accept: str = "application/vnd.github.v3+json") -> dict[str, str]:

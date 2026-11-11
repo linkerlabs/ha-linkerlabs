@@ -241,7 +241,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await node.async_setup()
 
     coordinator = OpenHVACCoordinator(hass, entry, node=node, hub=hub)
-    await coordinator.async_setup()
 
     # HA Core Bronze Standard: Store in entry.runtime_data
     entry.runtime_data = OpenHVACRuntimeData(node=node, coordinator=coordinator)

@@ -11,6 +11,8 @@ import {
   SlotBadge,
   VersionBadge,
   HwRevisionBadge,
+  ReleaseScopeBadge,
+  PrereleaseBadge,
 } from "@/features/fleet";
 import { FirmwareFlashControl } from "@/features/firmware";
 import { Cpu, CheckCircle2 } from "lucide-react";
@@ -184,6 +186,12 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
         <BrandBadge brand={currentBrand} />
         <SlotBadge slot={activeSlot} />
         <VersionBadge version={currentVersion} hasUpdate={hasUpdate} />
+        {hasUpdate && attrs.release_scope && (
+          <ReleaseScopeBadge scope={attrs.release_scope} />
+        )}
+        {hasUpdate && attrs.is_prerelease && (
+          <PrereleaseBadge />
+        )}
         <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center gap-1 font-medium">
           <CheckCircle2 className="h-3 w-3" /> CRC-32 OK
         </span>

@@ -10,6 +10,8 @@ import {
   SlotBadge,
   VersionBadge,
   FlashingBadge,
+  ReleaseScopeBadge,
+  PrereleaseBadge,
 } from "./Badges";
 import {
   ChevronDown,
@@ -128,6 +130,12 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
             version={node.installed_version}
             hasUpdate={hasUpdate}
           />
+          {hasUpdate && node.latest_release_info?.scope && (
+            <ReleaseScopeBadge scope={node.latest_release_info.scope} />
+          )}
+          {hasUpdate && node.latest_release_info?.is_prerelease && (
+            <PrereleaseBadge stage={node.latest_release_info.prerelease_stage} />
+          )}
         </div>
       </div>
 
@@ -228,6 +236,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
               availableVersions={
                 node.available_versions || [node.installed_version]
               }
+              brandAvailableVersions={node.brand_available_versions}
               isOnline={isOnline}
               isFlashing={node.ota_in_progress}
               progress={node.ota_progress}

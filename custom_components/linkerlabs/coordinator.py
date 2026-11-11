@@ -239,6 +239,24 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return self.node.available_brand_descriptors
         return getattr(self, "_available_brand_descriptors", [])
 
+    @property
+    def latest_version(self) -> str:
+        if hasattr(self, "node"):
+            return getattr(self.node, "latest_version", self.installed_version)
+        return self.installed_version
+
+    @property
+    def latest_release_info(self) -> dict[str, Any] | None:
+        if hasattr(self, "node"):
+            return getattr(self.node, "latest_release_info", None)
+        return None
+
+    @property
+    def brand_available_versions(self) -> dict[str, list[str]]:
+        if hasattr(self, "node"):
+            return getattr(self.node, "brand_available_versions", {})
+        return {}
+
     # --- Presence & Status ---
 
     @property

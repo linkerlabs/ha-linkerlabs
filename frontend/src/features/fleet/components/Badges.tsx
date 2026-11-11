@@ -60,20 +60,57 @@ export const VersionBadge: React.FC<{
   version: string;
   hasUpdate?: boolean;
   className?: string;
-}> = ({ version, hasUpdate = false, className = "" }) => (
-  <Badge
-    variant={hasUpdate ? "version" : "outline"}
-    className={`${
-      hasUpdate
-        ? "border-amber-500/40 text-amber-300 font-semibold"
-        : "border-slate-700/60 text-slate-300"
-    } ${className}`}
-  >
-    {hasUpdate && <Sparkles className="h-2.5 w-2.5 mr-1 text-amber-400" />}
-    v{version}
-    {hasUpdate && " (Update)"}
-  </Badge>
-);
+}> = ({ version, hasUpdate = false, className = "" }) => {
+  const raw = version || "1.0.0";
+  const withoutPrefix = raw.includes("/") ? raw.split("/").pop()! : raw;
+  const clean = withoutPrefix.replace(/^v/, "");
+  return (
+    <Badge
+      variant={hasUpdate ? "version" : "outline"}
+      className={`${
+        hasUpdate
+          ? "border-amber-500/40 text-amber-300 font-semibold"
+          : "border-slate-700/60 text-slate-300"
+      } ${className}`}
+    >
+      {hasUpdate && <Sparkles className="h-2.5 w-2.5 mr-1 text-amber-400" />}
+      v{clean}
+      {hasUpdate && " (Update)"}
+    </Badge>
+  );
+};
+
+export const ReleaseScopeBadge: React.FC<{
+  scope?: "brand" | "global" | string;
+  className?: string;
+}> = ({ scope = "brand", className = "" }) => {
+  const isBrand = scope === "brand";
+  return (
+    <span
+      className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium font-mono uppercase tracking-wide border ${
+        isBrand
+          ? "bg-violet-500/10 text-violet-300 border-violet-500/30"
+          : "bg-sky-500/10 text-sky-300 border-sky-500/30"
+      } ${className}`}
+    >
+      {isBrand ? "Brand Patch" : "Fleet Core"}
+    </span>
+  );
+};
+
+export const PrereleaseBadge: React.FC<{
+  stage?: string | null;
+  className?: string;
+}> = ({ stage = "pre", className = "" }) => {
+  const cleanStage = (stage || "pre").toLowerCase();
+  return (
+    <span
+      className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono uppercase font-semibold border bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30 ${className}`}
+    >
+      {cleanStage}
+    </span>
+  );
+};
 
 export const SlotBadge: React.FC<{
   slot: string;

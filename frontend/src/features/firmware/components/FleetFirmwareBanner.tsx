@@ -20,29 +20,53 @@ export const FleetFirmwareBanner: React.FC = () => {
     batchFlash,
   } = useOpenHVACStore();
 
-  // Compute latest available firmware version across summary and nodes
-  const latestVersion =
+  // Extract fleet brands and versions
+  const brandVersions = fleetSummary?.brand_versions || {};
+  const brandsList = Object.keys(fleetSummary?.brands || {});
+  const isSingleBrand = brandsList.length === 1;
+  const primaryBrand = isSingleBrand ? brandsList[0] : null;
+
+  // Resolve representative version without raw path prefixes
+  const rawLatestVersion =
+    (primaryBrand && brandVersions[primaryBrand]) ||
     fleetSummary?.latest_version ||
     fleetNodes.find((n) => Boolean(n.latest_version))?.latest_version ||
     "v1.0.1";
+  const cleanLatestVersion = rawLatestVersion.includes("/")
+    ? rawLatestVersion.split("/").pop()!
+    : rawLatestVersion;
 
-  // Calculate outdated nodes (devices whose installed version does not match latestVersion)
+  // Determine if running pre-release channel
+  const isPrereleaseChannel =
+    fleetSummary?.channel === "prerelease" ||
+    cleanLatestVersion.includes("-") ||
+    fleetNodes.some(
+      (n) =>
+        n.installed_version.includes("-") ||
+        (n.latest_version && n.latest_version.includes("-"))
+    );
+
+  // Calculate outdated nodes (devices whose installed version does not match latest_version)
   const outdatedNodes = fleetNodes.filter(
     (n) => n.latest_version && n.latest_version !== n.installed_version
   );
   const outdatedCount = outdatedNodes.length;
   const isUpToDate = fleetNodes.length > 0 && outdatedCount === 0;
 
+  // Brands with updates available
+  const updatedBrands = Array.from(
+    new Set(outdatedNodes.map((n) => n.brand.toUpperCase()))
+  );
+
   // Open the changelog modal for the latest firmware release
   const handleOpenChangelog = () => {
-    // We pass a dummy or first node reference for the modal context
     const referenceNode = fleetNodes[0] || {
       entry_id: "fleet_latest",
       node_id: "fleet_latest",
       name: "OpenHVAC Fleet",
-      installed_version: latestVersion,
-      latest_version: latestVersion,
-      brand: "mitsubishi",
+      installed_version: cleanLatestVersion,
+      latest_version: cleanLatestVersion,
+      brand: primaryBrand || "mitsubishi",
     };
     setActiveModal("changelog", referenceNode as any);
   };
@@ -75,11 +99,24 @@ export const FleetFirmwareBanner: React.FC = () => {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-bold text-ha-text tracking-tight flex items-center gap-2">
-                <span>Firmware Channel</span>
-                <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30 font-medium">
-                  {latestVersion}
-                </span>
+                <span>Fleet Firmware</span>
+                {isSingleBrand && primaryBrand && (
+                  <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30 font-medium">
+                    {primaryBrand.toUpperCase()} • {cleanLatestVersion}
+                  </span>
+                )}
               </h2>
+
+              {/* Stability Channel Badge */}
+              <span
+                className={`font-mono text-xs px-2 py-0.5 rounded-full border font-medium ${
+                  isPrereleaseChannel
+                    ? "bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30"
+                    : "bg-slate-800 text-slate-300 border-slate-700/60"
+                }`}
+              >
+                {isPrereleaseChannel ? "Pre-release Channel" : "Stable Channel"}
+              </span>
 
               {outdatedCount > 0 ? (
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">
@@ -101,11 +138,17 @@ export const FleetFirmwareBanner: React.FC = () => {
             <p className="text-sm text-ha-muted mt-0.5">
               {outdatedCount > 0 ? (
                 <span>
-                  Differential OTA binary available. Controllers can be updated seamlessly without losing calibration.
+                  Differential OTA update ready for{" "}
+                  <strong className="text-ha-text font-semibold">
+                    {updatedBrands.join(", ")}
+                  </strong>
+                  . Controllers can be updated over LAN without losing calibration.
                 </span>
               ) : (
                 <span>
-                  Your OpenHVAC controllers are running the verified stable release with active telemetry guards.
+                  {isPrereleaseChannel
+                    ? "Your OpenHVAC controllers are running the verified pre-release build with active telemetry guards."
+                    : "Your OpenHVAC controllers are running the verified stable release with active telemetry guards."}
                 </span>
               )}
             </p>
@@ -145,7 +188,7 @@ export const FleetFirmwareBanner: React.FC = () => {
           {outdatedCount > 0 && (
             <Button
               size="sm"
-              onClick={() => batchFlash(latestVersion)}
+              onClick={() => batchFlash(cleanLatestVersion)}
               className="h-9 px-4 text-sm bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-white font-semibold flex items-center gap-2 shadow-sm"
             >
               <Sparkles className="h-4 w-4" />

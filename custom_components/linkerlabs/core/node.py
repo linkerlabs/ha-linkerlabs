@@ -78,6 +78,9 @@ class OpenHVACNodeController:
         self.available_releases: list[str] = []
         self.available_brands: list[str] = [self.brand]
         self.available_brand_descriptors: list[dict[str, Any]] = []
+        self.brand_available_versions: dict[str, list[str]] = {}
+        self.latest_version: str = self.installed_version
+        self.latest_release_info: dict[str, Any] | None = None
         self.target_firmware_version: str | None = None
         self.ota_in_progress: bool = False
         self.ota_progress_percentage: float = 0.0
@@ -339,11 +342,13 @@ class OpenHVACNodeController:
             "brand": self.brand,
             "target_brand": self.target_brand,
             "installed_version": self.installed_version,
-            "latest_version": self.available_releases[0] if self.available_releases else self.installed_version,
+            "latest_version": getattr(self, "latest_version", self.installed_version),
+            "latest_release_info": getattr(self, "latest_release_info", None),
             "active_slot": self.active_slot,
             "available_brands": self.available_brands,
             "available_brand_descriptors": self.available_brand_descriptors,
             "available_versions": self.available_releases,
+            "brand_available_versions": getattr(self, "brand_available_versions", {}),
             "is_online": self.is_online,
             "last_seen": self.last_seen,
             "ota_in_progress": self.ota_in_progress,
@@ -368,14 +373,41 @@ class OpenHVACNodeController:
         self._listeners.clear()
 
     async def async_refresh_releases(self, force_refresh: bool = False) -> None:
-        """Fetch latest available releases from GitHub with local manifest fallback."""
-        self.available_releases = await self.github_manager.async_get_available_versions(
-            force_refresh=force_refresh
+        """Fetch latest available releases from GitHub with brand scoping and local fallback."""
+        is_running_prerelease = "-" in self.installed_version
+        include_prereleases = is_running_prerelease or bool(
+            self.entry.options.get("include_prereleases", False)
         )
 
-        if self.available_releases and not self.target_firmware_version:
-            self.target_firmware_version = self.available_releases[0]
+        # 1. Fetch releases for this node's specific brand
+        brand_releases = await self.github_manager.async_get_versions_for_brand(
+            self.brand, include_prereleases=include_prereleases
+        )
+        self.available_releases = [r.clean_version for r in brand_releases]
 
+        # 2. Latest release specifically for this brand
+        latest_desc = await self.github_manager.async_get_latest_release_for_brand(
+            self.brand, include_prereleases=include_prereleases
+        )
+        if latest_desc:
+            self.latest_version = latest_desc.clean_version
+            self.latest_release_info = {
+                "tag": latest_desc.tag,
+                "version": latest_desc.clean_version,
+                "brand": latest_desc.brand,
+                "is_prerelease": latest_desc.is_prerelease,
+                "prerelease_stage": latest_desc.prerelease_stage,
+                "scope": latest_desc.scope,
+                "name": latest_desc.name,
+            }
+        else:
+            self.latest_version = self.installed_version
+            self.latest_release_info = None
+
+        if self.available_releases and not self.target_firmware_version:
+            self.target_firmware_version = self.latest_version
+
+        # 3. Available brands & descriptors
         descriptors = await self.github_manager.async_get_brand_descriptors(
             self.target_firmware_version
         )
@@ -393,6 +425,19 @@ class OpenHVACNodeController:
                 {"key": b, "label": b.replace("_", " ").title(), "port": "UART"}
                 for b in self.available_brands
             ]
+
+        # 4. Map versions per brand for dynamic UI switching
+        b_versions: dict[str, list[str]] = {}
+        for b in self.available_brands:
+            b_rels = await self.github_manager.async_get_versions_for_brand(
+                b, include_prereleases=include_prereleases
+            )
+            b_versions[b] = (
+                [r.clean_version for r in b_rels]
+                if b_rels
+                else [self.installed_version]
+            )
+        self.brand_available_versions = b_versions
 
         if self.target_brand not in self.available_brands and self.available_brands:
             self.target_brand = (

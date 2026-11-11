@@ -8,6 +8,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import re
 from typing import Any
 
 from aiohttp import ClientSession
@@ -48,13 +49,111 @@ def normalize_version(raw_version: str | None) -> str:
         'v1.0.0 (Hisense)' -> 'v1.0.0'
         '1.0.0' -> 'v1.0.0'
         'v1.0.1' -> 'v1.0.1'
+        'mitsubishi/v0.1.0-alpha.1' -> 'v0.1.0-alpha.1'
     """
     if not raw_version:
         return "v1.0.0"
     v = raw_version.split("(")[0].strip()
+    if "/" in v:
+        v = v.split("/")[-1].strip()
     if not v.startswith("v") and v and v[0].isdigit():
         v = f"v{v}"
     return v
+
+
+def parse_release_tag(tag: str) -> dict[str, Any]:
+    """Parse tag into brand, clean SemVer version, prerelease flag, and scope.
+
+    Examples:
+        'mitsubishi/v0.1.0-alpha.1' -> brand='mitsubishi', version='v0.1.0-alpha.1', is_prerelease=True, stage='alpha', scope='brand'
+        'daikin-v1.0.2' -> brand='daikin', version='v1.0.2', is_prerelease=False, stage=None, scope='brand'
+        'v1.0.1' -> brand=None, version='v1.0.1', is_prerelease=False, stage=None, scope='global'
+        'v0.1.0-beta.2' -> brand=None, version='v0.1.0-beta.2', is_prerelease=True, stage='beta', scope='global'
+    """
+    clean_tag = tag.strip()
+    m_brand = re.match(r"^([a-zA-Z0-9_]+)[/-]v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$", clean_tag)
+    if m_brand:
+        brand = normalize_brand(m_brand.group(1))
+        ver = "v" + m_brand.group(2).lstrip("v")
+        is_pre = "-" in ver
+        stage = None
+        if is_pre:
+            pre_part = ver.split("-", 1)[1]
+            m_stage = re.match(r"^([a-zA-Z]+)", pre_part)
+            stage = m_stage.group(1).lower() if m_stage else "pre"
+        return {
+            "tag": clean_tag,
+            "brand": brand,
+            "clean_version": ver,
+            "is_prerelease": is_pre,
+            "prerelease_stage": stage,
+            "scope": "brand",
+        }
+
+    m_global = re.match(r"^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$", clean_tag)
+    if m_global:
+        ver = "v" + m_global.group(1).lstrip("v")
+        is_pre = "-" in ver
+        stage = None
+        if is_pre:
+            pre_part = ver.split("-", 1)[1]
+            m_stage = re.match(r"^([a-zA-Z]+)", pre_part)
+            stage = m_stage.group(1).lower() if m_stage else "pre"
+        return {
+            "tag": clean_tag,
+            "brand": None,
+            "clean_version": ver,
+            "is_prerelease": is_pre,
+            "prerelease_stage": stage,
+            "scope": "global",
+        }
+
+    return {
+        "tag": clean_tag,
+        "brand": None,
+        "clean_version": clean_tag,
+        "is_prerelease": "-" in clean_tag,
+        "prerelease_stage": None,
+        "scope": "unknown",
+    }
+
+
+def semver_sort_key(version_str: str) -> tuple[int, int, int, int, str]:
+    """Parse SemVer into a sortable tuple: major, minor, patch, is_stable, prerelease_suffix.
+
+    In Semantic Versioning:
+        1.0.1 > 1.0.1-rc.1 > 1.0.0 > 0.1.0-alpha.1
+    """
+    clean = version_str.strip().lstrip("v")
+    if "/" in clean:
+        clean = clean.split("/")[-1].lstrip("v")
+    if "(" in clean:
+        clean = clean.split("(")[0].strip().lstrip("v")
+    m = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$", clean)
+    if not m:
+        return (0, 0, 0, 0, "")
+    major, minor, patch = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    prerelease = m.group(4)
+    # In SemVer, stable version (no prerelease) is higher than prerelease with identical major.minor.patch
+    has_pre = 0 if prerelease else 1
+    pre_str = prerelease or ""
+    return (major, minor, patch, has_pre, pre_str)
+
+
+@dataclass(frozen=True)
+class ReleaseDescriptor:
+    """Structured release item with brand scope and stability metadata."""
+
+    tag: str
+    clean_version: str
+    brand: str | None
+    is_prerelease: bool
+    prerelease_stage: str | None
+    scope: str  # "brand" or "global"
+    name: str
+    body: str
+    published_at: str | None
+    assets: list[str]
 
 
 @dataclass(frozen=True)
@@ -204,10 +303,93 @@ class GitHubReleaseManager:
                 })
         return results
 
-    async def async_get_available_versions(self, force_refresh: bool = False) -> list[str]:
-        """Return list of available version tags (e.g. ['v1.0.0']) with local fallback."""
+    async def async_get_release_descriptors(
+        self, force_refresh: bool = False
+    ) -> list[ReleaseDescriptor]:
+        """Fetch all releases converted into structured ReleaseDescriptors."""
         releases = await self.async_get_releases(force_refresh=force_refresh)
-        tags = [r["tag_name"] for r in releases if "tag_name" in r]
+        descriptors: list[ReleaseDescriptor] = []
+        for r in releases:
+            tag = r.get("tag_name", "")
+            if not tag:
+                continue
+            parsed = parse_release_tag(tag)
+            is_pre = parsed["is_prerelease"] or bool(r.get("prerelease", False))
+            assets = [
+                a.get("name", "")
+                for a in r.get("assets", [])
+                if isinstance(a, dict) and a.get("name")
+            ]
+            descriptors.append(
+                ReleaseDescriptor(
+                    tag=tag,
+                    clean_version=parsed["clean_version"],
+                    brand=parsed["brand"],
+                    is_prerelease=is_pre,
+                    prerelease_stage=parsed["prerelease_stage"],
+                    scope=parsed["scope"],
+                    name=r.get("name") or tag,
+                    body=r.get("body") or "",
+                    published_at=r.get("published_at"),
+                    assets=assets,
+                )
+            )
+        return descriptors
+
+    async def async_get_versions_for_brand(
+        self, brand: str, include_prereleases: bool = True
+    ) -> list[ReleaseDescriptor]:
+        """Return all matching releases for a specific brand, sorted latest first."""
+        target_brand = normalize_brand(brand)
+        descriptors = await self.async_get_release_descriptors()
+        brand_releases: list[ReleaseDescriptor] = []
+
+        for d in descriptors:
+            if not include_prereleases and d.is_prerelease:
+                continue
+            # Match 1: Brand-scoped release targeting this brand
+            if d.brand and d.brand == target_brand:
+                brand_releases.append(d)
+            # Match 2: Global fleet release (applies to all brands)
+            elif d.brand is None:
+                brand_releases.append(d)
+
+        # Sort by SemVer descending
+        brand_releases.sort(
+            key=lambda x: semver_sort_key(x.clean_version), reverse=True
+        )
+        return brand_releases
+
+    async def async_get_latest_release_for_brand(
+        self, brand: str, include_prereleases: bool = False
+    ) -> ReleaseDescriptor | None:
+        """Resolve the latest available release for a specific brand."""
+        releases = await self.async_get_versions_for_brand(
+            brand, include_prereleases=include_prereleases
+        )
+        return releases[0] if releases else None
+
+    async def async_get_available_versions(
+        self,
+        brand: str | None = None,
+        include_prereleases: bool = True,
+        force_refresh: bool = False,
+    ) -> list[str]:
+        """Return clean list of available versions for a brand or fleet."""
+        if brand:
+            brand_releases = await self.async_get_versions_for_brand(
+                brand, include_prereleases=include_prereleases
+            )
+            tags = [r.clean_version for r in brand_releases]
+            if tags:
+                return tags
+
+        releases = await self.async_get_releases(force_refresh=force_refresh)
+        tags = [
+            parse_release_tag(r["tag_name"])["clean_version"]
+            for r in releases
+            if "tag_name" in r
+        ]
 
         if not tags:
             # Fallback: check local manifest in component directory
@@ -238,6 +420,7 @@ class GitHubReleaseManager:
         self, release_tag: str | None = None
     ) -> dict[str, Any] | None:
         """Download or resolve release_manifest.json for a release tag."""
+        raw_tag = release_tag or ""
         clean_tag = normalize_version(release_tag)
 
         # 1. Check .storage cache for this specific tag
@@ -269,7 +452,17 @@ class GitHubReleaseManager:
 
         # 4. Check if remote download is possible from GitHub Releases
         releases = await self.async_get_releases()
-        target_release = next((r for r in releases if r.get("tag_name") == clean_tag), None)
+        target_release = next((r for r in releases if r.get("tag_name") == raw_tag), None)
+        if not target_release:
+            target_release = next((r for r in releases if r.get("tag_name") == clean_tag), None)
+        if not target_release and release_tag:
+            target_release = next(
+                (
+                    r for r in releases
+                    if parse_release_tag(r.get("tag_name", ""))["clean_version"] == clean_tag
+                ),
+                None,
+            )
         if target_release:
             manifest_asset = next(
                 (a for a in target_release.get("assets", []) if a.get("name") == MANIFEST_FILENAME),
@@ -439,7 +632,18 @@ class GitHubReleaseManager:
 
         # 3. Tier 3: Remote download from GitHub Releases
         releases = await self.async_get_releases()
-        target_release = next((r for r in releases if r.get("tag_name") == clean_tag), None)
+        target_release = next((r for r in releases if r.get("tag_name") == release_tag), None)
+        if not target_release:
+            target_release = next((r for r in releases if r.get("tag_name") == clean_tag), None)
+        if not target_release:
+            target_release = next(
+                (
+                    r for r in releases
+                    if parse_release_tag(r.get("tag_name", ""))["clean_version"] == clean_tag
+                    and parse_release_tag(r.get("tag_name", ""))["brand"] in (clean_brand, None)
+                ),
+                None,
+            )
         if target_release:
             asset = next(
                 (a for a in target_release.get("assets", []) if a.get("name") == target_filename),
@@ -502,17 +706,28 @@ class GitHubReleaseManager:
         _LOGGER.error("Could not resolve binary %s for brand %s", target_filename, clean_brand)
         return None, None
 
-    async def async_get_release_notes(self, release_tag: str | None = None) -> str | None:
+    async def async_get_release_notes(
+        self, release_tag: str | None = None, brand: str | None = None
+    ) -> str | None:
         """Fetch release body/notes for a given release tag from cache or GitHub."""
         releases = await self.async_get_releases()
         if not releases:
             return None
 
         clean_tag = normalize_version(release_tag) if release_tag else None
+        clean_brand = normalize_brand(brand) if brand else None
+
         for release in releases:
-            tag = release.get("tag_name")
-            if not clean_tag or tag == clean_tag or normalize_version(tag) == clean_tag:
-                return release.get("body") or f"Release notes for {tag or clean_tag}"
+            tag = release.get("tag_name", "")
+            parsed = parse_release_tag(tag)
+            if release_tag and tag == release_tag:
+                return release.get("body") or f"Release notes for {tag}"
+            if clean_tag and parsed["clean_version"] == clean_tag:
+                if not clean_brand or parsed["brand"] in (clean_brand, None):
+                    return release.get("body") or f"Release notes for {tag}"
+            elif not release_tag:
+                if not clean_brand or parsed["brand"] in (clean_brand, None):
+                    return release.get("body") or f"Release notes for {tag}"
 
         return None
 

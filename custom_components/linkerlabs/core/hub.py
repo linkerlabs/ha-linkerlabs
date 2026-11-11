@@ -92,7 +92,7 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
                 _LOGGER.warning("FleetHub: Error dispatching event to subscriber #%s: %s", sub_id, err)
 
     def get_fleet_summary(self) -> dict[str, Any]:
-        """Compute aggregate fleet telemetry and KPIs."""
+        """Compute aggregate fleet telemetry and KPIs with brand-aware status."""
         total = len(self._nodes)
         online = sum(1 for n in self._nodes.values() if getattr(n, "is_online", False))
         offline = total - online
@@ -102,17 +102,32 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
             if getattr(n, "installed_version", "") != getattr(n, "latest_version", "")
         )
         brands: dict[str, int] = {}
+        brand_versions: dict[str, str] = {}
+        brand_updates_available: list[str] = []
         all_versions: set[str] = set()
-        latest_version = ""
+        has_prereleases = False
 
         for n in self._nodes.values():
             b = getattr(n, "brand", "unknown")
             brands[b] = brands.get(b, 0) + 1
             node_latest = getattr(n, "latest_version", "")
+            node_installed = getattr(n, "installed_version", "")
             if node_latest:
-                latest_version = node_latest
+                brand_versions[b] = node_latest
+                if "-" in node_latest:
+                    has_prereleases = True
+            if node_latest and node_latest != node_installed and b not in brand_updates_available:
+                brand_updates_available.append(b)
             for v in getattr(n, "available_versions", []):
                 all_versions.add(v)
+
+        if len(brands) == 1:
+            sole_brand = next(iter(brands.keys()))
+            latest_version = brand_versions.get(sole_brand, "v1.0.1")
+        else:
+            latest_version = (
+                next(iter(brand_versions.values())) if brand_versions else "v1.0.1"
+            )
 
         return {
             "total_nodes": total,
@@ -121,6 +136,10 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
             "flashing_nodes": flashing,
             "outdated_nodes": outdated,
             "latest_version": latest_version,
+            "brand_versions": brand_versions,
+            "brand_updates_available": brand_updates_available,
+            "fleet_status": "all_current" if outdated == 0 else "updates_available",
+            "channel": "prerelease" if has_prereleases else "stable",
             "available_versions": sorted(list(all_versions), reverse=True),
             "brands": brands,
         }

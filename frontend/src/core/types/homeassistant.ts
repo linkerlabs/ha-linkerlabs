@@ -38,6 +38,9 @@ export interface OpenHVACAttributes {
   available_versions?: string[];
   installed_version?: string;
   latest_version?: string;
+  release_scope?: string;
+  is_prerelease?: boolean;
+  latest_release_info?: Record<string, any>;
   release_url?: string;
   title?: string;
   serial_number?: string;

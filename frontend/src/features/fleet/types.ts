@@ -14,6 +14,16 @@ export interface BrandDescriptor {
   port?: string;
 }
 
+export interface ReleaseInfo {
+  tag: string;
+  version: string;
+  brand: string | null;
+  is_prerelease: boolean;
+  prerelease_stage?: string | null;
+  scope: "brand" | "global" | "unknown" | string;
+  name?: string;
+}
+
 export interface FleetNode {
   entry_id: string;
   node_id: string;
@@ -31,10 +41,12 @@ export interface FleetNode {
   target_brand: string | null;
   installed_version: string;
   latest_version: string;
+  latest_release_info?: ReleaseInfo | null;
   active_slot: string;
   available_brands: string[];
   available_brand_descriptors?: BrandDescriptor[];
   available_versions: string[];
+  brand_available_versions?: Record<string, string[]>;
   is_online?: boolean;
   last_seen?: string | null;
   ota_in_progress: boolean;
@@ -59,6 +71,11 @@ export interface FleetSummary {
   flashing_nodes: number;
   outdated_nodes: number;
   latest_version?: string;
+  global_latest_version?: string;
+  brand_versions?: Record<string, string>;
+  brand_updates_available?: string[];
+  fleet_status?: "all_current" | "updates_available" | string;
+  channel?: "stable" | "prerelease" | string;
   available_versions?: string[];
   brands: Record<string, number>;
 }

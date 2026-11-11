@@ -19,6 +19,7 @@ export interface FirmwareFlashControlProps {
   availableBrands: string[];
   availableBrandDescriptors?: { key: string; label: string; port?: string }[];
   availableVersions: string[];
+  brandAvailableVersions?: Record<string, string[]>;
   isOnline: boolean;
   isFlashing: boolean;
   progress: number;
@@ -41,6 +42,7 @@ export const FirmwareFlashControl: React.FC<FirmwareFlashControlProps> = ({
   availableBrands,
   availableBrandDescriptors,
   availableVersions,
+  brandAvailableVersions,
   isOnline,
   isFlashing,
   progress,
@@ -69,8 +71,13 @@ export const FirmwareFlashControl: React.FC<FirmwareFlashControlProps> = ({
 
   const brandOptions =
     availableBrands.length > 0 ? availableBrands : [currentBrand];
-  const versionOptions =
-    availableVersions.length > 0 ? availableVersions : [currentVersion];
+  const versionOptions = React.useMemo(() => {
+    const brandKey = selectedBrand.toLowerCase();
+    if (brandAvailableVersions && brandAvailableVersions[brandKey] && brandAvailableVersions[brandKey].length > 0) {
+      return brandAvailableVersions[brandKey];
+    }
+    return availableVersions.length > 0 ? availableVersions : [currentVersion];
+  }, [brandAvailableVersions, selectedBrand, availableVersions, currentVersion]);
 
   return (
     <div className="space-y-3.5 font-sans">
@@ -118,11 +125,16 @@ export const FirmwareFlashControl: React.FC<FirmwareFlashControlProps> = ({
               <SelectValue placeholder="Select release" />
             </SelectTrigger>
             <SelectContent>
-              {versionOptions.map((ver) => (
-                <SelectItem key={ver} value={ver}>
-                  {ver} {ver === latestVersion ? "(Latest)" : ""}
-                </SelectItem>
-              ))}
+              {versionOptions.map((ver) => {
+                const cleanVer = ver.includes("/") ? ver.split("/").pop()! : ver;
+                const isPre = cleanVer.includes("-");
+                const isLatest = ver === latestVersion || cleanVer === latestVersion;
+                return (
+                  <SelectItem key={ver} value={ver}>
+                    {cleanVer} {isPre ? "(Pre-release)" : ""} {isLatest ? "(Latest)" : ""}
+                  </SelectItem>
+                );
+              })}
             </SelectContent>
           </Select>
         </div>

@@ -57,15 +57,20 @@ class OpenHVACUpdateEntity(OpenHVACEntity, UpdateEntity):
 
     @property
     def installed_version(self) -> str | None:
-        """Return currently running firmware version and brand on the board."""
-        return f"{self.coordinator.installed_version} ({self.coordinator.brand.title()})"
+        """Return currently running firmware version on the board."""
+        ver = self.coordinator.installed_version
+        return ver if ver.startswith("v") else f"v{ver}"
 
     @property
     def latest_version(self) -> str | None:
-        """Return target or latest version and brand available from the dropdowns."""
-        version = self.coordinator.target_firmware_version or self.coordinator.installed_version
-        brand = self.coordinator.target_brand or self.coordinator.brand
-        return f"{version} ({brand.title()})"
+        """Return target or latest version available for this brand."""
+        node = getattr(self.coordinator, "node", None)
+        ver = (
+            self.coordinator.target_firmware_version
+            or getattr(node, "latest_version", None)
+            or self.coordinator.installed_version
+        )
+        return ver if ver.startswith("v") else f"v{ver}"
 
     @property
     def in_progress(self) -> bool:
@@ -98,6 +103,13 @@ class OpenHVACUpdateEntity(OpenHVACEntity, UpdateEntity):
         suffix = mac_suffix(self.coordinator.mac)
         parent = async_get_parent_device(self.hass, self.coordinator.mac)
         friendly_name = parent.name if parent and parent.name else f"OpenHVAC ({suffix})"
+        node = getattr(self.coordinator, "node", None)
+        latest_rel_info = getattr(node, "latest_release_info", None) if node else None
+        latest_ver = getattr(node, "latest_version", None) or (
+            self.coordinator.available_releases[0]
+            if self.coordinator.available_releases
+            else self.coordinator.installed_version
+        )
         return {
             "current_brand": self.coordinator.brand,
             "target_brand": self.coordinator.target_brand,
@@ -109,7 +121,10 @@ class OpenHVACUpdateEntity(OpenHVACEntity, UpdateEntity):
             "update_percentage": int(self.coordinator.ota_progress_percentage),
             "status_message": self.coordinator.status_message,
             "installed_version": self.coordinator.installed_version,
-            "latest_version": self.coordinator.available_releases[0] if self.coordinator.available_releases else self.coordinator.installed_version,
+            "latest_version": latest_ver,
+            "latest_release_info": latest_rel_info,
+            "release_scope": latest_rel_info.get("scope") if latest_rel_info else "global",
+            "is_prerelease": latest_rel_info.get("is_prerelease") if latest_rel_info else False,
             "serial_number": f"LL-OH10-{suffix}",
             "mac_suffix": suffix,
             "mac_address": self.coordinator.formatted_mac,

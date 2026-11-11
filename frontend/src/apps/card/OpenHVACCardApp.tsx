@@ -84,7 +84,7 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
   const availableVersions =
     attrs.available_versions && attrs.available_versions.length > 0
       ? attrs.available_versions
-      : ([currentVersion, attrs.latest_version].filter(Boolean) as string[]);
+      : [];
 
   // Sync initial brand & version selections in Zustand store
   useEffect(() => {
@@ -97,10 +97,12 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
       setSelectedBrand(targetEntity, defaultBrand);
     }
 
-    if (!selectedVersions[targetEntity] && availableVersions.length > 0) {
+    if (!selectedVersions[targetEntity]) {
       const defaultVer =
-        attrs.latest_version || currentVersion || availableVersions[0];
-      setSelectedVersion(targetEntity, defaultVer);
+        attrs.latest_version || (availableVersions.length > 0 ? availableVersions[0] : "");
+      if (defaultVer) {
+        setSelectedVersion(targetEntity, defaultVer);
+      }
     }
   }, [
     targetEntity,
@@ -109,7 +111,6 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
     availableBrands,
     availableVersions,
     currentBrand,
-    currentVersion,
     attrs.latest_version,
     setSelectedBrand,
     setSelectedVersion,
@@ -204,7 +205,9 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
         currentVersion={currentVersion}
         latestVersion={attrs.latest_version}
         availableBrands={availableBrands}
+        availableBrandDescriptors={attrs.available_brand_descriptors}
         availableVersions={availableVersions}
+        brandAvailableVersions={attrs.brand_available_versions}
         isOnline={isOnline}
         isFlashing={isFlashing}
         progress={progress}

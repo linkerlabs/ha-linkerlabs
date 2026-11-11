@@ -44,11 +44,12 @@ export const SelectGroup: React.FC<{ children: React.ReactNode }> = ({
 
 export const SelectValue: React.FC<{
   placeholder?: string;
-}> = ({ placeholder }) => {
+  children?: React.ReactNode;
+}> = ({ placeholder, children }) => {
   const { value } = React.useContext(SelectContext);
   return (
     <span className="truncate block font-medium">
-      {value || placeholder || "Select option..."}
+      {children || value || placeholder || "Select option..."}
     </span>
   );
 };

@@ -426,17 +426,13 @@ class OpenHVACNodeController:
                 for b in self.available_brands
             ]
 
-        # 4. Map versions per brand for dynamic UI switching
+        # 4. Map versions per brand for dynamic UI switching directly from Git
         b_versions: dict[str, list[str]] = {}
         for b in self.available_brands:
             b_rels = await self.github_manager.async_get_versions_for_brand(
                 b, include_prereleases=include_prereleases
             )
-            b_versions[b] = (
-                [r.clean_version for r in b_rels]
-                if b_rels
-                else [self.installed_version]
-            )
+            b_versions[b] = [r.clean_version for r in b_rels] if b_rels else []
         self.brand_available_versions = b_versions
 
         if self.target_brand not in self.available_brands and self.available_brands:

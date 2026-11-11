@@ -1,0 +1,127 @@
+import React from "react";
+import { Cpu } from "lucide-react";
+import { BrandSelector } from "./BrandSelector";
+import { ReleaseSelector } from "./ReleaseSelector";
+import { FlashActionButton } from "./FlashActionButton";
+import { ReleaseNoticeBanner } from "./ReleaseNoticeBanner";
+
+export interface DeviceFirmwareControlProps {
+  id: string;
+  currentBrand: string;
+  currentVersion: string;
+  latestVersion?: string;
+  availableBrands: string[];
+  availableBrandDescriptors?: { key: string; label: string; port?: string }[];
+  availableVersions: string[];
+  brandAvailableVersions?: Record<string, string[]>;
+  isOnline: boolean;
+  isFlashing: boolean;
+  progress: number;
+  statusMessage?: string;
+  selectedBrand: string;
+  selectedVersion: string;
+  isSubmitting: boolean;
+  errorMessage?: string;
+  onBrandChange: (brand: string) => void;
+  onVersionChange: (version: string) => void;
+  onFlash: () => void;
+  buttonLabel?: string;
+  compact?: boolean;
+}
+
+export const DeviceFirmwareControl: React.FC<DeviceFirmwareControlProps> = ({
+  currentBrand,
+  currentVersion,
+  latestVersion,
+  availableBrands,
+  availableBrandDescriptors,
+  availableVersions,
+  brandAvailableVersions,
+  isOnline,
+  isFlashing,
+  progress,
+  statusMessage,
+  selectedBrand,
+  selectedVersion,
+  isSubmitting,
+  errorMessage,
+  onBrandChange,
+  onVersionChange,
+  onFlash,
+  buttonLabel,
+  compact = false,
+}) => {
+  const isIdentical =
+    selectedBrand.toLowerCase() === currentBrand.toLowerCase() &&
+    selectedVersion.toLowerCase() === currentVersion.toLowerCase();
+
+  const brandDescriptorsMap = React.useMemo(() => {
+    const map: Record<string, string> = {};
+    availableBrandDescriptors?.forEach((d) => {
+      map[d.key.toLowerCase()] = d.label;
+    });
+    return map;
+  }, [availableBrandDescriptors]);
+
+  // Sourced strictly from Git for selected brand
+  const versionOptions = React.useMemo(() => {
+    const brandKey = selectedBrand.toLowerCase();
+    if (brandAvailableVersions && brandAvailableVersions[brandKey] !== undefined) {
+      return brandAvailableVersions[brandKey];
+    }
+    return availableVersions;
+  }, [brandAvailableVersions, selectedBrand, availableVersions]);
+
+  const hasReleases = versionOptions.length > 0;
+  const isSelectedPrerelease = selectedVersion ? selectedVersion.includes("-") : false;
+
+  return (
+    <div className="space-y-3.5 font-sans">
+      {!compact && (
+        <div className="text-sm font-semibold text-ha-muted flex items-center gap-2 mb-1.5">
+          <Cpu className="h-4 w-4 text-sky-400" />
+          <span>Firmware Lifecycle & Differential Flashing</span>
+        </div>
+      )}
+
+      {/* Selectors Grid: Split into dedicated sub-components */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <BrandSelector
+          selectedBrand={selectedBrand}
+          availableBrands={availableBrands}
+          brandDescriptorsMap={brandDescriptorsMap}
+          disabled={isFlashing || isSubmitting}
+          onBrandChange={onBrandChange}
+        />
+
+        <ReleaseSelector
+          selectedVersion={selectedVersion}
+          versionOptions={versionOptions}
+          latestVersion={latestVersion}
+          disabled={isFlashing || isSubmitting}
+          onVersionChange={onVersionChange}
+        />
+      </div>
+
+      {/* Contextual Warning / Error Notice */}
+      <ReleaseNoticeBanner
+        isPrerelease={isSelectedPrerelease}
+        errorMessage={errorMessage}
+      />
+
+      {/* Flash Action / LAN Progress */}
+      <FlashActionButton
+        isOnline={isOnline}
+        isFlashing={isFlashing}
+        isSubmitting={isSubmitting}
+        hasReleases={hasReleases}
+        isIdentical={isIdentical}
+        progress={progress}
+        statusMessage={statusMessage}
+        buttonLabel={buttonLabel}
+        selectedVersion={selectedVersion}
+        onFlash={onFlash}
+      />
+    </div>
+  );
+};

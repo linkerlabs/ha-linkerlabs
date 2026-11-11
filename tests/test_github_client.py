@@ -347,5 +347,18 @@ async def test_download_binary_rejects_unverified_fallback(tmp_path: Path) -> No
     assert sha is None
 
 
+async def test_force_refresh_propagation(tmp_path: Path) -> None:
+    """Verify force_refresh=True propagates down through brand versions and release descriptors."""
+    mock_hass = MagicMock()
+    mock_hass.config.path.return_value = str(tmp_path / "cache")
+
+    manager = GitHubReleaseManager(mock_hass)
+    manager.async_get_release_descriptors = AsyncMock(return_value=[])
+
+    await manager.async_get_versions_for_brand("mitsubishi", force_refresh=True)
+    manager.async_get_release_descriptors.assert_called_once_with(force_refresh=True)
+
+
+
 
 

@@ -62,6 +62,9 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
 
     def get_node(self, node_id_or_entry_id: str) -> Any | None:
         """Find a node controller by either entry_id or clean MAC / node_id."""
+        if not node_id_or_entry_id:
+            return None
+
         if node_id_or_entry_id in self._nodes:
             return self._nodes[node_id_or_entry_id]
 
@@ -70,6 +73,17 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
             clean = getattr(node, "clean_mac", None)
             if clean and clean.lower() == target:
                 return node
+            if getattr(node, "node_id", None) == node_id_or_entry_id:
+                return node
+            if getattr(node, "host", None) == node_id_or_entry_id:
+                return node
+            if getattr(node, "entry_id", None) == node_id_or_entry_id:
+                return node
+
+        # If exactly 1 node registered and lookup uses generic alias
+        if len(self._nodes) == 1 and (node_id_or_entry_id in ("all", "default", "openhvac", "single")):
+            return next(iter(self._nodes.values()))
+
         return None
 
     def async_subscribe(
@@ -393,22 +407,28 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
         @callback
         def _on_telemetry_event(event: Any) -> None:
             data = getattr(event, "data", {})
+            _LOGGER.debug("FleetHub: received telemetry event on bus: %s", data)
             mac = data.get("mac")
-            if not mac:
-                return
+            node = None
+            if mac:
+                clean = clean_mac(mac)
+                if clean:
+                    node_meta = self._metadata.setdefault(clean, {})
+                    node_meta["last_telemetry"] = data
+                    self.hass.async_create_task(self._store.async_save(self._metadata))
+                node = self.get_node(mac)
 
-            clean = clean_mac(mac)
-            if clean:
-                node_meta = self._metadata.setdefault(clean, {})
-                node_meta["last_telemetry"] = data
-                self.hass.async_create_task(self._store.async_save(self._metadata))
+            if not node and len(self._nodes) == 1:
+                node = next(iter(self._nodes.values()))
 
-            node = self.get_node(mac)
             if node and hasattr(node, "handle_telemetry_event"):
                 node.handle_telemetry_event(data)
 
         self._unsub_listeners.append(
             self.hass.bus.async_listen("openhvac_telemetry_event", _on_telemetry_event)
+        )
+        self._unsub_listeners.append(
+            self.hass.bus.async_listen("esphome.openhvac_telemetry_event", _on_telemetry_event)
         )
 
     async def async_teardown(self) -> None:

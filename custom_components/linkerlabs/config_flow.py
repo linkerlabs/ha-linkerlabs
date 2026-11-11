@@ -15,7 +15,9 @@ from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from .const import (
+    CONF_ACTIVE_SLOT,
     CONF_BOARD_REV,
+    CONF_BRAND,
     CONF_FIRMWARE_VERSION,
     CONF_GITHUB_TOKEN,
     CONF_HOST,
@@ -58,12 +60,24 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         formatted_mac = format_mac_address(mac_raw) if clean_mac(mac_raw) else discovery_info.host
 
         await self.async_set_unique_id(formatted_mac)
-        self._abort_if_unique_id_configured(
-            updates={
-                CONF_HOST: discovery_info.host,
-                CONF_OTA_PORT: discovery_info.port or DEFAULT_OTA_PORT,
-            }
-        )
+        updates_to_apply: dict[str, Any] = {
+            CONF_HOST: discovery_info.host,
+            CONF_OTA_PORT: discovery_info.port or DEFAULT_OTA_PORT,
+        }
+        if props.get("version"):
+            updates_to_apply[CONF_FIRMWARE_VERSION] = str(props["version"])
+        if props.get("brand"):
+            updates_to_apply[CONF_BRAND] = str(props["brand"])
+            updates_to_apply[CONF_TARGET_BRAND] = str(props["brand"])
+        if props.get("hw_rev"):
+            updates_to_apply[CONF_BOARD_REV] = str(props["hw_rev"])
+        if props.get("model"):
+            updates_to_apply[CONF_MODEL] = str(props["model"])
+        slot = props.get("slot") or props.get("active_slot")
+        if slot:
+            updates_to_apply[CONF_ACTIVE_SLOT] = str(slot)
+
+        self._abort_if_unique_id_configured(updates=updates_to_apply)
 
         config_data = LinkerLabsConfigData(
             host=discovery_info.host,

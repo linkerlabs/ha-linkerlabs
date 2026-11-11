@@ -397,11 +397,14 @@ class GitHubReleaseManager:
         return descriptors
 
     async def async_get_versions_for_brand(
-        self, brand: str, include_prereleases: bool = True
+        self,
+        brand: str,
+        include_prereleases: bool = True,
+        force_refresh: bool = False,
     ) -> list[ReleaseDescriptor]:
         """Return all matching releases for a specific brand, sorted latest first."""
         target_brand = normalize_brand(brand)
-        descriptors = await self.async_get_release_descriptors()
+        descriptors = await self.async_get_release_descriptors(force_refresh=force_refresh)
         brand_releases: list[ReleaseDescriptor] = []
 
         for d in descriptors:
@@ -421,11 +424,16 @@ class GitHubReleaseManager:
         return brand_releases
 
     async def async_get_latest_release_for_brand(
-        self, brand: str, include_prereleases: bool = False
+        self,
+        brand: str,
+        include_prereleases: bool = False,
+        force_refresh: bool = False,
     ) -> ReleaseDescriptor | None:
         """Resolve the latest available release for a specific brand."""
         releases = await self.async_get_versions_for_brand(
-            brand, include_prereleases=include_prereleases
+            brand,
+            include_prereleases=include_prereleases,
+            force_refresh=force_refresh,
         )
         return releases[0] if releases else None
 
@@ -438,7 +446,9 @@ class GitHubReleaseManager:
         """Return clean list of available versions for a brand or fleet directly from Git."""
         if brand:
             brand_releases = await self.async_get_versions_for_brand(
-                brand, include_prereleases=include_prereleases
+                brand,
+                include_prereleases=include_prereleases,
+                force_refresh=force_refresh,
             )
             return [r.clean_version for r in brand_releases]
 
@@ -680,6 +690,11 @@ class GitHubReleaseManager:
             if computed == expected_sha256:
                 _LOGGER.info("Using cached binary %s (SHA-256 valid)", flat_cache.name)
                 return flat_cache, expected_sha256
+            _LOGGER.warning("Flat cached binary %s checksum mismatch; removing invalid cache", flat_cache.name)
+            try:
+                flat_cache.unlink()
+            except OSError:
+                pass
 
         # 2. Tier 2: Check bundled release folder structure (releases/{tag}/{filename})
         bundled_file = self._releases_dir / clean_tag / target_filename

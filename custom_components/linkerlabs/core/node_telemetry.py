@@ -1,0 +1,151 @@
+"""Node Telemetry and Diagnostic Metrics Manager for OpenHVAC."""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable
+import json
+import logging
+from typing import Any
+
+from homeassistant.core import HomeAssistant
+
+from .helpers import async_get_parent_device, clean_mac, mac_suffix
+
+_LOGGER = logging.getLogger(__name__)
+
+
+class NodeTelemetryManager:
+    """Manages ESPHome Native API telemetry RPC, payload unpacking, and metadata persistence."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        mac: str,
+        on_telemetry_updated: Callable[[dict[str, Any]], None] | None = None,
+    ) -> None:
+        """Initialize the telemetry manager."""
+        self.hass = hass
+        self.mac = mac
+        self.on_telemetry_updated = on_telemetry_updated
+
+        self.advanced_telemetry: dict[str, Any] = {}
+        self.last_telemetry_snapshot: dict[str, Any] = {}
+        self.custom_notes: str = ""
+        self.indoor_model: str = ""
+        self.outdoor_model: str = ""
+        self.location_tag: str = ""
+
+        self._rpc_lock = asyncio.Lock()
+        self._pending_telemetry_future: asyncio.Future[dict[str, Any]] | None = None
+
+    def hydrate_metadata(self, meta: dict[str, Any]) -> None:
+        """Hydrate persistent metadata and last known telemetry from .storage."""
+        self.custom_notes = str(meta.get("custom_notes", ""))
+        self.indoor_model = str(meta.get("indoor_model", ""))
+        self.outdoor_model = str(meta.get("outdoor_model", ""))
+        self.location_tag = str(meta.get("location_tag", ""))
+        if "last_telemetry" in meta and isinstance(meta["last_telemetry"], dict):
+            self.last_telemetry_snapshot = dict(meta["last_telemetry"])
+            if not self.advanced_telemetry:
+                self.advanced_telemetry = dict(self.last_telemetry_snapshot)
+
+    def handle_telemetry_event(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Process incoming openhvac_telemetry_event payload and unpack JSON if nested."""
+        if "data" in data and isinstance(data["data"], str):
+            try:
+                payload = json.loads(data["data"])
+                if isinstance(payload, dict):
+                    payload.setdefault("mac", data.get("mac"))
+                    data = payload
+            except Exception:
+                pass
+
+        self.advanced_telemetry.update(data)
+        self.last_telemetry_snapshot = dict(self.advanced_telemetry)
+
+        if self._pending_telemetry_future and not self._pending_telemetry_future.done():
+            self._pending_telemetry_future.set_result(self.advanced_telemetry)
+
+        if self.on_telemetry_updated:
+            self.on_telemetry_updated(self.advanced_telemetry)
+
+        return self.advanced_telemetry
+
+    def _resolve_telemetry_service_name(
+        self, esphome_services: dict[str, Any] | None = None
+    ) -> str | None:
+        """Resolve the exact esphome service name for this device."""
+        if esphome_services is None:
+            esphome_services = self.hass.services.async_services().get("esphome", {})
+
+        clean = clean_mac(self.mac).lower()
+        suffix = mac_suffix(self.mac, 6).lower()
+        parent = async_get_parent_device(self.hass, self.mac)
+
+        for s_name in esphome_services:
+            if s_name.endswith("request_telemetry"):
+                s_lower = s_name.lower()
+                if clean in s_lower or suffix in s_lower:
+                    return s_name
+
+        if parent and parent.name:
+            parent_slug = parent.name.lower().replace(" ", "_").replace("-", "_")
+            for s_name in esphome_services:
+                if s_name.endswith("request_telemetry"):
+                    if parent_slug in s_name.lower():
+                        return s_name
+
+        telemetry_candidates = [s for s in esphome_services if s.endswith("request_telemetry")]
+        if len(telemetry_candidates) == 1:
+            return telemetry_candidates[0]
+
+        return None
+
+    async def async_request_advanced_telemetry(
+        self, timeout: float = 3.0, is_flashing: bool = False
+    ) -> dict[str, Any]:
+        """Trigger ESPHome request_telemetry service and return structured telemetry data."""
+        if is_flashing or self._rpc_lock.locked():
+            return dict(self.advanced_telemetry or self.last_telemetry_snapshot)
+
+        matched_service = self._resolve_telemetry_service_name()
+        if not matched_service:
+            cached = dict(self.advanced_telemetry or self.last_telemetry_snapshot)
+            if cached:
+                cached["_cached"] = True
+            return cached
+
+        async with self._rpc_lock:
+            loop = asyncio.get_running_loop()
+            self._pending_telemetry_future = loop.create_future()
+            try:
+                # 1. Primary Modern RPC: Attempt direct request-response call (api.respond)
+                response = await self.hass.services.async_call(
+                    "esphome",
+                    matched_service,
+                    blocking=True,
+                    return_response=True,
+                )
+                if isinstance(response, dict) and response:
+                    _LOGGER.debug(
+                        "Received direct api.respond telemetry from %s: %s keys",
+                        self.mac,
+                        len(response),
+                    )
+                    return self.handle_telemetry_event(response)
+
+                # 2. If no response payload returned directly, wait for event fallback
+                res = await asyncio.wait_for(self._pending_telemetry_future, timeout)
+                return res
+            except asyncio.TimeoutError:
+                _LOGGER.debug("Timed out waiting for telemetry response from %s", self.mac)
+            except Exception as err:
+                _LOGGER.debug("Could not call telemetry service %s: %s", matched_service, err)
+            finally:
+                self._pending_telemetry_future = None
+
+        cached = dict(self.advanced_telemetry or self.last_telemetry_snapshot)
+        if cached:
+            cached["_cached"] = True
+        return cached

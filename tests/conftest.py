@@ -30,12 +30,17 @@ if "homeassistant" not in sys.modules:
     ha_mock.components.websocket_api.async_response = lambda func: func
     ha_mock.core.callback = lambda func: func
     sys.modules["homeassistant.config_entries"] = ha_mock.config_entries
+    sys.modules["homeassistant.data_entry_flow"] = ha_mock.data_entry_flow
     sys.modules["homeassistant.const"] = ha_mock.const
     sys.modules["homeassistant.core"] = ha_mock.core
     sys.modules["homeassistant.exceptions"] = ha_mock.exceptions
     sys.modules["homeassistant.helpers"] = ha_mock.helpers
+    sys.modules["homeassistant.helpers.service_info"] = ha_mock.helpers.service_info
+    sys.modules["homeassistant.helpers.service_info.dhcp"] = ha_mock.helpers.service_info.dhcp
+    sys.modules["homeassistant.helpers.service_info.zeroconf"] = ha_mock.helpers.service_info.zeroconf
     sys.modules["homeassistant.helpers.aiohttp_client"] = ha_mock.helpers.aiohttp_client
     sys.modules["homeassistant.helpers.area_registry"] = ha_mock.helpers.area_registry
+    sys.modules["homeassistant.helpers.config_validation"] = ha_mock.helpers.config_validation
     sys.modules["homeassistant.helpers.device_registry"] = ha_mock.helpers.device_registry
     sys.modules["homeassistant.helpers.entity_platform"] = ha_mock.helpers.entity_platform
     sys.modules["homeassistant.helpers.entity_registry"] = ha_mock.helpers.entity_registry
@@ -44,6 +49,42 @@ if "homeassistant" not in sys.modules:
     sys.modules["homeassistant.helpers.update_coordinator"] = ha_mock.helpers.update_coordinator
     sys.modules["homeassistant.util"] = ha_mock.util
     sys.modules["homeassistant.util.dt"] = ha_mock.util.dt
+
+    class MockConfigFlow:
+        def __init_subclass__(cls, domain: str = "", **kwargs: Any) -> None:
+            super().__init_subclass__(**kwargs)
+            cls.DOMAIN = domain
+
+        def __init__(self) -> None:
+            self.context: dict[str, Any] = {}
+            self.hass: Any = None
+
+        async def async_set_unique_id(self, unique_id: str, raise_on_progress: bool = True) -> Any:
+            pass
+
+        def _abort_if_unique_id_configured(self, updates: dict[str, Any] | None = None, reload_on_update: bool = True) -> None:
+            pass
+
+        def async_show_form(self, **kwargs: Any) -> dict[str, Any]:
+            return {"type": "form", **kwargs}
+
+        def async_abort(self, reason: str = "") -> dict[str, Any]:
+            return {"type": "abort", "reason": reason}
+
+        def async_create_entry(self, title: str, data: dict[str, Any]) -> dict[str, Any]:
+            return {"type": "create_entry", "title": title, "data": data}
+
+    ha_mock.config_entries.ConfigFlow = MockConfigFlow
+
+    from dataclasses import dataclass
+
+    @dataclass
+    class MockDhcpServiceInfo:
+        ip: str = ""
+        hostname: str = ""
+        macaddress: str = ""
+
+    ha_mock.helpers.service_info.dhcp.DhcpServiceInfo = MockDhcpServiceInfo
 
     class MockDataUpdateCoordinator:
         def __init__(self, hass: Any, logger: Any, name: str = "", update_interval: Any = None) -> None:

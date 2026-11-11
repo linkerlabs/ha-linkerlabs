@@ -10,6 +10,7 @@ from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_PASSWORD
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import selector
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from .const import (
@@ -43,6 +44,7 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     def __init__(self) -> None:
         """Initialize the config flow."""
+        super().__init__()
         self._discovered_device: dict[str, Any] = {}
 
     async def async_step_zeroconf(
@@ -78,6 +80,40 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             "name": f"LinkerLabs {config_data.model.upper()} ({suffix})",
         }
 
+        return await self.async_step_zeroconf_confirm()
+
+    async def async_step_dhcp(
+        self, discovery_info: DhcpServiceInfo
+    ) -> FlowResult:
+        """Handle LinkerLabs DHCP discovery for dynamic IP healing and initial discovery."""
+        mac_raw = discovery_info.macaddress or ""
+        formatted_mac = format_mac_address(mac_raw) if clean_mac(mac_raw) else ""
+        if not formatted_mac:
+            return self.async_abort(reason="invalid_mac")
+
+        await self.async_set_unique_id(formatted_mac)
+        self._abort_if_unique_id_configured(
+            updates={
+                CONF_HOST: discovery_info.ip,
+            }
+        )
+
+        config_data = LinkerLabsConfigData(
+            host=discovery_info.ip,
+            mac=formatted_mac,
+            model="openhvac",
+            board_rev="1.0",
+            brand="mitsubishi",
+            firmware_version="1.0.0",
+            active_slot="ota_0",
+            ota_port=DEFAULT_OTA_PORT,
+        )
+        self._discovered_device = config_data.to_dict()
+
+        suffix = mac_suffix(formatted_mac, 5)
+        self.context["title_placeholders"] = {
+            "name": f"LinkerLabs {config_data.model.upper()} ({suffix})",
+        }
         return await self.async_step_zeroconf_confirm()
 
     async def async_step_zeroconf_confirm(

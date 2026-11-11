@@ -18,7 +18,7 @@ from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import UpdateFailed
 import homeassistant.util.dt as dt_util
 
-from ..const import CONF_TARGET_BRAND, DOMAIN, MANUFACTURER
+from ..const import CONF_HOST, CONF_TARGET_BRAND, DOMAIN, MANUFACTURER
 from ..net.github_client import (
     GitHubReleaseManager,
     normalize_brand,
@@ -56,7 +56,7 @@ class OpenHVACNodeController:
         self.hub = hub
         self.config_data = LinkerLabsConfigData.from_entry(entry)
 
-        self.host: str = self.config_data.host
+        self._host: str | None = None
         self.ota_port: int = self.config_data.ota_port
         self.password: str | None = self.config_data.password
         self.mac: str = self.config_data.mac
@@ -95,6 +95,35 @@ class OpenHVACNodeController:
         self._tracked_entity_ids: set[str] = set()
         self._unsub_state_tracker: Callable[[], None] | None = None
         self._listeners: list[Callable[[], None]] = []
+
+    @property
+    def host(self) -> str:
+        """Dynamically resolve current host IP, checking companion ESPHome entry and live entry data."""
+        # 1. Check parent ESPHome device entry in device registry if attached
+        parent = async_get_parent_device(self.hass, self.mac)
+        if parent:
+            entry_ids = (
+                [parent.config_entry_id]
+                if getattr(parent, "config_entry_id", None)
+                else list(getattr(parent, "config_entries", []))
+            )
+            for entry_id in entry_ids:
+                if entry_id and entry_id != self.entry_id:
+                    other_entry = self.hass.config_entries.async_get_entry(entry_id)
+                    if other_entry and other_entry.data.get("host"):
+                        return str(other_entry.data["host"])
+
+        # 2. Check current LinkerLabs config entry data
+        if self.entry and self.entry.data.get(CONF_HOST):
+            return str(self.entry.data[CONF_HOST])
+
+        # 3. Fallback to explicitly set host or cached config data
+        return self._host or getattr(self.config_data, "host", "")
+
+    @host.setter
+    def host(self, val: str) -> None:
+        """Set explicit host override."""
+        self._host = val
 
     @property
     def clean_mac(self) -> str:
@@ -523,6 +552,9 @@ class OpenHVACNodeController:
                     })
 
                 # 2. Stream binary using ESPHome native OTA Protocol v2
+                self.ota_client.host = self.host
+                self.ota_client.port = self.ota_port
+                self.ota_client.password = self.password
                 session = async_get_clientsession(self.hass)
                 await self.ota_client.async_flash_binary_resilient(
                     binary_path, session=session, progress_callback=_on_progress

@@ -173,3 +173,89 @@ async def test_flash_rejected_when_offline(mock_hass, mock_entry):
         await coord.async_flash_target_firmware(brand="mitsubishi", version="1.0.0")
 
     assert "offline / unreachable" in str(exc_info.value)
+
+
+def test_node_dynamic_host_resolution_companion(mock_hass, mock_entry):
+    """Test that OpenHVACNodeController dynamically resolves host from sibling ESPHome entry."""
+    from custom_components.linkerlabs.core.node import OpenHVACNodeController
+
+    parent_dev = MagicMock()
+    parent_dev.id = "parent_123"
+    parent_dev.config_entries = {"test_entry_456", "esphome_entry_789"}
+
+    esphome_entry = MagicMock()
+    esphome_entry.entry_id = "esphome_entry_789"
+    esphome_entry.data = {"host": "192.168.3.33"}
+
+    mock_hass.config_entries.async_get_entry = MagicMock(return_value=esphome_entry)
+
+    with patch("custom_components.linkerlabs.core.node.async_get_parent_device", return_value=parent_dev):
+        node = OpenHVACNodeController(mock_hass, mock_entry)
+        # Sibling ESPHome entry changed to .33
+        assert node.host == "192.168.3.33"
+
+
+def test_node_dynamic_host_resolution_config_entry(mock_hass, mock_entry):
+    """Test that OpenHVACNodeController dynamically resolves host from entry data when parent is None."""
+    from custom_components.linkerlabs.core.node import OpenHVACNodeController
+
+    with patch("custom_components.linkerlabs.core.node.async_get_parent_device", return_value=None):
+        node = OpenHVACNodeController(mock_hass, mock_entry)
+        assert node.host == "192.168.3.214"
+
+        # Simulate Zeroconf / DHCP update to entry data
+        mock_entry.data["host"] = "192.168.3.99"
+        assert node.host == "192.168.3.99"
+
+
+@pytest.mark.asyncio
+async def test_terminal_manager_reconnects_on_ip_change(mock_hass):
+    """Test that OpenHVACTerminalManager detects IP changes and reconnects to new host."""
+    from custom_components.linkerlabs.net.terminal import OpenHVACTerminalManager
+
+    mgr = OpenHVACTerminalManager(mock_hass)
+
+    with patch("asyncio.open_connection", AsyncMock(return_value=(MagicMock(), MagicMock()))):
+        unsub1, _ = await mgr.async_subscribe(
+            entry_id="test_node_1",
+            host="192.168.3.214",
+            listener=MagicMock(),
+        )
+        session = mgr.get_session("test_node_1")
+        assert session is not None
+        assert session.host == "192.168.3.214"
+
+        # Now subscribe with new IP .33
+        unsub2, _ = await mgr.async_subscribe(
+            entry_id="test_node_1",
+            host="192.168.3.33",
+            listener=MagicMock(),
+        )
+        assert session.host == "192.168.3.33"
+
+        unsub1()
+        unsub2()
+
+
+@pytest.mark.asyncio
+async def test_config_flow_dhcp_updates_configured_entry(mock_hass):
+    """Test that DHCP discovery triggers _abort_if_unique_id_configured with updated host."""
+    from custom_components.linkerlabs.config_flow import LinkerLabsConfigFlow
+    from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
+
+    flow = LinkerLabsConfigFlow()
+    flow.hass = mock_hass
+    flow.async_set_unique_id = AsyncMock()
+    flow._abort_if_unique_id_configured = MagicMock()
+
+    discovery_info = DhcpServiceInfo(
+        ip="192.168.3.33",
+        macaddress="a0a3b3974b30",
+        hostname="openhvac-mitsubishi",
+    )
+
+    await flow.async_step_dhcp(discovery_info)
+    flow.async_set_unique_id.assert_awaited_once_with("a0:a3:b3:97:4b:30")
+    flow._abort_if_unique_id_configured.assert_called_once_with(
+        updates={"host": "192.168.3.33"}
+    )

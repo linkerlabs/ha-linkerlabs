@@ -56,8 +56,10 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     @property
     def host(self) -> str:
-        if hasattr(self, "node"):
+        if hasattr(self, "node") and self.node is not None:
             return self.node.host
+        if self.entry and self.entry.data.get(CONF_HOST):
+            return str(self.entry.data[CONF_HOST])
         return getattr(self, "_host", "")
 
     @host.setter

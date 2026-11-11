@@ -28,7 +28,8 @@
       "unknown": "An unexpected error occurred."
     },
     "abort": {
-      "already_configured": "This LinkerLabs device is already configured."
+      "already_configured": "This LinkerLabs device is already configured.",
+      "invalid_mac": "The device MAC address is invalid or cannot be parsed."
     }
   },
   "options": {

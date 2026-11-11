@@ -16,12 +16,15 @@ import socket
 from typing import Any
 
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 
 from ..const import (
     DEFAULT_DIAG_PORT,
     DIAG_BUFFER_MAX_LINES,
     DIAG_HEARTBEAT_INTERVAL_SEC,
+    DOMAIN,
 )
+from ..core.helpers import async_get_parent_device
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -51,12 +54,14 @@ class OpenHVACTerminalSession:
         entry_id: str,
         host: str,
         port: int = DEFAULT_DIAG_PORT,
+        mac: str | None = None,
     ) -> None:
         """Initialize diagnostic terminal session."""
         self.hass = hass
         self.entry_id = entry_id
         self.host = host
         self.port = port
+        self.mac = mac
         self.reader: asyncio.StreamReader | None = None
         self.writer: asyncio.StreamWriter | None = None
         self._read_task: asyncio.Task[None] | None = None
@@ -142,6 +147,7 @@ class OpenHVACTerminalSession:
                     self._async_heartbeat_loop()
                 )
                 self._notify_state("connected")
+                self.hass.async_create_task(self._async_set_verbose_debug(True))
                 _LOGGER.info(
                     "Diagnostic session connected to %s:%s for %s",
                     self.host,
@@ -245,11 +251,46 @@ class OpenHVACTerminalSession:
 
         self.reader = None
         self._notify_state("disconnected")
+        self.hass.async_create_task(self._async_set_verbose_debug(False))
         _LOGGER.info(
             "Diagnostic session cleanly disconnected from %s for %s",
             self.host,
             self.entry_id,
         )
+
+    async def _async_set_verbose_debug(self, enable: bool) -> None:
+        """Inform the board via Home Assistant to enable/disable verbose HVAC library debug."""
+        try:
+            parent = None
+            if self.mac:
+                parent = async_get_parent_device(self.hass, self.mac)
+            if not parent:
+                hub = self.hass.data.get(DOMAIN)
+                node = hub.get_node(self.entry_id) if hub else None
+                if node and node.mac:
+                    parent = async_get_parent_device(self.hass, node.mac)
+
+            if parent:
+                ent_reg = er.async_get(self.hass)
+                entries = er.async_entries_for_device(ent_reg, parent.id)
+                switch_entry = next(
+                    (
+                        e for e in entries
+                        if e.domain == "switch"
+                        and ("verbose" in e.entity_id or "verbose" in (e.original_name or "").lower())
+                    ),
+                    None,
+                )
+                if switch_entry:
+                    service = "turn_on" if enable else "turn_off"
+                    await self.hass.services.async_call(
+                        "switch",
+                        service,
+                        {"entity_id": switch_entry.entity_id},
+                        blocking=False,
+                    )
+        except Exception as err:
+            _LOGGER.debug("Could not toggle verbose debug switch for %s: %s", self.entry_id, err)
 
     def add_listener(
         self, listener: Callable[[dict[str, Any]], None]
@@ -283,19 +324,35 @@ class OpenHVACTerminalManager:
         host: str,
         listener: Callable[[dict[str, Any]], None],
         port: int = DEFAULT_DIAG_PORT,
+        mac: str | None = None,
     ) -> tuple[Callable[[], None], list[dict[str, str]]]:
         """Subscribe to a node's diagnostic stream on demand.
         
-        If this is the first subscriber, the TCP connection is opened.
+        If this is the first subscriber or if the host IP has changed,
+        the TCP connection is cleanly opened or reconnected.
         Returns (unsubscribe_callback, initial_history_buffer).
         """
         async with self._lock:
             session = self._sessions.get(entry_id)
             if session is None:
                 session = OpenHVACTerminalSession(
-                    self.hass, entry_id=entry_id, host=host, port=port
+                    self.hass, entry_id=entry_id, host=host, port=port, mac=mac
                 )
                 self._sessions[entry_id] = session
+            elif session.host != host or session.port != port:
+                _LOGGER.info(
+                    "Node %s diagnostic target updated from %s:%s to %s:%s; reconnecting session",
+                    entry_id,
+                    session.host,
+                    session.port,
+                    host,
+                    port,
+                )
+                await session.async_disconnect()
+                session.host = host
+                session.port = port
+                if mac:
+                    session.mac = mac
 
             session.add_listener(listener)
 

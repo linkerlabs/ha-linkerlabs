@@ -426,6 +426,7 @@ async def ws_subscribe_terminal(
             entry_id=entry_id,
             host=host,
             listener=_on_event,
+            mac=getattr(node, "mac", None),
         )
     except Exception as err:
         connection.send_error(

@@ -54,6 +54,11 @@ export interface FleetNode {
   ota_progress: number;
   status_message: string;
   diagnostics?: Record<string, DiagnosticEntry>;
+  advanced_telemetry?: Record<string, any>;
+  custom_notes?: string;
+  indoor_model?: string;
+  outdoor_model?: string;
+  location_tag?: string;
 }
 
 export interface UnmanagedCandidate {
@@ -141,5 +146,13 @@ export type FleetWebSocketEvent =
       event: "candidates_updated";
       data: {
         candidates: UnmanagedCandidate[];
+      };
+    }
+  | {
+      event: "telemetry_updated";
+      data: {
+        node_id: string;
+        entry_id: string;
+        advanced_telemetry: Record<string, any>;
       };
     };

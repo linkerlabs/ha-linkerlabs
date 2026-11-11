@@ -1,6 +1,7 @@
 import React from "react";
 import type { FleetNode } from "../types";
 import { useNodeTelemetry } from "../hooks/useNodeTelemetry";
+import { AdvancedDiagnosticsPanel } from "./AdvancedDiagnosticsPanel";
 import {
   Activity,
   Zap,
@@ -79,15 +80,17 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
           </span>
           <span className="font-mono text-ha-text font-semibold text-sm mt-1 flex items-center gap-2">
             {voltage.raw}
-            <span
-              className={`text-xs px-1.5 py-0.5 rounded font-sans font-medium ${
-                voltage.isFault
-                  ? "bg-rose-500/20 text-rose-300"
-                  : "bg-emerald-500/10 text-emerald-400"
-              }`}
-            >
-              {voltage.health.label}
-            </span>
+            {node.is_online !== false && voltage.health.label !== "Offline" && (
+              <span
+                className={`text-xs px-1.5 py-0.5 rounded font-sans font-medium ${
+                  voltage.isFault
+                    ? "bg-rose-500/20 text-rose-300"
+                    : "bg-emerald-500/10 text-emerald-400"
+                }`}
+              >
+                {voltage.health.label}
+              </span>
+            )}
           </span>
         </div>
 
@@ -96,7 +99,7 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
           <span className="text-ha-muted text-xs font-medium flex items-center gap-1.5">
             <Cable
               className={`h-3.5 w-3.5 ${
-                bus.isHealthy ? "text-emerald-400" : "text-rose-400"
+                bus.isHealthy ? "text-emerald-400" : "text-ha-muted"
               }`}
             />{" "}
             HVAC Bus Cable
@@ -106,11 +109,13 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
               <span className="text-rose-400">Disconnected</span>
             ) : bus.polarityReversed ? (
               <span className="text-amber-400">Polarity Inverted</span>
-            ) : (
+            ) : bus.isHealthy ? (
               <span className="text-emerald-400 flex items-center gap-1.5">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 {bus.port ? `Active (${bus.port})` : "Active"}
               </span>
+            ) : (
+              <span className="text-ha-muted font-normal">Offline</span>
             )}
           </span>
         </div>
@@ -143,7 +148,7 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
             <RotateCcw className="h-3.5 w-3.5 text-ha-muted" /> Reset Reason
           </span>
           <span className="text-ha-text font-semibold text-sm mt-1 block truncate">
-            {silicon.resetReason}
+            {silicon.resetReason || "—"}
           </span>
         </div>
 
@@ -153,7 +158,11 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
             <Activity className="h-3.5 w-3.5 text-ha-muted" /> Boot Counter
           </span>
           <span className="font-mono text-ha-text font-semibold text-sm mt-1 block">
-            #{silicon.bootCount}
+            {node.is_online !== false
+              ? `#${silicon.bootCount}`
+              : (silicon.bootCount && silicon.bootCount !== "unavailable"
+                  ? `#${silicon.bootCount}`
+                  : "—")}
           </span>
         </div>
 
@@ -201,6 +210,9 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
           </span>
         </div>
       </div>
+
+      {/* On-Demand Advanced Diagnostics & Field Notes Panel */}
+      <AdvancedDiagnosticsPanel node={node} />
     </div>
   );
 };

@@ -28,6 +28,16 @@ export interface FleetSlice {
   probeNode: (entryId?: string) => Promise<void>;
   restartNode: (nodeIdOrEntryId: string) => Promise<boolean>;
   adoptCandidate: (candidateId: string) => Promise<boolean>;
+  requestDiagnostics: (entryId: string) => Promise<Record<string, any> | null>;
+  saveNodeMetadata: (
+    entryId: string,
+    metadata: {
+      custom_notes?: string;
+      indoor_model?: string;
+      outdoor_model?: string;
+      location_tag?: string;
+    }
+  ) => Promise<boolean>;
 }
 
 export interface FirmwareSlice {

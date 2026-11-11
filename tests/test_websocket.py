@@ -242,7 +242,8 @@ def test_command_registration():
     mock_hass = MagicMock()
     async_register_websocket_commands(mock_hass)
     from homeassistant.components import websocket_api
-    assert websocket_api.async_register_command.call_count == 13
+    from custom_components.linkerlabs.websocket.commands import ALL_WS_COMMANDS
+    assert websocket_api.async_register_command.call_count == len(ALL_WS_COMMANDS)
 
 
 @pytest.mark.asyncio
@@ -316,3 +317,57 @@ async def test_ws_terminal_commands_flow():
     )
     hub.terminal_manager.async_send.assert_called_with("node_123", "status")
     mock_conn.send_result.assert_called_with(3, {"success": True})
+
+
+@pytest.mark.asyncio
+async def test_ws_diagnostics_and_metadata_flow():
+    """Test ws_request_diagnostics and ws_save_metadata."""
+    from custom_components.linkerlabs.websocket.commands import (
+        ws_request_diagnostics,
+        ws_save_metadata,
+    )
+
+    mock_hass = MagicMock()
+    mock_conn = MagicMock()
+    hub = OpenHVACFleetHub(mock_hass)
+    mock_node = MagicMock()
+    mock_node.clean_mac = "a0a3b3974b30"
+    mock_node.async_request_advanced_telemetry = AsyncMock(
+        return_value={"v_cold_mv": 3310, "voltage_dip_mv": 45, "free_heap_kb": 180.5}
+    )
+    hub._nodes["node_123"] = mock_node
+    hub.async_save_node_metadata = AsyncMock(
+        return_value={"custom_notes": "Tested in server room"}
+    )
+    mock_hass.data = {DOMAIN: hub}
+
+    # Test diagnostics request
+    await ws_request_diagnostics(
+        mock_hass,
+        mock_conn,
+        {"id": 4, "type": "linkerlabs/node/request_diagnostics", "entry_id": "node_123"},
+    )
+    mock_node.async_request_advanced_telemetry.assert_awaited_once_with(timeout=3.0)
+    mock_conn.send_result.assert_called_with(
+        4, {"diagnostics": {"v_cold_mv": 3310, "voltage_dip_mv": 45, "free_heap_kb": 180.5}}
+    )
+
+    # Test save metadata
+    await ws_save_metadata(
+        mock_hass,
+        mock_conn,
+        {
+            "id": 5,
+            "type": "linkerlabs/node/save_metadata",
+            "entry_id": "node_123",
+            "custom_notes": "Tested in server room",
+            "indoor_model": "MSZ-AP25VGK",
+        },
+    )
+    hub.async_save_node_metadata.assert_awaited_once_with(
+        "a0a3b3974b30",
+        {"custom_notes": "Tested in server room", "indoor_model": "MSZ-AP25VGK"},
+    )
+    mock_conn.send_result.assert_called_with(
+        5, {"success": True, "metadata": {"custom_notes": "Tested in server room"}}
+    )

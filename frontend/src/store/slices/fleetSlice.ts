@@ -112,6 +112,18 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
               set({ unmanagedCandidates: event.data.candidates || [] });
               break;
             }
+
+            case "telemetry_updated": {
+              const { node_id, advanced_telemetry } = event.data;
+              set((state) => ({
+                fleetNodes: state.fleetNodes.map((n) =>
+                  n.node_id === node_id || n.entry_id === node_id
+                    ? { ...n, advanced_telemetry }
+                    : n
+                ),
+              }));
+              break;
+            }
           }
         },
         { type: "linkerlabs/fleet/subscribe" }
@@ -218,6 +230,45 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
 
     if (res && res.success !== false) {
       await fetchFleet(true);
+      return true;
+    }
+    return false;
+  },
+
+  requestDiagnostics: async (entryId: string) => {
+    const { hass } = get();
+    const res = await callRpc<{ diagnostics: Record<string, any> }>(hass, {
+      type: "linkerlabs/node/request_diagnostics",
+      entry_id: entryId,
+    });
+    if (res?.diagnostics) {
+      set((state) => ({
+        fleetNodes: state.fleetNodes.map((n) =>
+          n.entry_id === entryId || n.node_id === entryId
+            ? { ...n, advanced_telemetry: res.diagnostics }
+            : n
+        ),
+      }));
+      return res.diagnostics;
+    }
+    return null;
+  },
+
+  saveNodeMetadata: async (entryId, metadata) => {
+    const { hass } = get();
+    const res = await callRpc<{ success: boolean; metadata: Record<string, any> }>(hass, {
+      type: "linkerlabs/node/save_metadata",
+      entry_id: entryId,
+      ...metadata,
+    });
+    if (res?.success) {
+      set((state) => ({
+        fleetNodes: state.fleetNodes.map((n) =>
+          n.entry_id === entryId || n.node_id === entryId
+            ? { ...n, ...metadata }
+            : n
+        ),
+      }));
       return true;
     }
     return false;

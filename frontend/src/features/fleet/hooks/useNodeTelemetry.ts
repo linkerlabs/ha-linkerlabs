@@ -50,6 +50,7 @@ export function useNodeTelemetry(
   const hass = propHass || storeHass;
 
   return useMemo(() => {
+    const isOnline = node.is_online !== false;
     const diagEntries = Object.values(node.diagnostics || {});
 
     // Resolve live state from Home Assistant entity registry if available
@@ -57,40 +58,49 @@ export function useNodeTelemetry(
       const found = diagEntries.find(predicate);
       if (!found) return null;
       const live = hass?.states?.[found.entity_id];
-      if (live && live.state !== "unavailable" && live.state !== "unknown") {
-        return live.state;
-      }
-      return found.state || null;
+      const val = live && live.state !== "unavailable" && live.state !== "unknown" ? live.state : found.state;
+      if (!val || val === "unavailable" || val === "unknown") return null;
+      return val;
     };
 
     // 1. Power & Voltage Rail
     const voltageRaw = getLive((d) => d.entity_id.includes("supply_voltage") || d.entity_id.includes("voltage"));
     const powerFaultState = getLive((d) => d.entity_id.includes("power_supply_fault"));
-    const isPowerFault = powerFaultState === "on";
-    const health = getVoltageHealth(voltageRaw);
+    const isPowerFault = isOnline && (powerFaultState === "on" || node.advanced_telemetry?.power_fault === true);
+    const health = getVoltageHealth(voltageRaw || node.advanced_telemetry?.supply_voltage);
+
+    const validVoltage = voltageRaw && !isNaN(parseFloat(voltageRaw))
+      ? `${parseFloat(voltageRaw).toFixed(2)} V`
+      : (node.advanced_telemetry?.supply_voltage != null
+          ? `${Number(node.advanced_telemetry.supply_voltage).toFixed(2)} V (Cached)`
+          : (isOnline ? "3.30 V" : "—"));
 
     // 2. Physical HVAC Comm Bus
     const cableState = getLive(
       (d) => d.entity_id.includes("bus_cable_disconnected") || d.entity_id.includes("silent")
     );
     const polarityState = getLive((d) => d.entity_id.includes("bus_polarity"));
-    const busPort = getLive((d) => d.entity_id.includes("bus_protocol_port")) || "UART2 (CN105/S21)";
-    const cableDisconnected = cableState === "on";
-    const polarityReversed = polarityState === "on";
-    const isBusHealthy = !cableDisconnected && !polarityReversed;
+    const busPort = getLive((d) => d.entity_id.includes("bus_protocol_port")) || (isOnline ? "UART2 (CN105/S21)" : "Offline");
+    const cableDisconnected = isOnline && (cableState === "on" || node.advanced_telemetry?.cable_disconnected === true);
+    const polarityReversed = isOnline && (polarityState === "on" || node.advanced_telemetry?.polarity_reversed === true);
+    const isBusHealthy = isOnline && !cableDisconnected && !polarityReversed;
 
     // 3. MCU Silicon Stability
-    const resetReason = getLive((d) => d.entity_id.includes("reset_reason")) || "Power-on / Normal";
-    const bootCount = getLive((d) => d.entity_id.includes("boot_count")) || "1";
+    const resetReasonLive = getLive((d) => d.entity_id.includes("reset_reason"));
+    const resetReason = resetReasonLive || node.advanced_telemetry?.reset_reason || "Power-on / Normal";
+    const bootCountLive = getLive((d) => d.entity_id.includes("boot_count"));
+    const bootCount = bootCountLive || (node.advanced_telemetry?.boot_count != null ? String(node.advanced_telemetry.boot_count) : "1");
     const activeSlot = node.active_slot || "ota_0";
 
     // 4. HVAC Operating Telemetry
     const outdoorTemp = getLive((d) => d.entity_id.includes("outdoor_temperature"));
     const compressorHz = getLive((d) => d.entity_id.includes("compressor_frequency"));
+    const validOutdoor = outdoorTemp && !isNaN(parseFloat(outdoorTemp)) ? `${parseFloat(outdoorTemp).toFixed(1)}°C` : null;
+    const validCompressor = compressorHz && !isNaN(parseFloat(compressorHz)) ? `${parseInt(compressorHz, 10)} Hz` : null;
 
     // 5. Network & System
     const wifiRaw = getLive((d) => d.entity_id.includes("wifi_signal") || d.entity_id.includes("wifi"));
-    const wifiSignal = formatWifiSignal(wifiRaw);
+    const wifiSignal = formatWifiSignal(wifiRaw || (node.advanced_telemetry?.initial_rssi != null ? node.advanced_telemetry.initial_rssi : null));
     const uptimeRaw = getLive((d) => d.entity_id.includes("uptime"));
     const uptime = formatUptime(uptimeRaw);
 
@@ -102,7 +112,7 @@ export function useNodeTelemetry(
 
     return {
       voltage: {
-        raw: voltageRaw ? `${voltageRaw} V` : "3.30 V",
+        raw: validVoltage,
         volts: health.volts,
         isFault: isPowerFault,
         health,
@@ -119,8 +129,8 @@ export function useNodeTelemetry(
         activeSlot,
       },
       hvac: {
-        outdoorTemp: outdoorTemp ? `${outdoorTemp}°C` : null,
-        compressorHz: compressorHz ? `${compressorHz} Hz` : null,
+        outdoorTemp: validOutdoor,
+        compressorHz: validCompressor,
       },
       network: {
         wifiSignal,

@@ -96,6 +96,87 @@ class OpenHVACNodeController:
         self._unsub_state_tracker: Callable[[], None] | None = None
         self._listeners: list[Callable[[], None]] = []
 
+        # Advanced on-demand telemetry & field metadata
+        self.advanced_telemetry: dict[str, Any] = {}
+        self.last_telemetry_snapshot: dict[str, Any] = {}
+        self.custom_notes: str = ""
+        self.indoor_model: str = ""
+        self.outdoor_model: str = ""
+        self.location_tag: str = ""
+        self._pending_telemetry_future: asyncio.Future[dict[str, Any]] | None = None
+
+    def hydrate_metadata(self, meta: dict[str, Any]) -> None:
+        """Hydrate node with persistent metadata and last known telemetry from .storage."""
+        self.custom_notes = str(meta.get("custom_notes", ""))
+        self.indoor_model = str(meta.get("indoor_model", ""))
+        self.outdoor_model = str(meta.get("outdoor_model", ""))
+        self.location_tag = str(meta.get("location_tag", ""))
+        if "last_telemetry" in meta and isinstance(meta["last_telemetry"], dict):
+            self.last_telemetry_snapshot = dict(meta["last_telemetry"])
+            if not self.advanced_telemetry:
+                self.advanced_telemetry = self.last_telemetry_snapshot
+
+    def handle_telemetry_event(self, data: dict[str, Any]) -> None:
+        """Process incoming openhvac_telemetry_event from ESPHome."""
+        self.advanced_telemetry = data
+        self.last_telemetry_snapshot = data
+        self.last_seen = dt_util.utcnow().isoformat()
+        self.is_online = True
+        self._is_reachable = True
+
+        if self._pending_telemetry_future and not self._pending_telemetry_future.done():
+            self._pending_telemetry_future.set_result(data)
+
+        self.async_notify_listeners()
+        if self.hub:
+            self.hub.async_dispatch("telemetry_updated", {
+                "node_id": self.node_id,
+                "entry_id": self.entry_id,
+                "advanced_telemetry": data,
+            })
+            self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
+
+    async def async_request_advanced_telemetry(self, timeout: float = 3.0) -> dict[str, Any]:
+        """Trigger ESPHome request_telemetry service and await the matching openhvac_telemetry_event."""
+        esphome_services = self.hass.services.async_services().get("esphome", {})
+        matched_service = None
+
+        clean = self.clean_mac.lower()
+        suffix = mac_suffix(self.mac, 5).lower()
+        name_slug = self.node_id.lower().replace("-", "_")
+
+        for s_name in esphome_services:
+            if s_name.endswith("request_telemetry"):
+                s_lower = s_name.lower()
+                if clean in s_lower or suffix in s_lower or "openhvac" in s_lower:
+                    matched_service = s_name
+                    break
+
+        if not matched_service:
+            for s_name in esphome_services:
+                if s_name.endswith("request_telemetry"):
+                    matched_service = s_name
+                    break
+
+        if matched_service:
+            loop = asyncio.get_running_loop()
+            self._pending_telemetry_future = loop.create_future()
+            try:
+                await self.hass.services.async_call("esphome", matched_service, blocking=False)
+                res = await asyncio.wait_for(self._pending_telemetry_future, timeout)
+                return res
+            except asyncio.TimeoutError:
+                _LOGGER.debug("Timed out waiting for telemetry event from %s", self.mac)
+            except Exception as err:
+                _LOGGER.debug("Could not call service %s: %s", matched_service, err)
+            finally:
+                self._pending_telemetry_future = None
+
+        cached = dict(self.advanced_telemetry or self.last_telemetry_snapshot)
+        if cached:
+            cached["_cached"] = True
+        return cached
+
     @property
     def host(self) -> str:
         """Dynamically resolve current host IP, checking companion ESPHome entry and live entry data."""
@@ -385,6 +466,11 @@ class OpenHVACNodeController:
             "ota_progress": self.ota_progress_percentage,
             "status_message": self.status_message,
             "diagnostics": diagnostics,
+            "advanced_telemetry": self.advanced_telemetry or self.last_telemetry_snapshot,
+            "custom_notes": self.custom_notes,
+            "indoor_model": self.indoor_model,
+            "outdoor_model": self.outdoor_model,
+            "location_tag": self.location_tag,
         }
 
     to_fleet_node_dict = to_dict

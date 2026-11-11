@@ -11,14 +11,18 @@ from homeassistant import config_entries
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import EVENT_DEVICE_REGISTRY_UPDATED
 from homeassistant.helpers.entity_registry import EVENT_ENTITY_REGISTRY_UPDATED
+from homeassistant.helpers.storage import Store
 
 from ..const import DOMAIN
 from ..net.github_client import GitHubReleaseManager
 from ..net.terminal import OpenHVACTerminalManager
-from .helpers import async_get_unmanaged_openhvac_candidates
+from .helpers import async_get_unmanaged_openhvac_candidates, clean_mac
 from .models import LinkerLabsConfigData
 
 _LOGGER = logging.getLogger(__name__)
+
+STORAGE_KEY = f"{DOMAIN}.metadata"
+STORAGE_VERSION = 1
 
 
 class OpenHVACFleetHub(MutableMapping[str, Any]):
@@ -33,6 +37,8 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
         self.hass = hass
         self.github_manager = GitHubReleaseManager(hass)
         self.terminal_manager = OpenHVACTerminalManager(hass)
+        self._store = Store[dict[str, Any]](hass, STORAGE_VERSION, STORAGE_KEY)
+        self._metadata: dict[str, dict[str, Any]] = {}
         self._nodes: dict[str, Any] = {}
         self._subscribers: dict[int, Callable[[str, dict[str, Any]], None]] = {}
         self._sub_counter: int = 0
@@ -177,6 +183,12 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
         if not entry_id:
             raise ValueError("Node must have an entry_id to register with FleetHub")
 
+        # Hydrate node with persistent metadata if available
+        clean = getattr(node, "clean_mac", None)
+        if clean and clean in self._metadata:
+            if hasattr(node, "hydrate_metadata"):
+                node.hydrate_metadata(self._metadata[clean])
+
         self._nodes[entry_id] = node
         _LOGGER.info("FleetHub: registered node %s (%s)", getattr(node, "mac", "unknown"), entry_id)
 
@@ -185,6 +197,26 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
         )
         self.async_dispatch("node_registered", {"node": node_dict})
         self.async_dispatch("candidates_updated", {"candidates": self.get_unmanaged_candidates()})
+
+    async def async_save_node_metadata(
+        self, clean_mac_val: str, metadata_updates: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Save persistent field notes and installation metadata for a node."""
+        clean = clean_mac(clean_mac_val)
+        if not clean:
+            raise ValueError(f"Invalid MAC address: {clean_mac_val}")
+
+        current = self._metadata.setdefault(clean, {})
+        current.update(metadata_updates)
+        await self._store.async_save(self._metadata)
+
+        node = self.get_node(clean)
+        if node and hasattr(node, "hydrate_metadata"):
+            node.hydrate_metadata(current)
+            self.async_dispatch("node_updated", {"node": node.to_dict()})
+
+        _LOGGER.info("FleetHub: saved persistent metadata for %s", clean)
+        return current
 
     async def async_unregister_node(self, entry_id: str) -> None:
         """Unregister a node controller and notify subscribers."""
@@ -334,7 +366,17 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
         return await self.github_manager.async_get_release_notes(version, brand=brand)
 
     async def async_setup(self) -> None:
-        """Attach registry listeners for live candidate and adoption tracking."""
+        """Attach registry listeners and event handlers for live diagnostics and telemetry."""
+        # 1. Load persistent metadata from .storage
+        try:
+            loaded = await self._store.async_load()
+            if loaded and isinstance(loaded, dict):
+                self._metadata = loaded
+                _LOGGER.debug("FleetHub: loaded metadata for %s nodes", len(self._metadata))
+        except Exception as err:
+            _LOGGER.warning("FleetHub: Could not load persistent metadata: %s", err)
+
+        # 2. Registry listeners for live candidate and adoption tracking
         @callback
         def _on_registry_change(event: Any) -> None:
             if getattr(event, "data", {}).get("action") in ("create", "remove", "update"):
@@ -345,6 +387,28 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
         )
         self._unsub_listeners.append(
             self.hass.bus.async_listen(EVENT_ENTITY_REGISTRY_UPDATED, _on_registry_change)
+        )
+
+        # 3. Global listener for on-demand & boot telemetry events from ESPHome
+        @callback
+        def _on_telemetry_event(event: Any) -> None:
+            data = getattr(event, "data", {})
+            mac = data.get("mac")
+            if not mac:
+                return
+
+            clean = clean_mac(mac)
+            if clean:
+                node_meta = self._metadata.setdefault(clean, {})
+                node_meta["last_telemetry"] = data
+                self.hass.async_create_task(self._store.async_save(self._metadata))
+
+            node = self.get_node(mac)
+            if node and hasattr(node, "handle_telemetry_event"):
+                node.handle_telemetry_event(data)
+
+        self._unsub_listeners.append(
+            self.hass.bus.async_listen("openhvac_telemetry_event", _on_telemetry_event)
         )
 
     async def async_teardown(self) -> None:

@@ -46,9 +46,25 @@ if "homeassistant" not in sys.modules:
     sys.modules["homeassistant.helpers.entity_registry"] = ha_mock.helpers.entity_registry
     sys.modules["homeassistant.helpers.event"] = ha_mock.helpers.event
     ha_mock.helpers.event.async_track_state_change_event = lambda hass, entity_ids, action: lambda: None
+    sys.modules["homeassistant.helpers.storage"] = ha_mock.helpers.storage
     sys.modules["homeassistant.helpers.update_coordinator"] = ha_mock.helpers.update_coordinator
     sys.modules["homeassistant.util"] = ha_mock.util
     sys.modules["homeassistant.util.dt"] = ha_mock.util.dt
+
+    class MockStore:
+        def __init__(self, hass: Any, version: int, key: str) -> None:
+            self.data: Any = None
+
+        async def async_load(self) -> Any:
+            return self.data
+
+        async def async_save(self, data: Any) -> None:
+            self.data = data
+
+        def __class_getitem__(cls, item: Any) -> Any:
+            return cls
+
+    ha_mock.helpers.storage.Store = MockStore
 
     class MockConfigFlow:
         def __init_subclass__(cls, domain: str = "", **kwargs: Any) -> None:

@@ -31,6 +31,8 @@ WS_TYPE_ADOPT_NODE = f"{DOMAIN}/fleet/adopt_node"
 WS_TYPE_BATCH_FLASH = f"{DOMAIN}/fleet/batch_flash"
 WS_TYPE_TERMINAL_SUBSCRIBE = f"{DOMAIN}/terminal/subscribe"
 WS_TYPE_TERMINAL_SEND = f"{DOMAIN}/terminal/send"
+WS_TYPE_REQUEST_DIAGNOSTICS = f"{DOMAIN}/node/request_diagnostics"
+WS_TYPE_SAVE_METADATA = f"{DOMAIN}/node/save_metadata"
 
 
 def _get_hub(hass: HomeAssistant) -> OpenHVACFleetHub:
@@ -477,6 +479,69 @@ async def ws_send_terminal(
         )
 
 
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_REQUEST_DIAGNOSTICS,
+    vol.Required("entry_id"): str,
+    vol.Optional("timeout", default=3.0): vol.Coerce(float),
+})
+@websocket_api.async_response
+async def ws_request_diagnostics(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Trigger on-demand advanced diagnostic telemetry fetch."""
+    hub, node = _resolve_target_node(hass, connection, msg)
+    if not node:
+        return
+
+    timeout = float(msg.get("timeout", 3.0))
+    try:
+        data = await node.async_request_advanced_telemetry(timeout=timeout)
+        connection.send_result(msg["id"], {"diagnostics": data})
+    except Exception as err:
+        connection.send_error(
+            msg["id"],
+            "telemetry_failed",
+            f"Failed to fetch on-demand telemetry for {node.clean_mac}: {err}",
+        )
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_SAVE_METADATA,
+    vol.Required("entry_id"): str,
+    vol.Optional("custom_notes"): str,
+    vol.Optional("indoor_model"): str,
+    vol.Optional("outdoor_model"): str,
+    vol.Optional("location_tag"): str,
+})
+@websocket_api.async_response
+async def ws_save_metadata(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Save persistent field notes and installation metadata on localhost."""
+    hub, node = _resolve_target_node(hass, connection, msg)
+    if not node:
+        return
+
+    updates: dict[str, Any] = {}
+    for key in ("custom_notes", "indoor_model", "outdoor_model", "location_tag"):
+        if key in msg:
+            updates[key] = msg[key]
+
+    try:
+        result = await hub.async_save_node_metadata(node.clean_mac, updates)
+        connection.send_result(msg["id"], {"success": True, "metadata": result})
+    except Exception as err:
+        connection.send_error(
+            msg["id"],
+            "save_metadata_failed",
+            f"Failed to save metadata for {node.clean_mac}: {err}",
+        )
+
+
 ALL_WS_COMMANDS = (
     ws_get_fleet,
     ws_subscribe_fleet,
@@ -491,6 +556,8 @@ ALL_WS_COMMANDS = (
     ws_batch_flash,
     ws_subscribe_terminal,
     ws_send_terminal,
+    ws_request_diagnostics,
+    ws_save_metadata,
 )
 
 

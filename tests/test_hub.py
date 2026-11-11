@@ -130,6 +130,7 @@ async def test_fleet_hub_summary_and_batch_flash(mock_hass):
     node1.ota_in_progress = False
     node1.installed_version = "v1.0.0"
     node1.latest_version = "v1.0.1"
+    node1.latest_stable_version = "v1.0.1"
     node1.brand = "mitsubishi"
     node1.async_flash_target_firmware = AsyncMock(return_value=True)
 
@@ -140,6 +141,7 @@ async def test_fleet_hub_summary_and_batch_flash(mock_hass):
     node2.ota_in_progress = False
     node2.installed_version = "v1.0.1"
     node2.latest_version = "v1.0.1"
+    node2.latest_stable_version = "v1.0.1"
     node2.brand = "daikin"
     node2.async_flash_target_firmware = AsyncMock(return_value=True)
 

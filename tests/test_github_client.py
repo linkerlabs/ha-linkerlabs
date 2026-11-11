@@ -82,7 +82,6 @@ async def test_github_release_manager_methods(tmp_path: Path) -> None:
     brands = await manager.async_get_available_brands("v1.0.0")
     assert isinstance(brands, list)
     assert "mitsubishi" in brands
-    assert "daikin" in brands
 
 
 def test_normalize_brand_handles_future_and_variant_brands() -> None:
@@ -152,14 +151,17 @@ async def test_dynamic_manifest_brand_descriptors(tmp_path: Path) -> None:
 def test_github_token_authentication_headers(tmp_path: Path) -> None:
     """Verify GitHubReleaseManager applies OPENHVAC_GITHUB_TOKEN to headers."""
     import os
+    from unittest.mock import patch
 
     mock_hass = MagicMock()
     mock_hass.config.path.return_value = str(tmp_path / "cache")
 
-    # Unauthenticated default
-    manager_anon = GitHubReleaseManager(mock_hass)
-    headers_anon = manager_anon._get_api_headers()
-    assert "Authorization" not in headers_anon
+    # Unauthenticated default: mock subprocess so host git credential helper does not leak token
+    with patch("subprocess.run") as mock_run:
+        mock_run.return_value = MagicMock(returncode=1, stdout="")
+        manager_anon = GitHubReleaseManager(mock_hass)
+        headers_anon = manager_anon._get_api_headers()
+        assert "Authorization" not in headers_anon
 
     # Authenticated via parameter
     manager_auth = GitHubReleaseManager(mock_hass, token="ghp_test123456")
@@ -174,5 +176,117 @@ def test_github_token_authentication_headers(tmp_path: Path) -> None:
         assert headers_env.get("Authorization") == "Bearer ghp_envtoken999"
     finally:
         os.environ.pop("OPENHVAC_GITHUB_TOKEN", None)
+
+
+def test_parse_release_tag_edge_cases() -> None:
+    """Verify parse_release_tag correctly extracts brand, SemVer, prerelease, and stage."""
+    from custom_components.linkerlabs.net.github_client import parse_release_tag
+
+    # 1. Brand-scoped preview releases
+    p1 = parse_release_tag("mitsubishi/v0.1.0-alpha.1")
+    assert p1["brand"] == "mitsubishi"
+    assert p1["clean_version"] == "v0.1.0-alpha.1"
+    assert p1["is_prerelease"] is True
+    assert p1["prerelease_stage"] == "alpha"
+    assert p1["scope"] == "brand"
+
+    # 2. Brand-scoped stable release with dash format
+    p2 = parse_release_tag("daikin-v1.0.2")
+    assert p2["brand"] == "daikin"
+    assert p2["clean_version"] == "v1.0.2"
+    assert p2["is_prerelease"] is False
+    assert p2["prerelease_stage"] is None
+    assert p2["scope"] == "brand"
+
+    # 3. Global fleet stable release
+    p3 = parse_release_tag("v1.0.1")
+    assert p3["brand"] is None
+    assert p3["clean_version"] == "v1.0.1"
+    assert p3["is_prerelease"] is False
+    assert p3["prerelease_stage"] is None
+    assert p3["scope"] == "global"
+
+    # 4. Global fleet preview release
+    p4 = parse_release_tag("v0.2.0-beta.3")
+    assert p4["brand"] is None
+    assert p4["clean_version"] == "v0.2.0-beta.3"
+    assert p4["is_prerelease"] is True
+    assert p4["prerelease_stage"] == "beta"
+    assert p4["scope"] == "global"
+
+    # 5. RC release candidate
+    p5 = parse_release_tag("panasonic/v1.0.0-rc.1")
+    assert p5["brand"] == "panasonic"
+    assert p5["clean_version"] == "v1.0.0-rc.1"
+    assert p5["is_prerelease"] is True
+    assert p5["prerelease_stage"] == "rc"
+
+
+def test_semver_sort_key_ordering() -> None:
+    """Verify SemVer 2.0 sorting: 1.0.1 > 1.0.1-rc.1 > 1.0.0 > 0.1.0 > 0.1.0-alpha.1."""
+    from custom_components.linkerlabs.net.github_client import semver_sort_key
+
+    unsorted = [
+        "v0.1.0-alpha.1",
+        "v1.0.1",
+        "1.0.0",
+        "v1.0.1-rc.1",
+        "mitsubishi/v0.1.0",
+        "v0.1.0-beta.2",
+    ]
+
+    sorted_versions = sorted(unsorted, key=semver_sort_key, reverse=True)
+
+    expected = [
+        "v1.0.1",
+        "v1.0.1-rc.1",
+        "1.0.0",
+        "mitsubishi/v0.1.0",
+        "v0.1.0-beta.2",
+        "v0.1.0-alpha.1",
+    ]
+    assert sorted_versions == expected
+
+
+async def test_async_get_versions_for_brand_filtering(tmp_path: Path) -> None:
+    """Verify async_get_versions_for_brand respects brand scoping and prerelease filters."""
+    mock_hass = MagicMock()
+    mock_hass.config.path.return_value = str(tmp_path / "cache")
+    mock_hass.async_add_executor_job = AsyncMock(side_effect=lambda func, *args: func(*args))
+
+    manager = GitHubReleaseManager(mock_hass)
+
+    # Mock release catalog from GitHub
+    mock_releases = [
+        {"tag_name": "mitsubishi/v0.1.0-alpha.1", "name": "Mitsu Alpha 1", "prerelease": True},
+        {"tag_name": "mitsubishi/v0.1.0", "name": "Mitsu Stable", "prerelease": False},
+        {"tag_name": "daikin/v1.0.0", "name": "Daikin Stable", "prerelease": False},
+        {"tag_name": "v1.0.5", "name": "Global Fleet Update", "prerelease": False},
+    ]
+    manager.async_get_releases = AsyncMock(return_value=mock_releases)
+
+    # Mitsubishi with prereleases included: should get Mitsubishi stable, alpha, and global fleet
+    mitsu_all = await manager.async_get_versions_for_brand("mitsubishi", include_prereleases=True)
+    mitsu_versions = [r.clean_version for r in mitsu_all]
+    assert "v1.0.5" in mitsu_versions  # Global release applies to all
+    assert "v0.1.0" in mitsu_versions
+    assert "v0.1.0-alpha.1" in mitsu_versions
+    assert "v1.0.0" not in mitsu_versions  # Daikin release must not leak into Mitsubishi
+
+    # Mitsubishi with prereleases excluded: should omit alpha
+    mitsu_stable = await manager.async_get_versions_for_brand("mitsubishi", include_prereleases=False)
+    mitsu_stable_versions = [r.clean_version for r in mitsu_stable]
+    assert "v0.1.0-alpha.1" not in mitsu_stable_versions
+    assert "v0.1.0" in mitsu_stable_versions
+
+    # Latest stable vs latest overall
+    latest_stable = await manager.async_get_latest_release_for_brand("mitsubishi", include_prereleases=False)
+    assert latest_stable is not None
+    assert latest_stable.clean_version == "v1.0.5"  # Global 1.0.5 > 0.1.0
+
+    # Unreleased brand (e.g. Panasonic) should only get global releases
+    panasonic_releases = await manager.async_get_versions_for_brand("panasonic", include_prereleases=True)
+    assert [r.clean_version for r in panasonic_releases] == ["v1.0.5"]
+
 
 

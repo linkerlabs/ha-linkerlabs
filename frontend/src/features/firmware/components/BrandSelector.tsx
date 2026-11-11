@@ -23,8 +23,10 @@ export const BrandSelector: React.FC<BrandSelectorProps> = ({
   disabled = false,
   onBrandChange,
 }) => {
-  const brandOptions =
-    availableBrands.length > 0 ? availableBrands : [selectedBrand];
+  const brandOptions = React.useMemo(() => {
+    const raw = availableBrands.length > 0 ? availableBrands : [selectedBrand];
+    return Array.from(new Set(raw));
+  }, [availableBrands, selectedBrand]);
 
   const currentLabel =
     brandDescriptorsMap[selectedBrand.toLowerCase()] ||

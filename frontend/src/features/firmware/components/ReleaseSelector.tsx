@@ -39,15 +39,20 @@ export const ReleaseSelector: React.FC<ReleaseSelectorProps> = ({
     return { stableVersions: stable, prereleaseVersions: pre };
   }, [versionOptions]);
 
-  // Clean label for current selected version
-  const selectedClean = selectedVersion.includes("/")
-    ? selectedVersion.split("/").pop()!
-    : selectedVersion;
-  const isSelectedPre = selectedClean.includes("-");
+  // Resolve active version, defaulting to first available release if current selection is invalid
+  const activeVersion =
+    selectedVersion && versionOptions.includes(selectedVersion)
+      ? selectedVersion
+      : (hasReleases ? versionOptions[0] : "");
 
-  const triggerLabel = hasReleases ? (
+  const activeClean = activeVersion.includes("/")
+    ? activeVersion.split("/").pop()!
+    : activeVersion;
+  const isActivePre = activeClean.includes("-");
+
+  const triggerLabel = hasReleases && activeClean ? (
     <span>
-      {selectedClean} {isSelectedPre ? "(Pre-release)" : ""}
+      {activeClean} {isActivePre ? "(Pre-release)" : ""}
     </span>
   ) : (
     <span className="text-ha-muted/50 italic font-normal">
@@ -61,7 +66,7 @@ export const ReleaseSelector: React.FC<ReleaseSelectorProps> = ({
         Target Release
       </label>
       <Select
-        value={hasReleases ? selectedVersion : ""}
+        value={hasReleases ? activeVersion : ""}
         disabled={disabled || !hasReleases}
         onValueChange={onVersionChange}
       >

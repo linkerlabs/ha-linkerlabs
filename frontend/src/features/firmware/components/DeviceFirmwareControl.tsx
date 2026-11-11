@@ -75,6 +75,15 @@ export const DeviceFirmwareControl: React.FC<DeviceFirmwareControlProps> = ({
   const hasReleases = versionOptions.length > 0;
   const isSelectedPrerelease = selectedVersion ? selectedVersion.includes("-") : false;
 
+  // Auto-synchronize version selection when brand changes or when current selection is not in versionOptions
+  React.useEffect(() => {
+    if (hasReleases) {
+      if (!selectedVersion || !versionOptions.includes(selectedVersion)) {
+        onVersionChange(versionOptions[0]);
+      }
+    }
+  }, [hasReleases, versionOptions, selectedVersion, onVersionChange]);
+
   return (
     <div className="space-y-3.5 font-sans">
       {!compact && (

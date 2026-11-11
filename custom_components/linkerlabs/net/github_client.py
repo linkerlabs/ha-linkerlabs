@@ -199,19 +199,45 @@ class GitHubReleaseManager:
         self._cache_dir: Path = Path(hass.config.path(".storage", "openhvac_cache"))
         self._releases_dir: Path = Path(__file__).parents[1] / "releases"
 
+    def _resolve_token(self) -> str | None:
+        """Resolve token from config, env, or Git Credential Manager."""
+        token = (
+            self._token
+            or os.environ.get("OPENHVAC_GITHUB_TOKEN")
+            or os.environ.get("GITHUB_TOKEN")
+            or os.environ.get("GH_TOKEN")
+        )
+        if token and token.strip():
+            return token.strip()
+
+        try:
+            import subprocess
+            proc = subprocess.run(
+                ["git", "credential", "fill"],
+                input="protocol=https\nhost=github.com\n",
+                text=True,
+                capture_output=True,
+                timeout=3,
+            )
+            if proc.returncode == 0:
+                creds = dict(line.split("=", 1) for line in proc.stdout.splitlines() if "=" in line)
+                pwd = creds.get("password")
+                if pwd and (pwd.startswith("ghp_") or pwd.startswith("gho_") or pwd.startswith("github_pat_")):
+                    return pwd.strip()
+        except Exception:
+            pass
+
+        return None
+
     def _get_api_headers(self, accept: str = "application/vnd.github.v3+json") -> dict[str, str]:
         """Construct headers with optional bearer token for private repository support."""
         headers: dict[str, str] = {
             "Accept": accept,
             "User-Agent": "HomeAssistant-LinkerLabs-OpenHVAC",
         }
-        token = (
-            self._token
-            or os.environ.get("OPENHVAC_GITHUB_TOKEN")
-            or os.environ.get("GITHUB_TOKEN")
-        )
+        token = self._resolve_token()
         if token:
-            headers["Authorization"] = f"Bearer {token.strip()}"
+            headers["Authorization"] = f"Bearer {token}"
         return headers
 
     async def async_init(self) -> None:
@@ -487,11 +513,24 @@ class GitHubReleaseManager:
             embedded = brand_data.get("embedded_descriptor", {})
             ota = brand_data.get("home_assistant_ota", {})
 
+            variant_suffix = ""
+            if "_" in raw_key:
+                variant_name = raw_key.split("_", 1)[1].replace("_", " ").title()
+                variant_suffix = f" [{variant_name}]"
+
             display_name = (
                 brand_data.get("display_name")
-                or embedded.get("brand_name")
-                or brand_data.get("brand_name")
-                or key.replace("_", " ").title()
+                or (
+                    f"{embedded.get('brand_name')}{variant_suffix}"
+                    if embedded.get("brand_name")
+                    else None
+                )
+                or (
+                    f"{brand_data.get('brand_name')}{variant_suffix}"
+                    if brand_data.get("brand_name")
+                    else None
+                )
+                or raw_key.replace("_", " ").title()
             )
             protocol_port = (
                 brand_data.get("protocol_port")

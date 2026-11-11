@@ -92,54 +92,52 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
                 _LOGGER.warning("FleetHub: Error dispatching event to subscriber #%s: %s", sub_id, err)
 
     def get_fleet_summary(self) -> dict[str, Any]:
-        """Compute aggregate fleet telemetry and KPIs with brand-aware status."""
+        """Compute aggregate fleet telemetry and KPIs with strictly verified stable releases."""
         total = len(self._nodes)
         online = sum(1 for n in self._nodes.values() if getattr(n, "is_online", False))
         offline = total - online
         flashing = sum(1 for n in self._nodes.values() if getattr(n, "ota_in_progress", False))
-        outdated = sum(
-            1 for n in self._nodes.values()
-            if getattr(n, "installed_version", "") != getattr(n, "latest_version", "")
-        )
         brands: dict[str, int] = {}
-        brand_versions: dict[str, str] = {}
-        brand_updates_available: list[str] = []
         all_versions: set[str] = set()
-        has_prereleases = False
+
+        # Fleet Firmware Banner ONLY promotes non-prerelease (stable) releases
+        stable_brand_versions: dict[str, str] = {}
+        outdated_stable = 0
 
         for n in self._nodes.values():
             b = getattr(n, "brand", "unknown")
             brands[b] = brands.get(b, 0) + 1
-            node_latest = getattr(n, "latest_version", "")
+            node_stable = getattr(n, "latest_stable_version", None)
             node_installed = getattr(n, "installed_version", "")
-            if node_latest:
-                brand_versions[b] = node_latest
-                if "-" in node_latest:
-                    has_prereleases = True
-            if node_latest and node_latest != node_installed and b not in brand_updates_available:
-                brand_updates_available.append(b)
+            if node_stable:
+                stable_brand_versions[b] = node_stable
+                if node_installed != node_stable:
+                    outdated_stable += 1
             for v in getattr(n, "available_versions", []):
                 all_versions.add(v)
 
-        if len(brands) == 1:
-            sole_brand = next(iter(brands.keys()))
-            latest_version = brand_versions.get(sole_brand, "v1.0.1")
+        has_stable_release = len(stable_brand_versions) > 0
+        if has_stable_release:
+            fleet_status = "updates_available" if outdated_stable > 0 else "all_current"
+            if len(brands) == 1:
+                latest_stable_version = stable_brand_versions.get(next(iter(brands.keys())))
+            else:
+                latest_stable_version = next(iter(stable_brand_versions.values()), None)
         else:
-            latest_version = (
-                next(iter(brand_versions.values())) if brand_versions else "v1.0.1"
-            )
+            fleet_status = "no_stable_release"
+            latest_stable_version = None
 
         return {
             "total_nodes": total,
             "online_nodes": online,
             "offline_nodes": offline,
             "flashing_nodes": flashing,
-            "outdated_nodes": outdated,
-            "latest_version": latest_version,
-            "brand_versions": brand_versions,
-            "brand_updates_available": brand_updates_available,
-            "fleet_status": "all_current" if outdated == 0 else "updates_available",
-            "channel": "prerelease" if has_prereleases else "stable",
+            "outdated_nodes": outdated_stable,
+            "has_stable_release": has_stable_release,
+            "latest_stable_version": latest_stable_version,
+            "stable_brand_versions": stable_brand_versions,
+            "fleet_status": fleet_status,
+            "channel": "stable" if has_stable_release else "no_stable_release",
             "available_versions": sorted(list(all_versions), reverse=True),
             "brands": brands,
         }

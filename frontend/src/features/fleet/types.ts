@@ -41,6 +41,7 @@ export interface FleetNode {
   target_brand: string | null;
   installed_version: string;
   latest_version: string;
+  latest_stable_version?: string | null;
   latest_release_info?: ReleaseInfo | null;
   active_slot: string;
   available_brands: string[];
@@ -70,6 +71,9 @@ export interface FleetSummary {
   offline_nodes: number;
   flashing_nodes: number;
   outdated_nodes: number;
+  has_stable_release?: boolean;
+  latest_stable_version?: string | null;
+  stable_brand_versions?: Record<string, string>;
   latest_version?: string;
   global_latest_version?: string;
   brand_versions?: Record<string, string>;

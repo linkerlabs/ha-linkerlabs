@@ -325,6 +325,7 @@ async def ws_cancel_flash(
 @websocket_api.websocket_command({
     vol.Required("type"): WS_TYPE_GET_RELEASE_NOTES,
     vol.Optional("version"): str,
+    vol.Optional("brand"): str,
 })
 @websocket_api.async_response
 async def ws_get_release_notes(
@@ -334,9 +335,10 @@ async def ws_get_release_notes(
 ) -> None:
     """Return markdown changelog and release notes for a specific version."""
     version = msg.get("version")
+    brand = msg.get("brand")
     hub = _get_hub(hass)
-    notes = await hub.async_get_release_notes(version)
-    connection.send_result(msg["id"], {"version": version, "release_notes": notes})
+    notes = await hub.async_get_release_notes(version, brand=brand)
+    connection.send_result(msg["id"], {"version": version, "brand": brand, "release_notes": notes})
 
 
 @websocket_api.websocket_command({

@@ -437,6 +437,17 @@ class OpenHVACNodeController:
             b_versions[b] = [r.clean_version for r in b_rels] if b_rels else []
         self.brand_available_versions = b_versions
 
+        # 5. Filter available brands strictly to brands with published releases on Git (plus current board brand)
+        published_brands = [
+            b for b in self.available_brands
+            if len(b_versions.get(b, [])) > 0 or b == self.brand
+        ]
+        self.available_brands = published_brands
+        self.available_brand_descriptors = [
+            d for d in self.available_brand_descriptors
+            if d["key"] in published_brands
+        ]
+
         if self.target_brand not in self.available_brands and self.available_brands:
             self.target_brand = (
                 self.brand if self.brand in self.available_brands else self.available_brands[0]

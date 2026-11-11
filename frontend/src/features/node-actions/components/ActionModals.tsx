@@ -19,6 +19,8 @@ export const ActionModals: React.FC = () => {
     restartNode,
     rollbackNode,
     getReleaseNotes,
+    selectedBrands,
+    selectedVersions,
   } = useOpenHVACStore();
 
   const [isLoadingNotes, setIsLoadingNotes] = useState(false);
@@ -27,12 +29,23 @@ export const ActionModals: React.FC = () => {
   const node = activeModal.node;
   const isOpen = activeModal.type !== null && node !== null;
 
+  const effectiveVersion =
+    activeModal.targetVersion ||
+    (node ? selectedVersions[node.node_id] : undefined) ||
+    node?.latest_version ||
+    node?.installed_version;
+
   // Load changelog when changelog modal opens
   useEffect(() => {
     if (activeModal.type === "changelog" && node) {
       setIsLoadingNotes(true);
-      const targetVersion = node.latest_version || node.installed_version;
-      getReleaseNotes(targetVersion)
+      const targetVersion =
+        activeModal.targetVersion ||
+        selectedVersions[node.node_id] ||
+        node.latest_version ||
+        node.installed_version;
+      const targetBrand = selectedBrands[node.node_id] || node.brand;
+      getReleaseNotes(targetVersion, targetBrand)
         .then((notes) => {
           setReleaseNotes(
             notes || "No release notes available for this version."
@@ -42,7 +55,14 @@ export const ActionModals: React.FC = () => {
     } else {
       setReleaseNotes(null);
     }
-  }, [activeModal.type, node, getReleaseNotes]);
+  }, [
+    activeModal.type,
+    activeModal.targetVersion,
+    node,
+    selectedVersions,
+    selectedBrands,
+    getReleaseNotes,
+  ]);
 
   const handleClose = () => {
     setActiveModal(null);
@@ -112,9 +132,13 @@ export const ActionModals: React.FC = () => {
             <DialogHeader>
               <div className="flex items-center gap-2">
                 <FileText className="h-5 w-5 text-sky-400" />
-                <DialogTitle className="text-base text-ha-text font-semibold">
-                  Firmware Changelog —{" "}
-                  {node.latest_version || node.installed_version}
+                <DialogTitle className="text-base text-ha-text font-semibold flex items-center gap-2">
+                  <span>Firmware Changelog</span>
+                  {effectiveVersion && (
+                    <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30 font-medium">
+                      {effectiveVersion}
+                    </span>
+                  )}
                 </DialogTitle>
               </div>
               <DialogDescription className="text-xs text-ha-muted mt-1">

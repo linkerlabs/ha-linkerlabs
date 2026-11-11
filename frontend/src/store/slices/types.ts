@@ -12,6 +12,7 @@ export type ModalType = "restart" | "rollback" | "changelog" | "terminal" | null
 export interface ActiveModalState {
   type: ModalType;
   node: FleetNode | null;
+  targetVersion?: string;
 }
 
 export interface FleetSlice {
@@ -43,7 +44,7 @@ export interface FirmwareSlice {
   rollbackNode: (nodeIdOrEntryId: string) => Promise<boolean>;
   cancelFlash: (nodeIdOrEntryId: string) => Promise<boolean>;
   batchFlash: (targetVersion?: string, targetBrand?: string, nodeIds?: string[]) => Promise<void>;
-  getReleaseNotes: (version?: string) => Promise<string | null>;
+  getReleaseNotes: (version?: string, brand?: string) => Promise<string | null>;
 }
 
 export interface TerminalSlice {
@@ -67,7 +68,7 @@ export interface UISlice {
   toggleAccordion: (nodeId: string) => void;
   expandAll: () => void;
   collapseAll: () => void;
-  setActiveModal: (type: ModalType, node?: FleetNode | null) => void;
+  setActiveModal: (type: ModalType, node?: FleetNode | null, targetVersion?: string) => void;
 }
 
 export interface RootStore extends FleetSlice, FirmwareSlice, TerminalSlice, UISlice {

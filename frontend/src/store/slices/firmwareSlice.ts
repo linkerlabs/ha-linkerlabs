@@ -159,24 +159,26 @@ export const createFirmwareSlice: StateCreator<RootStore, [], [], FirmwareSlice>
     await fetchFleet(true);
   },
 
-  getReleaseNotes: async (version?: string) => {
+  getReleaseNotes: async (version?: string, brand?: string) => {
     const { hass, changelogCache } = get();
     const ver = version || "latest";
+    const cacheKey = brand ? `${brand}/${ver}` : ver;
 
-    if (changelogCache[ver]) {
-      return changelogCache[ver];
+    if (changelogCache[cacheKey]) {
+      return changelogCache[cacheKey];
     }
 
     const res = await callRpc<{ release_notes: string }>(hass, {
       type: "linkerlabs/fleet/get_release_notes",
       version: ver,
+      brand: brand || undefined,
     });
 
     if (res && res.release_notes) {
       set((state) => ({
         changelogCache: {
           ...state.changelogCache,
-          [ver]: res.release_notes,
+          [cacheKey]: res.release_notes,
         },
       }));
       return res.release_notes;

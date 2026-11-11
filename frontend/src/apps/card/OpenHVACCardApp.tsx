@@ -79,7 +79,7 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
   const availableBrands =
     attrs.available_brands && attrs.available_brands.length > 0
       ? attrs.available_brands
-      : ["mitsubishi", "daikin", "panasonic", "hisense", "midea"];
+      : [currentBrand];
 
   const availableVersions =
     attrs.available_versions && attrs.available_versions.length > 0

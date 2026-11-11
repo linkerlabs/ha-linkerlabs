@@ -176,7 +176,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
                 size="sm"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setActiveModal("changelog", node);
+                  setActiveModal("changelog", node, selectedVersion);
                 }}
                 className="h-9 px-3 text-sm border-ha-border bg-ha-card text-ha-text hover:bg-slate-800 flex items-center gap-2"
               >
@@ -248,6 +248,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
               onBrandChange={(val) => onBrandChange(node.node_id, val)}
               onVersionChange={(val) => onVersionChange(node.node_id, val)}
               onFlash={() => onFlash(node)}
+              onViewChangelog={(ver) => setActiveModal("changelog", node, ver)}
             />
           </div>
         </div>

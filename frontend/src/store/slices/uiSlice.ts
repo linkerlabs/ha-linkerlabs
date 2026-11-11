@@ -36,7 +36,7 @@ export const createUISlice: StateCreator<RootStore, [], [], UISlice> = (set, get
     set({ expandedNodes: new Set<string>() });
   },
 
-  setActiveModal: (type: ModalType, node: FleetNode | null = null) => {
-    set({ activeModal: { type, node: node ?? null } });
+  setActiveModal: (type: ModalType, node: FleetNode | null = null, targetVersion?: string) => {
+    set({ activeModal: { type, node: node ?? null, targetVersion } });
   },
 });

@@ -1,4 +1,5 @@
 import React from "react";
+import { FileText } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -13,6 +14,7 @@ export interface ReleaseSelectorProps {
   latestVersion?: string;
   disabled?: boolean;
   onVersionChange: (version: string) => void;
+  onViewChangelog?: (version: string) => void;
 }
 
 export const ReleaseSelector: React.FC<ReleaseSelectorProps> = ({
@@ -21,6 +23,7 @@ export const ReleaseSelector: React.FC<ReleaseSelectorProps> = ({
   latestVersion,
   disabled = false,
   onVersionChange,
+  onViewChangelog,
 }) => {
   const hasReleases = versionOptions.length > 0;
 
@@ -62,9 +65,21 @@ export const ReleaseSelector: React.FC<ReleaseSelectorProps> = ({
 
   return (
     <div>
-      <label className="text-xs font-semibold text-ha-muted mb-1.5 block">
-        Target Release
-      </label>
+      <div className="flex items-center justify-between mb-1.5">
+        <label className="text-xs font-semibold text-ha-muted block">
+          Target Release
+        </label>
+        {hasReleases && onViewChangelog && (
+          <button
+            type="button"
+            onClick={() => onViewChangelog(activeVersion)}
+            className="text-[11px] text-sky-400 hover:text-sky-300 font-medium flex items-center gap-1 transition-colors hover:underline cursor-pointer"
+          >
+            <FileText className="h-3 w-3" />
+            <span>Changelog</span>
+          </button>
+        )}
+      </div>
       <Select
         value={hasReleases ? activeVersion : ""}
         disabled={disabled || !hasReleases}

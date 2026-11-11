@@ -25,6 +25,7 @@ export interface DeviceFirmwareControlProps {
   onBrandChange: (brand: string) => void;
   onVersionChange: (version: string) => void;
   onFlash: () => void;
+  onViewChangelog?: (version: string) => void;
   buttonLabel?: string;
   compact?: boolean;
 }
@@ -48,6 +49,7 @@ export const DeviceFirmwareControl: React.FC<DeviceFirmwareControlProps> = ({
   onBrandChange,
   onVersionChange,
   onFlash,
+  onViewChangelog,
   buttonLabel,
   compact = false,
 }) => {
@@ -109,6 +111,7 @@ export const DeviceFirmwareControl: React.FC<DeviceFirmwareControlProps> = ({
           latestVersion={latestVersion}
           disabled={isFlashing || isSubmitting}
           onVersionChange={onVersionChange}
+          onViewChangelog={onViewChangelog}
         />
       </div>
 
@@ -116,6 +119,11 @@ export const DeviceFirmwareControl: React.FC<DeviceFirmwareControlProps> = ({
       <ReleaseNoticeBanner
         isPrerelease={isSelectedPrerelease}
         errorMessage={errorMessage}
+        onViewChangelog={
+          onViewChangelog && selectedVersion
+            ? () => onViewChangelog(selectedVersion)
+            : undefined
+        }
       />
 
       {/* Flash Action / LAN Progress */}

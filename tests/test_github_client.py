@@ -289,4 +289,63 @@ async def test_async_get_versions_for_brand_filtering(tmp_path: Path) -> None:
     assert [r.clean_version for r in panasonic_releases] == ["v1.0.5"]
 
 
+def test_token_resolution_from_config_entries(tmp_path: Path) -> None:
+    """Verify GitHubReleaseManager resolves token from Home Assistant config entries."""
+    from custom_components.linkerlabs.const import CONF_GITHUB_TOKEN, DOMAIN
+    from unittest.mock import patch
+
+    mock_hass = MagicMock()
+    mock_hass.config.path.return_value = str(tmp_path / "cache")
+
+    mock_entry = MagicMock()
+    mock_entry.options = {CONF_GITHUB_TOKEN: "ghp_options_token_12345"}
+    mock_entry.data = {}
+    mock_hass.config_entries.async_entries.return_value = [mock_entry]
+
+    with patch("subprocess.run") as mock_run:
+        mock_run.return_value = MagicMock(returncode=1, stdout="")
+        manager = GitHubReleaseManager(mock_hass)
+        assert manager._resolve_token() == "ghp_options_token_12345"
+        headers = manager._get_api_headers()
+        assert headers.get("Authorization") == "Bearer ghp_options_token_12345"
+
+
+async def test_download_binary_rejects_unverified_fallback(tmp_path: Path) -> None:
+    """Verify async_download_binary strictly never returns an unverified binary when checksum mismatches."""
+    mock_hass = MagicMock()
+    mock_hass.config.path.return_value = str(tmp_path / "cache")
+    mock_hass.async_add_executor_job = AsyncMock(side_effect=lambda func, *args: func(*args))
+
+    manager = GitHubReleaseManager(mock_hass)
+    manager._releases_dir = tmp_path / "releases"
+    manager._releases_dir.mkdir(parents=True, exist_ok=True)
+
+    # Create an old stale binary on disk with different content
+    stale_binary = manager._releases_dir / "openhvac-mitsubishi-rev1_0-1.0.0-20261110-1420.ota.bin"
+    stale_binary.write_bytes(b"OLD_STALE_BINARY_DATA")
+
+    # Manifest expects different SHA256
+    expected_sha = "abcdef1234567890" * 4
+    mock_manifest = {
+        "brands": {
+            "mitsubishi": {
+                "home_assistant_ota": {
+                    "filename": "openhvac-mitsubishi-rev1_0-0.1.0-alpha.2.ota.bin",
+                    "sha256": expected_sha,
+                }
+            }
+        }
+    }
+    manager.async_get_release_manifest = AsyncMock(return_value=mock_manifest)
+    manager.async_get_releases = AsyncMock(return_value=[])
+
+    # Attempt download when remote release is missing
+    path, sha = await manager.async_download_binary("v0.1.0-alpha.2", "mitsubishi", "1.0")
+
+    # Must NOT fall back to stale_binary!
+    assert path is None
+    assert sha is None
+
+
+
 

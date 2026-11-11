@@ -37,6 +37,7 @@ CONF_BRAND: Final = "brand"
 CONF_FIRMWARE_VERSION: Final = "firmware_version"
 CONF_ACTIVE_SLOT: Final = "active_slot"
 CONF_TARGET_BRAND: Final = "target_brand"
+CONF_GITHUB_TOKEN: Final = "github_token"
 
 # Frontend Assets & URLs
 URL_BASE: Final = "/linkerlabs_dist"

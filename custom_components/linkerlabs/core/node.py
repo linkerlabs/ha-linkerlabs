@@ -567,7 +567,7 @@ class OpenHVACNodeController:
 
         # 3. Available brands & descriptors
         descriptors = await self.github_manager.async_get_brand_descriptors(
-            self.target_firmware_version
+            self.target_firmware_version, brand=self.brand
         )
         if descriptors:
             self.available_brands = list(descriptors.keys())
@@ -577,7 +577,7 @@ class OpenHVACNodeController:
             ]
         else:
             self.available_brands = await self.github_manager.async_get_available_brands(
-                self.target_firmware_version
+                self.target_firmware_version, brand=self.brand
             )
             self.available_brand_descriptors = [
                 {"key": b, "label": b.replace("_", " ").title(), "port": "UART"}
@@ -627,7 +627,9 @@ class OpenHVACNodeController:
 
             brand_to_flash = normalize_brand(brand or self.target_brand or self.brand)
             version_to_flash = normalize_version(
-                version or self.target_firmware_version or self.installed_version
+                version
+                or self.target_firmware_version
+                or (self.available_releases[0] if self.available_releases else self.installed_version)
             )
 
             self._active_flash_task = asyncio.current_task()
@@ -663,8 +665,14 @@ class OpenHVACNodeController:
                     version_to_flash, brand_to_flash, self.board_rev
                 )
                 if not binary_path:
+                    token = self.github_manager._resolve_token()
+                    token_hint = (
+                        ""
+                        if token
+                        else " (Repository may be private; please configure a GitHub Token in LinkerLabs options)"
+                    )
                     raise UpdateFailed(
-                        f"Failed to resolve and download firmware for brand {brand_to_flash} from release {version_to_flash}"
+                        f"Failed to resolve and download firmware for brand '{brand_to_flash}' from release '{version_to_flash}'{token_hint}"
                     )
 
                 self.status_message = "Connecting to ESPHome OTA socket (port 3232)..."

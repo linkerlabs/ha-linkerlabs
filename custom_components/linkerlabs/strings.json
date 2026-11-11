@@ -18,7 +18,8 @@
         "data": {
           "host": "IP Address or Hostname",
           "ota_port": "OTA Port (Default: 3232)",
-          "password": "OTA Password (Optional)"
+          "password": "OTA Password (Optional)",
+          "github_token": "GitHub Token (for private firmware releases)"
         }
       }
     },
@@ -39,7 +40,8 @@
         "description": "Select the target brand profile and firmware version to configure.",
         "data": {
           "target_brand": "Target Brand Profile",
-          "firmware_version": "Target Firmware Release"
+          "firmware_version": "Target Firmware Release",
+          "github_token": "GitHub Token (for private firmware releases)"
         }
       }
     }

@@ -17,6 +17,7 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from .const import (
     CONF_BOARD_REV,
     CONF_FIRMWARE_VERSION,
+    CONF_GITHUB_TOKEN,
     CONF_HOST,
     CONF_MAC,
     CONF_MODEL,
@@ -275,6 +276,7 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_HOST): str,
                 vol.Optional(CONF_OTA_PORT, default=DEFAULT_OTA_PORT): int,
                 vol.Optional(CONF_PASSWORD): str,
+                vol.Optional(CONF_GITHUB_TOKEN): str,
             }
         )
 
@@ -307,18 +309,28 @@ class LinkerLabsOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         if user_input is not None:
             target_brand = normalize_brand(user_input.get(CONF_TARGET_BRAND, coordinator.brand))
             target_ver = normalize_version(user_input.get(CONF_FIRMWARE_VERSION, coordinator.installed_version))
+            token = str(user_input.get(CONF_GITHUB_TOKEN, "")).strip()
             coordinator.target_brand = target_brand
             coordinator.target_firmware_version = target_ver
-            return self.async_create_entry(
-                title="",
-                data={
-                    CONF_TARGET_BRAND: target_brand,
-                    CONF_FIRMWARE_VERSION: target_ver,
-                },
-            )
+
+            data: dict[str, Any] = {
+                CONF_TARGET_BRAND: target_brand,
+                CONF_FIRMWARE_VERSION: target_ver,
+            }
+            if token:
+                data[CONF_GITHUB_TOKEN] = token
+            elif CONF_GITHUB_TOKEN in self.config_entry.options:
+                data[CONF_GITHUB_TOKEN] = ""
+
+            return self.async_create_entry(title="", data=data)
 
         brands = coordinator.available_brands or [coordinator.brand]
         versions = coordinator.available_releases or [coordinator.installed_version]
+        current_token = (
+            self.config_entry.options.get(CONF_GITHUB_TOKEN)
+            or self.config_entry.data.get(CONF_GITHUB_TOKEN)
+            or ""
+        )
 
         schema = vol.Schema(
             {
@@ -338,6 +350,14 @@ class LinkerLabsOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                     selector.SelectSelectorConfig(
                         options=versions,
                         mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Optional(
+                    CONF_GITHUB_TOKEN,
+                    default=current_token,
+                ): selector.TextSelector(
+                    selector.TextSelectorConfig(
+                        type=selector.TextSelectorType.PASSWORD,
                     )
                 ),
             }

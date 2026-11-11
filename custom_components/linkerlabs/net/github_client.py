@@ -15,7 +15,13 @@ from aiohttp import ClientSession
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from ..const import GITHUB_API_RELEASES_URL, GITHUB_FIRMWARE_REPO, MANIFEST_FILENAME
+from ..const import (
+    CONF_GITHUB_TOKEN,
+    DOMAIN,
+    GITHUB_API_RELEASES_URL,
+    GITHUB_FIRMWARE_REPO,
+    MANIFEST_FILENAME,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -200,16 +206,28 @@ class GitHubReleaseManager:
         self._releases_dir: Path = Path(__file__).parents[1] / "releases"
 
     def _resolve_token(self) -> str | None:
-        """Resolve token from config, env, or Git Credential Manager."""
+        """Resolve token from client param, HA config entries, env, or Git Credential Manager."""
+        # 1. Explicitly configured token on this client instance
+        if self._token and self._token.strip():
+            return self._token.strip()
+
+        # 2. Config entries in Home Assistant
+        if hasattr(self.hass, "config_entries") and self.hass.config_entries:
+            for entry in self.hass.config_entries.async_entries(DOMAIN):
+                t = entry.options.get(CONF_GITHUB_TOKEN) or entry.data.get(CONF_GITHUB_TOKEN)
+                if t and str(t).strip():
+                    return str(t).strip()
+
+        # 3. Environment variables
         token = (
-            self._token
-            or os.environ.get("OPENHVAC_GITHUB_TOKEN")
+            os.environ.get("OPENHVAC_GITHUB_TOKEN")
             or os.environ.get("GITHUB_TOKEN")
             or os.environ.get("GH_TOKEN")
         )
         if token and token.strip():
             return token.strip()
 
+        # 4. Host Git Credential Manager (dev bench fallback)
         try:
             import subprocess
             proc = subprocess.run(
@@ -248,6 +266,9 @@ class GitHubReleaseManager:
 
     async def async_get_releases(self, force_refresh: bool = False) -> list[dict[str, Any]]:
         """Fetch all official GitHub releases with HTTP ETag rate-limit protection and local fallback."""
+        if force_refresh:
+            self._etag = None
+
         headers = self._get_api_headers()
 
         if not force_refresh and self._etag:
@@ -277,9 +298,22 @@ class GitHubReleaseManager:
                     )
                     return self._cached_releases
 
-                _LOGGER.info(
-                    "GitHub Releases API returned HTTP %d, falling back to local catalog", response.status
-                )
+                if response.status == 404:
+                    token = self._resolve_token()
+                    if not token:
+                        _LOGGER.warning(
+                            "GitHub Releases API returned HTTP 404 for repository '%s'. If the repository is private, please configure a GitHub Token in LinkerLabs integration options or set OPENHVAC_GITHUB_TOKEN.",
+                            GITHUB_FIRMWARE_REPO,
+                        )
+                    else:
+                        _LOGGER.warning(
+                            "GitHub Releases API returned HTTP 404 for repository '%s' with configured token. Please check repository permissions.",
+                            GITHUB_FIRMWARE_REPO,
+                        )
+                else:
+                    _LOGGER.info(
+                        "GitHub Releases API returned HTTP %d, falling back to local catalog", response.status
+                    )
         except Exception as err:
             _LOGGER.debug("Could not reach GitHub Releases API (%s), checking local catalog", err)
 
@@ -420,15 +454,19 @@ class GitHubReleaseManager:
         return await self.async_get_available_versions()
 
     async def async_get_release_manifest(
-        self, release_tag: str | None = None
+        self,
+        release_tag: str | None = None,
+        brand: str | None = None,
+        force_refresh: bool = False,
     ) -> dict[str, Any] | None:
         """Download or resolve release_manifest.json for a release tag."""
         raw_tag = release_tag or ""
         clean_tag = normalize_version(release_tag)
+        clean_brand = normalize_brand(brand) if brand else None
 
         # 1. Check .storage cache for this specific tag
         tag_cache = self._cache_dir / clean_tag / MANIFEST_FILENAME
-        if tag_cache.exists():
+        if not force_refresh and tag_cache.exists():
             try:
                 content = await self.hass.async_add_executor_job(tag_cache.read_text, "utf-8")
                 return json.loads(content)
@@ -444,39 +482,37 @@ class GitHubReleaseManager:
             except Exception as err:
                 _LOGGER.debug("Error reading bundled tag manifest: %s", err)
 
-        # 3. Check integration root release_manifest.json
-        root_manifest = Path(__file__).parents[1] / MANIFEST_FILENAME
-        if root_manifest.exists():
-            try:
-                content = await self.hass.async_add_executor_job(root_manifest.read_text, "utf-8")
-                return json.loads(content)
-            except Exception as err:
-                _LOGGER.debug("Error reading root manifest: %s", err)
-
-        # 4. Check if remote download is possible from GitHub Releases
-        releases = await self.async_get_releases()
+        # 3. Check if remote download is possible from GitHub Releases
+        releases = await self.async_get_releases(force_refresh=force_refresh)
         target_release = next((r for r in releases if r.get("tag_name") == raw_tag), None)
         if not target_release:
             target_release = next((r for r in releases if r.get("tag_name") == clean_tag), None)
         if not target_release and release_tag:
-            target_release = next(
-                (
-                    r for r in releases
-                    if parse_release_tag(r.get("tag_name", ""))["clean_version"] == clean_tag
-                ),
-                None,
-            )
+            if clean_brand:
+                target_release = next(
+                    (
+                        r for r in releases
+                        if parse_release_tag(r.get("tag_name", ""))["clean_version"] == clean_tag
+                        and parse_release_tag(r.get("tag_name", ""))["brand"] in (clean_brand, None)
+                    ),
+                    None,
+                )
+            if not target_release:
+                target_release = next(
+                    (
+                        r for r in releases
+                        if parse_release_tag(r.get("tag_name", ""))["clean_version"] == clean_tag
+                    ),
+                    None,
+                )
+
         if target_release:
             manifest_asset = next(
                 (a for a in target_release.get("assets", []) if a.get("name") == MANIFEST_FILENAME),
                 None,
             )
             if manifest_asset:
-                token = (
-                    self._token
-                    or os.environ.get("OPENHVAC_GITHUB_TOKEN")
-                    or os.environ.get("GITHUB_TOKEN")
-                )
+                token = self._resolve_token()
                 if token and manifest_asset.get("url"):
                     download_url = manifest_asset["url"]
                     headers = self._get_api_headers("application/octet-stream")
@@ -488,22 +524,34 @@ class GitHubReleaseManager:
                     try:
                         async with self._session.get(download_url, headers=headers, timeout=20) as resp:
                             if resp.status == 200:
-                                data = await resp.json(content_type=None)
+                                raw_bytes = await resp.read()
+                                data = json.loads(raw_bytes.decode("utf-8"))
                                 tag_cache.parent.mkdir(parents=True, exist_ok=True)
                                 await self.hass.async_add_executor_job(
                                     tag_cache.write_text, json.dumps(data), "utf-8"
                                 )
                                 return data
+                            _LOGGER.warning("Downloading manifest from %s returned HTTP %d", download_url, resp.status)
                     except Exception as err:
                         _LOGGER.debug("Remote manifest download failed: %s", err)
+
+        # 4. Fallback to root manifest ONLY if no specific release tag was requested
+        if not release_tag:
+            root_manifest = Path(__file__).parents[1] / MANIFEST_FILENAME
+            if root_manifest.exists():
+                try:
+                    content = await self.hass.async_add_executor_job(root_manifest.read_text, "utf-8")
+                    return json.loads(content)
+                except Exception as err:
+                    _LOGGER.debug("Error reading root manifest: %s", err)
 
         return None
 
     async def async_get_brand_descriptors(
-        self, release_tag: str | None = None
+        self, release_tag: str | None = None, brand: str | None = None
     ) -> dict[str, BrandDescriptor]:
         """Extract all brand descriptors dynamically from release_manifest.json (Git Source of Truth)."""
-        manifest = await self.async_get_release_manifest(release_tag)
+        manifest = await self.async_get_release_manifest(release_tag, brand=brand)
         if not manifest or "brands" not in manifest:
             return {}
 
@@ -552,9 +600,11 @@ class GitHubReleaseManager:
 
         return descriptors
 
-    async def async_get_available_brands(self, release_tag: str | None = None) -> list[str]:
+    async def async_get_available_brands(
+        self, release_tag: str | None = None, brand: str | None = None
+    ) -> list[str]:
         """Extract available brand keys dynamically from release_manifest.json."""
-        descriptors = await self.async_get_brand_descriptors(release_tag)
+        descriptors = await self.async_get_brand_descriptors(release_tag, brand=brand)
         if descriptors:
             return list(descriptors.keys())
 
@@ -584,13 +634,13 @@ class GitHubReleaseManager:
         clean_brand = normalize_brand(brand)
         clean_tag = normalize_version(release_tag)
 
-        manifest = await self.async_get_release_manifest(clean_tag)
+        manifest = await self.async_get_release_manifest(clean_tag, brand=clean_brand)
         if not manifest or "brands" not in manifest:
-            _LOGGER.error("Manifest missing or invalid for release %s", clean_tag)
+            _LOGGER.error("Manifest missing or invalid for brand %s release %s", clean_brand, clean_tag)
             return None, None
 
         brand_info = None
-        for b_key, b_data in manifest["brands"].items():
+        for b_key, b_data in manifest.get("brands", {}).items():
             if normalize_brand(b_key) == clean_brand or b_key == clean_brand:
                 brand_info = b_data
                 break
@@ -616,6 +666,11 @@ class GitHubReleaseManager:
             if computed == expected_sha256:
                 _LOGGER.info("Using cached binary %s (SHA-256 valid)", storage_file.name)
                 return storage_file, expected_sha256
+            _LOGGER.warning("Cached binary %s checksum mismatch; removing invalid cache", storage_file.name)
+            try:
+                storage_file.unlink()
+            except OSError:
+                pass
 
         flat_cache = self._cache_dir / target_filename
         if flat_cache.exists():
@@ -666,11 +721,7 @@ class GitHubReleaseManager:
                 None,
             )
             if asset:
-                token = (
-                    self._token
-                    or os.environ.get("OPENHVAC_GITHUB_TOKEN")
-                    or os.environ.get("GITHUB_TOKEN")
-                )
+                token = self._resolve_token()
                 if token and asset.get("url"):
                     download_url = asset["url"]
                     headers = self._get_api_headers("application/octet-stream")
@@ -681,45 +732,49 @@ class GitHubReleaseManager:
                 if download_url:
                     _LOGGER.info("Downloading %s from GitHub: %s", target_filename, download_url)
                     try:
-                        async with self._session.get(download_url, headers=headers, timeout=60) as resp:
+                        async with self._session.get(download_url, headers=headers, timeout=90) as resp:
                             if resp.status == 200:
                                 content = await resp.read()
+                                if content.startswith(b"<!DOCTYPE html>") or content.startswith(b"<html"):
+                                    _LOGGER.error(
+                                        "GitHub returned HTML login page instead of binary for %s. A valid GitHub Token is required for private repositories.",
+                                        target_filename,
+                                    )
+                                    return None, None
+
                                 computed_sha = hashlib.sha256(content).hexdigest()
                                 if computed_sha == expected_sha256:
                                     storage_file.parent.mkdir(parents=True, exist_ok=True)
                                     await self.hass.async_add_executor_job(storage_file.write_bytes, content)
-                                    _LOGGER.info("Successfully downloaded and cached %s", target_filename)
+                                    _LOGGER.info("Successfully downloaded and verified %s", target_filename)
                                     return storage_file, expected_sha256
-                                _LOGGER.error("SHA-256 mismatch for downloaded %s", target_filename)
+                                _LOGGER.error(
+                                    "SHA-256 mismatch for downloaded %s (expected %s, got %s)",
+                                    target_filename,
+                                    expected_sha256,
+                                    computed_sha,
+                                )
                             else:
-                                _LOGGER.error("Failed downloading binary: HTTP %d", resp.status)
+                                _LOGGER.error("Failed downloading binary %s: HTTP %d", target_filename, resp.status)
                     except Exception as err:
                         _LOGGER.error("Error downloading binary from %s: %s", download_url, err)
 
-        # 4. Tier 4: Brand prefix scan in releases/{tag} or releases/*
+        # 4. Tier 4: Brand prefix scan in releases/ with strict checksum verification only
         if self._releases_dir.exists():
             for f in self._releases_dir.rglob(f"openhvac-{clean_brand}-*.ota.bin"):
                 computed = await self.hass.async_add_executor_job(
                     self._compute_file_sha256, f
                 )
-                if expected_sha256 and computed == expected_sha256:
+                if computed == expected_sha256:
                     _LOGGER.info("Resolved binary via brand scan: %s (SHA-256 valid)", f.name)
                     return f, expected_sha256
-                elif not expected_sha256:
-                    _LOGGER.info("Resolved local fallback binary: %s", f.name)
-                    return f, computed
 
-            # If still not found and in local dev mode, return the latest local file for brand
-            dev_files = list(self._releases_dir.rglob(f"openhvac-{clean_brand}-*.ota.bin"))
-            if dev_files:
-                f = dev_files[0]
-                computed = await self.hass.async_add_executor_job(
-                    self._compute_file_sha256, f
-                )
-                _LOGGER.info("Resolved local bench fallback binary: %s", f.name)
-                return f, computed
-
-        _LOGGER.error("Could not resolve binary %s for brand %s", target_filename, clean_brand)
+        _LOGGER.error(
+            "Could not resolve verified binary %s for brand %s (%s)",
+            target_filename,
+            clean_brand,
+            clean_tag,
+        )
         return None, None
 
     async def async_get_release_notes(

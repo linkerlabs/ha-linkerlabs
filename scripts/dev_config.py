@@ -19,6 +19,8 @@ LOCAL_OVERRIDE_FILE = CONFIG_DIR / "dev_config.local.json"
 # ==============================================================================
 REMOTE_SSH_SERVER: str = "homeserver@192.168.3.14"
 REMOTE_HA_CONFIG_PATH: str = "/home/homeserver/homeassistant/config"
+REMOTE_HA_COMPOSE_DIR: str = "/home/homeserver/homeassistant"
+REMOTE_HA_COMPOSE_PATH: str = "/home/homeserver/homeassistant/compose.yml"
 REMOTE_DOCKER_CONTAINER: str = "homeassistant"
 REMOTE_CHOWN_UID_GID: str = "1000:1000"
 

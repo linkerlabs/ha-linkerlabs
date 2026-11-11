@@ -118,6 +118,17 @@ class OpenHVACNodeController:
 
     def handle_telemetry_event(self, data: dict[str, Any]) -> None:
         """Process incoming openhvac_telemetry_event from ESPHome."""
+        # Unpack compact JSON payload if present
+        if "data" in data and isinstance(data["data"], str):
+            try:
+                import json
+                payload = json.loads(data["data"])
+                if isinstance(payload, dict):
+                    payload.setdefault("mac", data.get("mac"))
+                    data = payload
+            except Exception:
+                pass
+
         self.advanced_telemetry = data
         self.last_telemetry_snapshot = data
         self.last_seen = dt_util.utcnow().isoformat()
@@ -138,25 +149,43 @@ class OpenHVACNodeController:
 
     async def async_request_advanced_telemetry(self, timeout: float = 3.0) -> dict[str, Any]:
         """Trigger ESPHome request_telemetry service and await the matching openhvac_telemetry_event."""
+        # 1. Coalesce concurrent in-flight requests
+        if self._pending_telemetry_future is not None and not self._pending_telemetry_future.done():
+            try:
+                return await asyncio.wait_for(asyncio.shield(self._pending_telemetry_future), timeout)
+            except (asyncio.TimeoutError, Exception):
+                pass
+
         esphome_services = self.hass.services.async_services().get("esphome", {})
         matched_service = None
 
         clean = self.clean_mac.lower()
         suffix = mac_suffix(self.mac, 5).lower()
-        name_slug = self.node_id.lower().replace("-", "_")
+        parent = async_get_parent_device(self.hass, self.mac)
 
+        # 2. Strict service matching: prioritized by exact hardware identifiers
+        # Pass 1: Match against clean MAC or hardware suffix
         for s_name in esphome_services:
             if s_name.endswith("request_telemetry"):
                 s_lower = s_name.lower()
-                if clean in s_lower or suffix in s_lower or "openhvac" in s_lower:
+                if clean in s_lower or suffix in s_lower:
                     matched_service = s_name
                     break
 
-        if not matched_service:
+        # Pass 2: Match against registered parent device name
+        if not matched_service and parent and parent.name:
+            parent_slug = parent.name.lower().replace(" ", "_").replace("-", "_")
             for s_name in esphome_services:
                 if s_name.endswith("request_telemetry"):
-                    matched_service = s_name
-                    break
+                    if parent_slug in s_name.lower():
+                        matched_service = s_name
+                        break
+
+        # Pass 3: Fallback ONLY if there is exactly one telemetry service across the entire instance
+        if not matched_service:
+            telemetry_candidates = [s for s in esphome_services if s.endswith("request_telemetry")]
+            if len(telemetry_candidates) == 1:
+                matched_service = telemetry_candidates[0]
 
         if matched_service:
             loop = asyncio.get_running_loop()
@@ -358,6 +387,8 @@ class OpenHVACNodeController:
                         if not old_online:
                             _LOGGER.info("OpenHVAC device %s presence transitioned to online", self.mac)
                             self.async_notify_listeners()
+                            if not self.advanced_telemetry and hasattr(self.hass, "async_create_task"):
+                                self.hass.async_create_task(self.async_request_advanced_telemetry(timeout=4.0))
                             if self.hub:
                                 self.hub.async_dispatch("node_status", {
                                     "node_id": self.node_id,
@@ -374,6 +405,8 @@ class OpenHVACNodeController:
                 "online" if new_online else "offline",
             )
             self.async_notify_listeners()
+            if new_online and not self.advanced_telemetry and hasattr(self.hass, "async_create_task"):
+                self.hass.async_create_task(self.async_request_advanced_telemetry(timeout=4.0))
             if self.hub:
                 self.hub.async_dispatch("node_status", {
                     "node_id": self.node_id,
@@ -384,19 +417,25 @@ class OpenHVACNodeController:
     async def async_check_reachability(self, timeout: float = 0.8) -> bool:
         """Check TCP reachability of the device over LAN."""
         for port in (self.ota_port, 6053):
+            writer = None
             try:
                 reader, writer = await asyncio.wait_for(
                     asyncio.open_connection(self.host, port),
                     timeout=timeout,
                 )
-                writer.close()
-                await writer.wait_closed()
                 self._is_reachable = True
                 self.is_online = True
                 self.last_seen = dt_util.utcnow().isoformat()
                 return True
             except (OSError, asyncio.TimeoutError):
                 continue
+            finally:
+                if writer is not None:
+                    try:
+                        writer.close()
+                        await writer.wait_closed()
+                    except (OSError, asyncio.TimeoutError):
+                        pass
 
         self._is_reachable = False
         self.is_online = False
@@ -480,6 +519,8 @@ class OpenHVACNodeController:
         await self.async_refresh_releases()
         self.async_setup_state_tracking()
         await self.async_check_reachability(timeout=1.0)
+        if self.is_online and not self.advanced_telemetry and hasattr(self.hass, "async_create_task"):
+            self.hass.async_create_task(self.async_request_advanced_telemetry(timeout=4.0))
 
     async def async_teardown(self) -> None:
         """Clean teardown on unload."""

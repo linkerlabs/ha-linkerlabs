@@ -3,12 +3,17 @@ import type { RootStore, FleetSlice } from "./types";
 import type { FleetResponse, FleetWebSocketEvent } from "@/features/fleet";
 import { callRpc } from "../utils/callRpc";
 
+// Module-level in-flight request tracker to coalesce concurrent fetches across component mounts
+const inFlightFetches = new Map<string, Promise<Record<string, any> | null>>();
+
 export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (set, get) => ({
   fleetNodes: [],
   unmanagedCandidates: [],
   fleetSummary: null,
   isLoading: true,
   isRefreshing: false,
+  telemetryTimestamps: {},
+  isFetchingTelemetry: {},
 
   subscribeFleet: async () => {
     const { hass, fetchFleet } = get();
@@ -235,23 +240,72 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
     return false;
   },
 
-  requestDiagnostics: async (entryId: string) => {
-    const { hass } = get();
-    const res = await callRpc<{ diagnostics: Record<string, any> }>(hass, {
-      type: "linkerlabs/node/request_diagnostics",
-      entry_id: entryId,
-    });
-    if (res?.diagnostics) {
-      set((state) => ({
-        fleetNodes: state.fleetNodes.map((n) =>
-          n.entry_id === entryId || n.node_id === entryId
-            ? { ...n, advanced_telemetry: res.diagnostics }
-            : n
-        ),
-      }));
-      return res.diagnostics;
+  requestDiagnostics: async (entryId: string, options?: { minIntervalMs?: number; timeout?: number }) => {
+    const { minIntervalMs = 0, timeout = 4.0 } = options || {};
+    const state = get();
+
+    // 1. Stale-While-Revalidate TTL gate: If cached and fresh, return immediately without network
+    const lastFetch = state.telemetryTimestamps[entryId] || 0;
+    if (minIntervalMs > 0 && Date.now() - lastFetch < minIntervalMs) {
+      const existingNode = state.fleetNodes.find(
+        (n) => n.entry_id === entryId || n.node_id === entryId
+      );
+      if (existingNode?.advanced_telemetry && Object.keys(existingNode.advanced_telemetry).length > 0) {
+        return existingNode.advanced_telemetry;
+      }
     }
-    return null;
+
+    // 2. Coalesce in-flight requests: Share pending promise across concurrent mounts
+    const activePromise = inFlightFetches.get(entryId);
+    if (activePromise) {
+      return activePromise;
+    }
+
+    // 3. Mark fetching in store for this node
+    set((s) => ({
+      isFetchingTelemetry: { ...s.isFetchingTelemetry, [entryId]: true },
+    }));
+
+    const fetchPromise = (async () => {
+      try {
+        const { hass } = get();
+        // Fallback safety timeout (timeout + 2.0s) so the promise is GUARANTEED never to hang
+        const timeoutPromise = new Promise<null>((_, reject) => {
+          setTimeout(() => reject(new Error("Telemetry request timeout")), (timeout + 2.0) * 1000);
+        });
+
+        const rpcPromise = callRpc<{ diagnostics: Record<string, any> }>(hass, {
+          type: "linkerlabs/node/request_diagnostics",
+          entry_id: entryId,
+          timeout,
+        });
+
+        const res = await Promise.race([rpcPromise, timeoutPromise]);
+        if (res?.diagnostics) {
+          const now = Date.now();
+          set((s) => ({
+            telemetryTimestamps: { ...s.telemetryTimestamps, [entryId]: now },
+            fleetNodes: s.fleetNodes.map((n) =>
+              n.entry_id === entryId || n.node_id === entryId
+                ? { ...n, advanced_telemetry: res.diagnostics }
+                : n
+            ),
+          }));
+          return res.diagnostics;
+        }
+        return null;
+      } catch (err) {
+        return null;
+      } finally {
+        inFlightFetches.delete(entryId);
+        set((s) => ({
+          isFetchingTelemetry: { ...s.isFetchingTelemetry, [entryId]: false },
+        }));
+      }
+    })();
+
+    inFlightFetches.set(entryId, fetchPromise);
+    return fetchPromise;
   },
 
   saveNodeMetadata: async (entryId, metadata) => {

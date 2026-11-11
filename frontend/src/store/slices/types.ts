@@ -21,6 +21,8 @@ export interface FleetSlice {
   fleetSummary: FleetSummary | null;
   isLoading: boolean;
   isRefreshing: boolean;
+  telemetryTimestamps: Record<string, number>;
+  isFetchingTelemetry: Record<string, boolean>;
 
   subscribeFleet: () => Promise<() => void>;
   fetchFleet: (silent?: boolean) => Promise<void>;
@@ -28,7 +30,10 @@ export interface FleetSlice {
   probeNode: (entryId?: string) => Promise<void>;
   restartNode: (nodeIdOrEntryId: string) => Promise<boolean>;
   adoptCandidate: (candidateId: string) => Promise<boolean>;
-  requestDiagnostics: (entryId: string) => Promise<Record<string, any> | null>;
+  requestDiagnostics: (
+    entryId: string,
+    options?: { minIntervalMs?: number; timeout?: number }
+  ) => Promise<Record<string, any> | null>;
   saveNodeMetadata: (
     entryId: string,
     metadata: {

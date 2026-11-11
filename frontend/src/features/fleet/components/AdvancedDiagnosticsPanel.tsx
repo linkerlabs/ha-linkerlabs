@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import type { FleetNode } from "../types";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import {
@@ -18,10 +18,10 @@ interface AdvancedDiagnosticsPanelProps {
 }
 
 export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> = ({ node }) => {
+  const isFetching = useOpenHVACStore((s) => Boolean(s.isFetchingTelemetry[node.entry_id]));
   const requestDiagnostics = useOpenHVACStore((s) => s.requestDiagnostics);
   const saveNodeMetadata = useOpenHVACStore((s) => s.saveNodeMetadata);
 
-  const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   // Field notes editing state
@@ -36,18 +36,21 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
   const adv = node.advanced_telemetry || {};
   const hasAdv = Object.keys(adv).length > 0;
 
+  // Safe Stale-While-Revalidate: Auto-fetch upon expanding card if online and data is stale (>60s)
+  useEffect(() => {
+    if (node.is_online === false) return;
+    requestDiagnostics(node.entry_id, { minIntervalMs: 60_000 });
+  }, [node.entry_id, node.is_online, requestDiagnostics]);
+
   const handleFetch = async () => {
-    setIsFetching(true);
     setFetchError(null);
     try {
-      const res = await requestDiagnostics(node.entry_id);
+      const res = await requestDiagnostics(node.entry_id, { minIntervalMs: 0 });
       if (!res) {
         setFetchError("Telemetry service timed out or unavailable.");
       }
     } catch (err: any) {
       setFetchError(err?.message || "Failed to fetch on-demand diagnostics.");
-    } finally {
-      setIsFetching(false);
     }
   };
 
@@ -85,7 +88,7 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
           className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md bg-ha-card border border-ha-border hover:bg-ha-border/40 text-ha-text disabled:opacity-50 disabled:cursor-not-allowed transition"
         >
           <RotateCw className={`h-3 w-3 ${isFetching ? "animate-spin text-sky-400" : ""}`} />
-          {isFetching ? "Requesting..." : "Fetch Telemetry"}
+          {node.is_online === false ? "Offline" : isFetching ? "Refreshing..." : "Fetch Telemetry"}
         </button>
       </div>
 

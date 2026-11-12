@@ -51,6 +51,16 @@ export interface OpenHVACAttributes {
   ip_address?: string;
   device_name?: string;
   area?: string;
+  entry_id?: string;
+  node_id?: string;
+  mac?: string;
+  clean_mac?: string;
+  model?: string;
+  is_verbose_debug?: boolean;
+  telemetry_state?: string;
+  presence_state?: string;
+  last_seen?: string | null;
+  advanced_telemetry?: Record<string, any>;
 }
 
 export interface OpenHVACCardConfig {

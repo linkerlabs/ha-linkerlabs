@@ -21,7 +21,9 @@ import {
   Activity,
   Ban,
   Terminal,
+  Bug,
 } from "lucide-react";
+import { IntegrationDebugDrawer } from "./IntegrationDebugDrawer";
 
 interface NodeAccordionProps {
   node: FleetNode;
@@ -50,6 +52,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
 }) => {
   const setActiveModal = useOpenHVACStore((s) => s.setActiveModal);
   const cancelFlash = useOpenHVACStore((s) => s.cancelFlash);
+  const [isDebugOpen, setIsDebugOpen] = React.useState(false);
 
   const isOnline = node.is_online !== false;
   const hasUpdate =
@@ -62,8 +65,16 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
         hasUpdate
           ? "border-amber-500/40 bg-ha-card ring-1 ring-amber-500/20"
           : "border-ha-border bg-ha-card"
-      } ${isExpanded ? "overflow-visible" : "overflow-hidden"}`}
+      } ${isExpanded || isDebugOpen ? "overflow-visible" : "overflow-hidden"}`}
     >
+      {/* Dev Integration Debug Drawer (Spawns at the very top of container) */}
+      {__ENABLE_DEBUG_DRAWER__ && isDebugOpen && (
+        <IntegrationDebugDrawer
+          node={node}
+          onClose={() => setIsDebugOpen(false)}
+        />
+      )}
+
       {/* Primary Header Bar */}
       <div
         onClick={() => onToggle(node.node_id)}
@@ -135,6 +146,24 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
           )}
           {hasUpdate && node.latest_release_info?.is_prerelease && (
             <PrereleaseBadge stage={node.latest_release_info.prerelease_stage} />
+          )}
+
+          {__ENABLE_DEBUG_DRAWER__ && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsDebugOpen(!isDebugOpen);
+              }}
+              className={`p-1.5 rounded-lg border transition ${
+                isDebugOpen
+                  ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
+                  : "bg-ha-card text-ha-muted border-ha-border hover:bg-ha-border/40 hover:text-ha-text"
+              }`}
+              title="Toggle Integration & Telemetry Debugger (Dev)"
+            >
+              <Bug className="h-4 w-4" />
+            </button>
           )}
         </div>
       </div>

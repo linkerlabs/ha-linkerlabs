@@ -13,9 +13,10 @@ import {
   HwRevisionBadge,
   ReleaseScopeBadge,
   PrereleaseBadge,
+  IntegrationDebugDrawer,
 } from "@/features/fleet";
 import { FirmwareFlashControl } from "@/features/firmware";
-import { Cpu, CheckCircle2 } from "lucide-react";
+import { Cpu, CheckCircle2, Bug } from "lucide-react";
 
 interface OpenHVACCardAppProps {
   hass?: HomeAssistant;
@@ -35,7 +36,10 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
   const subscribeFleet = useOpenHVACStore((s) => s.subscribeFleet);
   const setSelectedBrand = useOpenHVACStore((s) => s.setSelectedBrand);
   const setSelectedVersion = useOpenHVACStore((s) => s.setSelectedVersion);
+  const fleetNodes = useOpenHVACStore((s) => s.fleetNodes);
   const flashEntity = useOpenHVACStore((s) => s.flashEntity);
+
+  const [isDebugOpen, setIsDebugOpen] = React.useState(false);
 
   const hass = propHass || storeHass;
 
@@ -168,8 +172,72 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
   const hasUpdate =
     Boolean(attrs.latest_version) && attrs.latest_version !== currentVersion;
 
+  const cardFleetNode = React.useMemo(() => {
+    return (
+      fleetNodes.find(
+        (n) =>
+          n.entry_id === attrs.entry_id ||
+          n.clean_mac === attrs.clean_mac ||
+          (attrs.mac_suffix && n.mac_suffix === attrs.mac_suffix)
+      ) || {
+        entry_id: targetEntity || "openhvac",
+        node_id: attrs.node_id || targetEntity || "openhvac",
+        name: deviceTitle,
+        area: attrs.area || null,
+        mac: attrs.mac || "N/A",
+        clean_mac: attrs.clean_mac || "N/A",
+        mac_suffix: attrs.mac_suffix || "",
+        serial_number: attrs.serial_number || "",
+        host: attrs.ip_address || "N/A",
+        ota_port: 3232,
+        model: attrs.model || "OPENHVAC",
+        board_rev: hwRevision,
+        brand: currentBrand,
+        target_brand: selectedBrand,
+        installed_version: currentVersion,
+        latest_version: attrs.latest_version || currentVersion,
+        active_slot: activeSlot,
+        available_brands: availableBrands,
+        available_versions: availableVersions,
+        is_online: isOnline,
+        ota_in_progress: isFlashing,
+        ota_progress: progress,
+        status_message: statusMessage,
+        is_verbose_debug: attrs.is_verbose_debug,
+        telemetry_state: (attrs.telemetry_state as any) || (isOnline ? "eco" : "off"),
+        presence_state: (attrs.presence_state as any) || (isOnline ? "online" : "offline"),
+        last_seen: attrs.last_seen || null,
+        advanced_telemetry: attrs.advanced_telemetry || {},
+      }
+    );
+  }, [
+    fleetNodes,
+    attrs,
+    targetEntity,
+    deviceTitle,
+    hwRevision,
+    currentBrand,
+    selectedBrand,
+    currentVersion,
+    activeSlot,
+    availableBrands,
+    availableVersions,
+    isOnline,
+    isFlashing,
+    progress,
+    statusMessage,
+  ]);
+
   return (
-    <div className="rounded-xl border border-ha-border bg-ha-card text-ha-text shadow-sm p-4 space-y-4 font-sans select-none">
+    <div className="rounded-xl border border-ha-border bg-ha-card text-ha-text shadow-sm p-4 space-y-4 font-sans select-none overflow-hidden">
+      {/* Dev Integration Debug Drawer (Spawns at the very top of container) */}
+      {__ENABLE_DEBUG_DRAWER__ && isDebugOpen && (
+        <IntegrationDebugDrawer
+          node={cardFleetNode}
+          onClose={() => setIsDebugOpen(false)}
+        />
+      )}
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -185,7 +253,23 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
             </p>
           </div>
         </div>
-        <HwRevisionBadge rev={hwRevision} />
+        <div className="flex items-center gap-2">
+          <HwRevisionBadge rev={hwRevision} />
+          {__ENABLE_DEBUG_DRAWER__ && (
+            <button
+              type="button"
+              onClick={() => setIsDebugOpen(!isDebugOpen)}
+              className={`p-1.5 rounded-lg border transition ${
+                isDebugOpen
+                  ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
+                  : "bg-ha-card text-ha-muted border-ha-border hover:bg-ha-border/40 hover:text-ha-text"
+              }`}
+              title="Toggle Integration & Telemetry Debugger (Dev)"
+            >
+              <Bug className="h-4 w-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Badges Bar */}

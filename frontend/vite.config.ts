@@ -8,6 +8,9 @@ export default defineConfig(({ mode }) => ({
     "process.env.NODE_ENV": JSON.stringify(
       mode === "production" ? "production" : "development"
     ),
+    __ENABLE_DEBUG_DRAWER__: JSON.stringify(
+      process.env.VITE_ENABLE_DEBUG_DRAWER !== "false"
+    ),
   },
   resolve: {
     alias: {

@@ -211,7 +211,7 @@ class NodeTelemetryManager:
         return self._state
 
     def evaluate_state(self) -> TelemetryState:
-        """Evaluate the operational telemetry state based on presence, subscribers, and UI focus."""
+        """Evaluate the operational telemetry state based on presence, subscribers, and debug switch."""
         node = self.node
         if not node or not node.is_online or node.ota_in_progress:
             return TelemetryState.OFF
@@ -222,14 +222,11 @@ class NodeTelemetryManager:
         if not has_subscribers and not is_debug:
             return TelemetryState.OFF
 
-        focused_id = getattr(node.hub, "focused_node_id", None) if node.hub else None
-        is_focused = bool(
-            focused_id and focused_id in (node.clean_mac, node.mac, getattr(node, "node_id", ""))
-        )
-
-        if is_debug or is_focused:
+        # REAL state (1.0s) is strictly reserved for when Verbose Debug is explicitly ON
+        if is_debug:
             return TelemetryState.REAL
 
+        # Standard viewing mode (card open on dashboard, debug OFF) -> ECO (5.0s)
         return TelemetryState.ECO
 
     def _transition_to(self, target_state: TelemetryState) -> None:

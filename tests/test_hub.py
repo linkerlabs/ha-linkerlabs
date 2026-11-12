@@ -317,14 +317,14 @@ def test_telemetry_cadence_determination():
     node.is_online = True
     assert mgr.evaluate_state() == TelemetryState.ECO
 
-    # Case 4: Debug ON -> TelemetryState.REAL
+    # Case 4: Debug ON -> TelemetryState.REAL (1.0s high speed)
     node.is_verbose_debug = True
     assert mgr.evaluate_state() == TelemetryState.REAL
 
-    # Case 5: Debug OFF, but focused -> TelemetryState.REAL
+    # Case 5: Debug OFF (even when focused in UI) -> TelemetryState.ECO (5.0s quiet)
     node.is_verbose_debug = False
     hub.focused_node_id = "a0a3b3974b30"
-    assert mgr.evaluate_state() == TelemetryState.REAL
+    assert mgr.evaluate_state() == TelemetryState.ECO
 
 
 

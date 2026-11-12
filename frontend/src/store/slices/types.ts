@@ -35,6 +35,7 @@ export interface FleetSlice {
     options?: { minIntervalMs?: number; timeout?: number }
   ) => Promise<Record<string, any> | null>;
   setVerboseDebug: (entryId: string, enabled: boolean) => Promise<boolean>;
+  focusNode: (nodeId: string | null) => Promise<void>;
   saveNodeMetadata: (
     entryId: string,
     metadata: {

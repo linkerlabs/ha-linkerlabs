@@ -36,6 +36,7 @@ from .core.helpers import (
     mac_suffix,
 )
 from .core.models import LinkerLabsConfigData
+from .core.node_presence import PresenceSignal
 from .net.github_client import normalize_brand, normalize_version
 
 _LOGGER = logging.getLogger(__name__)
@@ -76,6 +77,13 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if slot:
             updates_to_apply[CONF_ACTIVE_SLOT] = str(slot)
 
+        # Direct discovery signal wiring: If already configured, notify running node of new IP
+        hub = self.hass.data.get(DOMAIN)
+        if hub and hasattr(hub, "get_node"):
+            node = hub.get_node(formatted_mac)
+            if node and hasattr(node, "presence"):
+                node.presence.signal(PresenceSignal.DISCOVERY, {"host": discovery_info.host})
+
         self._abort_if_unique_id_configured(updates=updates_to_apply)
 
         config_data = LinkerLabsConfigData(
@@ -105,6 +113,13 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         formatted_mac = format_mac_address(mac_raw) if clean_mac(mac_raw) else ""
         if not formatted_mac:
             return self.async_abort(reason="invalid_mac")
+
+        # Direct discovery signal wiring: If already configured, notify running node of new IP
+        hub = self.hass.data.get(DOMAIN)
+        if hub and hasattr(hub, "get_node"):
+            node = hub.get_node(formatted_mac)
+            if node and hasattr(node, "presence"):
+                node.presence.signal(PresenceSignal.DISCOVERY, {"host": discovery_info.ip})
 
         await self.async_set_unique_id(formatted_mac)
         self._abort_if_unique_id_configured(
@@ -161,6 +176,12 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Handle discovery initiated by the LinkerLabs companion watcher."""
         mac = discovery_info.get(CONF_MAC, "")
         if mac:
+            hub = self.hass.data.get(DOMAIN)
+            if hub and hasattr(hub, "get_node"):
+                node = hub.get_node(mac)
+                if node and hasattr(node, "presence") and discovery_info.get(CONF_HOST):
+                    node.presence.signal(PresenceSignal.DISCOVERY, {"host": discovery_info.get(CONF_HOST)})
+
             await self.async_set_unique_id(mac)
             self._abort_if_unique_id_configured(
                 updates={

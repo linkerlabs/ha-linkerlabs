@@ -9,6 +9,7 @@ from typing import Any
 
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import EVENT_DEVICE_REGISTRY_UPDATED
 from homeassistant.helpers.entity_registry import EVENT_ENTITY_REGISTRY_UPDATED
 from homeassistant.helpers.storage import Store
@@ -40,6 +41,7 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
         self._store = Store[dict[str, Any]](hass, STORAGE_VERSION, STORAGE_KEY)
         self._metadata: dict[str, dict[str, Any]] = {}
         self._nodes: dict[str, Any] = {}
+        self._focused_node_id: str | None = None
         self._subscribers: dict[int, Callable[[str, dict[str, Any]], None]] = {}
         self._sub_counter: int = 0
         self._unsub_listeners: list[Callable[[], None]] = []
@@ -85,6 +87,19 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
             return next(iter(self._nodes.values()))
 
         return None
+
+    @property
+    def focused_node_id(self) -> str | None:
+        """Return currently focused node ID in the UI."""
+        return self._focused_node_id
+
+    @focused_node_id.setter
+    def focused_node_id(self, val: str | None) -> None:
+        """Set focused node ID and trigger wake on all nodes to adapt polling cadence."""
+        self._focused_node_id = val
+        for node in self._nodes.values():
+            if hasattr(node, "telemetry") and hasattr(node.telemetry, "trigger_wake"):
+                node.telemetry.trigger_wake()
 
     @property
     def has_active_subscribers(self) -> bool:
@@ -212,6 +227,7 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
             "managed_nodes": managed_nodes,
             "unmanaged_candidates": unmanaged,
             "summary": self.get_fleet_summary(),
+            "focused_node_id": self._focused_node_id,
         }
 
     async def async_register_node(self, node: Any) -> None:
@@ -434,18 +450,33 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
             mac = data.get("mac")
             node = None
             if mac:
-                clean = clean_mac(mac)
+                node = self.get_node(mac)
+
+            # Fallback 1: Resolve node from device_id in DeviceRegistry via CONNECTION_NETWORK_MAC
+            if not node and "device_id" in data:
+                dev_reg = dr.async_get(self.hass)
+                device_entry = dev_reg.async_get(data["device_id"])
+                if device_entry:
+                    for conn_type, conn_val in device_entry.connections:
+                        if conn_type == dr.CONNECTION_NETWORK_MAC:
+                            node = self.get_node(conn_val)
+                            if node:
+                                mac = conn_val
+                                break
+
+            # Fallback 2: Single node environment fallback
+            if not node and len(self._nodes) == 1:
+                node = next(iter(self._nodes.values()))
+
+            if node:
+                clean = getattr(node, "clean_mac", None) or (clean_mac(mac) if mac else None)
                 if clean:
                     node_meta = self._metadata.setdefault(clean, {})
                     node_meta["last_telemetry"] = data
                     self.hass.async_create_task(self._store.async_save(self._metadata))
-                node = self.get_node(mac)
 
-            if not node and len(self._nodes) == 1:
-                node = next(iter(self._nodes.values()))
-
-            if node and hasattr(node, "handle_telemetry_event"):
-                node.handle_telemetry_event(data)
+                if hasattr(node, "handle_telemetry_event"):
+                    node.handle_telemetry_event(data)
 
         self._unsub_listeners.append(
             self.hass.bus.async_listen("openhvac_telemetry_event", _on_telemetry_event)

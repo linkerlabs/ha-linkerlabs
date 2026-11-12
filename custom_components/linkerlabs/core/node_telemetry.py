@@ -231,7 +231,21 @@ class NodeTelemetryManager:
                     await self._wake_event.wait()
                     continue
 
-                # 2. High-speed 1.0s telemetry poll
+                # 2. Focus & Fleet Scaling Cadence Determination
+                total_nodes = len(getattr(node.hub, "nodes", {})) if node.hub else 1
+                focused_id = getattr(node.hub, "focused_node_id", None) if node.hub else None
+
+                is_focused = bool(
+                    focused_id and focused_id in (node.clean_mac, node.mac, getattr(node, "node_id", ""))
+                )
+                is_high_cadence = (
+                    is_debug
+                    or total_nodes <= 1
+                    or is_focused
+                    or focused_id is None
+                )
+
+                # 3. Telemetry RPC execution
                 try:
                     await self.async_request_advanced_telemetry(timeout=1.5)
                 except Exception as poll_err:
@@ -244,7 +258,14 @@ class NodeTelemetryManager:
                     if hasattr(node, "presence"):
                         await node.presence.async_check_reachability(timeout=0.8)
 
-                await asyncio.sleep(1.0)
+                # 4. Adaptive wait: 1.0s for focused/debug nodes; 15.0s relaxed heartbeat for collapsed fleet nodes
+                # Using wait_for on _wake_event allows instant wakeup as soon as user expands card in UI
+                poll_interval = 1.0 if is_high_cadence else 15.0
+                try:
+                    await asyncio.wait_for(self._wake_event.wait(), timeout=poll_interval)
+                    self._wake_event.clear()
+                except asyncio.TimeoutError:
+                    pass
 
             except asyncio.CancelledError:
                 break

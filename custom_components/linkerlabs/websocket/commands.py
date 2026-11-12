@@ -34,6 +34,7 @@ WS_TYPE_TERMINAL_SEND = f"{DOMAIN}/terminal/send"
 WS_TYPE_REQUEST_DIAGNOSTICS = f"{DOMAIN}/node/request_diagnostics"
 WS_TYPE_SAVE_METADATA = f"{DOMAIN}/node/save_metadata"
 WS_TYPE_SET_VERBOSE_DEBUG = f"{DOMAIN}/node/set_verbose_debug"
+WS_TYPE_FOCUS_NODE = f"{DOMAIN}/fleet/focus_node"
 
 
 def _get_hub(hass: HomeAssistant) -> OpenHVACFleetHub:
@@ -574,6 +575,25 @@ async def ws_set_verbose_debug(
         )
 
 
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_FOCUS_NODE,
+    vol.Optional("node_id"): vol.Any(str, None),
+})
+@callback
+def ws_focus_node(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Set the focused node in the fleet to direct 1 Hz telemetry streaming."""
+    hub = _get_hub(hass)
+    hub.focused_node_id = msg.get("node_id")
+    connection.send_result(
+        msg["id"],
+        {"success": True, "focused_node_id": hub.focused_node_id},
+    )
+
+
 ALL_WS_COMMANDS = (
     ws_get_fleet,
     ws_subscribe_fleet,
@@ -591,6 +611,7 @@ ALL_WS_COMMANDS = (
     ws_request_diagnostics,
     ws_save_metadata,
     ws_set_verbose_debug,
+    ws_focus_node,
 )
 
 

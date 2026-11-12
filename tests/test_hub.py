@@ -171,3 +171,112 @@ async def test_fleet_hub_release_notes(mock_hass):
     notes = await hub.async_get_release_notes("v1.0.1")
     assert "Changelog v1.0.1" in notes
 
+
+@pytest.mark.asyncio
+async def test_fleet_hub_focused_node_id_property(mock_hass):
+    """Test focused_node_id wakes registered nodes."""
+    hub = OpenHVACFleetHub(mock_hass)
+    node1 = MagicMock()
+    node1.telemetry.trigger_wake = MagicMock()
+    hub["node_1"] = node1
+
+    assert hub.focused_node_id is None
+    hub.focused_node_id = "node_1"
+    assert hub.focused_node_id == "node_1"
+    node1.telemetry.trigger_wake.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_fleet_hub_telemetry_device_id_fallback(mock_hass):
+    """Test telemetry event routing fallback via device_id when mac is missing."""
+    from homeassistant.helpers import device_registry as dr
+
+    hub = OpenHVACFleetHub(mock_hass)
+
+    node1 = MagicMock()
+    node1.entry_id = "entry_1"
+    node1.mac = "11:22:33:44:55:66"
+    node1.clean_mac = "112233445566"
+    node1.handle_telemetry_event = MagicMock()
+
+    node2 = MagicMock()
+    node2.entry_id = "entry_2"
+    node2.mac = "aa:bb:cc:dd:ee:ff"
+    node2.clean_mac = "aabbccddeeff"
+    node2.handle_telemetry_event = MagicMock()
+
+    hub["entry_1"] = node1
+    hub["entry_2"] = node2
+
+    telemetry_callbacks = []
+    mock_hass.bus.async_listen.side_effect = lambda event_name, cb: telemetry_callbacks.append(cb)
+    await hub.async_setup()
+
+    assert len(telemetry_callbacks) >= 2
+    telemetry_cb = telemetry_callbacks[-1]
+
+    mock_dev_reg = MagicMock()
+    mock_device = MagicMock()
+    mock_device.connections = {(dr.CONNECTION_NETWORK_MAC, "aa:bb:cc:dd:ee:ff")}
+    mock_dev_reg.async_get.return_value = mock_device
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(
+            "custom_components.linkerlabs.core.hub.dr.async_get",
+            lambda hass: mock_dev_reg,
+        )
+        event = MagicMock()
+        event.data = {"device_id": "mock_ha_device_id_123", "free_heap_kb": 175.2}
+        telemetry_cb(event)
+
+    node2.handle_telemetry_event.assert_called_once_with(event.data)
+    node1.handle_telemetry_event.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_async_reload_entry_reloads_on_options_change(mock_hass):
+    """Test config entry reloads when options change."""
+    from custom_components.linkerlabs import async_reload_entry
+
+    mock_entry = MagicMock()
+    mock_entry.entry_id = "test_entry"
+    mock_hass.config_entries = MagicMock()
+    mock_hass.config_entries.async_reload = AsyncMock()
+
+    await async_reload_entry(mock_hass, mock_entry)
+    mock_hass.config_entries.async_reload.assert_awaited_once_with("test_entry")
+
+
+@pytest.mark.asyncio
+async def test_config_flow_discovery_signals_running_node(mock_hass):
+    """Test that DHCP discovery directly signals running node of IP change without reload."""
+    from custom_components.linkerlabs.const import DOMAIN
+    from custom_components.linkerlabs.config_flow import LinkerLabsConfigFlow
+    from custom_components.linkerlabs.core.node_presence import PresenceSignal
+    from unittest.mock import patch
+
+    flow = LinkerLabsConfigFlow()
+    flow.hass = mock_hass
+    flow.context = {}
+
+    hub = OpenHVACFleetHub(mock_hass)
+    mock_node = MagicMock()
+    mock_node.presence.signal = MagicMock()
+    mock_node.clean_mac = "a0a3b3974b30"
+    hub["entry_1"] = mock_node
+    mock_hass.data = {DOMAIN: hub}
+
+    discovery_info = MagicMock()
+    discovery_info.macaddress = "A0:A3:B3:97:4B:30"
+    discovery_info.ip = "192.168.3.200"
+
+    class DummyAbort(Exception):
+        pass
+
+    with patch.object(flow, "_abort_if_unique_id_configured", side_effect=DummyAbort("aborted")):
+        with pytest.raises(DummyAbort):
+            await flow.async_step_dhcp(discovery_info)
+    mock_node.presence.signal.assert_called_once_with(
+        PresenceSignal.DISCOVERY, {"host": "192.168.3.200"}
+    )
+

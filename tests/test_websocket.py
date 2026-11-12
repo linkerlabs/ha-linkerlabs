@@ -371,3 +371,38 @@ async def test_ws_diagnostics_and_metadata_flow():
     mock_conn.send_result.assert_called_with(
         5, {"success": True, "metadata": {"custom_notes": "Tested in server room"}}
     )
+
+
+@pytest.mark.asyncio
+async def test_ws_focus_node():
+    """Test focusing a node for adaptive telemetry."""
+    from custom_components.linkerlabs.websocket.commands import ws_focus_node
+
+    mock_hass = MagicMock()
+    hub = OpenHVACFleetHub(mock_hass)
+    mock_hass.data = {DOMAIN: hub}
+    mock_conn = MagicMock()
+
+    msg = {
+        "id": 6,
+        "type": "linkerlabs/fleet/focus_node",
+        "node_id": "openhvac_a0a3b3974b30",
+    }
+    ws_focus_node(mock_hass, mock_conn, msg)
+
+    assert hub.focused_node_id == "openhvac_a0a3b3974b30"
+    mock_conn.send_result.assert_called_once_with(
+        6, {"success": True, "focused_node_id": "openhvac_a0a3b3974b30"}
+    )
+
+    # Test clearing focus
+    clear_msg = {
+        "id": 7,
+        "type": "linkerlabs/fleet/focus_node",
+        "node_id": None,
+    }
+    ws_focus_node(mock_hass, mock_conn, clear_msg)
+    assert hub.focused_node_id is None
+    mock_conn.send_result.assert_called_with(
+        7, {"success": True, "focused_node_id": None}
+    )

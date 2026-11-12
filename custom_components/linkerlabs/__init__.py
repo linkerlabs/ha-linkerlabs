@@ -271,15 +271,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.bus.async_listen(EVENT_ENTITY_REGISTRY_UPDATED, _async_on_device_registry_change)
     )
 
-    # Gold Tier discovery-update-info: Reload entry when IP address or options update
-    entry.async_on_unload(entry.add_update_listener(async_reload_entry))
+    # Dynamic IP updates are handled live via PresenceSignal.DISCOVERY in config_flow without reloading.
+    # Only reload entry when user options are modified.
+    if entry.options:
+        entry.async_on_unload(entry.add_update_listener(async_reload_entry))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Reload config entry when its options or network data (e.g. host IP) are updated."""
+    """Reload config entry when its options are updated."""
     await hass.config_entries.async_reload(entry.entry_id)
 
 

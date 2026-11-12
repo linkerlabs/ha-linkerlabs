@@ -154,6 +154,7 @@ if "homeassistant" not in sys.modules:
     ha_mock.const.STATE_UNKNOWN = "unknown"
     ha_mock.helpers.device_registry.EVENT_DEVICE_REGISTRY_UPDATED = "device_registry_updated"
     ha_mock.helpers.device_registry.CONNECTION_NETWORK_MAC = "mac"
+    ha_mock.helpers.device_registry.async_get = MagicMock(return_value=MagicMock())
 
 # Real ESPHome OTA Protocol Constants
 MAGIC_BYTES = bytes([0x6C, 0x26, 0xF7, 0x5C, 0x45])

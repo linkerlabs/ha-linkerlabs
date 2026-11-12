@@ -338,6 +338,19 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
     return false;
   },
 
+  focusNode: async (nodeId: string | null) => {
+    const { hass } = get();
+    if (!hass) return;
+    try {
+      await callRpc(hass, {
+        type: "linkerlabs/fleet/focus_node",
+        node_id: nodeId,
+      });
+    } catch {
+      // Non-fatal fleet cadence optimization
+    }
+  },
+
   saveNodeMetadata: async (entryId, metadata) => {
     const { hass } = get();
     const res = await callRpc<{ success: boolean; metadata: Record<string, any> }>(hass, {

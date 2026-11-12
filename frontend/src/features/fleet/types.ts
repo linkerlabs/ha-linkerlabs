@@ -49,6 +49,8 @@ export interface FleetNode {
   available_versions: string[];
   brand_available_versions?: Record<string, string[]>;
   is_online?: boolean;
+  presence_state?: "online" | "unresponsive" | "reconnecting" | "offline";
+  telemetry_state?: "off" | "eco" | "real";
   last_seen?: string | null;
   ota_in_progress: boolean;
   ota_progress: number;

@@ -84,6 +84,20 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
           </span>
         </div>
         <div className="flex items-center gap-2">
+          {node.telemetry_state && (
+            <span
+              className={`px-2 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase border transition ${
+                node.telemetry_state === "real"
+                  ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40"
+                  : node.telemetry_state === "eco"
+                  ? "bg-sky-500/20 text-sky-300 border-sky-500/40"
+                  : "bg-slate-500/20 text-slate-400 border-slate-500/40"
+              }`}
+              title={`Telemetry Cadence State: ${node.telemetry_state.toUpperCase()}`}
+            >
+              {node.telemetry_state === "real" ? "REAL" : node.telemetry_state === "eco" ? "ECO" : "OFF"}
+            </span>
+          )}
           <button
             onClick={() => setVerboseDebug(node.entry_id, !node.is_verbose_debug)}
             disabled={node.is_online === false}

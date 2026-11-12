@@ -10,8 +10,8 @@ from .models import LinkerLabsConfigData, OpenHVACDiscoveryCandidate
 from .node import OpenHVACNodeController
 from .node_actions import NodeActionsManager
 from .node_ota import NodeOtaManager
-from .node_presence import NodePresenceManager
-from .node_telemetry import NodeTelemetryManager
+from .node_presence import NodePresenceManager, PresenceSignal, PresenceState
+from .node_telemetry import NodeTelemetryManager, TelemetryState
 from .hub import OpenHVACFleetHub
 
 __all__ = [
@@ -22,6 +22,9 @@ __all__ = [
     "NodeOtaManager",
     "NodePresenceManager",
     "NodeTelemetryManager",
+    "PresenceSignal",
+    "PresenceState",
+    "TelemetryState",
     "OpenHVACFleetHub",
     "clean_mac",
     "format_mac_address",

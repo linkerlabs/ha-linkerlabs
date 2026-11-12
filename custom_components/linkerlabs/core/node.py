@@ -39,7 +39,7 @@ from .models import LinkerLabsConfigData
 from .node_actions import NodeActionsManager
 from .node_presence import NodePresenceManager, PresenceSignal, PresenceState
 from .node_ota import NodeOtaManager
-from .node_telemetry import NodeTelemetryManager
+from .node_telemetry import NodeTelemetryManager, TelemetryState
 
 if TYPE_CHECKING:
     from .hub import OpenHVACFleetHub
@@ -203,6 +203,11 @@ class OpenHVACNodeController:
             self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
 
     # --- Telemetry Delegations ---
+
+    @property
+    def telemetry_state(self) -> TelemetryState:
+        """Return the current operational telemetry state (off, eco, real)."""
+        return self._telemetry.state
 
     @property
     def advanced_telemetry(self) -> dict[str, Any]:
@@ -471,6 +476,7 @@ class OpenHVACNodeController:
             "brand_available_versions": getattr(self, "brand_available_versions", {}),
             "is_online": self.is_online,
             "presence_state": self.presence_state.value,
+            "telemetry_state": self.telemetry_state.value,
             "last_seen": self.last_seen,
             "ota_in_progress": self.ota_in_progress,
             "ota_progress": self.ota_progress_percentage,

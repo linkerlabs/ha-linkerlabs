@@ -280,3 +280,51 @@ async def test_config_flow_discovery_signals_running_node(mock_hass):
         PresenceSignal.DISCOVERY, {"host": "192.168.3.200"}
     )
 
+
+def test_telemetry_cadence_determination():
+    """Verify TelemetryState tracks off, eco, and real properly."""
+    from custom_components.linkerlabs.core.node_telemetry import (
+        NodeTelemetryManager,
+        TelemetryState,
+    )
+
+    hass = MagicMock()
+    node = MagicMock()
+    node.clean_mac = "a0a3b3974b30"
+    node.mac = "A0:A3:B3:97:4B:30"
+    node.node_id = "openhvac_a0a3b3974b30"
+    node.is_online = True
+    node.ota_in_progress = False
+    node.is_verbose_debug = False
+
+    hub = MagicMock()
+    hub.nodes = {node.clean_mac: node}
+    hub.has_active_subscribers = False
+    hub.focused_node_id = None
+    node.hub = hub
+
+    mgr = NodeTelemetryManager(hass, node.mac, node=node)
+
+    # Case 1: No subscribers, debug OFF -> TelemetryState.OFF
+    assert mgr.evaluate_state() == TelemetryState.OFF
+
+    # Case 2: Node offline -> TelemetryState.OFF
+    node.is_online = False
+    hub.has_active_subscribers = True
+    assert mgr.evaluate_state() == TelemetryState.OFF
+
+    # Case 3: Node online, subscribers connected, unfocused & debug OFF -> TelemetryState.ECO
+    node.is_online = True
+    assert mgr.evaluate_state() == TelemetryState.ECO
+
+    # Case 4: Debug ON -> TelemetryState.REAL
+    node.is_verbose_debug = True
+    assert mgr.evaluate_state() == TelemetryState.REAL
+
+    # Case 5: Debug OFF, but focused -> TelemetryState.REAL
+    node.is_verbose_debug = False
+    hub.focused_node_id = "a0a3b3974b30"
+    assert mgr.evaluate_state() == TelemetryState.REAL
+
+
+

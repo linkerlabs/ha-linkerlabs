@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+from enum import StrEnum
 import json
 import logging
 from typing import TYPE_CHECKING, Any
@@ -34,6 +35,14 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 
+class TelemetryState(StrEnum):
+    """Discrete operational states of adaptive telemetry tracking."""
+
+    OFF = "off"
+    ECO = "eco"
+    REAL = "real"
+
+
 class NodeTelemetryManager:
     """Manages ESPHome Native API telemetry RPC, payload unpacking, and metadata persistence."""
 
@@ -50,6 +59,7 @@ class NodeTelemetryManager:
         self.node = node
         self.on_telemetry_updated = on_telemetry_updated
 
+        self._state: TelemetryState = TelemetryState.OFF
         self.advanced_telemetry: dict[str, Any] = {}
         self.last_telemetry_snapshot: dict[str, Any] = {}
         self.custom_notes: str = ""
@@ -195,6 +205,57 @@ class NodeTelemetryManager:
             cached["_cached"] = True
         return cached
 
+    @property
+    def state(self) -> TelemetryState:
+        """Return the current operational telemetry state (off, eco, real)."""
+        return self._state
+
+    def evaluate_state(self) -> TelemetryState:
+        """Evaluate the operational telemetry state based on presence, subscribers, and UI focus."""
+        node = self.node
+        if not node or not node.is_online or node.ota_in_progress:
+            return TelemetryState.OFF
+
+        has_subscribers = bool(node.hub and getattr(node.hub, "has_active_subscribers", False))
+        is_debug = bool(node.is_verbose_debug)
+
+        if not has_subscribers and not is_debug:
+            return TelemetryState.OFF
+
+        focused_id = getattr(node.hub, "focused_node_id", None) if node.hub else None
+        is_focused = bool(
+            focused_id and focused_id in (node.clean_mac, node.mac, getattr(node, "node_id", ""))
+        )
+
+        if is_debug or is_focused:
+            return TelemetryState.REAL
+
+        return TelemetryState.ECO
+
+    def _transition_to(self, target_state: TelemetryState) -> None:
+        """Transition telemetry state and notify if changed."""
+        old_state = self._state
+        if target_state != old_state:
+            self._state = target_state
+            _LOGGER.debug(
+                "OpenHVAC device %s telemetry state: %s -> %s",
+                self.mac,
+                old_state.value,
+                target_state.value,
+            )
+            if self.node:
+                self.node.async_notify_listeners()
+                if self.node.hub:
+                    self.node.hub.async_dispatch(
+                        "telemetry_state_changed",
+                        {
+                            "node_id": self.node.node_id,
+                            "entry_id": self.node.entry_id,
+                            "mac": self.mac,
+                            "state": target_state.value,
+                        },
+                    )
+
     def trigger_wake(self) -> None:
         """Wake up the poller when presence changes or subscribers connect."""
         self._wake_event.set()
@@ -218,49 +279,30 @@ class NodeTelemetryManager:
         if self._polling_task and not self._polling_task.done():
             self._polling_task.cancel()
         self._polling_task = None
+        self._transition_to(TelemetryState.OFF)
 
     async def _async_polling_loop(self) -> None:
-        """Adaptive loop: streams at 1 Hz when UI is viewing or verbose_debug is on; dormant otherwise."""
+        """Adaptive loop driven by explicit TelemetryState state machine."""
         _LOGGER.debug("Started adaptive telemetry poller for %s", self.mac)
         while True:
             try:
                 node = self.node
                 if not node:
+                    self._transition_to(TelemetryState.OFF)
                     await asyncio.sleep(2.0)
                     continue
 
-                # 1. Dormancy & Safety Gates
-                if not node.is_online or node.ota_in_progress:
+                # 1. Evaluate state transition
+                current_state = self.evaluate_state()
+                self._transition_to(current_state)
+
+                # 2. Dormancy Gate: In OFF state, suspend polling until wake signal arrives
+                if current_state == TelemetryState.OFF:
                     self._wake_event.clear()
                     await self._wake_event.wait()
                     continue
 
-                has_subscribers = bool(
-                    node.hub and getattr(node.hub, "has_active_subscribers", False)
-                )
-                is_debug = bool(node.is_verbose_debug)
-
-                if not has_subscribers and not is_debug:
-                    # No human looking at card/panel AND verbose debug is OFF: sleep completely (0 Hz)
-                    self._wake_event.clear()
-                    await self._wake_event.wait()
-                    continue
-
-                # 2. Focus & Fleet Scaling Cadence Determination
-                total_nodes = len(getattr(node.hub, "nodes", {})) if node.hub else 1
-                focused_id = getattr(node.hub, "focused_node_id", None) if node.hub else None
-
-                is_focused = bool(
-                    focused_id and focused_id in (node.clean_mac, node.mac, getattr(node, "node_id", ""))
-                )
-                is_high_cadence = (
-                    is_debug
-                    or total_nodes <= 1
-                    or is_focused
-                    or focused_id is None
-                )
-
-                # 3. Telemetry RPC execution
+                # 3. Telemetry RPC execution (ECO or REAL)
                 try:
                     await self.async_request_advanced_telemetry(timeout=TELEMETRY_FAST_TIMEOUT_SEC)
                 except Exception as poll_err:
@@ -273,20 +315,32 @@ class NodeTelemetryManager:
                     if hasattr(node, "presence"):
                         await node.presence.async_check_reachability(timeout=PROBE_TIMEOUT_DEFAULT)
 
-                # 4. Adaptive wait: options-driven cadence (Responsive vs Eco)
-                # Using wait_for on _wake_event allows instant wakeup as soon as user expands card in UI
+                # 4. Adaptive wait driven by TelemetryState & configuration options
                 options = node.entry.options if (node.entry and hasattr(node.entry, "options")) else {}
                 telemetry_mode = options.get(CONF_TELEMETRY_MODE, DEFAULT_TELEMETRY_MODE)
-                if telemetry_mode == TELEMETRY_MODE_ECO:
-                    poll_interval = TELEMETRY_INTERVAL_FOCUSED_ECO if is_high_cadence else TELEMETRY_INTERVAL_RELAXED_ECO
-                else:
-                    poll_interval = TELEMETRY_INTERVAL_FOCUSED_RESPONSIVE if is_high_cadence else TELEMETRY_INTERVAL_RELAXED_RESPONSIVE
+                is_eco_pref = telemetry_mode == TELEMETRY_MODE_ECO
+
+                if current_state == TelemetryState.REAL:
+                    poll_interval = (
+                        TELEMETRY_INTERVAL_FOCUSED_ECO if is_eco_pref else TELEMETRY_INTERVAL_FOCUSED_RESPONSIVE
+                    )
+                else:  # TelemetryState.ECO
+                    poll_interval = (
+                        TELEMETRY_INTERVAL_RELAXED_ECO if is_eco_pref else TELEMETRY_INTERVAL_RELAXED_RESPONSIVE
+                    )
 
                 try:
                     await asyncio.wait_for(self._wake_event.wait(), timeout=poll_interval)
                     self._wake_event.clear()
                 except asyncio.TimeoutError:
                     pass
+
+            except asyncio.CancelledError:
+                self._transition_to(TelemetryState.OFF)
+                break
+            except Exception as loop_err:
+                _LOGGER.debug("Unexpected error in telemetry loop for %s: %s", self.mac, loop_err)
+                await asyncio.sleep(2.0)
 
             except asyncio.CancelledError:
                 break

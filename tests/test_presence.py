@@ -371,3 +371,70 @@ async def test_presence_signals_state_machine(mock_hass, mock_entry):
         assert mgr.state == PresenceState.ONLINE
         assert mgr.is_online is True
         assert True in transitions
+
+
+@pytest.mark.asyncio
+async def test_consecutive_timeouts_do_not_flip_flop_with_cached_entities(mock_hass, mock_entry):
+    """Test that active polling timeouts stay OFFLINE and are not resurrected by stale cached entity states."""
+    from custom_components.linkerlabs.core.node_presence import (
+        NodePresenceManager,
+        PresenceSignal,
+        PresenceState,
+    )
+
+    parent_dev = MagicMock()
+    parent_dev.id = "parent_123"
+
+    ent = MagicMock()
+    ent.entity_id = "climate.living_room_ac"
+    ent.platform = "esphome"
+
+    # Mock hass.states holding cached valid state from earlier
+    mock_hass.states = {
+        "climate.living_room_ac": MagicMock(state="cool"),
+    }
+
+    with patch("custom_components.linkerlabs.core.node_presence._resolve_parent_device", return_value=parent_dev), \
+         patch("custom_components.linkerlabs.core.node_presence.er.async_get") as mock_er_get, \
+         patch("custom_components.linkerlabs.core.node_presence.er.async_entries_for_device", return_value=[ent]):
+
+        mock_ent_reg = MagicMock()
+        mock_er_get.return_value = mock_ent_reg
+
+        mgr = NodePresenceManager(
+            hass=mock_hass,
+            mac="a0:a3:b3:97:4b:30",
+            entry=mock_entry,
+        )
+
+        assert mgr.state == PresenceState.ONLINE
+        assert mgr.is_online is True
+
+        # 1st timeout -> UNRESPONSIVE (Amber dot, still online)
+        mgr.signal(PresenceSignal.RPC_TIMEOUT)
+        assert mgr.state == PresenceState.UNRESPONSIVE
+        assert mgr.is_online is True
+        assert mgr._consecutive_timeouts == 1
+
+        # 2nd timeout -> OFFLINE (Red dot, is_online=False)
+        mgr.signal(PresenceSignal.RPC_TIMEOUT)
+        assert mgr.state == PresenceState.OFFLINE
+        assert mgr.is_online is False
+        assert mgr._consecutive_timeouts == 2
+
+        # Verify reachability check does NOT resurrect device using stale cached entity states
+        reachable = await mgr.async_check_reachability(timeout=0.01)
+        assert reachable is False
+        assert mgr.state == PresenceState.OFFLINE
+        assert mgr.is_online is False
+
+        # 3rd timeout -> STAYS OFFLINE, does not flip-flop
+        mgr.signal(PresenceSignal.RPC_TIMEOUT)
+        assert mgr.state == PresenceState.OFFLINE
+        assert mgr.is_online is False
+
+        # When fresh telemetry arrives -> recovers immediately to ONLINE
+        mgr.signal(PresenceSignal.HEARTBEAT)
+        assert mgr.state == PresenceState.ONLINE
+        assert mgr.is_online is True
+        assert mgr._consecutive_timeouts == 0

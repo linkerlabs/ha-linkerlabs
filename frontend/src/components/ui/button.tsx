@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
+import { Loader2 } from "lucide-react";
 import { cn } from "@/core/utils";
 
 const buttonVariants = cva(
@@ -38,16 +39,49 @@ export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean;
+  isLoading?: boolean;
+  loadingText?: string;
+  leftIcon?: React.ReactNode;
+  rightIcon?: React.ReactNode;
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, ...props }, ref) => {
+  (
+    {
+      className,
+      variant,
+      size,
+      isLoading = false,
+      loadingText,
+      leftIcon,
+      rightIcon,
+      children,
+      disabled,
+      ...props
+    },
+    ref
+  ) => {
     return (
       <button
-        className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
+        disabled={disabled || isLoading}
+        aria-busy={isLoading}
+        className={cn(buttonVariants({ variant, size, className }))}
         {...props}
-      />
+      >
+        {isLoading ? (
+          <>
+            <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0 mr-1.5" />
+            <span>{loadingText || children}</span>
+          </>
+        ) : (
+          <>
+            {leftIcon && <span className="mr-1.5 shrink-0 inline-flex items-center">{leftIcon}</span>}
+            {children}
+            {rightIcon && <span className="ml-1.5 shrink-0 inline-flex items-center">{rightIcon}</span>}
+          </>
+        )}
+      </button>
     );
   }
 );

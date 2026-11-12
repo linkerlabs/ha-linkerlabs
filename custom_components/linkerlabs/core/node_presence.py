@@ -155,12 +155,13 @@ class NodePresenceManager:
                 if self._state == PresenceState.ONLINE:
                     self._transition_to(PresenceState.UNRESPONSIVE)
             elif self._consecutive_timeouts >= TELEMETRY_CONSECUTIVE_TIMEOUTS_THRESHOLD:
-                # Consecutive timeouts -> verify physical reachability over TCP
-                if hasattr(self.hass, "async_create_task"):
-                    self.hass.async_create_task(self._async_verify_reachability())
+                # Consecutive timeouts in active polling mode -> transition directly to OFFLINE
+                self._is_reachable = False
+                self._transition_to(PresenceState.OFFLINE)
 
         elif sig == PresenceSignal.RPC_ERROR:
             # Immediate hard socket/connection error -> transition directly to OFFLINE
+            self._consecutive_timeouts += 1
             self._is_reachable = False
             self._transition_to(PresenceState.OFFLINE)
 
@@ -309,41 +310,20 @@ class NodePresenceManager:
                     return
 
                 # Active adopted entities confirm ESPHome Native API connection is live
-                self._is_reachable = True
-                self.last_seen = dt_util.utcnow().isoformat()
-                self._consecutive_timeouts = 0
-                self._transition_to(PresenceState.ONLINE)
+                # Only update presence to ONLINE if active polling is not failing
+                if self._consecutive_timeouts == 0:
+                    self._is_reachable = True
+                    self.last_seen = dt_util.utcnow().isoformat()
+                    self._transition_to(PresenceState.ONLINE)
                 return
 
         await self._async_verify_reachability()
 
     async def async_check_reachability(self, timeout: float = PROBE_TIMEOUT_DEFAULT) -> bool:
-        """Check reachability of the device using adopted entities or native ESPHome telemetry."""
-        # 1. Passive check: If adopted entities are available, the native TCP link is live
-        parent = _resolve_parent_device(self.hass, self.mac)
-        if parent:
-            ent_reg = er.async_get(self.hass)
-            entries = er.async_entries_for_device(ent_reg, parent.id)
-            adopted_entries = [
-                e
-                for e in entries
-                if e.platform != DOMAIN and not e.entity_id.startswith(f"{DOMAIN}.")
-            ]
-            if adopted_entries:
-                any_available = any(
-                    (state_obj := self.hass.states.get(e.entity_id)) is not None
-                    and state_obj.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
-                    for e in adopted_entries
-                )
-                if any_available:
-                    self._is_reachable = True
-                    self.last_seen = dt_util.utcnow().isoformat()
-                    self._consecutive_timeouts = 0
-                    self._transition_to(PresenceState.ONLINE)
-                    return True
-
-        # 2. Active check: Request advanced telemetry over native ESPHome connection (Port 6053)
+        """Check reachability of the device using active telemetry or adopted entities."""
         node = self.node
+
+        # 1. Active check: Request advanced telemetry over native ESPHome connection (Port 6053)
         if node and hasattr(node, "async_request_advanced_telemetry"):
             try:
                 telemetry = await node.async_request_advanced_telemetry(timeout=timeout)
@@ -355,6 +335,29 @@ class NodePresenceManager:
                     return True
             except Exception:
                 pass
+
+        # 2. Passive check: If adopted entities are available AND active telemetry has not failed
+        if self._consecutive_timeouts == 0:
+            parent = _resolve_parent_device(self.hass, self.mac)
+            if parent:
+                ent_reg = er.async_get(self.hass)
+                entries = er.async_entries_for_device(ent_reg, parent.id)
+                adopted_entries = [
+                    e
+                    for e in entries
+                    if e.platform != DOMAIN and not e.entity_id.startswith(f"{DOMAIN}.")
+                ]
+                if adopted_entries:
+                    any_available = any(
+                        (state_obj := self.hass.states.get(e.entity_id)) is not None
+                        and state_obj.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+                        for e in adopted_entries
+                    )
+                    if any_available:
+                        self._is_reachable = True
+                        self.last_seen = dt_util.utcnow().isoformat()
+                        self._transition_to(PresenceState.ONLINE)
+                        return True
 
         self._is_reachable = False
         self._transition_to(PresenceState.OFFLINE)

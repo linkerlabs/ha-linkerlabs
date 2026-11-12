@@ -14,6 +14,7 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
   isRefreshing: false,
   telemetryTimestamps: {},
   isFetchingTelemetry: {},
+  isTogglingVerboseDebug: {},
 
   subscribeFleet: async () => {
     const { hass, fetchFleet } = get();
@@ -310,8 +311,9 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
 
   setVerboseDebug: async (entryId: string, enabled: boolean) => {
     const { hass } = get();
-    // Optimistic store update
+    // Track in-flight state and perform optimistic store update
     set((state) => ({
+      isTogglingVerboseDebug: { ...state.isTogglingVerboseDebug, [entryId]: true },
       fleetNodes: state.fleetNodes.map((n) =>
         n.entry_id === entryId || n.node_id === entryId
           ? { ...n, is_verbose_debug: enabled }
@@ -319,23 +321,29 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
       ),
     }));
 
-    const res = await callRpc<{ success: boolean; is_verbose_debug: boolean }>(hass, {
-      type: "linkerlabs/node/set_verbose_debug",
-      entry_id: entryId,
-      enabled,
-    });
+    try {
+      const res = await callRpc<{ success: boolean; is_verbose_debug: boolean }>(hass, {
+        type: "linkerlabs/node/set_verbose_debug",
+        entry_id: entryId,
+        enabled,
+      });
 
-    if (res && res.success !== undefined) {
+      if (res && res.success !== undefined) {
+        set((state) => ({
+          fleetNodes: state.fleetNodes.map((n) =>
+            n.entry_id === entryId || n.node_id === entryId
+              ? { ...n, is_verbose_debug: res.is_verbose_debug }
+              : n
+          ),
+        }));
+        return res.success;
+      }
+      return false;
+    } finally {
       set((state) => ({
-        fleetNodes: state.fleetNodes.map((n) =>
-          n.entry_id === entryId || n.node_id === entryId
-            ? { ...n, is_verbose_debug: res.is_verbose_debug }
-            : n
-        ),
+        isTogglingVerboseDebug: { ...state.isTogglingVerboseDebug, [entryId]: false },
       }));
-      return res.success;
     }
-    return false;
   },
 
   focusNode: async (nodeId: string | null) => {

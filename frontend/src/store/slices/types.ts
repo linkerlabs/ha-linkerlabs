@@ -23,6 +23,7 @@ export interface FleetSlice {
   isRefreshing: boolean;
   telemetryTimestamps: Record<string, number>;
   isFetchingTelemetry: Record<string, boolean>;
+  isTogglingVerboseDebug: Record<string, boolean>;
 
   subscribeFleet: () => Promise<() => void>;
   fetchFleet: (silent?: boolean) => Promise<void>;

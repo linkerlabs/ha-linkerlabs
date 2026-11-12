@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import type { FleetNode } from "../types";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
+import { Button } from "@/components/ui/button";
 import {
   Cpu,
   Zap,
@@ -19,6 +20,7 @@ interface AdvancedDiagnosticsPanelProps {
 
 export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> = ({ node }) => {
   const isFetching = useOpenHVACStore((s) => Boolean(s.isFetchingTelemetry[node.entry_id]));
+  const isTogglingDebug = useOpenHVACStore((s) => Boolean(s.isTogglingVerboseDebug[node.entry_id]));
   const requestDiagnostics = useOpenHVACStore((s) => s.requestDiagnostics);
   const setVerboseDebug = useOpenHVACStore((s) => s.setVerboseDebug);
   const saveNodeMetadata = useOpenHVACStore((s) => s.saveNodeMetadata);
@@ -84,31 +86,39 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => setVerboseDebug(node.entry_id, !node.is_verbose_debug)}
+          <Button
+            size="sm"
+            variant="outline"
+            isLoading={isTogglingDebug}
+            loadingText={node.is_verbose_debug ? "Disabling..." : "Enabling..."}
             disabled={node.is_online === false}
+            onClick={() => setVerboseDebug(node.entry_id, !node.is_verbose_debug)}
             title="Automatically reverts to OFF when tab or panel is closed"
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md border transition ${
+            className={`h-7 px-2.5 text-xs font-medium border transition ${
               node.is_verbose_debug
                 ? "bg-amber-500/20 text-amber-300 border-amber-500/50 hover:bg-amber-500/30"
                 : "bg-ha-card text-ha-muted border-ha-border hover:bg-ha-border/40"
             }`}
           >
             <span
-              className={`h-2 w-2 rounded-full ${
+              className={`h-2 w-2 rounded-full mr-1.5 ${
                 node.is_verbose_debug ? "bg-amber-400 animate-pulse" : "bg-slate-500"
               }`}
             />
             Verbose Debug {node.is_verbose_debug ? "ON" : "OFF"}
-          </button>
-          <button
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            isLoading={isFetching}
+            loadingText="Refreshing..."
+            disabled={node.is_online === false}
             onClick={handleFetch}
-            disabled={isFetching || node.is_online === false}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md bg-ha-card border border-ha-border hover:bg-ha-border/40 text-ha-text disabled:opacity-50 disabled:cursor-not-allowed transition"
+            leftIcon={!isFetching ? <RotateCw className="h-3 w-3 text-sky-400" /> : undefined}
+            className="h-7 px-2.5 text-xs font-medium bg-ha-card border-ha-border hover:bg-ha-border/40 text-ha-text"
           >
-            <RotateCw className={`h-3 w-3 ${isFetching ? "animate-spin text-sky-400" : ""}`} />
-            {node.is_online === false ? "Offline" : isFetching ? "Refreshing..." : "Fetch Telemetry"}
-          </button>
+            {node.is_online === false ? "Offline" : "Fetch Telemetry"}
+          </Button>
         </div>
       </div>
 
@@ -207,7 +217,11 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
             <FileText className="h-3.5 w-3.5 text-ha-muted" />
             Installation & Technician Field Notes (Localhost Stored)
           </span>
-          <button
+          <Button
+            size="sm"
+            variant="ghost"
+            isLoading={isSaving}
+            loadingText="Saving..."
             onClick={() => {
               if (isEditingNotes) {
                 handleSaveNotes();
@@ -215,18 +229,11 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
                 setIsEditingNotes(true);
               }
             }}
-            disabled={isSaving}
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-ha-border/30 hover:bg-ha-border/60 text-ha-text text-xs transition"
+            leftIcon={isEditingNotes && !isSaving ? <Save className="h-3 w-3 text-sky-400" /> : undefined}
+            className="h-6 px-2 text-xs bg-ha-border/30 hover:bg-ha-border/60 text-ha-text"
           >
-            {isEditingNotes ? (
-              <>
-                <Save className="h-3 w-3 text-sky-400" />
-                {isSaving ? "Saving..." : "Save Notes"}
-              </>
-            ) : (
-              "Edit Notes"
-            )}
-          </button>
+            {isEditingNotes ? "Save Notes" : "Edit Notes"}
+          </Button>
         </div>
 
         {saveSuccess && (

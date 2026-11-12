@@ -310,11 +310,10 @@ class NodePresenceManager:
                     return
 
                 # Active adopted entities confirm ESPHome Native API connection is live
-                # Only update presence to ONLINE if active polling is not failing
-                if self._consecutive_timeouts == 0:
-                    self._is_reachable = True
-                    self.last_seen = dt_util.utcnow().isoformat()
-                    self._transition_to(PresenceState.ONLINE)
+                self._is_reachable = True
+                self.last_seen = dt_util.utcnow().isoformat()
+                self._consecutive_timeouts = 0
+                self._transition_to(PresenceState.ONLINE)
                 return
 
         await self._async_verify_reachability()

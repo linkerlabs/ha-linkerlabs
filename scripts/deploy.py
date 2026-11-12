@@ -44,10 +44,30 @@ def clean_pycache(root_dir: Path) -> None:
             pass
 
 
-def run_ssh(server: str, command: str, check: bool = True) -> subprocess.CompletedProcess[str]:
-    """Execute a command on the remote server via SSH."""
-    cmd = ["ssh", server, command]
-    return subprocess.run(cmd, text=True, check=check)
+def run_ssh(
+    server: str,
+    command: str,
+    check: bool = True,
+    timeout: float | None = 30.0,
+) -> subprocess.CompletedProcess[str]:
+    """Execute a command on the remote server via SSH non-interactively."""
+    cmd = [
+        "ssh",
+        "-n",  # Prevent reading from stdin on Windows to avoid hanging
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=10",
+        server,
+        command,
+    ]
+    return subprocess.run(
+        cmd,
+        text=True,
+        check=check,
+        stdin=subprocess.DEVNULL,
+        timeout=timeout,
+    )
 
 
 def build_frontend() -> bool:
@@ -133,19 +153,37 @@ def main() -> int:
 
     # 4. SCP copy files to server
     print("[3/4] Transferring integration files via SCP...")
-    res = subprocess.run(
-        ["scp", "-r", str(local_source), f"{args.server}:{args.remote_path}/custom_components/"],
-        check=False,
-    )
+    scp_cmd = [
+        "scp",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=10",
+        "-r",
+        str(local_source),
+        f"{args.server}:{args.remote_path}/custom_components/",
+    ]
+    try:
+        res = subprocess.run(
+            scp_cmd,
+            check=False,
+            stdin=subprocess.DEVNULL,
+            timeout=120.0,
+        )
+    except subprocess.TimeoutExpired:
+        print("[ERROR] SCP transfer timed out after 120s!", file=sys.stderr)
+        return 1
+
     if res.returncode != 0:
         print("[ERROR] SCP transfer failed!", file=sys.stderr)
         return 1
 
-    # Clean any remote pycache
+    # Clean any remote pycache safely (-prune avoids descending into deleted trees, timeout prevents hanging)
     run_ssh(
         args.server,
-        f"find {args.remote_path}/custom_components/linkerlabs -name '__pycache__' -exec rm -rf {{}} + 2>/dev/null || true",
+        f"find {args.remote_path}/custom_components/linkerlabs -type d -name '__pycache__' -prune -exec rm -rf {{}} + 2>/dev/null || true",
         check=False,
+        timeout=10.0,
     )
     print("Files successfully transferred to server.")
 

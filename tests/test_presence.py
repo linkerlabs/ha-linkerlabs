@@ -438,3 +438,55 @@ async def test_consecutive_timeouts_do_not_flip_flop_with_cached_entities(mock_h
         assert mgr.state == PresenceState.ONLINE
         assert mgr.is_online is True
         assert mgr._consecutive_timeouts == 0
+
+
+@pytest.mark.asyncio
+async def test_offline_node_recovers_to_online_when_entity_reconnects(mock_hass, mock_entry):
+    """Test that when an offline node's adopted entities reconnect, presence automatically transitions to ONLINE."""
+    from custom_components.linkerlabs.core.node_presence import (
+        NodePresenceManager,
+        PresenceSignal,
+        PresenceState,
+    )
+
+    parent_dev = MagicMock()
+    parent_dev.id = "parent_rec_123"
+
+    ent = MagicMock()
+    ent.entity_id = "sensor.wifi_signal"
+    ent.platform = "esphome"
+
+    with patch("custom_components.linkerlabs.core.node_presence._resolve_parent_device", return_value=parent_dev), \
+         patch("custom_components.linkerlabs.core.node_presence.er.async_get") as mock_er_get, \
+         patch("custom_components.linkerlabs.core.node_presence.er.async_entries_for_device", return_value=[ent]):
+
+        mock_ent_reg = MagicMock()
+        mock_er_get.return_value = mock_ent_reg
+
+        transitions = []
+        mgr = NodePresenceManager(
+            hass=mock_hass,
+            mac="a0:a3:b3:97:4b:30",
+            entry=mock_entry,
+            on_presence_change=lambda online: transitions.append(online),
+        )
+
+        # 1. Drive to OFFLINE via 2 timeouts
+        mgr.signal(PresenceSignal.RPC_TIMEOUT)
+        mgr.signal(PresenceSignal.RPC_TIMEOUT)
+        assert mgr.state == PresenceState.OFFLINE
+        assert mgr.is_online is False
+        assert mgr._consecutive_timeouts == 2
+        assert False in transitions
+
+        # 2. ESPHome reconnects: entity state changes from unavailable to active value
+        mock_hass.states = {
+            "sensor.wifi_signal": MagicMock(state="-74"),
+        }
+        await mgr._async_handle_state_change()
+
+        # 3. Must automatically recover to ONLINE with zero manual clicks
+        assert mgr.state == PresenceState.ONLINE
+        assert mgr.is_online is True
+        assert mgr._consecutive_timeouts == 0
+        assert True in transitions

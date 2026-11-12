@@ -86,6 +86,11 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
 
         return None
 
+    @property
+    def has_active_subscribers(self) -> bool:
+        """Return True if at least one client (card/panel) is actively viewing."""
+        return len(self._subscribers) > 0
+
     def async_subscribe(
         self, callback_fn: Callable[[str, dict[str, Any]], None]
     ) -> Callable[[], None]:
@@ -95,10 +100,28 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
         self._subscribers[sub_id] = callback_fn
         _LOGGER.debug("FleetHub: client #%s subscribed (active=%s)", sub_id, len(self._subscribers))
 
+        # Wake up node telemetry pollers on client connection
+        for node in self._nodes.values():
+            if hasattr(node, "telemetry") and hasattr(node.telemetry, "trigger_wake"):
+                node.telemetry.trigger_wake()
+
         @callback
         def _unsubscribe() -> None:
             self._subscribers.pop(sub_id, None)
-            _LOGGER.debug("FleetHub: client #%s unsubscribed (active=%s)", sub_id, len(self._subscribers))
+            active_count = len(self._subscribers)
+            _LOGGER.debug("FleetHub: client #%s unsubscribed (active=%s)", sub_id, active_count)
+
+            # Dead-man failsafe: when all UI clients leave, automatically turn OFF verbose debug
+            if active_count == 0:
+                for node in self._nodes.values():
+                    if hasattr(node, "actions") and getattr(node, "is_verbose_debug", False):
+                        _LOGGER.info(
+                            "FleetHub dead-man switch: all clients disconnected, turning OFF verbose debug on %s",
+                            node.clean_mac,
+                        )
+                        self.hass.async_create_task(node.async_set_verbose_debug(False))
+                    if hasattr(node, "telemetry") and hasattr(node.telemetry, "trigger_wake"):
+                        node.telemetry.trigger_wake()
 
         return _unsubscribe
 

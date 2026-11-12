@@ -20,6 +20,7 @@ interface AdvancedDiagnosticsPanelProps {
 export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> = ({ node }) => {
   const isFetching = useOpenHVACStore((s) => Boolean(s.isFetchingTelemetry[node.entry_id]));
   const requestDiagnostics = useOpenHVACStore((s) => s.requestDiagnostics);
+  const setVerboseDebug = useOpenHVACStore((s) => s.setVerboseDebug);
   const saveNodeMetadata = useOpenHVACStore((s) => s.saveNodeMetadata);
 
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -82,14 +83,33 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
             Advanced On-Demand Diagnostics & Field Notes
           </span>
         </div>
-        <button
-          onClick={handleFetch}
-          disabled={isFetching || node.is_online === false}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md bg-ha-card border border-ha-border hover:bg-ha-border/40 text-ha-text disabled:opacity-50 disabled:cursor-not-allowed transition"
-        >
-          <RotateCw className={`h-3 w-3 ${isFetching ? "animate-spin text-sky-400" : ""}`} />
-          {node.is_online === false ? "Offline" : isFetching ? "Refreshing..." : "Fetch Telemetry"}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setVerboseDebug(node.entry_id, !node.is_verbose_debug)}
+            disabled={node.is_online === false}
+            title="Automatically reverts to OFF when tab or panel is closed"
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md border transition ${
+              node.is_verbose_debug
+                ? "bg-amber-500/20 text-amber-300 border-amber-500/50 hover:bg-amber-500/30"
+                : "bg-ha-card text-ha-muted border-ha-border hover:bg-ha-border/40"
+            }`}
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${
+                node.is_verbose_debug ? "bg-amber-400 animate-pulse" : "bg-slate-500"
+              }`}
+            />
+            Verbose Debug {node.is_verbose_debug ? "ON" : "OFF"}
+          </button>
+          <button
+            onClick={handleFetch}
+            disabled={isFetching || node.is_online === false}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md bg-ha-card border border-ha-border hover:bg-ha-border/40 text-ha-text disabled:opacity-50 disabled:cursor-not-allowed transition"
+          >
+            <RotateCw className={`h-3 w-3 ${isFetching ? "animate-spin text-sky-400" : ""}`} />
+            {node.is_online === false ? "Offline" : isFetching ? "Refreshing..." : "Fetch Telemetry"}
+          </button>
+        </div>
       </div>
 
       {fetchError && (

@@ -6,11 +6,14 @@ import asyncio
 from collections.abc import Callable
 import json
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
 
 from .helpers import async_get_parent_device, clean_mac, mac_suffix
+
+if TYPE_CHECKING:
+    from .node import OpenHVACNodeController
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -22,11 +25,13 @@ class NodeTelemetryManager:
         self,
         hass: HomeAssistant,
         mac: str,
+        node: OpenHVACNodeController | None = None,
         on_telemetry_updated: Callable[[dict[str, Any]], None] | None = None,
     ) -> None:
         """Initialize the telemetry manager."""
         self.hass = hass
         self.mac = mac
+        self.node = node
         self.on_telemetry_updated = on_telemetry_updated
 
         self.advanced_telemetry: dict[str, Any] = {}
@@ -38,6 +43,8 @@ class NodeTelemetryManager:
 
         self._rpc_lock = asyncio.Lock()
         self._pending_telemetry_future: asyncio.Future[dict[str, Any]] | None = None
+        self._polling_task: asyncio.Task[None] | None = None
+        self._wake_event = asyncio.Event()
 
     def hydrate_metadata(self, meta: dict[str, Any]) -> None:
         """Hydrate persistent metadata and last known telemetry from .storage."""
@@ -164,3 +171,75 @@ class NodeTelemetryManager:
         if cached:
             cached["_cached"] = True
         return cached
+
+    def trigger_wake(self) -> None:
+        """Wake up the poller when presence changes or subscribers connect."""
+        self._wake_event.set()
+
+    def async_start_polling(self) -> None:
+        """Start adaptive background telemetry poller."""
+        if self._polling_task and not self._polling_task.done():
+            return
+        if hasattr(self.hass, "async_create_background_task"):
+            self._polling_task = self.hass.async_create_background_task(
+                self._async_polling_loop(),
+                name=f"openhvac_telemetry_poll_{clean_mac(self.mac)}",
+            )
+        elif hasattr(self.hass, "async_create_task"):
+            self._polling_task = self.hass.async_create_task(
+                self._async_polling_loop(),
+            )
+
+    def async_stop_polling(self) -> None:
+        """Cancel and clean up the poller task."""
+        if self._polling_task and not self._polling_task.done():
+            self._polling_task.cancel()
+        self._polling_task = None
+
+    async def _async_polling_loop(self) -> None:
+        """Adaptive loop: streams at 1 Hz when UI is viewing or verbose_debug is on; dormant otherwise."""
+        _LOGGER.debug("Started adaptive telemetry poller for %s", self.mac)
+        while True:
+            try:
+                node = self.node
+                if not node:
+                    await asyncio.sleep(2.0)
+                    continue
+
+                # 1. Dormancy & Safety Gates
+                if not node.is_online or node.ota_in_progress:
+                    self._wake_event.clear()
+                    await self._wake_event.wait()
+                    continue
+
+                has_subscribers = bool(
+                    node.hub and getattr(node.hub, "has_active_subscribers", False)
+                )
+                is_debug = bool(node.is_verbose_debug)
+
+                if not has_subscribers and not is_debug:
+                    # No human looking at card/panel AND verbose debug is OFF: sleep completely (0 Hz)
+                    self._wake_event.clear()
+                    await self._wake_event.wait()
+                    continue
+
+                # 2. High-speed 1.0s telemetry poll
+                try:
+                    await self.async_request_advanced_telemetry(timeout=1.5)
+                except Exception as poll_err:
+                    _LOGGER.debug(
+                        "Telemetry poll error for %s (%s); triggering fast reachability probe",
+                        self.mac,
+                        poll_err,
+                    )
+                    # Trigger instant failover reachability probe on failure
+                    if hasattr(node, "presence"):
+                        await node.presence.async_check_reachability(timeout=0.8)
+
+                await asyncio.sleep(1.0)
+
+            except asyncio.CancelledError:
+                break
+            except Exception as loop_err:
+                _LOGGER.debug("Unexpected error in telemetry loop for %s: %s", self.mac, loop_err)
+                await asyncio.sleep(2.0)

@@ -53,6 +53,7 @@ export interface FleetNode {
   ota_in_progress: boolean;
   ota_progress: number;
   status_message: string;
+  is_verbose_debug?: boolean;
   diagnostics?: Record<string, DiagnosticEntry>;
   advanced_telemetry?: Record<string, any>;
   custom_notes?: string;

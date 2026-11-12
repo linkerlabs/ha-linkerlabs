@@ -68,7 +68,6 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             updates_to_apply[CONF_FIRMWARE_VERSION] = str(props["version"])
         if props.get("brand"):
             updates_to_apply[CONF_BRAND] = str(props["brand"])
-            updates_to_apply[CONF_TARGET_BRAND] = str(props["brand"])
         if props.get("hw_rev"):
             updates_to_apply[CONF_BOARD_REV] = str(props["hw_rev"])
         if props.get("model"):

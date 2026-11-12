@@ -199,3 +199,57 @@ class NodeActionsManager:
                     },
                 )
                 self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
+
+    def get_verbose_debug_entity_id(self) -> str | None:
+        """Resolve adopted companion ESPHome verbose debug switch entity."""
+        parent = async_get_parent_device(self.hass, self.node.mac)
+        if not parent:
+            return None
+        ent_reg = er.async_get(self.hass)
+        entries = er.async_entries_for_device(ent_reg, parent.id)
+        switch_entry = next(
+            (
+                e for e in entries
+                if e.domain == "switch"
+                and ("verbose" in e.entity_id or "verbose" in (e.original_name or "").lower())
+            ),
+            None,
+        )
+        return switch_entry.entity_id if switch_entry else None
+
+    @property
+    def is_verbose_debug(self) -> bool:
+        """Return True if verbose debug switch is active."""
+        entity_id = self.get_verbose_debug_entity_id()
+        if not entity_id:
+            return False
+        state = self.hass.states.get(entity_id)
+        return state.state == "on" if state else False
+
+    async def async_set_verbose_debug(self, enable: bool) -> bool:
+        """Toggle verbose debug switch on adopted ESPHome device."""
+        entity_id = self.get_verbose_debug_entity_id()
+        if not entity_id:
+            _LOGGER.debug("No verbose debug switch found for %s", self.node.mac)
+            return False
+        service = "turn_on" if enable else "turn_off"
+        try:
+            await self.hass.services.async_call(
+                "switch",
+                service,
+                {"entity_id": entity_id},
+                blocking=True,
+            )
+            _LOGGER.info(
+                "Verbose debug for %s set to %s via %s",
+                self.node.mac,
+                enable,
+                entity_id,
+            )
+            self.node.async_notify_listeners()
+            if self.node.hub:
+                self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
+            return True
+        except Exception as err:
+            _LOGGER.warning("Could not set verbose debug for %s: %s", self.node.mac, err)
+            return False

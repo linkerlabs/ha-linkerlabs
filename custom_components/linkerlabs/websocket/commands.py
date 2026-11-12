@@ -33,6 +33,7 @@ WS_TYPE_TERMINAL_SUBSCRIBE = f"{DOMAIN}/terminal/subscribe"
 WS_TYPE_TERMINAL_SEND = f"{DOMAIN}/terminal/send"
 WS_TYPE_REQUEST_DIAGNOSTICS = f"{DOMAIN}/node/request_diagnostics"
 WS_TYPE_SAVE_METADATA = f"{DOMAIN}/node/save_metadata"
+WS_TYPE_SET_VERBOSE_DEBUG = f"{DOMAIN}/node/set_verbose_debug"
 
 
 def _get_hub(hass: HomeAssistant) -> OpenHVACFleetHub:
@@ -542,6 +543,37 @@ async def ws_save_metadata(
         )
 
 
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_SET_VERBOSE_DEBUG,
+    vol.Required("entry_id"): str,
+    vol.Required("enabled"): bool,
+})
+@websocket_api.async_response
+async def ws_set_verbose_debug(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Toggle verbose debug logging switch on the physical device."""
+    hub, node = _resolve_target_node(hass, connection, msg)
+    if not node:
+        return
+
+    enabled = bool(msg.get("enabled", False))
+    try:
+        success = await node.async_set_verbose_debug(enabled)
+        connection.send_result(
+            msg["id"],
+            {"success": success, "is_verbose_debug": node.is_verbose_debug},
+        )
+    except Exception as err:
+        connection.send_error(
+            msg["id"],
+            "set_verbose_debug_failed",
+            f"Failed to toggle verbose debug for {node.clean_mac}: {err}",
+        )
+
+
 ALL_WS_COMMANDS = (
     ws_get_fleet,
     ws_subscribe_fleet,
@@ -558,6 +590,7 @@ ALL_WS_COMMANDS = (
     ws_send_terminal,
     ws_request_diagnostics,
     ws_save_metadata,
+    ws_set_verbose_debug,
 )
 
 

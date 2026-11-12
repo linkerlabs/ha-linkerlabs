@@ -32,6 +32,7 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
   const selectedVersions = useOpenHVACStore((s) => s.selectedVersions);
   const submitting = useOpenHVACStore((s) => s.submitting);
   const errors = useOpenHVACStore((s) => s.errors);
+  const subscribeFleet = useOpenHVACStore((s) => s.subscribeFleet);
   const setSelectedBrand = useOpenHVACStore((s) => s.setSelectedBrand);
   const setSelectedVersion = useOpenHVACStore((s) => s.setSelectedVersion);
   const flashEntity = useOpenHVACStore((s) => s.flashEntity);
@@ -85,6 +86,17 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
     attrs.available_versions && attrs.available_versions.length > 0
       ? attrs.available_versions
       : [];
+
+  // Subscribe to real-time events while Card is mounted in DOM
+  useEffect(() => {
+    let unsub: (() => void) | undefined;
+    subscribeFleet().then((cleanup) => {
+      unsub = cleanup;
+    });
+    return () => {
+      if (unsub) unsub();
+    };
+  }, [subscribeFleet]);
 
   // Sync initial brand & version selections in Zustand store
   useEffect(() => {

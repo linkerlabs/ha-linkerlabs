@@ -238,15 +238,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up LinkerLabs from a config entry."""
     hub: OpenHVACFleetHub = hass.data[DOMAIN]
     node = OpenHVACNodeController(hass, entry, hub=hub)
-    await node.async_setup()
+
+    # HA Core Bronze Standard: Register into the FleetHub singleton early so UI snapshot always sees the node
+    await hub.async_register_node(node)
+
+    try:
+        await node.async_setup()
+    except Exception as err:
+        _LOGGER.warning("Non-fatal error during node setup for %s: %s", getattr(node, "clean_mac", entry.entry_id), err)
 
     coordinator = OpenHVACCoordinator(hass, entry, node=node, hub=hub)
 
     # HA Core Bronze Standard: Store in entry.runtime_data
     entry.runtime_data = OpenHVACRuntimeData(node=node, coordinator=coordinator)
-
-    # Register into the FleetHub singleton
-    await hub.async_register_node(node)
 
     # Single Device UX: Reconcile now and subscribe for late ESPHome adoption
     async_reconcile_device_attachment(hass, entry.entry_id, node.mac)

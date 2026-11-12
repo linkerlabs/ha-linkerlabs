@@ -96,6 +96,7 @@ class OpenHVACNodeController:
         self._telemetry = NodeTelemetryManager(
             hass=hass,
             mac=self.mac,
+            node=self,
             on_telemetry_updated=self._on_telemetry_updated,
         )
         self._ota = NodeOtaManager(
@@ -108,6 +109,16 @@ class OpenHVACNodeController:
             hass=hass,
             node=self,
         )
+
+    @property
+    def presence(self) -> NodePresenceManager:
+        """Return presence manager."""
+        return self._presence
+
+    @property
+    def telemetry(self) -> NodeTelemetryManager:
+        """Return telemetry manager."""
+        return self._telemetry
 
     # --- Presence Delegations ---
 
@@ -166,6 +177,7 @@ class OpenHVACNodeController:
     def _on_presence_transition(self, new_online: bool) -> None:
         """Callback fired by presence manager when online status transitions."""
         self.async_notify_listeners()
+        self._telemetry.trigger_wake()
         if new_online and not self.advanced_telemetry and hasattr(self.hass, "async_create_task"):
             self.hass.async_create_task(self.async_request_advanced_telemetry(timeout=4.0))
         if self.hub:
@@ -308,6 +320,20 @@ class OpenHVACNodeController:
 
     # --- Action Delegations ---
 
+    @property
+    def actions(self) -> NodeActionsManager:
+        """Return the hardware actions manager."""
+        return self._actions
+
+    @property
+    def is_verbose_debug(self) -> bool:
+        """Return True if verbose debug logging is active on hardware."""
+        return self._actions.is_verbose_debug
+
+    async def async_set_verbose_debug(self, enable: bool) -> bool:
+        """Toggle verbose debug switch on adopted ESPHome device."""
+        return await self._actions.async_set_verbose_debug(enable)
+
     async def async_restart(self) -> bool:
         """Trigger controller restart via child restart button."""
         return await self._actions.async_restart()
@@ -435,6 +461,7 @@ class OpenHVACNodeController:
             "ota_in_progress": self.ota_in_progress,
             "ota_progress": self.ota_progress_percentage,
             "status_message": self.status_message,
+            "is_verbose_debug": self.is_verbose_debug,
             "diagnostics": diagnostics,
             "advanced_telemetry": self.advanced_telemetry or self.last_telemetry_snapshot,
             "custom_notes": self.custom_notes,
@@ -446,8 +473,9 @@ class OpenHVACNodeController:
     to_fleet_node_dict = to_dict
 
     async def async_setup(self) -> None:
-        """Initial setup: attach presence tracking, and offload releases and probe to background."""
+        """Initial setup: attach presence tracking, start adaptive poller, and offload releases/probe."""
         self.async_setup_state_tracking()
+        self._telemetry.async_start_polling()
         if hasattr(self.hass, "async_create_task"):
             self.hass.async_create_task(self.async_refresh_releases())
             self.hass.async_create_task(self.async_check_reachability(timeout=1.0))
@@ -459,6 +487,7 @@ class OpenHVACNodeController:
 
     async def async_teardown(self) -> None:
         """Clean teardown on unload."""
+        self._telemetry.async_stop_polling()
         self._presence.async_teardown()
         self._listeners.clear()
 

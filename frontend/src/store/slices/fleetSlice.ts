@@ -308,6 +308,36 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
     return fetchPromise;
   },
 
+  setVerboseDebug: async (entryId: string, enabled: boolean) => {
+    const { hass } = get();
+    // Optimistic store update
+    set((state) => ({
+      fleetNodes: state.fleetNodes.map((n) =>
+        n.entry_id === entryId || n.node_id === entryId
+          ? { ...n, is_verbose_debug: enabled }
+          : n
+      ),
+    }));
+
+    const res = await callRpc<{ success: boolean; is_verbose_debug: boolean }>(hass, {
+      type: "linkerlabs/node/set_verbose_debug",
+      entry_id: entryId,
+      enabled,
+    });
+
+    if (res && res.success !== undefined) {
+      set((state) => ({
+        fleetNodes: state.fleetNodes.map((n) =>
+          n.entry_id === entryId || n.node_id === entryId
+            ? { ...n, is_verbose_debug: res.is_verbose_debug }
+            : n
+        ),
+      }));
+      return res.success;
+    }
+    return false;
+  },
+
   saveNodeMetadata: async (entryId, metadata) => {
     const { hass } = get();
     const res = await callRpc<{ success: boolean; metadata: Record<string, any> }>(hass, {

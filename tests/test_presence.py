@@ -260,3 +260,36 @@ async def test_config_flow_dhcp_updates_configured_entry(mock_hass):
     flow._abort_if_unique_id_configured.assert_called_once_with(
         updates={"host": "192.168.3.33"}
     )
+
+
+@pytest.mark.asyncio
+async def test_telemetry_timeouts_trigger_offline_transition(mock_hass, mock_entry):
+    """Test that consecutive telemetry timeouts verify reachability and mark device offline."""
+    from custom_components.linkerlabs.core.node import OpenHVACNodeController
+
+    node = OpenHVACNodeController(mock_hass, mock_entry)
+    node.presence.is_online = True
+    node.presence._is_reachable = True
+
+    transition_calls = []
+    node.presence.on_presence_change = lambda online: transition_calls.append(online)
+
+    # Mock service call to simulate service execute with no telemetry response
+    mock_hass.services.async_services.return_value = {
+        "esphome": {"openhvac_974b30_request_telemetry": None}
+    }
+    mock_hass.services.async_call = AsyncMock()
+
+    # Reachability fails (board powered down)
+    with patch.object(node.presence, "async_check_reachability", AsyncMock(return_value=False)):
+        # First timeout -> counter = 1
+        await node.telemetry.async_request_advanced_telemetry(timeout=0.01)
+        assert node.telemetry._consecutive_timeouts == 1
+        assert node.presence.is_online is True
+
+        # Second timeout -> counter = 2 -> triggers async_check_reachability -> offline
+        await node.telemetry.async_request_advanced_telemetry(timeout=0.01)
+        assert node.telemetry._consecutive_timeouts == 2
+        assert node.presence.is_online is False
+        assert node.presence._is_reachable is False
+        assert False in transition_calls

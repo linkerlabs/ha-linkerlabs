@@ -89,7 +89,10 @@ class NodePresenceManager:
         self._host_override = val
 
     def evaluate_is_online(self) -> bool:
-        """Evaluate device presence based on adopted child entities or socket reachability."""
+        """Evaluate device presence based on socket reachability and adopted child entities."""
+        if not self._is_reachable:
+            return False
+
         parent = _resolve_parent_device(self.hass, self.mac)
         if parent:
             ent_reg = er.async_get(self.hass)
@@ -100,13 +103,15 @@ class NodePresenceManager:
                 if e.platform != DOMAIN and not e.entity_id.startswith(f"{DOMAIN}.")
             ]
             if adopted_entries:
-                for entry in adopted_entries:
-                    state_obj = self.hass.states.get(entry.entity_id)
-                    if state_obj and state_obj.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN):
-                        return True
-                return False
+                all_unavailable = all(
+                    (state_obj := self.hass.states.get(e.entity_id)) is None
+                    or state_obj.state in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+                    for e in adopted_entries
+                )
+                if all_unavailable:
+                    return False
 
-        return self._is_reachable
+        return self.is_online
 
     def async_setup_state_tracking(self) -> None:
         """Set up reactive event listeners on parent device entities."""
@@ -138,16 +143,14 @@ class NodePresenceManager:
             """Reactive callback fired when an adopted entity state changes."""
             event_data = getattr(event, "data", {}) or {}
             new_state_obj = event_data.get("new_state")
-            if new_state_obj is not None and getattr(new_state_obj, "state", None) not in (
-                STATE_UNAVAILABLE,
-                STATE_UNKNOWN,
+            old_state_obj = event_data.get("old_state")
+
+            # Avoid unnecessary probes on attribute-only noise when state didn't change
+            if (
+                new_state_obj is not None
+                and old_state_obj is not None
+                and getattr(new_state_obj, "state", None) == getattr(old_state_obj, "state", None)
             ):
-                old_online = self.is_online
-                self.is_online = True
-                self._is_reachable = True
-                self.last_seen = dt_util.utcnow().isoformat()
-                if not old_online and self.on_presence_change:
-                    self.on_presence_change(True)
                 return
 
             if hasattr(self.hass, "async_create_task"):
@@ -170,15 +173,21 @@ class NodePresenceManager:
                 if e.platform != DOMAIN and not e.entity_id.startswith(f"{DOMAIN}.")
             ]
             if adopted_entries:
-                for entry in adopted_entries:
-                    state_obj = self.hass.states.get(entry.entity_id)
-                    if state_obj and state_obj.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN):
-                        self.is_online = True
-                        self._is_reachable = True
-                        self.last_seen = dt_util.utcnow().isoformat()
-                        if not old_online and self.on_presence_change:
-                            self.on_presence_change(True)
-                        return
+                all_unavailable = all(
+                    (state_obj := self.hass.states.get(e.entity_id)) is None
+                    or state_obj.state in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+                    for e in adopted_entries
+                )
+                if all_unavailable:
+                    self._is_reachable = False
+                    self.is_online = False
+                    if old_online and self.on_presence_change:
+                        _LOGGER.info(
+                            "OpenHVAC device %s: all adopted entities unavailable; transitioning to offline",
+                            self.mac,
+                        )
+                        self.on_presence_change(False)
+                    return
 
         new_online = await self.async_check_reachability(timeout=0.8)
         if new_online != old_online:

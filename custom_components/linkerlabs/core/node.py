@@ -186,6 +186,7 @@ class OpenHVACNodeController:
                 "entry_id": self.entry_id,
                 "is_online": new_online,
             })
+            self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
 
     # --- Telemetry Delegations ---
 

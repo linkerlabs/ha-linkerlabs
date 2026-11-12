@@ -506,7 +506,7 @@ class OpenHVACNodeController:
         if brand_descriptors:
             self.available_brands = list(brand_descriptors.keys())
             self.available_brand_descriptors = [
-                {"key": d.key, "label": d.display_name, "port": d.protocol_port}
+                {"key": d.key, "label": d.label, "port": d.protocol_port}
                 for d in brand_descriptors.values()
             ]
         else:

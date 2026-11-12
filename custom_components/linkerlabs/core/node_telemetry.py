@@ -121,12 +121,27 @@ class NodeTelemetryManager:
             self._pending_telemetry_future = loop.create_future()
             try:
                 # 1. Primary Modern RPC: Attempt direct request-response call (api.respond)
-                response = await self.hass.services.async_call(
-                    "esphome",
-                    matched_service,
-                    blocking=True,
-                    return_response=True,
-                )
+                response = None
+                try:
+                    response = await self.hass.services.async_call(
+                        "esphome",
+                        matched_service,
+                        blocking=True,
+                        return_response=True,
+                    )
+                except Exception as call_err:
+                    # An action which does not return responses raises ValueError/ServiceValidationError
+                    # when invoked with return_response=True. In that case, trigger it normally without return_response.
+                    if "return_response=True" in str(call_err) or "does not return responses" in str(call_err):
+                        await self.hass.services.async_call(
+                            "esphome",
+                            matched_service,
+                            blocking=True,
+                            return_response=False,
+                        )
+                    else:
+                        raise
+
                 if isinstance(response, dict) and response:
                     _LOGGER.debug(
                         "Received direct api.respond telemetry from %s: %s keys",
@@ -135,7 +150,7 @@ class NodeTelemetryManager:
                     )
                     return self.handle_telemetry_event(response)
 
-                # 2. If no response payload returned directly, wait for event fallback
+                # 2. Wait for event fallback (openhvac_telemetry_event on the bus)
                 res = await asyncio.wait_for(self._pending_telemetry_future, timeout)
                 return res
             except asyncio.TimeoutError:

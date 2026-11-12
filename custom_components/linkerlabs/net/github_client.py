@@ -176,7 +176,11 @@ class BrandDescriptor:
     @property
     def label(self) -> str:
         """Formatted display label including communication port."""
-        if self.protocol_port and self.protocol_port.upper() not in ("UART", "UNKNOWN"):
+        if (
+            self.protocol_port
+            and self.protocol_port.upper() not in ("UART", "UNKNOWN")
+            and f"({self.protocol_port})" not in self.display_name
+        ):
             return f"{self.display_name} ({self.protocol_port})"
         return self.display_name
 

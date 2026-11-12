@@ -1,9 +1,10 @@
-"""Node Presence and Network Reachability Manager for OpenHVAC."""
+"""Node Presence and Network Reachability Engine for OpenHVAC."""
 
 from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+from enum import StrEnum
 import logging
 from typing import Any
 
@@ -20,6 +21,26 @@ from .helpers import async_get_parent_device
 _LOGGER = logging.getLogger(__name__)
 
 
+class PresenceState(StrEnum):
+    """Discrete states of device presence."""
+
+    ONLINE = "online"
+    UNRESPONSIVE = "unresponsive"
+    RECONNECTING = "reconnecting"
+    OFFLINE = "offline"
+
+
+class PresenceSignal(StrEnum):
+    """Signals ingested by the presence engine."""
+
+    HEARTBEAT = "heartbeat"
+    RPC_TIMEOUT = "rpc_timeout"
+    RPC_ERROR = "rpc_error"
+    DISCOVERY = "discovery"
+    ENTITY_STATE = "entity_state"
+    PROBE_REQUEST = "probe_request"
+
+
 def _resolve_parent_device(hass: HomeAssistant, mac: str) -> Any:
     """Resolve parent device, respecting mock patches on core.node.async_get_parent_device."""
     try:
@@ -32,7 +53,7 @@ def _resolve_parent_device(hass: HomeAssistant, mac: str) -> Any:
 
 
 class NodePresenceManager:
-    """Manages dynamic IP resolution, reactive entity tracking, and TCP reachability probes."""
+    """Authoritative presence state machine, dynamic IP resolver, and reachability engine."""
 
     def __init__(
         self,
@@ -43,7 +64,7 @@ class NodePresenceManager:
         ota_port: int = 3232,
         on_presence_change: Callable[[bool], None] | None = None,
     ) -> None:
-        """Initialize the presence manager."""
+        """Initialize the presence engine."""
         self.hass = hass
         self.mac = mac
         self.entry = entry
@@ -53,16 +74,38 @@ class NodePresenceManager:
         self.ota_port = ota_port
         self.on_presence_change = on_presence_change
 
-        self.is_online: bool = True
+        self._state: PresenceState = PresenceState.ONLINE
         self.last_seen: str | None = None
         self._is_reachable: bool = True
+        self._consecutive_timeouts: int = 0
+        self._probe_lock = asyncio.Lock()
+
         self._tracked_entity_ids: set[str] = set()
         self._unsub_state_tracker: Callable[[], None] | None = None
 
     @property
+    def state(self) -> PresenceState:
+        """Current discrete presence state."""
+        return self._state
+
+    @property
+    def is_online(self) -> bool:
+        """Current boolean presence for Home Assistant entities and UI."""
+        return self._state in (PresenceState.ONLINE, PresenceState.UNRESPONSIVE)
+
+    @is_online.setter
+    def is_online(self, val: bool) -> None:
+        """Explicitly set online status with state transition."""
+        target = PresenceState.ONLINE if val else PresenceState.OFFLINE
+        self._is_reachable = val
+        self._transition_to(target)
+
+    @property
     def host(self) -> str:
-        """Dynamically resolve current host IP, checking companion ESPHome entry and live entry data."""
-        # 1. Check parent ESPHome device entry in device registry if attached
+        """Dynamically resolve current host IP, checking explicit override, companion entry, and live data."""
+        if self._host_override:
+            return self._host_override
+
         parent = _resolve_parent_device(self.hass, self.mac)
         if parent:
             entry_ids = (
@@ -76,21 +119,95 @@ class NodePresenceManager:
                     if other_entry and other_entry.data.get("host"):
                         return str(other_entry.data["host"])
 
-        # 2. Check current LinkerLabs config entry data
         if self.entry and self.entry.data.get(CONF_HOST):
             return str(self.entry.data[CONF_HOST])
 
-        # 3. Fallback to explicitly set host or cached config data
-        return self._host_override or self._default_host
+        return self._default_host
 
     @host.setter
     def host(self, val: str) -> None:
         """Set explicit host override."""
         self._host_override = val
 
+    def signal(self, sig: PresenceSignal, data: dict[str, Any] | None = None) -> None:
+        """Single ingestion point for all device presence and liveness signals."""
+        data = data or {}
+
+        if sig == PresenceSignal.HEARTBEAT:
+            self._consecutive_timeouts = 0
+            self._is_reachable = True
+            self.last_seen = dt_util.utcnow().isoformat()
+            self._transition_to(PresenceState.ONLINE)
+
+        elif sig == PresenceSignal.RPC_TIMEOUT:
+            self._consecutive_timeouts += 1
+            if self._consecutive_timeouts == 1:
+                if self._state == PresenceState.ONLINE:
+                    self._transition_to(PresenceState.UNRESPONSIVE)
+            elif self._consecutive_timeouts >= 2:
+                # 2 consecutive timeouts -> verify physical reachability over TCP
+                if hasattr(self.hass, "async_create_task"):
+                    self.hass.async_create_task(self._async_verify_reachability())
+
+        elif sig == PresenceSignal.RPC_ERROR:
+            # Immediate hard socket/connection error -> verify reachability
+            if hasattr(self.hass, "async_create_task"):
+                self.hass.async_create_task(self._async_verify_reachability())
+
+        elif sig == PresenceSignal.DISCOVERY:
+            new_host = data.get("host")
+            if new_host:
+                self.host = str(new_host)
+            if self._state == PresenceState.OFFLINE:
+                self._transition_to(PresenceState.RECONNECTING)
+            if hasattr(self.hass, "async_create_task"):
+                self.hass.async_create_task(self._async_verify_reachability())
+
+        elif sig == PresenceSignal.ENTITY_STATE:
+            if hasattr(self.hass, "async_create_task"):
+                self.hass.async_create_task(self._async_handle_state_change())
+
+    def _transition_to(self, target_state: PresenceState) -> None:
+        """Execute state transition and notify on presence boundary crossing."""
+        old_state = self._state
+        old_online = self.is_online
+
+        self._state = target_state
+        new_online = self.is_online
+
+        if target_state != old_state:
+            _LOGGER.debug(
+                "OpenHVAC device %s presence: %s -> %s (is_online=%s)",
+                self.mac,
+                old_state.value,
+                target_state.value,
+                new_online,
+            )
+
+        if new_online != old_online:
+            _LOGGER.info(
+                "OpenHVAC device %s presence transitioned to %s",
+                self.mac,
+                "online" if new_online else "offline",
+            )
+            if self.on_presence_change:
+                self.on_presence_change(new_online)
+
+    async def _async_verify_reachability(self, timeout: float = 0.8) -> bool:
+        """Active socket probe to verify reachability and update presence state."""
+        async with self._probe_lock:
+            reachable = await self.async_check_reachability(timeout=timeout)
+            self._is_reachable = reachable
+            if reachable:
+                self._consecutive_timeouts = 0
+                self._transition_to(PresenceState.ONLINE)
+            else:
+                self._transition_to(PresenceState.OFFLINE)
+            return reachable
+
     def evaluate_is_online(self) -> bool:
         """Evaluate device presence based on socket reachability and adopted child entities."""
-        if not self._is_reachable:
+        if not self._is_reachable or self._state == PresenceState.OFFLINE:
             return False
 
         parent = _resolve_parent_device(self.hass, self.mac)
@@ -153,16 +270,14 @@ class NodePresenceManager:
             ):
                 return
 
-            if hasattr(self.hass, "async_create_task"):
-                self.hass.async_create_task(self._async_handle_state_change())
+            self.signal(PresenceSignal.ENTITY_STATE)
 
         self._unsub_state_tracker = async_track_state_change_event(
             self.hass, list(target_ids), _on_state_change
         )
 
     async def _async_handle_state_change(self) -> None:
-        """Verify reachability upon entity state changes and notify on transition."""
-        old_online = self.is_online
+        """Handle state change event for adopted parent entities."""
         parent = _resolve_parent_device(self.hass, self.mac)
         if parent:
             ent_reg = er.async_get(self.hass)
@@ -180,24 +295,10 @@ class NodePresenceManager:
                 )
                 if all_unavailable:
                     self._is_reachable = False
-                    self.is_online = False
-                    if old_online and self.on_presence_change:
-                        _LOGGER.info(
-                            "OpenHVAC device %s: all adopted entities unavailable; transitioning to offline",
-                            self.mac,
-                        )
-                        self.on_presence_change(False)
+                    self._transition_to(PresenceState.OFFLINE)
                     return
 
-        new_online = await self.async_check_reachability(timeout=0.8)
-        if new_online != old_online:
-            _LOGGER.info(
-                "OpenHVAC device %s presence transitioned to %s",
-                self.mac,
-                "online" if new_online else "offline",
-            )
-            if self.on_presence_change:
-                self.on_presence_change(new_online)
+        await self._async_verify_reachability()
 
     async def async_check_reachability(self, timeout: float = 0.8) -> bool:
         """Check TCP reachability of the device over LAN without slamming API port 6053."""
@@ -209,8 +310,9 @@ class NodePresenceManager:
                     timeout=timeout,
                 )
                 self._is_reachable = True
-                self.is_online = True
                 self.last_seen = dt_util.utcnow().isoformat()
+                self._consecutive_timeouts = 0
+                self._transition_to(PresenceState.ONLINE)
                 return True
             except (OSError, asyncio.TimeoutError):
                 continue
@@ -223,7 +325,7 @@ class NodePresenceManager:
                         pass
 
         self._is_reachable = False
-        self.is_online = False
+        self._transition_to(PresenceState.OFFLINE)
         return False
 
     def async_teardown(self) -> None:

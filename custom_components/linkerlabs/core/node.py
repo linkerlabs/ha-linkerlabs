@@ -28,7 +28,7 @@ from .helpers import (
 )
 from .models import LinkerLabsConfigData
 from .node_actions import NodeActionsManager
-from .node_presence import NodePresenceManager
+from .node_presence import NodePresenceManager, PresenceSignal, PresenceState
 from .node_ota import NodeOtaManager
 from .node_telemetry import NodeTelemetryManager
 
@@ -130,6 +130,11 @@ class OpenHVACNodeController:
     @host.setter
     def host(self, val: str) -> None:
         self._presence.host = val
+
+    @property
+    def presence_state(self) -> PresenceState:
+        """Current discrete presence state."""
+        return self._presence.state
 
     @property
     def is_online(self) -> bool:
@@ -247,9 +252,7 @@ class OpenHVACNodeController:
     def handle_telemetry_event(self, data: dict[str, Any]) -> None:
         """Process incoming telemetry event and sync firmware slot/version."""
         self._telemetry.handle_telemetry_event(data)
-        self.last_seen = dt_util.utcnow().isoformat()
-        self.is_online = True
-        self._is_reachable = True
+        self._presence.signal(PresenceSignal.HEARTBEAT)
 
         fw_ver = data.get("firmware_version")
         if fw_ver and str(fw_ver).strip():
@@ -458,6 +461,7 @@ class OpenHVACNodeController:
             "available_versions": self.available_releases,
             "brand_available_versions": getattr(self, "brand_available_versions", {}),
             "is_online": self.is_online,
+            "presence_state": self.presence_state.value,
             "last_seen": self.last_seen,
             "ota_in_progress": self.ota_in_progress,
             "ota_progress": self.ota_progress_percentage,

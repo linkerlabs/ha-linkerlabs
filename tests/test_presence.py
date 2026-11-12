@@ -266,6 +266,9 @@ async def test_config_flow_dhcp_updates_configured_entry(mock_hass):
 async def test_telemetry_timeouts_trigger_offline_transition(mock_hass, mock_entry):
     """Test that consecutive telemetry timeouts verify reachability and mark device offline."""
     from custom_components.linkerlabs.core.node import OpenHVACNodeController
+    from custom_components.linkerlabs.core.node_presence import PresenceState
+
+    mock_hass.async_create_task = asyncio.create_task
 
     node = OpenHVACNodeController(mock_hass, mock_entry)
     node.presence.is_online = True
@@ -282,14 +285,70 @@ async def test_telemetry_timeouts_trigger_offline_transition(mock_hass, mock_ent
 
     # Reachability fails (board powered down)
     with patch.object(node.presence, "async_check_reachability", AsyncMock(return_value=False)):
-        # First timeout -> counter = 1
+        # First timeout -> counter = 1, state = UNRESPONSIVE (still online)
         await node.telemetry.async_request_advanced_telemetry(timeout=0.01)
-        assert node.telemetry._consecutive_timeouts == 1
+        assert node.presence._consecutive_timeouts == 1
+        assert node.presence.state == PresenceState.UNRESPONSIVE
         assert node.presence.is_online is True
 
-        # Second timeout -> counter = 2 -> triggers async_check_reachability -> offline
+        # Second timeout -> counter = 2 -> triggers async_check_reachability -> OFFLINE
         await node.telemetry.async_request_advanced_telemetry(timeout=0.01)
-        assert node.telemetry._consecutive_timeouts == 2
+        await asyncio.sleep(0.01)  # allow background verification task to complete
+        assert node.presence._consecutive_timeouts == 2
+        assert node.presence.state == PresenceState.OFFLINE
         assert node.presence.is_online is False
         assert node.presence._is_reachable is False
         assert False in transition_calls
+
+
+@pytest.mark.asyncio
+async def test_presence_signals_state_machine(mock_hass, mock_entry):
+    """Test full PresenceSignal state transitions and callbacks."""
+    from custom_components.linkerlabs.core.node_presence import (
+        NodePresenceManager,
+        PresenceSignal,
+        PresenceState,
+    )
+
+    mock_hass.async_create_task = asyncio.create_task
+
+    transitions = []
+    mgr = NodePresenceManager(
+        hass=mock_hass,
+        mac="a0:a3:b3:97:4b:30",
+        entry=mock_entry,
+        on_presence_change=lambda online: transitions.append(online),
+    )
+
+    assert mgr.state == PresenceState.ONLINE
+    assert mgr.is_online is True
+
+    # 1. Single timeout -> UNRESPONSIVE (still is_online=True)
+    mgr.signal(PresenceSignal.RPC_TIMEOUT)
+    assert mgr.state == PresenceState.UNRESPONSIVE
+    assert mgr.is_online is True
+    assert len(transitions) == 0
+
+    # 2. Heartbeat restores immediately -> ONLINE
+    mgr.signal(PresenceSignal.HEARTBEAT)
+    assert mgr.state == PresenceState.ONLINE
+    assert mgr.is_online is True
+    assert mgr._consecutive_timeouts == 0
+
+    # 3. Two consecutive timeouts with failed probe -> OFFLINE
+    with patch.object(mgr, "async_check_reachability", AsyncMock(return_value=False)):
+        mgr.signal(PresenceSignal.RPC_TIMEOUT)
+        mgr.signal(PresenceSignal.RPC_TIMEOUT)
+        await asyncio.sleep(0.01)
+        assert mgr.state == PresenceState.OFFLINE
+        assert mgr.is_online is False
+        assert False in transitions
+
+    # 4. Discovery signal with new IP -> RECONNECTING -> Probes and returns ONLINE
+    with patch.object(mgr, "async_check_reachability", AsyncMock(return_value=True)):
+        mgr.signal(PresenceSignal.DISCOVERY, {"host": "192.168.3.99"})
+        await asyncio.sleep(0.01)
+        assert mgr.host == "192.168.3.99"
+        assert mgr.state == PresenceState.ONLINE
+        assert mgr.is_online is True
+        assert True in transitions

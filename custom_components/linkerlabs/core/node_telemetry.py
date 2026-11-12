@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.core import HomeAssistant
 
 from .helpers import async_get_parent_device, clean_mac, mac_suffix
+from .node_presence import PresenceSignal
 
 if TYPE_CHECKING:
     from .node import OpenHVACNodeController
@@ -45,7 +46,6 @@ class NodeTelemetryManager:
         self._pending_telemetry_future: asyncio.Future[dict[str, Any]] | None = None
         self._polling_task: asyncio.Task[None] | None = None
         self._wake_event = asyncio.Event()
-        self._consecutive_timeouts: int = 0
 
     def hydrate_metadata(self, meta: dict[str, Any]) -> None:
         """Hydrate persistent metadata and last known telemetry from .storage."""
@@ -71,7 +71,9 @@ class NodeTelemetryManager:
 
         self.advanced_telemetry.update(data)
         self.last_telemetry_snapshot = dict(self.advanced_telemetry)
-        self._consecutive_timeouts = 0
+
+        if self.node and hasattr(self.node, "presence"):
+            self.node.presence.signal(PresenceSignal.HEARTBEAT)
 
         if self._pending_telemetry_future and not self._pending_telemetry_future.done():
             self._pending_telemetry_future.set_result(self.advanced_telemetry)
@@ -163,25 +165,13 @@ class NodeTelemetryManager:
                 res = await asyncio.wait_for(self._pending_telemetry_future, timeout)
                 return res
             except asyncio.TimeoutError:
-                self._consecutive_timeouts += 1
-                _LOGGER.debug(
-                    "Timed out waiting for telemetry response from %s (consecutive=%d)",
-                    self.mac,
-                    self._consecutive_timeouts,
-                )
-                if self._consecutive_timeouts >= 2 and self.node and hasattr(self.node, "presence"):
-                    is_reachable = await self.node.presence.async_check_reachability(timeout=0.6)
-                    if not is_reachable:
-                        _LOGGER.info(
-                            "OpenHVAC device %s failed telemetry response and TCP reachability; marking offline",
-                            self.mac,
-                        )
-                        self.node.presence.is_online = False
-                        self.node.presence._is_reachable = False
-                        if self.node.presence.on_presence_change:
-                            self.node.presence.on_presence_change(False)
+                _LOGGER.debug("Timed out waiting for telemetry response from %s", self.mac)
+                if self.node and hasattr(self.node, "presence"):
+                    self.node.presence.signal(PresenceSignal.RPC_TIMEOUT)
             except Exception as err:
                 _LOGGER.debug("Could not call telemetry service %s: %s", matched_service, err)
+                if self.node and hasattr(self.node, "presence"):
+                    self.node.presence.signal(PresenceSignal.RPC_ERROR, {"error": str(err)})
             finally:
                 self._pending_telemetry_future = None
 

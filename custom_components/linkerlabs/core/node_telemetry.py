@@ -304,13 +304,10 @@ class NodeTelemetryManager:
                     await self.async_request_advanced_telemetry(timeout=TELEMETRY_FAST_TIMEOUT_SEC)
                 except Exception as poll_err:
                     _LOGGER.debug(
-                        "Telemetry poll error for %s (%s); triggering fast reachability probe",
+                        "Telemetry poll error for %s: %s",
                         self.mac,
                         poll_err,
                     )
-                    # Trigger instant failover reachability probe on failure
-                    if hasattr(node, "presence"):
-                        await node.presence.async_check_reachability(timeout=PROBE_TIMEOUT_DEFAULT)
 
                 # 4. Adaptive wait driven by TelemetryState & configuration options
                 options = node.entry.options if (node.entry and hasattr(node.entry, "options")) else {}

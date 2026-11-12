@@ -71,6 +71,7 @@ class NodePresenceManager:
         default_host: str = "",
         ota_port: int = DEFAULT_OTA_PORT,
         on_presence_change: Callable[[bool], None] | None = None,
+        node: Any = None,
     ) -> None:
         """Initialize the presence engine."""
         self.hass = hass
@@ -81,6 +82,7 @@ class NodePresenceManager:
         self._host_override: str | None = None
         self.ota_port = ota_port
         self.on_presence_change = on_presence_change
+        self.node = node
 
         self._state: PresenceState = PresenceState.ONLINE
         self.last_seen: str | None = None
@@ -158,9 +160,9 @@ class NodePresenceManager:
                     self.hass.async_create_task(self._async_verify_reachability())
 
         elif sig == PresenceSignal.RPC_ERROR:
-            # Immediate hard socket/connection error -> verify reachability
-            if hasattr(self.hass, "async_create_task"):
-                self.hass.async_create_task(self._async_verify_reachability())
+            # Immediate hard socket/connection error -> transition directly to OFFLINE
+            self._is_reachable = False
+            self._transition_to(PresenceState.OFFLINE)
 
         elif sig == PresenceSignal.DISCOVERY:
             new_host = data.get("host")
@@ -306,31 +308,53 @@ class NodePresenceManager:
                     self._transition_to(PresenceState.OFFLINE)
                     return
 
-        await self._async_verify_reachability()
-
-    async def async_check_reachability(self, timeout: float = PROBE_TIMEOUT_DEFAULT) -> bool:
-        """Check TCP reachability of the device over LAN without slamming API port."""
-        for port in (self.ota_port, PORT_HTTP_PROBE):
-            writer = None
-            try:
-                reader, writer = await asyncio.wait_for(
-                    asyncio.open_connection(self.host, port),
-                    timeout=timeout,
-                )
+                # Active adopted entities confirm ESPHome Native API connection is live
                 self._is_reachable = True
                 self.last_seen = dt_util.utcnow().isoformat()
                 self._consecutive_timeouts = 0
                 self._transition_to(PresenceState.ONLINE)
-                return True
-            except (OSError, asyncio.TimeoutError):
-                continue
-            finally:
-                if writer is not None:
-                    try:
-                        writer.close()
-                        await writer.wait_closed()
-                    except (OSError, asyncio.TimeoutError):
-                        pass
+                return
+
+        await self._async_verify_reachability()
+
+    async def async_check_reachability(self, timeout: float = PROBE_TIMEOUT_DEFAULT) -> bool:
+        """Check reachability of the device using adopted entities or native ESPHome telemetry."""
+        # 1. Passive check: If adopted entities are available, the native TCP link is live
+        parent = _resolve_parent_device(self.hass, self.mac)
+        if parent:
+            ent_reg = er.async_get(self.hass)
+            entries = er.async_entries_for_device(ent_reg, parent.id)
+            adopted_entries = [
+                e
+                for e in entries
+                if e.platform != DOMAIN and not e.entity_id.startswith(f"{DOMAIN}.")
+            ]
+            if adopted_entries:
+                any_available = any(
+                    (state_obj := self.hass.states.get(e.entity_id)) is not None
+                    and state_obj.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+                    for e in adopted_entries
+                )
+                if any_available:
+                    self._is_reachable = True
+                    self.last_seen = dt_util.utcnow().isoformat()
+                    self._consecutive_timeouts = 0
+                    self._transition_to(PresenceState.ONLINE)
+                    return True
+
+        # 2. Active check: Request advanced telemetry over native ESPHome connection (Port 6053)
+        node = self.node
+        if node and hasattr(node, "async_request_advanced_telemetry"):
+            try:
+                telemetry = await node.async_request_advanced_telemetry(timeout=timeout)
+                if telemetry and not telemetry.get("_cached"):
+                    self._is_reachable = True
+                    self.last_seen = dt_util.utcnow().isoformat()
+                    self._consecutive_timeouts = 0
+                    self._transition_to(PresenceState.ONLINE)
+                    return True
+            except Exception:
+                pass
 
         self._is_reachable = False
         self._transition_to(PresenceState.OFFLINE)

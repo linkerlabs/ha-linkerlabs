@@ -42,22 +42,37 @@ def mock_entry():
 
 @pytest.mark.asyncio
 async def test_coordinator_handles_state_change_probe(mock_hass, mock_entry):
-    """Test that entity state change triggers reachability check and updates is_online."""
+    """Test that entity state change evaluates adopted entities and updates is_online."""
     coord = OpenHVACCoordinator(mock_hass, mock_entry)
     coord.is_online = False
     coord.async_update_listeners = MagicMock()
 
-    mock_reader = MagicMock()
-    mock_writer = MagicMock()
-    mock_writer.wait_closed = AsyncMock()
+    parent_dev = MagicMock()
+    parent_dev.id = "parent_device_123"
 
-    with patch("asyncio.open_connection", AsyncMock(return_value=(mock_reader, mock_writer))):
+    ent1 = MagicMock()
+    ent1.entity_id = "climate.living_room_ac"
+    ent1.platform = "esphome"
+
+    with patch("custom_components.linkerlabs.core.node_presence._resolve_parent_device", return_value=parent_dev), \
+         patch("custom_components.linkerlabs.core.node_presence.er.async_get") as mock_er_get, \
+         patch("custom_components.linkerlabs.core.node_presence.er.async_entries_for_device", return_value=[ent1]):
+
+        mock_ent_reg = MagicMock()
+        mock_er_get.return_value = mock_ent_reg
+
+        # 1. Active entity -> online
+        mock_hass.states = {
+            "climate.living_room_ac": MagicMock(state="cool"),
+        }
         await coord._async_handle_state_change()
         assert coord.is_online is True
         coord.async_update_listeners.assert_called_once()
 
-    # Now verify disconnect transition
-    with patch("asyncio.open_connection", AsyncMock(side_effect=OSError("Connection refused"))):
+        # 2. Unavailable entity -> offline
+        mock_hass.states = {
+            "climate.living_room_ac": MagicMock(state=STATE_UNAVAILABLE),
+        }
         await coord._async_handle_state_change()
         assert coord.is_online is False
         assert coord.async_update_listeners.call_count == 2
@@ -127,21 +142,25 @@ def test_coordinator_evaluates_offline_when_all_child_entities_unavailable(mock_
 
 @pytest.mark.asyncio
 async def test_coordinator_socket_reachability_probe(mock_hass, mock_entry):
-    """Test fallback TCP socket probe when running standalone without adopted entities."""
+    """Test reachability probe via native telemetry when running without adopted entities."""
     coord = OpenHVACCoordinator(mock_hass, mock_entry)
 
-    # 1. Simulating successful TCP connection
-    mock_reader = MagicMock()
-    mock_writer = MagicMock()
-    mock_writer.wait_closed = AsyncMock()
-
-    with patch("asyncio.open_connection", AsyncMock(return_value=(mock_reader, mock_writer))):
+    # 1. Simulating successful telemetry response
+    with patch.object(
+        coord.node,
+        "async_request_advanced_telemetry",
+        AsyncMock(return_value={"bus_voltage": 12.0}),
+    ):
         reachable = await coord.async_check_reachability(timeout=0.1)
         assert reachable is True
         assert coord.is_online is True
 
-    # 2. Simulating timeout / connection refused
-    with patch("asyncio.open_connection", AsyncMock(side_effect=OSError("Connection refused"))):
+    # 2. Simulating timeout / error on telemetry
+    with patch.object(
+        coord.node,
+        "async_request_advanced_telemetry",
+        AsyncMock(side_effect=TimeoutError("RPC timeout")),
+    ):
         reachable = await coord.async_check_reachability(timeout=0.1)
         assert reachable is False
         assert coord.is_online is False

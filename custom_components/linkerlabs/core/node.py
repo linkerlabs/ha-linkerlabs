@@ -101,6 +101,7 @@ class OpenHVACNodeController:
             default_host=self.config_data.host,
             ota_port=self.ota_port,
             on_presence_change=self._on_presence_transition,
+            node=self,
         )
         self._telemetry = NodeTelemetryManager(
             hass=hass,

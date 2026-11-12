@@ -92,6 +92,26 @@ if "homeassistant" not in sys.modules:
 
     ha_mock.config_entries.ConfigFlow = MockConfigFlow
 
+    class MockOptionsFlow:
+        def __init__(self, config_entry: Any = None) -> None:
+            self.config_entry = config_entry
+            self.hass: Any = None
+
+        def async_show_form(self, **kwargs: Any) -> dict[str, Any]:
+            return {"type": "form", **kwargs}
+
+        def async_create_entry(self, title: str = "", data: dict[str, Any] | None = None) -> dict[str, Any]:
+            return {"type": "create_entry", "title": title, "data": data or {}}
+
+        def async_abort(self, reason: str = "") -> dict[str, Any]:
+            return {"type": "abort", "reason": reason}
+
+    class MockOptionsFlowWithReload(MockOptionsFlow):
+        pass
+
+    ha_mock.config_entries.OptionsFlow = MockOptionsFlow
+    ha_mock.config_entries.OptionsFlowWithReload = MockOptionsFlowWithReload
+
     from dataclasses import dataclass
 
     @dataclass

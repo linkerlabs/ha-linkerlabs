@@ -21,6 +21,7 @@ from homeassistant.helpers import entity_registry as er
 from ..const import (
     DEFAULT_DIAG_PORT,
     DIAG_BUFFER_MAX_LINES,
+    DIAG_CONNECT_TIMEOUT_SEC,
     DIAG_HEARTBEAT_INTERVAL_SEC,
     DOMAIN,
 )
@@ -131,7 +132,7 @@ class OpenHVACTerminalSession:
             try:
                 connect_coro = asyncio.open_connection(self.host, self.port)
                 self.reader, self.writer = await asyncio.wait_for(
-                    connect_coro, timeout=5.0
+                    connect_coro, timeout=DIAG_CONNECT_TIMEOUT_SEC
                 )
 
                 sock = self.writer.get_extra_info("socket")

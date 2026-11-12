@@ -14,7 +14,13 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import GITHUB_UPDATE_CHECK_INTERVAL_HOURS
+from .const import (
+    DEFAULT_BOARD_REV,
+    DEFAULT_FIRMWARE_VERSION,
+    DEFAULT_OTA_PORT,
+    GITHUB_UPDATE_CHECK_INTERVAL_HOURS,
+    PROBE_TIMEOUT_DEFAULT,
+)
 from .core.helpers import (
     async_get_parent_device,
     clean_mac,
@@ -73,7 +79,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def ota_port(self) -> int:
         if hasattr(self, "node"):
             return self.node.ota_port
-        return getattr(self, "_ota_port", 3232)
+        return getattr(self, "_ota_port", DEFAULT_OTA_PORT)
 
     @ota_port.setter
     def ota_port(self, val: int) -> None:
@@ -133,7 +139,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def board_rev(self) -> str:
         if hasattr(self, "node"):
             return self.node.board_rev
-        return getattr(self, "_board_rev", "1.0")
+        return getattr(self, "_board_rev", DEFAULT_BOARD_REV)
 
     @board_rev.setter
     def board_rev(self, val: str) -> None:
@@ -174,7 +180,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def installed_version(self) -> str:
         if hasattr(self, "node"):
             return self.node.installed_version
-        return getattr(self, "_installed_version", "1.0.0")
+        return getattr(self, "_installed_version", DEFAULT_FIRMWARE_VERSION)
 
     @installed_version.setter
     def installed_version(self, val: str) -> None:
@@ -351,7 +357,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             await self.node._async_handle_state_change()
             self.is_online = self.node.is_online
 
-    async def async_check_reachability(self, timeout: float = 0.8) -> bool:
+    async def async_check_reachability(self, timeout: float = PROBE_TIMEOUT_DEFAULT) -> bool:
         """Probe TCP ports to check device reachability over LAN delegating to node."""
         if hasattr(self, "node") and self.node is not None:
             return await self.node.async_check_reachability(timeout=timeout)

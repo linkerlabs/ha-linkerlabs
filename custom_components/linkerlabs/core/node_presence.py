@@ -15,7 +15,15 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event
 import homeassistant.util.dt as dt_util
 
-from ..const import CONF_HOST, DOMAIN
+from ..const import (
+    CONF_HOST,
+    DEFAULT_OTA_PORT,
+    DOMAIN,
+    PORT_ESPHOME_API,
+    PORT_HTTP_PROBE,
+    PROBE_TIMEOUT_DEFAULT,
+    TELEMETRY_CONSECUTIVE_TIMEOUTS_THRESHOLD,
+)
 from .helpers import async_get_parent_device
 
 _LOGGER = logging.getLogger(__name__)
@@ -61,7 +69,7 @@ class NodePresenceManager:
         mac: str,
         entry: ConfigEntry | None = None,
         default_host: str = "",
-        ota_port: int = 3232,
+        ota_port: int = DEFAULT_OTA_PORT,
         on_presence_change: Callable[[bool], None] | None = None,
     ) -> None:
         """Initialize the presence engine."""
@@ -144,8 +152,8 @@ class NodePresenceManager:
             if self._consecutive_timeouts == 1:
                 if self._state == PresenceState.ONLINE:
                     self._transition_to(PresenceState.UNRESPONSIVE)
-            elif self._consecutive_timeouts >= 2:
-                # 2 consecutive timeouts -> verify physical reachability over TCP
+            elif self._consecutive_timeouts >= TELEMETRY_CONSECUTIVE_TIMEOUTS_THRESHOLD:
+                # Consecutive timeouts -> verify physical reachability over TCP
                 if hasattr(self.hass, "async_create_task"):
                     self.hass.async_create_task(self._async_verify_reachability())
 
@@ -193,7 +201,7 @@ class NodePresenceManager:
             if self.on_presence_change:
                 self.on_presence_change(new_online)
 
-    async def _async_verify_reachability(self, timeout: float = 0.8) -> bool:
+    async def _async_verify_reachability(self, timeout: float = PROBE_TIMEOUT_DEFAULT) -> bool:
         """Active socket probe to verify reachability and update presence state."""
         async with self._probe_lock:
             reachable = await self.async_check_reachability(timeout=timeout)
@@ -300,9 +308,9 @@ class NodePresenceManager:
 
         await self._async_verify_reachability()
 
-    async def async_check_reachability(self, timeout: float = 0.8) -> bool:
-        """Check TCP reachability of the device over LAN without slamming API port 6053."""
-        for port in (self.ota_port, 80):
+    async def async_check_reachability(self, timeout: float = PROBE_TIMEOUT_DEFAULT) -> bool:
+        """Check TCP reachability of the device over LAN without slamming API port."""
+        for port in (self.ota_port, PORT_HTTP_PROBE):
             writer = None
             try:
                 reader, writer = await asyncio.wait_for(

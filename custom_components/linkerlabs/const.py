@@ -20,13 +20,16 @@ MANUFACTURER: Final = "LinkerLabs"
 
 # Default Network Ports
 DEFAULT_OTA_PORT: Final = 3232
+PORT_ESPHOME_API: Final = 6053
+PORT_HTTP_PROBE: Final = 80
 DEFAULT_DIAG_PORT: Final = 8888
 
 # Diagnostic Stream Watchdog & Buffering
 DIAG_HEARTBEAT_INTERVAL_SEC: Final = 4
 DIAG_BUFFER_MAX_LINES: Final = 500
+DIAG_CONNECT_TIMEOUT_SEC: Final = 5.0
 
-# Configuration Keys
+# Configuration & Options Keys
 CONF_HOST: Final = "host"
 CONF_OTA_PORT: Final = "ota_port"
 CONF_PASSWORD: Final = "password"
@@ -38,6 +41,64 @@ CONF_FIRMWARE_VERSION: Final = "firmware_version"
 CONF_ACTIVE_SLOT: Final = "active_slot"
 CONF_TARGET_BRAND: Final = "target_brand"
 CONF_GITHUB_TOKEN: Final = "github_token"
+CONF_RELEASE_CHANNEL: Final = "release_channel"
+CONF_GITHUB_REPO: Final = "github_repo"
+CONF_TELEMETRY_MODE: Final = "telemetry_mode"
+
+# Release Channels
+CHANNEL_STABLE: Final = "stable"
+CHANNEL_PRERELEASE: Final = "prerelease"
+DEFAULT_RELEASE_CHANNEL: Final = CHANNEL_STABLE
+
+# Telemetry Modes & Cadences
+TELEMETRY_MODE_RESPONSIVE: Final = "responsive"
+TELEMETRY_MODE_ECO: Final = "eco"
+DEFAULT_TELEMETRY_MODE: Final = TELEMETRY_MODE_RESPONSIVE
+
+TELEMETRY_INTERVAL_FOCUSED_RESPONSIVE: Final = 1.0
+TELEMETRY_INTERVAL_FOCUSED_ECO: Final = 2.5
+TELEMETRY_INTERVAL_RELAXED_RESPONSIVE: Final = 15.0
+TELEMETRY_INTERVAL_RELAXED_ECO: Final = 30.0
+TELEMETRY_RPC_TIMEOUT_SEC: Final = 3.0
+TELEMETRY_FAST_TIMEOUT_SEC: Final = 1.5
+TELEMETRY_CONSECUTIVE_TIMEOUTS_THRESHOLD: Final = 2
+
+# Reachability Probing Timeouts
+PROBE_TIMEOUT_DEFAULT: Final = 0.8
+PROBE_TIMEOUT_EXTENDED: Final = 1.0
+PROBE_TIMEOUT_DISCOVERY: Final = 1.5
+PROBE_TIMEOUT_HYDRATION: Final = 4.0
+
+# Board Reboot & Post-OTA Lifecycle
+REBOOT_INITIAL_SETTLE_SEC: Final = 4.0
+REBOOT_MAX_TIMEOUT_SEC: Final = 45.0
+REBOOT_POLL_INTERVAL_SEC: Final = 1.5
+POST_RECONNECT_TELEMETRY_DELAY_SEC: Final = 2.0
+
+# Hardware & Identity Defaults
+DEFAULT_MODEL: Final = "openhvac"
+DEFAULT_BOARD_REV: Final = "1.0"
+DEFAULT_BRAND: Final = "mitsubishi"
+DEFAULT_FIRMWARE_VERSION: Final = "1.0.0"
+DEFAULT_ACTIVE_SLOT: Final = "ota_0"
+SKU_PREFIX: Final = "LL-OH10-"
+DEFAULT_MAC_SUFFIX_LEN: Final = 5
+
+# Home Assistant Bus Events & Service Suffixes
+ESPHOME_DOMAIN: Final = "esphome"
+EVENT_OPENHVAC_TELEMETRY: Final = "openhvac_telemetry_event"
+EVENT_ESPHOME_TELEMETRY: Final = "esphome.openhvac_telemetry_event"
+SERVICE_SUFFIX_REQUEST_TELEMETRY: Final = "request_telemetry"
+SWITCH_SUFFIX_VERBOSE_DEBUG: Final = "verbose_debug"
+SWITCH_SUFFIX_VERBOSE_UART: Final = "verbose_uart_sniffer"
+
+# Storage & Cache Identifiers
+STORAGE_METADATA_KEY: Final = f"{DOMAIN}.metadata"
+STORAGE_METADATA_VERSION: Final = 1
+CACHE_DIR_NAME: Final = "openhvac_cache"
+CACHE_RELEASES_FILE: Final = "releases.json"
+ENV_GITHUB_TOKEN: Final = "OPENHVAC_GITHUB_TOKEN"
+URL_PANEL_NAVIGATE: Final = "homeassistant://navigate/openhvac"
 
 # Frontend Assets & URLs
 URL_BASE: Final = "/linkerlabs_dist"
@@ -52,6 +113,10 @@ GITHUB_API_RELEASES_URL: Final = (
     f"https://api.github.com/repos/{GITHUB_FIRMWARE_REPO}/releases"
 )
 MANIFEST_FILENAME: Final = "release_manifest.json"
+GITHUB_TIMEOUT_RELEASES_SEC: Final = 15
+GITHUB_TIMEOUT_MANIFEST_SEC: Final = 20
+GITHUB_TIMEOUT_BINARY_SEC: Final = 90
+GITHUB_UPDATE_CHECK_INTERVAL_HOURS: Final = 6
 
 # Supported Platforms for the Supervisor Plane (Single Source of Truth)
 PLATFORMS: Final = [
@@ -60,6 +125,3 @@ PLATFORMS: Final = [
     Platform.SELECT,
     Platform.SENSOR,
 ]
-
-# Update Cadences
-GITHUB_UPDATE_CHECK_INTERVAL_HOURS: Final = 6

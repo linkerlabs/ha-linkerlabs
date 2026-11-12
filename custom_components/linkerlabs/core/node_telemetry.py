@@ -10,6 +10,21 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
 
+from ..const import (
+    CONF_TELEMETRY_MODE,
+    DEFAULT_MAC_SUFFIX_LEN,
+    DEFAULT_TELEMETRY_MODE,
+    ESPHOME_DOMAIN,
+    PROBE_TIMEOUT_DEFAULT,
+    SERVICE_SUFFIX_REQUEST_TELEMETRY,
+    TELEMETRY_FAST_TIMEOUT_SEC,
+    TELEMETRY_INTERVAL_FOCUSED_ECO,
+    TELEMETRY_INTERVAL_FOCUSED_RESPONSIVE,
+    TELEMETRY_INTERVAL_RELAXED_ECO,
+    TELEMETRY_INTERVAL_RELAXED_RESPONSIVE,
+    TELEMETRY_MODE_ECO,
+    TELEMETRY_RPC_TIMEOUT_SEC,
+)
 from .helpers import async_get_parent_device, clean_mac, mac_suffix
 from .node_presence import PresenceSignal
 
@@ -88,14 +103,14 @@ class NodeTelemetryManager:
     ) -> str | None:
         """Resolve the exact esphome service name for this device."""
         if esphome_services is None:
-            esphome_services = self.hass.services.async_services().get("esphome", {})
+            esphome_services = self.hass.services.async_services().get(ESPHOME_DOMAIN, {})
 
         clean = clean_mac(self.mac).lower()
-        suffix = mac_suffix(self.mac, 6).lower()
+        suffix = mac_suffix(self.mac, DEFAULT_MAC_SUFFIX_LEN).lower()
         parent = async_get_parent_device(self.hass, self.mac)
 
         for s_name in esphome_services:
-            if s_name.endswith("request_telemetry"):
+            if s_name.endswith(SERVICE_SUFFIX_REQUEST_TELEMETRY):
                 s_lower = s_name.lower()
                 if clean in s_lower or suffix in s_lower:
                     return s_name
@@ -103,18 +118,18 @@ class NodeTelemetryManager:
         if parent and parent.name:
             parent_slug = parent.name.lower().replace(" ", "_").replace("-", "_")
             for s_name in esphome_services:
-                if s_name.endswith("request_telemetry"):
+                if s_name.endswith(SERVICE_SUFFIX_REQUEST_TELEMETRY):
                     if parent_slug in s_name.lower():
                         return s_name
 
-        telemetry_candidates = [s for s in esphome_services if s.endswith("request_telemetry")]
+        telemetry_candidates = [s for s in esphome_services if s.endswith(SERVICE_SUFFIX_REQUEST_TELEMETRY)]
         if len(telemetry_candidates) == 1:
             return telemetry_candidates[0]
 
         return None
 
     async def async_request_advanced_telemetry(
-        self, timeout: float = 3.0, is_flashing: bool = False
+        self, timeout: float = TELEMETRY_RPC_TIMEOUT_SEC, is_flashing: bool = False
     ) -> dict[str, Any]:
         """Trigger ESPHome request_telemetry service and return structured telemetry data."""
         if is_flashing or self._rpc_lock.locked():
@@ -135,7 +150,7 @@ class NodeTelemetryManager:
                 response = None
                 try:
                     response = await self.hass.services.async_call(
-                        "esphome",
+                        ESPHOME_DOMAIN,
                         matched_service,
                         blocking=True,
                         return_response=True,
@@ -247,7 +262,7 @@ class NodeTelemetryManager:
 
                 # 3. Telemetry RPC execution
                 try:
-                    await self.async_request_advanced_telemetry(timeout=1.5)
+                    await self.async_request_advanced_telemetry(timeout=TELEMETRY_FAST_TIMEOUT_SEC)
                 except Exception as poll_err:
                     _LOGGER.debug(
                         "Telemetry poll error for %s (%s); triggering fast reachability probe",
@@ -256,11 +271,17 @@ class NodeTelemetryManager:
                     )
                     # Trigger instant failover reachability probe on failure
                     if hasattr(node, "presence"):
-                        await node.presence.async_check_reachability(timeout=0.8)
+                        await node.presence.async_check_reachability(timeout=PROBE_TIMEOUT_DEFAULT)
 
-                # 4. Adaptive wait: 1.0s for focused/debug nodes; 15.0s relaxed heartbeat for collapsed fleet nodes
+                # 4. Adaptive wait: options-driven cadence (Responsive vs Eco)
                 # Using wait_for on _wake_event allows instant wakeup as soon as user expands card in UI
-                poll_interval = 1.0 if is_high_cadence else 15.0
+                options = node.entry.options if (node.entry and hasattr(node.entry, "options")) else {}
+                telemetry_mode = options.get(CONF_TELEMETRY_MODE, DEFAULT_TELEMETRY_MODE)
+                if telemetry_mode == TELEMETRY_MODE_ECO:
+                    poll_interval = TELEMETRY_INTERVAL_FOCUSED_ECO if is_high_cadence else TELEMETRY_INTERVAL_RELAXED_ECO
+                else:
+                    poll_interval = TELEMETRY_INTERVAL_FOCUSED_RESPONSIVE if is_high_cadence else TELEMETRY_INTERVAL_RELAXED_RESPONSIVE
+
                 try:
                     await asyncio.wait_for(self._wake_event.wait(), timeout=poll_interval)
                     self._wake_event.clear()

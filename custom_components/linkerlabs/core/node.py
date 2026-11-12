@@ -12,7 +12,16 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
 import homeassistant.util.dt as dt_util
 
-from ..const import CONF_TARGET_BRAND, DOMAIN, MANUFACTURER
+from ..const import (
+    CONF_TARGET_BRAND,
+    DEFAULT_MAC_SUFFIX_LEN,
+    DOMAIN,
+    MANUFACTURER,
+    PROBE_TIMEOUT_DEFAULT,
+    PROBE_TIMEOUT_EXTENDED,
+    PROBE_TIMEOUT_HYDRATION,
+    TELEMETRY_RPC_TIMEOUT_SEC,
+)
 from ..net.github_client import (
     GitHubReleaseManager,
     normalize_brand,
@@ -174,7 +183,7 @@ class OpenHVACNodeController:
         """Handle state change event delegating to presence manager."""
         await self._presence._async_handle_state_change()
 
-    async def async_check_reachability(self, timeout: float = 0.8) -> bool:
+    async def async_check_reachability(self, timeout: float = PROBE_TIMEOUT_DEFAULT) -> bool:
         """Check TCP reachability over LAN (ports 3232 / 80)."""
         return await self._presence.async_check_reachability(timeout=timeout)
 
@@ -184,7 +193,7 @@ class OpenHVACNodeController:
         self.async_notify_listeners()
         self._telemetry.trigger_wake()
         if new_online and not self.advanced_telemetry and hasattr(self.hass, "async_create_task"):
-            self.hass.async_create_task(self.async_request_advanced_telemetry(timeout=4.0))
+            self.hass.async_create_task(self.async_request_advanced_telemetry(timeout=PROBE_TIMEOUT_HYDRATION))
         if self.hub:
             self.hub.async_dispatch("node_status", {
                 "node_id": self.node_id,
@@ -280,7 +289,7 @@ class OpenHVACNodeController:
         """Callback fired by telemetry manager when fresh metrics arrive."""
         self.async_notify_listeners()
 
-    async def async_request_advanced_telemetry(self, timeout: float = 3.0) -> dict[str, Any]:
+    async def async_request_advanced_telemetry(self, timeout: float = TELEMETRY_RPC_TIMEOUT_SEC) -> dict[str, Any]:
         """Request telemetry via ESPHome Native API RPC."""
         return await self._telemetry.async_request_advanced_telemetry(
             timeout=timeout, is_flashing=self.ota_in_progress
@@ -483,12 +492,12 @@ class OpenHVACNodeController:
         self._telemetry.async_start_polling()
         if hasattr(self.hass, "async_create_task"):
             self.hass.async_create_task(self.async_refresh_releases())
-            self.hass.async_create_task(self.async_check_reachability(timeout=1.0))
+            self.hass.async_create_task(self.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED))
             if not self.advanced_telemetry:
-                self.hass.async_create_task(self.async_request_advanced_telemetry(timeout=4.0))
+                self.hass.async_create_task(self.async_request_advanced_telemetry(timeout=PROBE_TIMEOUT_HYDRATION))
         else:
             await self.async_refresh_releases()
-            await self.async_check_reachability(timeout=1.0)
+            await self.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED)
 
     async def async_teardown(self) -> None:
         """Clean teardown on unload."""

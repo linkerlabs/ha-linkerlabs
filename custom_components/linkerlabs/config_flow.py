@@ -15,19 +15,37 @@ from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from .const import (
+    CHANNEL_PRERELEASE,
+    CHANNEL_STABLE,
     CONF_ACTIVE_SLOT,
     CONF_BOARD_REV,
     CONF_BRAND,
     CONF_FIRMWARE_VERSION,
+    CONF_GITHUB_REPO,
     CONF_GITHUB_TOKEN,
     CONF_HOST,
     CONF_MAC,
     CONF_MODEL,
     CONF_OTA_PORT,
     CONF_PASSWORD,
+    CONF_RELEASE_CHANNEL,
     CONF_TARGET_BRAND,
+    CONF_TELEMETRY_MODE,
+    DEFAULT_ACTIVE_SLOT,
+    DEFAULT_BOARD_REV,
+    DEFAULT_BRAND,
+    DEFAULT_FIRMWARE_VERSION,
+    DEFAULT_MAC_SUFFIX_LEN,
+    DEFAULT_MODEL,
     DEFAULT_OTA_PORT,
+    DEFAULT_RELEASE_CHANNEL,
+    DEFAULT_TELEMETRY_MODE,
     DOMAIN,
+    GITHUB_FIRMWARE_REPO,
+    PORT_ESPHOME_API,
+    PROBE_TIMEOUT_DISCOVERY,
+    TELEMETRY_MODE_ECO,
+    TELEMETRY_MODE_RESPONSIVE,
 )
 from .core.helpers import (
     async_get_unmanaged_openhvac_candidates,
@@ -89,16 +107,16 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         config_data = LinkerLabsConfigData(
             host=discovery_info.host,
             mac=formatted_mac,
-            model=str(props.get("model", "openhvac")),
-            board_rev=str(props.get("hw_rev", "1.0")),
-            brand=str(props.get("brand", "mitsubishi")),
-            firmware_version=str(props.get("version", "1.0.0")),
-            active_slot=str(props.get("slot") or props.get("active_slot") or "ota_0"),
+            model=str(props.get("model", DEFAULT_MODEL)),
+            board_rev=str(props.get("hw_rev", DEFAULT_BOARD_REV)),
+            brand=str(props.get("brand", DEFAULT_BRAND)),
+            firmware_version=str(props.get("version", DEFAULT_FIRMWARE_VERSION)),
+            active_slot=str(props.get("slot") or props.get("active_slot") or DEFAULT_ACTIVE_SLOT),
             ota_port=discovery_info.port or DEFAULT_OTA_PORT,
         )
         self._discovered_device = config_data.to_dict()
 
-        suffix = mac_suffix(formatted_mac, 5)
+        suffix = mac_suffix(formatted_mac, DEFAULT_MAC_SUFFIX_LEN)
         self.context["title_placeholders"] = {
             "name": f"LinkerLabs {config_data.model.upper()} ({suffix})",
         }
@@ -131,16 +149,16 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         config_data = LinkerLabsConfigData(
             host=discovery_info.ip,
             mac=formatted_mac,
-            model="openhvac",
-            board_rev="1.0",
-            brand="mitsubishi",
-            firmware_version="1.0.0",
-            active_slot="ota_0",
+            model=DEFAULT_MODEL,
+            board_rev=DEFAULT_BOARD_REV,
+            brand=DEFAULT_BRAND,
+            firmware_version=DEFAULT_FIRMWARE_VERSION,
+            active_slot=DEFAULT_ACTIVE_SLOT,
             ota_port=DEFAULT_OTA_PORT,
         )
         self._discovered_device = config_data.to_dict()
 
-        suffix = mac_suffix(formatted_mac, 5)
+        suffix = mac_suffix(formatted_mac, DEFAULT_MAC_SUFFIX_LEN)
         self.context["title_placeholders"] = {
             "name": f"LinkerLabs {config_data.model.upper()} ({suffix})",
         }
@@ -152,15 +170,15 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Confirm discovery of a LinkerLabs device with a single click."""
         mac = self._discovered_device.get(CONF_MAC, "")
         if user_input is not None:
-            model = self._discovered_device.get(CONF_MODEL, "openhvac").upper()
-            suffix = mac_suffix(mac, 5)
+            model = self._discovered_device.get(CONF_MODEL, DEFAULT_MODEL).upper()
+            suffix = mac_suffix(mac, DEFAULT_MAC_SUFFIX_LEN)
             return self.async_create_entry(
                 title=f"LinkerLabs {model} ({suffix})",
                 data=self._discovered_device,
             )
 
-        model = self._discovered_device.get(CONF_MODEL, "openhvac").upper()
-        hw_rev = self._discovered_device.get(CONF_BOARD_REV, "1.0")
+        model = self._discovered_device.get(CONF_MODEL, DEFAULT_MODEL).upper()
+        hw_rev = self._discovered_device.get(CONF_BOARD_REV, DEFAULT_BOARD_REV)
         return self.async_show_form(
             step_id="zeroconf_confirm",
             description_placeholders={
@@ -191,8 +209,8 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             )
 
         self._discovered_device = discovery_info
-        model = discovery_info.get(CONF_MODEL, "openhvac").upper()
-        suffix = mac_suffix(mac, 5)
+        model = discovery_info.get(CONF_MODEL, DEFAULT_MODEL).upper()
+        suffix = mac_suffix(mac, DEFAULT_MAC_SUFFIX_LEN)
         self.context["title_placeholders"] = {
             "name": f"LinkerLabs {model} ({suffix})",
         }
@@ -221,7 +239,7 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     mac=candidate.mac,
                     brand=candidate.brand,
                 )
-                suffix = mac_suffix(candidate.mac, 5)
+                suffix = mac_suffix(candidate.mac, DEFAULT_MAC_SUFFIX_LEN)
                 return self.async_create_entry(
                     title=f"LinkerLabs OPENHVAC ({suffix})",
                     data=config_data.to_dict(),
@@ -256,7 +274,7 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             # Look up physical MAC from existing ESPHome entry or fallback to host
             mac = host
             companion_found = False
-            for entry in self.hass.config_entries.async_entries("esphome"):
+            for entry in self.hass.config_entries.async_entries(ESPHOME_DOMAIN):
                 if str(entry.data.get("host")).lower() == host.lower():
                     mac = entry.unique_id or host
                     companion_found = True
@@ -265,12 +283,12 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             # Pre-flight LAN reachability check when adding standalone
             if not companion_found:
                 reachable = False
-                for port in (ota_port, 6053):
+                for port in (ota_port, PORT_ESPHOME_API):
                     writer = None
                     try:
                         reader, writer = await asyncio.wait_for(
                             asyncio.open_connection(host, port),
-                            timeout=1.5,
+                            timeout=PROBE_TIMEOUT_DISCOVERY,
                         )
                         reachable = True
                         break
@@ -299,7 +317,7 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     ota_port=ota_port,
                     password=password,
                 )
-                suffix = mac_suffix(formatted_mac, 5)
+                suffix = mac_suffix(formatted_mac, DEFAULT_MAC_SUFFIX_LEN)
                 return self.async_create_entry(
                     title=f"LinkerLabs Device ({suffix})",
                     data=config_data.to_dict(),
@@ -344,12 +362,19 @@ class LinkerLabsOptionsFlowHandler(config_entries.OptionsFlowWithReload):
             target_brand = normalize_brand(user_input.get(CONF_TARGET_BRAND, coordinator.brand))
             target_ver = normalize_version(user_input.get(CONF_FIRMWARE_VERSION, coordinator.installed_version))
             token = str(user_input.get(CONF_GITHUB_TOKEN, "")).strip()
+            release_channel = user_input.get(CONF_RELEASE_CHANNEL, DEFAULT_RELEASE_CHANNEL)
+            telemetry_mode = user_input.get(CONF_TELEMETRY_MODE, DEFAULT_TELEMETRY_MODE)
+            github_repo = str(user_input.get(CONF_GITHUB_REPO, GITHUB_FIRMWARE_REPO)).strip() or GITHUB_FIRMWARE_REPO
+
             coordinator.target_brand = target_brand
             coordinator.target_firmware_version = target_ver
 
             data: dict[str, Any] = {
                 CONF_TARGET_BRAND: target_brand,
                 CONF_FIRMWARE_VERSION: target_ver,
+                CONF_RELEASE_CHANNEL: release_channel,
+                CONF_TELEMETRY_MODE: telemetry_mode,
+                CONF_GITHUB_REPO: github_repo,
             }
             if token:
                 data[CONF_GITHUB_TOKEN] = token
@@ -364,6 +389,15 @@ class LinkerLabsOptionsFlowHandler(config_entries.OptionsFlowWithReload):
             self.config_entry.options.get(CONF_GITHUB_TOKEN)
             or self.config_entry.data.get(CONF_GITHUB_TOKEN)
             or ""
+        )
+        current_channel = self.config_entry.options.get(
+            CONF_RELEASE_CHANNEL, DEFAULT_RELEASE_CHANNEL
+        )
+        current_telemetry_mode = self.config_entry.options.get(
+            CONF_TELEMETRY_MODE, DEFAULT_TELEMETRY_MODE
+        )
+        current_repo = self.config_entry.options.get(
+            CONF_GITHUB_REPO, GITHUB_FIRMWARE_REPO
         )
 
         schema = vol.Schema(
@@ -386,12 +420,44 @@ class LinkerLabsOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                         mode=selector.SelectSelectorMode.DROPDOWN,
                     )
                 ),
+                vol.Required(
+                    CONF_RELEASE_CHANNEL,
+                    default=current_channel,
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=[
+                            {"value": CHANNEL_STABLE, "label": "Stable Releases Only"},
+                            {"value": CHANNEL_PRERELEASE, "label": "Include Pre-releases (Alpha / Beta)"},
+                        ],
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Required(
+                    CONF_TELEMETRY_MODE,
+                    default=current_telemetry_mode,
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=[
+                            {"value": TELEMETRY_MODE_RESPONSIVE, "label": "Responsive (1.0s focused / 15s fleet)"},
+                            {"value": TELEMETRY_MODE_ECO, "label": "Eco Mode (2.5s focused / 30s fleet)"},
+                        ],
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
                 vol.Optional(
                     CONF_GITHUB_TOKEN,
                     default=current_token,
                 ): selector.TextSelector(
                     selector.TextSelectorConfig(
                         type=selector.TextSelectorType.PASSWORD,
+                    )
+                ),
+                vol.Optional(
+                    CONF_GITHUB_REPO,
+                    default=current_repo,
+                ): selector.TextSelector(
+                    selector.TextSelectorConfig(
+                        type=selector.TextSelectorType.TEXT,
                     )
                 ),
             }

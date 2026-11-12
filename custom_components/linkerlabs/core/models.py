@@ -16,6 +16,12 @@ from ..const import (
     CONF_MAC,
     CONF_MODEL,
     CONF_OTA_PORT,
+    DEFAULT_ACTIVE_SLOT,
+    DEFAULT_BOARD_REV,
+    DEFAULT_BRAND,
+    DEFAULT_FIRMWARE_VERSION,
+    DEFAULT_MAC_SUFFIX_LEN,
+    DEFAULT_MODEL,
     DEFAULT_OTA_PORT,
 )
 
@@ -26,11 +32,11 @@ class LinkerLabsConfigData:
 
     host: str
     mac: str
-    model: str = "openhvac"
-    board_rev: str = "1.0"
-    brand: str = "mitsubishi"
-    firmware_version: str = "1.0.0"
-    active_slot: str = "ota_0"
+    model: str = DEFAULT_MODEL
+    board_rev: str = DEFAULT_BOARD_REV
+    brand: str = DEFAULT_BRAND
+    firmware_version: str = DEFAULT_FIRMWARE_VERSION
+    active_slot: str = DEFAULT_ACTIVE_SLOT
     ota_port: int = DEFAULT_OTA_PORT
     password: str | None = None
 
@@ -45,11 +51,11 @@ class LinkerLabsConfigData:
         return cls(
             host=str(data.get(CONF_HOST, "")).strip(),
             mac=str(data.get(CONF_MAC, "")).strip(),
-            model=str(data.get(CONF_MODEL, "openhvac")).strip().lower(),
-            board_rev=str(data.get(CONF_BOARD_REV, "1.0")).strip(),
-            brand=str(data.get(CONF_BRAND, "mitsubishi")).strip().lower(),
-            firmware_version=str(data.get(CONF_FIRMWARE_VERSION, "1.0.0")).strip(),
-            active_slot=str(data.get(CONF_ACTIVE_SLOT, "ota_0")).strip(),
+            model=str(data.get(CONF_MODEL, DEFAULT_MODEL)).strip().lower(),
+            board_rev=str(data.get(CONF_BOARD_REV, DEFAULT_BOARD_REV)).strip(),
+            brand=str(data.get(CONF_BRAND, DEFAULT_BRAND)).strip().lower(),
+            firmware_version=str(data.get(CONF_FIRMWARE_VERSION, DEFAULT_FIRMWARE_VERSION)).strip(),
+            active_slot=str(data.get(CONF_ACTIVE_SLOT, DEFAULT_ACTIVE_SLOT)).strip(),
             ota_port=int(data.get(CONF_OTA_PORT, DEFAULT_OTA_PORT)),
             password=data.get(CONF_PASSWORD),
         )
@@ -80,12 +86,12 @@ class OpenHVACDiscoveryCandidate:
     host: str
     mac: str
     brand: str
-    model: str = "openhvac"
-    hw_rev: str = "1.0"
+    model: str = DEFAULT_MODEL
+    hw_rev: str = DEFAULT_BOARD_REV
 
     @property
     def display_name(self) -> str:
         """Format friendly dropdown label for config flow."""
-        mac_suffix = self.mac[-5:] if self.mac else ""
+        mac_suffix = self.mac[-DEFAULT_MAC_SUFFIX_LEN:] if self.mac else ""
         mac_hint = f" - {mac_suffix}" if mac_suffix else ""
         return f"{self.title} ({self.host}{mac_hint})"

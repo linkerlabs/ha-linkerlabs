@@ -16,10 +16,18 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from ..const import (
+    CACHE_DIR_NAME,
+    CACHE_RELEASES_FILE,
+    CONF_GITHUB_REPO,
     CONF_GITHUB_TOKEN,
+    DEFAULT_BRAND,
     DOMAIN,
+    ENV_GITHUB_TOKEN,
     GITHUB_API_RELEASES_URL,
     GITHUB_FIRMWARE_REPO,
+    GITHUB_TIMEOUT_BINARY_SEC,
+    GITHUB_TIMEOUT_MANIFEST_SEC,
+    GITHUB_TIMEOUT_RELEASES_SEC,
     MANIFEST_FILENAME,
 )
 
@@ -37,7 +45,7 @@ def normalize_brand(raw_brand: str | None) -> str:
         'Carrier' -> 'carrier'
     """
     if not raw_brand:
-        return "mitsubishi"
+        return DEFAULT_BRAND
     s = raw_brand.lower().strip()
     if "." in s:
         s = s.split(".")[-1]
@@ -206,7 +214,7 @@ class GitHubReleaseManager:
         self._token: str | None = token
         self._etag: str | None = None
         self._cached_releases: list[dict[str, Any]] = []
-        self._cache_dir: Path = Path(hass.config.path(".storage", "openhvac_cache"))
+        self._cache_dir: Path = Path(hass.config.path(".storage", CACHE_DIR_NAME))
         self._releases_dir: Path = Path(__file__).parents[1] / "releases"
 
     def _resolve_token(self) -> str | None:
@@ -224,7 +232,7 @@ class GitHubReleaseManager:
 
         # 3. Environment variables
         token = (
-            os.environ.get("OPENHVAC_GITHUB_TOKEN")
+            os.environ.get(ENV_GITHUB_TOKEN)
             or os.environ.get("GITHUB_TOKEN")
             or os.environ.get("GH_TOKEN")
         )
@@ -262,7 +270,7 @@ class GitHubReleaseManager:
 
         try:
             async with self._session.get(
-                GITHUB_API_RELEASES_URL, headers=headers, timeout=15
+                GITHUB_API_RELEASES_URL, headers=headers, timeout=GITHUB_TIMEOUT_RELEASES_SEC
             ) as response:
                 if response.status == 304:
                     _LOGGER.debug("GitHub releases unchanged (HTTP 304 Not Modified)")
@@ -278,7 +286,7 @@ class GitHubReleaseManager:
                         "Fetched %d releases from GitHub", len(self._cached_releases)
                     )
                     # Cache to .storage
-                    cache_file = self._cache_dir / "releases.json"
+                    cache_file = self._cache_dir / CACHE_RELEASES_FILE
                     await self.hass.async_add_executor_job(
                         cache_file.write_text, json.dumps(self._cached_releases), "utf-8"
                     )
@@ -304,7 +312,7 @@ class GitHubReleaseManager:
             _LOGGER.debug("Could not reach GitHub Releases API (%s), checking local catalog", err)
 
         # 1. Fallback: check cached releases.json in .storage
-        cached_file = self._cache_dir / "releases.json"
+        cached_file = self._cache_dir / CACHE_RELEASES_FILE
         if cached_file.exists():
             try:
                 content = await self.hass.async_add_executor_job(cached_file.read_text, "utf-8")
@@ -518,7 +526,7 @@ class GitHubReleaseManager:
 
                 if download_url:
                     try:
-                        async with self._session.get(download_url, headers=headers, timeout=20) as resp:
+                        async with self._session.get(download_url, headers=headers, timeout=GITHUB_TIMEOUT_MANIFEST_SEC) as resp:
                             if resp.status == 200:
                                 raw_bytes = await resp.read()
                                 data = json.loads(raw_bytes.decode("utf-8"))
@@ -733,7 +741,7 @@ class GitHubReleaseManager:
                 if download_url:
                     _LOGGER.info("Downloading %s from GitHub: %s", target_filename, download_url)
                     try:
-                        async with self._session.get(download_url, headers=headers, timeout=90) as resp:
+                        async with self._session.get(download_url, headers=headers, timeout=GITHUB_TIMEOUT_BINARY_SEC) as resp:
                             if resp.status == 200:
                                 content = await resp.read()
                                 if content.startswith(b"<!DOCTYPE html>") or content.startswith(b"<html"):

@@ -14,7 +14,14 @@ from homeassistant.helpers.device_registry import EVENT_DEVICE_REGISTRY_UPDATED
 from homeassistant.helpers.entity_registry import EVENT_ENTITY_REGISTRY_UPDATED
 from homeassistant.helpers.storage import Store
 
-from ..const import DOMAIN
+from ..const import (
+    DOMAIN,
+    EVENT_ESPHOME_TELEMETRY,
+    EVENT_OPENHVAC_TELEMETRY,
+    PROBE_TIMEOUT_EXTENDED,
+    STORAGE_METADATA_KEY,
+    STORAGE_METADATA_VERSION,
+)
 from ..net.github_client import GitHubReleaseManager
 from ..net.terminal import OpenHVACTerminalManager
 from .helpers import async_get_unmanaged_openhvac_candidates, clean_mac
@@ -22,8 +29,8 @@ from .models import LinkerLabsConfigData
 
 _LOGGER = logging.getLogger(__name__)
 
-STORAGE_KEY = f"{DOMAIN}.metadata"
-STORAGE_VERSION = 1
+STORAGE_KEY = STORAGE_METADATA_KEY
+STORAGE_VERSION = STORAGE_METADATA_VERSION
 
 
 class OpenHVACFleetHub(MutableMapping[str, Any]):
@@ -38,7 +45,7 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
         self.hass = hass
         self.github_manager = GitHubReleaseManager(hass)
         self.terminal_manager = OpenHVACTerminalManager(hass)
-        self._store = Store[dict[str, Any]](hass, STORAGE_VERSION, STORAGE_KEY)
+        self._store = Store[dict[str, Any]](hass, STORAGE_METADATA_VERSION, STORAGE_METADATA_KEY)
         self._metadata: dict[str, dict[str, Any]] = {}
         self._nodes: dict[str, Any] = {}
         self._focused_node_id: str | None = None
@@ -310,7 +317,7 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
 
         async def _probe_single(target: Any) -> dict[str, Any]:
             start_time = loop.time()
-            is_online = await target.async_check_reachability(timeout=1.0)
+            is_online = await target.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED)
             elapsed_ms = round((loop.time() - start_time) * 1000, 1)
 
             entry_id_val = getattr(target, "entry_id", None) or (
@@ -479,10 +486,10 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
                     node.handle_telemetry_event(data)
 
         self._unsub_listeners.append(
-            self.hass.bus.async_listen("openhvac_telemetry_event", _on_telemetry_event)
+            self.hass.bus.async_listen(EVENT_OPENHVAC_TELEMETRY, _on_telemetry_event)
         )
         self._unsub_listeners.append(
-            self.hass.bus.async_listen("esphome.openhvac_telemetry_event", _on_telemetry_event)
+            self.hass.bus.async_listen(EVENT_ESPHOME_TELEMETRY, _on_telemetry_event)
         )
 
     async def async_teardown(self) -> None:

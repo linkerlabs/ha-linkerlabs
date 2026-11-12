@@ -9,7 +9,11 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
-from ..const import DOMAIN
+from ..const import (
+    DEFAULT_DIAG_PORT,
+    DOMAIN,
+    TELEMETRY_RPC_TIMEOUT_SEC,
+)
 from ..core.helpers import (
     async_get_unmanaged_openhvac_candidates,
     clean_mac,
@@ -436,7 +440,7 @@ async def ws_subscribe_terminal(
         connection.send_error(
             msg_id,
             "connection_failed",
-            f"Failed to connect to diagnostic terminal at {host}:8888: {err}",
+            f"Failed to connect to diagnostic terminal at {host}:{DEFAULT_DIAG_PORT}: {err}",
         )
         return
 
@@ -484,7 +488,7 @@ async def ws_send_terminal(
 @websocket_api.websocket_command({
     vol.Required("type"): WS_TYPE_REQUEST_DIAGNOSTICS,
     vol.Required("entry_id"): str,
-    vol.Optional("timeout", default=3.0): vol.Coerce(float),
+    vol.Optional("timeout", default=TELEMETRY_RPC_TIMEOUT_SEC): vol.Coerce(float),
 })
 @websocket_api.async_response
 async def ws_request_diagnostics(
@@ -497,7 +501,7 @@ async def ws_request_diagnostics(
     if not node:
         return
 
-    timeout = float(msg.get("timeout", 3.0))
+    timeout = float(msg.get("timeout", TELEMETRY_RPC_TIMEOUT_SEC))
     try:
         data = await node.async_request_advanced_telemetry(timeout=timeout)
         connection.send_result(msg["id"], {"diagnostics": data})

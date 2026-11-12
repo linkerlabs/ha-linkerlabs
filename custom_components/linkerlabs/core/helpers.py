@@ -17,7 +17,17 @@ from homeassistant.helpers.device_registry import (
     format_mac,
 )
 
-from ..const import CONF_HOST, CONF_MAC, DEFAULT_OTA_PORT, DOMAIN
+from ..const import (
+    CONF_HOST,
+    CONF_MAC,
+    DEFAULT_BRAND,
+    DEFAULT_MAC_SUFFIX_LEN,
+    DEFAULT_OTA_PORT,
+    DOMAIN,
+    ESPHOME_DOMAIN,
+    SKU_PREFIX,
+    URL_PANEL_NAVIGATE,
+)
 from .models import OpenHVACDiscoveryCandidate
 
 _LOGGER = logging.getLogger(__name__)
@@ -38,7 +48,7 @@ def format_mac_address(raw: str) -> str:
     return str(raw or "")
 
 
-def mac_suffix(raw: str, length: int = 6) -> str:
+def mac_suffix(raw: str, length: int = DEFAULT_MAC_SUFFIX_LEN) -> str:
     """Return uppercase trailing alphanumeric characters of a MAC address."""
     cleaned = clean_mac(raw)
     if len(cleaned) >= length:
@@ -46,7 +56,7 @@ def mac_suffix(raw: str, length: int = 6) -> str:
     return cleaned.upper() if cleaned else "DEV"
 
 
-def infer_brand_from_text(text: str, default: str = "mitsubishi") -> str:
+def infer_brand_from_text(text: str, default: str = DEFAULT_BRAND) -> str:
     """Deduce HVAC communication protocol/brand from device title, model, or metadata."""
     text_lower = str(text or "").lower()
     for brand in KNOWN_BRANDS:
@@ -121,16 +131,17 @@ def async_reconcile_device_attachment(
             try:
                 dev_reg.async_update_device(
                     parent.id,
-                    configuration_url="homeassistant://navigate/openhvac",
-                    serial_number=f"LL-OH10-{suffix}",
+                    configuration_url=URL_PANEL_NAVIGATE,
+                    serial_number=f"{SKU_PREFIX}{suffix}",
                 )
             except TypeError:
                 dev_reg.async_update_device(
                     parent.id,
-                    configuration_url="homeassistant://navigate/openhvac",
+                    configuration_url=URL_PANEL_NAVIGATE,
                 )
             _LOGGER.debug(
-                "Set OpenHVAC configuration_url and serial_number LL-OH10-%s for device %s",
+                "Set OpenHVAC configuration_url and serial_number %s%s for device %s",
+                SKU_PREFIX,
                 suffix,
                 parent.id,
             )
@@ -152,7 +163,7 @@ def async_get_device_area_name(hass: HomeAssistant, device: DeviceEntry | None) 
 
 def async_get_unmanaged_openhvac_candidates(hass: HomeAssistant) -> list[OpenHVACDiscoveryCandidate]:
     """Scan adopted ESPHome entries and return OpenHVAC controllers without LinkerLabs attached."""
-    esphome_entries = hass.config_entries.async_entries("esphome")
+    esphome_entries = hass.config_entries.async_entries(ESPHOME_DOMAIN)
     linkerlabs_entries = hass.config_entries.async_entries(DOMAIN)
 
     managed_macs = {clean_mac(e.data.get(CONF_MAC, "")) for e in linkerlabs_entries}

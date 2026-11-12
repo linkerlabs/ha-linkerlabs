@@ -10,6 +10,14 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
+from ..const import (
+    POST_RECONNECT_TELEMETRY_DELAY_SEC,
+    PROBE_TIMEOUT_EXTENDED,
+    REBOOT_INITIAL_SETTLE_SEC,
+    REBOOT_MAX_TIMEOUT_SEC,
+    REBOOT_POLL_INTERVAL_SEC,
+    TELEMETRY_RPC_TIMEOUT_SEC,
+)
 from .helpers import async_get_parent_device
 
 if TYPE_CHECKING:
@@ -53,7 +61,7 @@ class NodeActionsManager:
                             err,
                         )
 
-        return await self.node.async_check_reachability(timeout=1.0)
+        return await self.node.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED)
 
     async def async_rollback(self) -> bool:
         """Trigger slot rollback on ESP32 via btn_rollback_slot and verify reboot."""
@@ -133,10 +141,10 @@ class NodeActionsManager:
 
         # Wait for board reboot and verify slot switch
         try:
-            await asyncio.sleep(4.0)
+            await asyncio.sleep(REBOOT_INITIAL_SETTLE_SEC)
             reconnected = False
             reboot_start = time.monotonic()
-            while time.monotonic() - reboot_start < 45.0:
+            while time.monotonic() - reboot_start < REBOOT_MAX_TIMEOUT_SEC:
                 elapsed = int(time.monotonic() - reboot_start)
                 self.node.status_message = f"Awaiting board reboot after rollback ({elapsed}s)..."
                 self.node.async_notify_listeners()
@@ -152,19 +160,19 @@ class NodeActionsManager:
                         },
                     )
 
-                if await self.node.async_check_reachability(timeout=1.0):
+                if await self.node.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED):
                     reconnected = True
                     break
-                await asyncio.sleep(1.5)
+                await asyncio.sleep(REBOOT_POLL_INTERVAL_SEC)
 
             if reconnected:
                 self.node.status_message = (
                     "Reconnected! Verifying active partition after rollback..."
                 )
                 self.node.async_notify_listeners()
-                await asyncio.sleep(2.0)
+                await asyncio.sleep(POST_RECONNECT_TELEMETRY_DELAY_SEC)
 
-                telemetry = await self.node.async_request_advanced_telemetry(timeout=3.0)
+                telemetry = await self.node.async_request_advanced_telemetry(timeout=TELEMETRY_RPC_TIMEOUT_SEC)
                 running_slot = telemetry.get("active_slot") or self.node.active_slot
                 running_ver = telemetry.get("firmware_version") or self.node.installed_version
 

@@ -36,12 +36,13 @@
   "options": {
     "step": {
       "init": {
-        "title": "LinkerLabs Firmware Options",
-        "description": "Select the target brand profile and firmware version to configure.",
+        "title": "Configure LinkerLabs OpenHVAC",
+        "description": "Adjust firmware release channels, GitHub API credentials, and telemetry cadences.",
         "data": {
-          "target_brand": "Target Brand Profile",
-          "firmware_version": "Target Firmware Release",
-          "github_token": "GitHub Token (for private firmware releases)"
+          "github_token": "GitHub Personal Access Token (for rate limits / private repos)",
+          "release_channel": "Firmware Release Channel",
+          "telemetry_mode": "Telemetry Cadence Mode",
+          "github_repo": "Firmware GitHub Repository"
         }
       }
     }

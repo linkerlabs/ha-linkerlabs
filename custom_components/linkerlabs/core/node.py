@@ -35,7 +35,7 @@ from .helpers import (
     format_mac_address,
     mac_suffix,
 )
-from .models import LinkerLabsConfigData
+from .models import LinkerLabsConfigData, NodeInventoryData
 from .node_actions import NodeActionsManager
 from .node_presence import NodePresenceManager, PresenceSignal, PresenceState
 from .node_ota import NodeOtaManager
@@ -90,6 +90,7 @@ class OpenHVACNodeController:
         self.latest_stable_version: str | None = None
         self.latest_release_info: dict[str, Any] | None = None
         self.target_firmware_version: str | None = None
+        self._inventory: NodeInventoryData = NodeInventoryData()
 
         self._listeners: list[Callable[[], None]] = []
 
@@ -130,6 +131,11 @@ class OpenHVACNodeController:
     def telemetry(self) -> NodeTelemetryManager:
         """Return telemetry manager."""
         return self._telemetry
+
+    @property
+    def ota(self) -> NodeOtaManager:
+        """Return OTA manager."""
+        return self._ota
 
     # --- Presence Delegations ---
 
@@ -246,38 +252,39 @@ class OpenHVACNodeController:
 
     @property
     def custom_notes(self) -> str:
-        return self._telemetry.custom_notes
+        return self._inventory.custom_notes
 
     @custom_notes.setter
     def custom_notes(self, val: str) -> None:
-        self._telemetry.custom_notes = val
+        self._inventory.custom_notes = val
 
     @property
     def indoor_model(self) -> str:
-        return self._telemetry.indoor_model
+        return self._inventory.indoor_model
 
     @indoor_model.setter
     def indoor_model(self, val: str) -> None:
-        self._telemetry.indoor_model = val
+        self._inventory.indoor_model = val
 
     @property
     def outdoor_model(self) -> str:
-        return self._telemetry.outdoor_model
+        return self._inventory.outdoor_model
 
     @outdoor_model.setter
     def outdoor_model(self, val: str) -> None:
-        self._telemetry.outdoor_model = val
+        self._inventory.outdoor_model = val
 
     @property
     def location_tag(self) -> str:
-        return self._telemetry.location_tag
+        return self._inventory.location_tag
 
     @location_tag.setter
     def location_tag(self, val: str) -> None:
-        self._telemetry.location_tag = val
+        self._inventory.location_tag = val
 
     def hydrate_metadata(self, meta: dict[str, Any]) -> None:
         """Hydrate persistent metadata and last known telemetry."""
+        self._inventory = NodeInventoryData.from_dict(meta)
         self._telemetry.hydrate_metadata(meta)
 
     def handle_telemetry_event(self, data: dict[str, Any]) -> None:

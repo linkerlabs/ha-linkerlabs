@@ -13,7 +13,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN
+from .const import CONF_FIRMWARE_VERSION, CONF_TARGET_BRAND, DOMAIN
 from .coordinator import OpenHVACCoordinator
 from .entity import OpenHVACEntity
 from .net.github_client import normalize_brand, normalize_version
@@ -31,13 +31,23 @@ class OpenHVACSelectEntityDescription(SelectEntityDescription):
 
 
 async def _select_brand(coord: OpenHVACCoordinator, option: str) -> None:
-    coord.target_brand = normalize_brand(option)
+    brand = normalize_brand(option)
+    coord.target_brand = brand
     coord.async_update_listeners()
+    if coord.entry and hasattr(coord.hass.config_entries, "async_update_entry"):
+        options = dict(coord.entry.options or {})
+        options[CONF_TARGET_BRAND] = brand
+        coord.hass.config_entries.async_update_entry(coord.entry, options=options)
 
 
 async def _select_version(coord: OpenHVACCoordinator, option: str) -> None:
-    coord.target_firmware_version = normalize_version(option)
+    ver = normalize_version(option)
+    coord.target_firmware_version = ver
     coord.async_update_listeners()
+    if coord.entry and hasattr(coord.hass.config_entries, "async_update_entry"):
+        options = dict(coord.entry.options or {})
+        options[CONF_FIRMWARE_VERSION] = ver
+        coord.hass.config_entries.async_update_entry(coord.entry, options=options)
 
 
 SELECT_DESCRIPTIONS: tuple[OpenHVACSelectEntityDescription, ...] = (

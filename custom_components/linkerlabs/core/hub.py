@@ -192,7 +192,8 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
                 stable_brand_versions[b] = node_stable
                 if node_installed != node_stable:
                     outdated_stable += 1
-            for v in getattr(n, "available_versions", []):
+            versions = getattr(n, "available_releases", getattr(n, "available_versions", []))
+            for v in versions:
                 all_versions.add(v)
 
         has_stable_release = len(stable_brand_versions) > 0
@@ -503,7 +504,6 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
                 if clean:
                     node_meta = self._metadata.setdefault(clean, {})
                     node_meta["last_telemetry"] = data
-                    self.hass.async_create_task(self._store.async_save(self._metadata))
 
                 if hasattr(node, "handle_telemetry_event"):
                     node.handle_telemetry_event(data)
@@ -517,6 +517,7 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
 
     async def async_teardown(self) -> None:
         """Clean teardown on integration unload."""
+        await self._store.async_save(self._metadata)
         await self.terminal_manager.async_teardown_all()
         for unsub in self._unsub_listeners:
             unsub()

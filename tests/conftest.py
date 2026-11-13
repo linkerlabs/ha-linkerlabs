@@ -122,6 +122,18 @@ if "homeassistant" not in sys.modules:
 
     ha_mock.helpers.service_info.dhcp.DhcpServiceInfo = MockDhcpServiceInfo
 
+    @dataclass(frozen=True, kw_only=True)
+    class MockSelectEntityDescription:
+        key: str = ""
+        name: str = ""
+        entity_category: Any = None
+
+    class MockSelectEntity:
+        pass
+
+    ha_mock.components.select.SelectEntityDescription = MockSelectEntityDescription
+    ha_mock.components.select.SelectEntity = MockSelectEntity
+
     class MockDataUpdateCoordinator:
         def __init__(self, hass: Any, logger: Any, name: str = "", update_interval: Any = None) -> None:
             self.hass = hass

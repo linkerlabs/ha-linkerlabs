@@ -95,3 +95,32 @@ class OpenHVACDiscoveryCandidate:
         mac_suffix = self.mac[-DEFAULT_MAC_SUFFIX_LEN:] if self.mac else ""
         mac_hint = f" - {mac_suffix}" if mac_suffix else ""
         return f"{self.title} ({self.host}{mac_hint})"
+
+
+@dataclass
+class NodeInventoryData:
+    """Strongly typed representation of durable node inventory and field notes."""
+
+    custom_notes: str = ""
+    indoor_model: str = ""
+    outdoor_model: str = ""
+    location_tag: str = ""
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> NodeInventoryData:
+        """Create inventory instance from storage dictionary."""
+        return cls(
+            custom_notes=str(data.get("custom_notes", "")),
+            indoor_model=str(data.get("indoor_model", "")),
+            outdoor_model=str(data.get("outdoor_model", "")),
+            location_tag=str(data.get("location_tag", "")),
+        )
+
+    def to_dict(self) -> dict[str, str]:
+        """Convert into standard dictionary format."""
+        return {
+            "custom_notes": self.custom_notes,
+            "indoor_model": self.indoor_model,
+            "outdoor_model": self.outdoor_model,
+            "location_tag": self.location_tag,
+        }

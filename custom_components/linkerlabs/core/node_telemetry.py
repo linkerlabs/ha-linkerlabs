@@ -65,10 +65,6 @@ class NodeTelemetryManager:
         self._state: TelemetryState = TelemetryState.OFF
         self.advanced_telemetry: dict[str, Any] = {}
         self.last_telemetry_snapshot: dict[str, Any] = {}
-        self.custom_notes: str = ""
-        self.indoor_model: str = ""
-        self.outdoor_model: str = ""
-        self.location_tag: str = ""
 
         self.rpc = NodeRpcCoordinator(hass=hass, mac=mac, node=node, presence=self.presence)
         self._polling_task: asyncio.Task[None] | None = None
@@ -87,11 +83,7 @@ class NodeTelemetryManager:
         self.rpc._pending_telemetry_future = val
 
     def hydrate_metadata(self, meta: dict[str, Any]) -> None:
-        """Hydrate persistent metadata and last known telemetry from .storage."""
-        self.custom_notes = str(meta.get("custom_notes", ""))
-        self.indoor_model = str(meta.get("indoor_model", ""))
-        self.outdoor_model = str(meta.get("outdoor_model", ""))
-        self.location_tag = str(meta.get("location_tag", ""))
+        """Hydrate last known telemetry snapshot from .storage cache."""
         if "last_telemetry" in meta and isinstance(meta["last_telemetry"], dict):
             self.last_telemetry_snapshot = dict(meta["last_telemetry"])
             if not self.advanced_telemetry:
@@ -258,11 +250,23 @@ class NodeTelemetryManager:
                 telemetry_mode = options.get(CONF_TELEMETRY_MODE, DEFAULT_TELEMETRY_MODE)
                 is_eco_pref = telemetry_mode == TELEMETRY_MODE_ECO
 
-                if current_state == TelemetryState.REAL:
+                is_focused = bool(
+                    current_state == TelemetryState.REAL
+                    or (
+                        node.hub
+                        and getattr(node.hub, "focused_node_id", None) in (
+                            getattr(node, "node_id", None),
+                            getattr(node, "entry_id", None),
+                            getattr(node, "clean_mac", None),
+                        )
+                    )
+                )
+
+                if is_focused:
                     poll_interval = (
                         TELEMETRY_INTERVAL_FOCUSED_ECO if is_eco_pref else TELEMETRY_INTERVAL_FOCUSED_RESPONSIVE
                     )
-                else:  # TelemetryState.ECO
+                else:  # Unfocused background node
                     poll_interval = (
                         TELEMETRY_INTERVAL_RELAXED_ECO if is_eco_pref else TELEMETRY_INTERVAL_RELAXED_RESPONSIVE
                     )

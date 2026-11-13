@@ -15,6 +15,7 @@ from custom_components.linkerlabs.core.helpers import (
 )
 from custom_components.linkerlabs.core.models import (
     LinkerLabsConfigData,
+    NodeInventoryData,
     OpenHVACDiscoveryCandidate,
 )
 
@@ -162,6 +163,29 @@ def test_frontend_cache_key():
     key = _sync_get_frontend_cache_key()
     assert isinstance(key, str)
     assert len(key) == 8
+
+
+def test_node_inventory_data_model():
+    """Test NodeInventoryData serialization and round-trip parsing."""
+    raw = {
+        "custom_notes": "Main server room AC",
+        "indoor_model": "MSZ-GL12NA",
+        "outdoor_model": "MUZ-GL12NA",
+        "location_tag": "Bldg 3 Floor 2",
+    }
+    inv = NodeInventoryData.from_dict(raw)
+    assert inv.custom_notes == "Main server room AC"
+    assert inv.indoor_model == "MSZ-GL12NA"
+    assert inv.outdoor_model == "MUZ-GL12NA"
+    assert inv.location_tag == "Bldg 3 Floor 2"
+    assert inv.to_dict() == raw
+
+    # Defaults on empty dict
+    empty = NodeInventoryData.from_dict({})
+    assert empty.custom_notes == ""
+    assert empty.indoor_model == ""
+    assert empty.outdoor_model == ""
+    assert empty.location_tag == ""
 
 
 

@@ -223,8 +223,8 @@ class NodePresenceManager:
 
     def evaluate_is_online(self) -> bool:
         """Evaluate device presence based on socket reachability and adopted child entities."""
-        # If active polling timed out, do not trust stale cached entity states
-        if self._consecutive_timeouts > 0:
+        # If consecutive timeouts exceeded threshold, do not trust stale cached entity states
+        if self._consecutive_timeouts >= TELEMETRY_CONSECUTIVE_TIMEOUTS_THRESHOLD:
             return False
 
         if not self._is_reachable or self._state == PresenceState.OFFLINE:

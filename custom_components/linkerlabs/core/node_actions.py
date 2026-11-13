@@ -91,22 +91,9 @@ class NodeActionsManager:
 
         if rollback_btn_id:
             try:
-                self.node.ota_in_progress = True
-                self.node.status_message = (
-                    f"Executing guarded slot swap ({old_slot} -> {target_slot})..."
+                self.node.ota.dispatch_progress(
+                    True, 100.0, f"Executing guarded slot swap ({old_slot} -> {target_slot})..."
                 )
-                self.node.async_notify_listeners()
-                if self.node.hub:
-                    self.node.hub.async_dispatch(
-                        "ota_progress",
-                        {
-                            "node_id": self.node.node_id,
-                            "entry_id": self.node.entry_id,
-                            "in_progress": True,
-                            "progress": 100.0,
-                            "status": self.node.status_message,
-                        },
-                    )
 
                 await self.hass.services.async_call(
                     "button",
@@ -126,39 +113,29 @@ class NodeActionsManager:
                     self.node.mac,
                     err,
                 )
-                self.node.ota_in_progress = False
-                self.node.status_message = f"Rollback failed: {err}"
-                self.node.async_notify_listeners()
+                self.node.ota.dispatch_progress(False, 0.0, f"Rollback failed: {err}")
                 return False
         else:
             _LOGGER.warning("Rollback button not found for %s; toggling slot locally", self.node.mac)
             self.node.active_slot = target_slot
-            self.node.status_message = f"Partition slot toggled: {old_slot} -> {self.node.active_slot}"
-            self.node.async_notify_listeners()
+            self.node.ota.dispatch_progress(
+                False, 100.0, f"Partition slot toggled: {old_slot} -> {self.node.active_slot}"
+            )
             if self.node.hub:
                 self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
             return True
 
         # Wait for board reboot and verify slot switch
+        reconnected = False
+        final_status = "Rollback in progress..."
         try:
             await asyncio.sleep(REBOOT_INITIAL_SETTLE_SEC)
-            reconnected = False
             reboot_start = time.monotonic()
             while time.monotonic() - reboot_start < REBOOT_MAX_TIMEOUT_SEC:
                 elapsed = int(time.monotonic() - reboot_start)
-                self.node.status_message = f"Awaiting board reboot after rollback ({elapsed}s)..."
-                self.node.async_notify_listeners()
-                if self.node.hub:
-                    self.node.hub.async_dispatch(
-                        "ota_progress",
-                        {
-                            "node_id": self.node.node_id,
-                            "entry_id": self.node.entry_id,
-                            "in_progress": True,
-                            "progress": 100.0,
-                            "status": self.node.status_message,
-                        },
-                    )
+                self.node.ota.dispatch_progress(
+                    True, 100.0, f"Awaiting board reboot after rollback ({elapsed}s)..."
+                )
 
                 if await self.node.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED):
                     reconnected = True
@@ -166,10 +143,9 @@ class NodeActionsManager:
                 await asyncio.sleep(REBOOT_POLL_INTERVAL_SEC)
 
             if reconnected:
-                self.node.status_message = (
-                    "Reconnected! Verifying active partition after rollback..."
+                self.node.ota.dispatch_progress(
+                    True, 100.0, "Reconnected! Verifying active partition after rollback..."
                 )
-                self.node.async_notify_listeners()
                 await asyncio.sleep(POST_RECONNECT_TELEMETRY_DELAY_SEC)
 
                 telemetry = await self.node.async_request_advanced_telemetry(timeout=TELEMETRY_RPC_TIMEOUT_SEC)
@@ -178,9 +154,7 @@ class NodeActionsManager:
 
                 self.node.active_slot = running_slot
                 self.node.installed_version = running_ver
-                self.node.status_message = (
-                    f"Rollback complete: Running on partition {running_slot} ({running_ver})"
-                )
+                final_status = f"Rollback complete: Running on partition {running_slot} ({running_ver})"
                 _LOGGER.info(
                     "Rollback confirmed on %s: running %s on %s",
                     self.node.mac,
@@ -188,24 +162,13 @@ class NodeActionsManager:
                     running_slot,
                 )
             else:
-                self.node.status_message = "Board did not reconnect within 45s after rollback"
+                final_status = "Board did not reconnect within 45s after rollback"
                 _LOGGER.warning("Rollback reachability timeout for %s", self.node.mac)
 
             return reconnected
         finally:
-            self.node.ota_in_progress = False
-            self.node.async_notify_listeners()
+            self.node.ota.dispatch_progress(False, 100.0 if reconnected else 0.0, final_status)
             if self.node.hub:
-                self.node.hub.async_dispatch(
-                    "ota_progress",
-                    {
-                        "node_id": self.node.node_id,
-                        "entry_id": self.node.entry_id,
-                        "in_progress": False,
-                        "progress": 100.0,
-                        "status": self.node.status_message,
-                    },
-                )
                 self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
 
     def get_verbose_debug_entity_id(self) -> str | None:

@@ -53,8 +53,8 @@ class NodeOtaManager:
         self._flash_lock = asyncio.Lock()
         self._active_flash_task: asyncio.Task[Any] | None = None
 
-    def _dispatch_progress(self, in_progress: bool, progress: float, status: str) -> None:
-        """Broadcast live OTA progress through the node and hub."""
+    def dispatch_progress(self, in_progress: bool, progress: float, status: str) -> None:
+        """Broadcast live OTA or partition operation progress through the node and hub."""
         self.ota_in_progress = in_progress
         self.ota_progress_percentage = progress
         self.status_message = status
@@ -70,6 +70,8 @@ class NodeOtaManager:
                     "status": status,
                 },
             )
+
+    _dispatch_progress = dispatch_progress
 
     async def async_flash_target_firmware(
         self, brand: str | None = None, version: str | None = None

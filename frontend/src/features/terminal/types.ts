@@ -1,7 +1,22 @@
+export type TerminalState =
+  | "disconnected"
+  | "connecting"
+  | "connected"
+  | "reconnecting"
+  | "error";
+
+export type TerminalLogLevel =
+  | "rx"
+  | "tx"
+  | "error"
+  | "warn"
+  | "system"
+  | "info";
+
 export interface TerminalLine {
   timestamp: string;
   text: string;
-  level: "rx" | "tx" | "error" | "warn" | "system" | "info";
+  level: TerminalLogLevel;
 }
 
 export type TerminalWebSocketEvent =
@@ -15,6 +30,6 @@ export type TerminalWebSocketEvent =
     }
   | {
       type: "state";
-      state: "connecting" | "connected" | "reconnecting" | "disconnected" | "error";
+      state: TerminalState;
       detail?: string;
     };

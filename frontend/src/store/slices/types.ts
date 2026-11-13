@@ -4,7 +4,7 @@ import type {
   UnmanagedCandidate,
   FleetSummary,
 } from "@/features/fleet";
-import type { TerminalLine } from "@/features/terminal";
+import type { TerminalLine, TerminalState } from "@/features/terminal";
 
 export type FilterStatus = "all" | "outdated" | "online" | "offline";
 export type ModalType = "restart" | "rollback" | "changelog" | "terminal" | null;
@@ -70,7 +70,7 @@ export interface TerminalSlice {
     entryId: string,
     onLine: (line: TerminalLine) => void,
     onHistory?: (lines: TerminalLine[]) => void,
-    onState?: (state: string, detail?: string) => void
+    onState?: (state: TerminalState, detail?: string) => void
   ) => Promise<() => void>;
   sendTerminalData: (entryId: string, data: string) => Promise<boolean>;
 }

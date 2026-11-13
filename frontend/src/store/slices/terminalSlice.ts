@@ -1,6 +1,6 @@
 import type { StateCreator } from "zustand";
 import type { RootStore, TerminalSlice } from "./types";
-import type { TerminalLine } from "@/features/terminal";
+import type { TerminalLine, TerminalState } from "@/features/terminal";
 import { callRpc } from "../utils/callRpc";
 
 export const createTerminalSlice: StateCreator<RootStore, [], [], TerminalSlice> = (set, get) => ({
@@ -8,7 +8,7 @@ export const createTerminalSlice: StateCreator<RootStore, [], [], TerminalSlice>
     entryId: string,
     onLine: (line: TerminalLine) => void,
     onHistory?: (lines: TerminalLine[]) => void,
-    onState?: (state: string, detail?: string) => void
+    onState?: (state: TerminalState, detail?: string) => void
   ) => {
     const { hass } = get();
     if (!hass?.connection) return () => {};

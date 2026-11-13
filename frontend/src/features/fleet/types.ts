@@ -24,6 +24,14 @@ export interface ReleaseInfo {
   name?: string;
 }
 
+export type PresenceState =
+  | "online"
+  | "unresponsive"
+  | "reconnecting"
+  | "offline";
+
+export type TelemetryState = "off" | "eco" | "real";
+
 export type OtaState =
   | "idle"
   | "preflight"
@@ -69,8 +77,8 @@ export interface FleetNode {
   available_versions: string[];
   brand_available_versions?: Record<string, string[]>;
   is_online?: boolean;
-  presence_state?: "online" | "unresponsive" | "reconnecting" | "offline";
-  telemetry_state?: "off" | "eco" | "real";
+  presence_state?: PresenceState;
+  telemetry_state?: TelemetryState;
   last_seen?: string | null;
   ota_in_progress: boolean;
   ota_state?: OtaState;

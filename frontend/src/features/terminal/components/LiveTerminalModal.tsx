@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
-import type { TerminalLine } from "../types";
+import type { TerminalLine, TerminalState } from "../types";
 import {
   Dialog,
   DialogContent,
@@ -33,9 +33,7 @@ export const LiveTerminalModal: React.FC = () => {
   const isOpen = activeModal.type === "terminal" && node !== null;
 
   const [lines, setLines] = useState<TerminalLine[]>([]);
-  const [connectionState, setConnectionState] = useState<
-    "connecting" | "connected" | "reconnecting" | "disconnected" | "error"
-  >("connecting");
+  const [connectionState, setConnectionState] = useState<TerminalState>("connecting");
   const [statusDetail, setStatusDetail] = useState<string>("");
   const [autoScroll, setAutoScroll] = useState<boolean>(true);
   const [copied, setCopied] = useState<boolean>(false);
@@ -65,11 +63,9 @@ export const LiveTerminalModal: React.FC = () => {
         if (!isMounted) return;
         setLines(history);
       },
-      (state: string, detail?: string) => {
+      (state: TerminalState, detail?: string) => {
         if (!isMounted) return;
-        setConnectionState(
-          state as "connecting" | "connected" | "reconnecting" | "disconnected" | "error"
-        );
+        setConnectionState(state);
         if (detail) setStatusDetail(detail);
       }
     ).then((cleanup) => {

@@ -40,6 +40,7 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
   const fleetNodes = useOpenHVACStore((s) => s.fleetNodes);
   const flashEntity = useOpenHVACStore((s) => s.flashEntity);
   const focusNode = useOpenHVACStore((s) => s.focusNode);
+  const probeNode = useOpenHVACStore((s) => s.probeNode);
 
   const [isDebugOpen, setIsDebugOpen] = React.useState(false);
 
@@ -93,25 +94,30 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
       ? attrs.available_versions
       : [];
 
-  // Subscribe to real-time events while Card is mounted in DOM and focus node
+  // Subscribe to real-time events while Card is mounted in DOM
   useEffect(() => {
     let unsub: (() => void) | undefined;
     subscribeFleet().then((cleanup) => {
       unsub = cleanup;
     });
 
-    const nodeId = attrs.node_id || attrs.clean_mac;
-    if (nodeId) {
-      focusNode(nodeId);
-    }
-
     return () => {
       if (unsub) unsub();
-      if (nodeId) {
-        focusNode(null);
-      }
     };
-  }, [subscribeFleet, focusNode, attrs.node_id, attrs.clean_mac]);
+  }, [subscribeFleet]);
+
+  // 1.0s high-frequency telemetry polling is triggered strictly when the bug icon is active & drawer is open.
+  // Otherwise, cadence remains at relaxed 5.0s rate.
+  useEffect(() => {
+    if (!isDebugOpen) return undefined;
+    const nodeId = attrs.node_id || attrs.clean_mac;
+    if (!nodeId) return undefined;
+    probeNode(attrs.entry_id || nodeId);
+    focusNode(nodeId);
+    return () => {
+      focusNode(null);
+    };
+  }, [isDebugOpen, attrs.node_id, attrs.clean_mac, attrs.entry_id, focusNode, probeNode]);
 
   // Sync initial brand & version selections in Zustand store
   useEffect(() => {

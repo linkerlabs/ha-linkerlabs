@@ -49,7 +49,21 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
 }) => {
   const setActiveModal = useOpenHVACStore((s) => s.setActiveModal);
   const cancelFlash = useOpenHVACStore((s) => s.cancelFlash);
+  const focusNode = useOpenHVACStore((s) => s.focusNode);
+  const probeNode = useOpenHVACStore((s) => s.probeNode);
   const [isDebugOpen, setIsDebugOpen] = React.useState(false);
+
+  // 1.0s high-frequency telemetry polling is triggered strictly when the bug icon is active & drawer is open.
+  // Otherwise, cadence remains at relaxed 5.0s panel rate.
+  React.useEffect(() => {
+    if (!isDebugOpen) return undefined;
+    const targetId = node.node_id || node.entry_id;
+    probeNode(node.entry_id);
+    focusNode(targetId);
+    return () => {
+      focusNode(null);
+    };
+  }, [isDebugOpen, node.node_id, node.entry_id, focusNode, probeNode]);
 
   const isOnline = node.is_online !== false;
   const { hasUpdate } = useNodeUpdateStatus(node);

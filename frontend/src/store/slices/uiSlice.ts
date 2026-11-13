@@ -17,22 +17,18 @@ export const createUISlice: StateCreator<RootStore, [], [], UISlice> = (set, get
     set((state) => ({ mockAllUpdatesAvailable: !state.mockAllUpdatesAvailable })),
 
   toggleAccordion: (nodeId: string) => {
-    const { expandedNodes, fleetNodes, probeNode, focusNode } = get();
+    const { expandedNodes, fleetNodes, probeNode } = get();
     const next = new Set(expandedNodes);
-    let focusedId: string | null = null;
     if (next.has(nodeId)) {
       next.delete(nodeId);
-      focusedId = next.size > 0 ? Array.from(next)[next.size - 1] : null;
     } else {
       next.add(nodeId);
-      focusedId = nodeId;
       const targetNode = fleetNodes.find((n) => n.node_id === nodeId);
       if (targetNode) {
         probeNode(targetNode.entry_id);
       }
     }
     set({ expandedNodes: next });
-    focusNode(focusedId);
   },
 
   expandAll: () => {

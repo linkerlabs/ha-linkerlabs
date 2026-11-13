@@ -295,10 +295,18 @@ class OpenHVACNodeController:
         """Callback fired by telemetry manager when fresh metrics arrive."""
         self.async_notify_listeners()
 
-    async def async_request_advanced_telemetry(self, timeout: float = TELEMETRY_RPC_TIMEOUT_SEC) -> dict[str, Any]:
-        """Request telemetry via ESPHome Native API RPC."""
+    async def async_request_advanced_telemetry(
+        self,
+        timeout: float = TELEMETRY_RPC_TIMEOUT_SEC,
+        force: bool = False,
+        caller_is_probe: bool = False,
+    ) -> dict[str, Any]:
+        """Request telemetry via ESPHome Native API RPC protected by flight coordinator."""
         return await self._telemetry.async_request_advanced_telemetry(
-            timeout=timeout, is_flashing=self.ota_in_progress
+            timeout=timeout,
+            force=force,
+            is_flashing=self.ota_in_progress,
+            caller_is_probe=caller_is_probe,
         )
 
     # --- OTA Delegations ---

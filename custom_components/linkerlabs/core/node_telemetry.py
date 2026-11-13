@@ -28,6 +28,7 @@ from ..const import (
 )
 from .helpers import async_get_parent_device, clean_mac, mac_suffix
 from .node_presence import PresenceSignal
+from .node_rpc import NodeRpcCoordinator
 
 if TYPE_CHECKING:
     from .node import OpenHVACNodeController
@@ -67,10 +68,21 @@ class NodeTelemetryManager:
         self.outdoor_model: str = ""
         self.location_tag: str = ""
 
-        self._rpc_lock = asyncio.Lock()
-        self._pending_telemetry_future: asyncio.Future[dict[str, Any]] | None = None
+        self.rpc = NodeRpcCoordinator(hass=hass, mac=mac, node=node)
         self._polling_task: asyncio.Task[None] | None = None
         self._wake_event = asyncio.Event()
+
+    @property
+    def _rpc_lock(self) -> asyncio.Lock:
+        return self.rpc._rpc_lock
+
+    @property
+    def _pending_telemetry_future(self) -> asyncio.Future[dict[str, Any]] | None:
+        return self.rpc._pending_telemetry_future
+
+    @_pending_telemetry_future.setter
+    def _pending_telemetry_future(self, val: asyncio.Future[dict[str, Any]] | None) -> None:
+        self.rpc._pending_telemetry_future = val
 
     def hydrate_metadata(self, meta: dict[str, Any]) -> None:
         """Hydrate persistent metadata and last known telemetry from .storage."""
@@ -100,8 +112,7 @@ class NodeTelemetryManager:
         if self.node and hasattr(self.node, "presence"):
             self.node.presence.signal(PresenceSignal.HEARTBEAT)
 
-        if self._pending_telemetry_future and not self._pending_telemetry_future.done():
-            self._pending_telemetry_future.set_result(self.advanced_telemetry)
+        self.rpc.notify_telemetry_received(self.advanced_telemetry)
 
         if self.on_telemetry_updated:
             self.on_telemetry_updated(self.advanced_telemetry)
@@ -111,96 +122,25 @@ class NodeTelemetryManager:
     def _resolve_telemetry_service_name(
         self, esphome_services: dict[str, Any] | None = None
     ) -> str | None:
-        """Resolve the exact esphome service name for this device."""
-        if esphome_services is None:
-            esphome_services = self.hass.services.async_services().get(ESPHOME_DOMAIN, {})
-
-        clean = clean_mac(self.mac).lower()
-        suffix = mac_suffix(self.mac, DEFAULT_MAC_SUFFIX_LEN).lower()
-        parent = async_get_parent_device(self.hass, self.mac)
-
-        for s_name in esphome_services:
-            if s_name.endswith(SERVICE_SUFFIX_REQUEST_TELEMETRY):
-                s_lower = s_name.lower()
-                if clean in s_lower or suffix in s_lower:
-                    return s_name
-
-        if parent and parent.name:
-            parent_slug = parent.name.lower().replace(" ", "_").replace("-", "_")
-            for s_name in esphome_services:
-                if s_name.endswith(SERVICE_SUFFIX_REQUEST_TELEMETRY):
-                    if parent_slug in s_name.lower():
-                        return s_name
-
-        telemetry_candidates = [s for s in esphome_services if s.endswith(SERVICE_SUFFIX_REQUEST_TELEMETRY)]
-        if len(telemetry_candidates) == 1:
-            return telemetry_candidates[0]
-
-        return None
+        """Resolve the exact esphome service name for this device delegating to flight coordinator."""
+        return self.rpc.resolve_telemetry_service_name(esphome_services)
 
     async def async_request_advanced_telemetry(
-        self, timeout: float = TELEMETRY_RPC_TIMEOUT_SEC, is_flashing: bool = False
+        self,
+        timeout: float = TELEMETRY_RPC_TIMEOUT_SEC,
+        force: bool = False,
+        is_flashing: bool = False,
+        caller_is_probe: bool = False,
     ) -> dict[str, Any]:
-        """Trigger ESPHome request_telemetry service and return structured telemetry data."""
-        if is_flashing or self._rpc_lock.locked():
-            return dict(self.advanced_telemetry or self.last_telemetry_snapshot)
-
-        matched_service = self._resolve_telemetry_service_name()
-        if not matched_service:
-            cached = dict(self.advanced_telemetry or self.last_telemetry_snapshot)
-            if cached:
-                cached["_cached"] = True
-            return cached
-
-        async with self._rpc_lock:
-            loop = asyncio.get_running_loop()
-            self._pending_telemetry_future = loop.create_future()
-            try:
-                # 1. Primary Modern RPC: Attempt direct request-response call (api.respond)
-                response = None
-                try:
-                    response = await self.hass.services.async_call(
-                        ESPHOME_DOMAIN,
-                        matched_service,
-                        blocking=True,
-                        return_response=True,
-                    )
-                except Exception as call_err:
-                    # An action which does not return responses raises ValueError/ServiceValidationError
-                    # when invoked with return_response=True. In that case, trigger it normally without return_response.
-                    if "return_response=True" in str(call_err) or "does not return responses" in str(call_err):
-                        await self.hass.services.async_call(
-                            "esphome",
-                            matched_service,
-                            blocking=True,
-                            return_response=False,
-                        )
-                    else:
-                        raise
-
-                if isinstance(response, dict) and response:
-                    _LOGGER.debug(
-                        "Received direct api.respond telemetry from %s: %s keys",
-                        self.mac,
-                        len(response),
-                    )
-                    return self.handle_telemetry_event(response)
-
-                # 2. Wait for event fallback (openhvac_telemetry_event on the bus)
-                res = await asyncio.wait_for(self._pending_telemetry_future, timeout)
-                return res
-            except asyncio.TimeoutError:
-                _LOGGER.debug("Timed out waiting for telemetry response from %s", self.mac)
-                if self.node and hasattr(self.node, "presence"):
-                    self.node.presence.signal(PresenceSignal.RPC_TIMEOUT)
-            except Exception as err:
-                _LOGGER.debug("Could not call telemetry service %s: %s", matched_service, err)
-                if self.node and hasattr(self.node, "presence"):
-                    self.node.presence.signal(PresenceSignal.RPC_ERROR, {"error": str(err)})
-            finally:
-                self._pending_telemetry_future = None
-
-        cached = dict(self.advanced_telemetry or self.last_telemetry_snapshot)
+        """Trigger ESPHome request_telemetry service protected by flight coordinator."""
+        return await self.rpc.async_request_telemetry(
+            timeout=timeout,
+            force=force,
+            is_flashing=is_flashing,
+            caller_is_probe=caller_is_probe,
+            get_cached_fn=lambda: dict(self.advanced_telemetry or self.last_telemetry_snapshot),
+            on_data_fn=self.handle_telemetry_event,
+        )
         if cached:
             cached["_cached"] = True
         return cached

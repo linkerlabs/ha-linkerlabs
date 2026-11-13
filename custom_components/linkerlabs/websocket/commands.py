@@ -503,7 +503,7 @@ async def ws_request_diagnostics(
 
     timeout = float(msg.get("timeout", TELEMETRY_RPC_TIMEOUT_SEC))
     try:
-        data = await node.async_request_advanced_telemetry(timeout=timeout)
+        data = await node.async_request_advanced_telemetry(timeout=timeout, force=True)
         connection.send_result(msg["id"], {"diagnostics": data})
     except Exception as err:
         connection.send_error(

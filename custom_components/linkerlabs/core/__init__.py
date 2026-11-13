@@ -11,6 +11,7 @@ from .node import OpenHVACNodeController
 from .node_actions import NodeActionsManager
 from .node_ota import NodeOtaManager
 from .node_presence import NodePresenceManager, PresenceSignal, PresenceState
+from .node_rpc import NodeRpcCoordinator, SingleFlightGate
 from .node_telemetry import NodeTelemetryManager, TelemetryState
 from .hub import OpenHVACFleetHub
 
@@ -21,6 +22,8 @@ __all__ = [
     "NodeActionsManager",
     "NodeOtaManager",
     "NodePresenceManager",
+    "NodeRpcCoordinator",
+    "SingleFlightGate",
     "NodeTelemetryManager",
     "PresenceSignal",
     "PresenceState",

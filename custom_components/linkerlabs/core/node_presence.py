@@ -330,12 +330,18 @@ class NodePresenceManager:
         # 1. Active check: Request advanced telemetry over native ESPHome connection (Port 6053)
         if node and hasattr(node, "async_request_advanced_telemetry"):
             try:
-                telemetry = await node.async_request_advanced_telemetry(timeout=timeout)
+                telemetry = await node.async_request_advanced_telemetry(
+                    timeout=timeout,
+                    caller_is_probe=True,
+                )
                 if telemetry and not telemetry.get("_cached"):
                     self._is_reachable = True
                     self.last_seen = dt_util.utcnow().isoformat()
                     self._consecutive_timeouts = 0
                     self._transition_to(PresenceState.ONLINE)
+                    return True
+                elif telemetry and self.is_online:
+                    # Fresh cooldown cache hit while already online -> probe succeeds!
                     return True
             except Exception:
                 pass

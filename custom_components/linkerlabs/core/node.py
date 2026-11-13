@@ -101,13 +101,14 @@ class OpenHVACNodeController:
             default_host=self.config_data.host,
             ota_port=self.ota_port,
             on_presence_change=self._on_presence_transition,
-            node=self,
+            probe_fn=self._probe_active_telemetry,
         )
         self._telemetry = NodeTelemetryManager(
             hass=hass,
             mac=self.mac,
             node=self,
             on_telemetry_updated=self._on_telemetry_updated,
+            presence=self._presence,
         )
         self._ota = NodeOtaManager(
             hass=hass,
@@ -187,6 +188,21 @@ class OpenHVACNodeController:
     async def async_check_reachability(self, timeout: float = PROBE_TIMEOUT_DEFAULT) -> bool:
         """Check TCP reachability over LAN (ports 3232 / 80)."""
         return await self._presence.async_check_reachability(timeout=timeout)
+
+    async def _probe_active_telemetry(self, timeout: float) -> bool:
+        """Active telemetry probe callback for presence manager."""
+        try:
+            telemetry = await self.async_request_advanced_telemetry(
+                timeout=timeout,
+                caller_is_probe=True,
+            )
+            if telemetry and not telemetry.get("_cached"):
+                return True
+            if telemetry and self.is_online:
+                return True
+        except Exception:
+            pass
+        return False
 
     @callback
     def _on_presence_transition(self, new_online: bool) -> None:
@@ -433,8 +449,7 @@ class OpenHVACNodeController:
         serial_number = f"LL-OH10-{suffix}"
         friendly_name = parent.name if parent and parent.name else f"OpenHVAC ({suffix})"
 
-        is_online = self.evaluate_is_online()
-        self.is_online = is_online
+        is_online = self.is_online
         if is_online and not self.last_seen:
             self.last_seen = dt_util.utcnow().isoformat()
 

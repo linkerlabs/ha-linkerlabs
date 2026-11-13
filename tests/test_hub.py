@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from unittest.mock import AsyncMock, MagicMock
 import pytest
 
@@ -116,6 +117,34 @@ async def test_fleet_hub_probe_nodes(mock_hass):
     r_map = {r["entry_id"]: r["is_online"] for r in results}
     assert r_map["entry_1"] is True
     assert r_map["entry_2"] is False
+
+
+@pytest.mark.asyncio
+async def test_fleet_hub_probe_nodes_concurrency_bulkhead(mock_hass):
+    """Test that multi-node probing is throttled by the fleet concurrency bulkhead semaphore."""
+    hub = OpenHVACFleetHub(mock_hass)
+
+    active_count = 0
+    peak_concurrency = 0
+
+    async def _mock_probe(timeout: float = 1.0) -> bool:
+        nonlocal active_count, peak_concurrency
+        active_count += 1
+        peak_concurrency = max(peak_concurrency, active_count)
+        await asyncio.sleep(0.02)
+        active_count -= 1
+        return True
+
+    for i in range(8):
+        node = MagicMock()
+        node.entry_id = f"entry_{i}"
+        node.clean_mac = f"mac_{i}"
+        node.async_check_reachability = AsyncMock(side_effect=_mock_probe)
+        hub[f"entry_{i}"] = node
+
+    results = await hub.async_probe_nodes()
+    assert len(results) == 8
+    assert peak_concurrency <= 3
 
 
 @pytest.mark.asyncio

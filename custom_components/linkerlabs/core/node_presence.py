@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from enum import StrEnum
 import logging
 from typing import Any
@@ -24,7 +24,7 @@ from ..const import (
     PROBE_TIMEOUT_DEFAULT,
     TELEMETRY_CONSECUTIVE_TIMEOUTS_THRESHOLD,
 )
-from .helpers import async_get_parent_device
+from . import helpers
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -50,14 +50,8 @@ class PresenceSignal(StrEnum):
 
 
 def _resolve_parent_device(hass: HomeAssistant, mac: str) -> Any:
-    """Resolve parent device, respecting mock patches on core.node.async_get_parent_device."""
-    try:
-        from . import node as node_module
-        if hasattr(node_module, "async_get_parent_device"):
-            return node_module.async_get_parent_device(hass, mac)
-    except Exception:
-        pass
-    return async_get_parent_device(hass, mac)
+    """Resolve parent device via core helpers."""
+    return helpers.async_get_parent_device(hass, mac)
 
 
 class NodePresenceManager:
@@ -71,6 +65,7 @@ class NodePresenceManager:
         default_host: str = "",
         ota_port: int = DEFAULT_OTA_PORT,
         on_presence_change: Callable[[bool], None] | None = None,
+        probe_fn: Callable[[float], Awaitable[bool]] | None = None,
         node: Any = None,
     ) -> None:
         """Initialize the presence engine."""
@@ -82,7 +77,17 @@ class NodePresenceManager:
         self._host_override: str | None = None
         self.ota_port = ota_port
         self.on_presence_change = on_presence_change
-        self.node = node
+
+        self._probe_fn = probe_fn
+        if self._probe_fn is None and node is not None and hasattr(node, "async_request_advanced_telemetry"):
+            async def _adapted_probe(timeout: float) -> bool:
+                try:
+                    res = await node.async_request_advanced_telemetry(timeout=timeout, caller_is_probe=True)
+                    return bool(res and (not res.get("_cached") or getattr(node, "is_online", True)))
+                except Exception:
+                    return False
+
+            self._probe_fn = _adapted_probe
 
         self._state: PresenceState = PresenceState.ONLINE
         self.last_seen: str | None = None
@@ -324,24 +329,15 @@ class NodePresenceManager:
         await self._async_verify_reachability()
 
     async def async_check_reachability(self, timeout: float = PROBE_TIMEOUT_DEFAULT) -> bool:
-        """Check reachability of the device using active telemetry or adopted entities."""
-        node = self.node
-
-        # 1. Active check: Request advanced telemetry over native ESPHome connection (Port 6053)
-        if node and hasattr(node, "async_request_advanced_telemetry"):
+        """Check reachability of the device using active probe fn or adopted entities."""
+        # 1. Active check: Request advanced telemetry over native ESPHome connection (Port 6053) via probe_fn
+        if self._probe_fn:
             try:
-                telemetry = await node.async_request_advanced_telemetry(
-                    timeout=timeout,
-                    caller_is_probe=True,
-                )
-                if telemetry and not telemetry.get("_cached"):
+                if await self._probe_fn(timeout):
                     self._is_reachable = True
                     self.last_seen = dt_util.utcnow().isoformat()
                     self._consecutive_timeouts = 0
                     self._transition_to(PresenceState.ONLINE)
-                    return True
-                elif telemetry and self.is_online:
-                    # Fresh cooldown cache hit while already online -> probe succeeds!
                     return True
             except Exception:
                 pass

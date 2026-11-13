@@ -53,11 +53,13 @@ class NodeTelemetryManager:
         mac: str,
         node: OpenHVACNodeController | None = None,
         on_telemetry_updated: Callable[[dict[str, Any]], None] | None = None,
+        presence: Any = None,
     ) -> None:
         """Initialize the telemetry manager."""
         self.hass = hass
         self.mac = mac
         self.node = node
+        self.presence = presence or (node.presence if node and hasattr(node, "presence") else None)
         self.on_telemetry_updated = on_telemetry_updated
 
         self._state: TelemetryState = TelemetryState.OFF
@@ -68,7 +70,7 @@ class NodeTelemetryManager:
         self.outdoor_model: str = ""
         self.location_tag: str = ""
 
-        self.rpc = NodeRpcCoordinator(hass=hass, mac=mac, node=node)
+        self.rpc = NodeRpcCoordinator(hass=hass, mac=mac, node=node, presence=self.presence)
         self._polling_task: asyncio.Task[None] | None = None
         self._wake_event = asyncio.Event()
 
@@ -109,7 +111,9 @@ class NodeTelemetryManager:
         self.advanced_telemetry.update(data)
         self.last_telemetry_snapshot = dict(self.advanced_telemetry)
 
-        if self.node and hasattr(self.node, "presence"):
+        if self.presence:
+            self.presence.signal(PresenceSignal.HEARTBEAT)
+        elif self.node and hasattr(self.node, "presence"):
             self.node.presence.signal(PresenceSignal.HEARTBEAT)
 
         self.rpc.notify_telemetry_received(self.advanced_telemetry)

@@ -15,6 +15,7 @@ from homeassistant.helpers.entity_registry import EVENT_ENTITY_REGISTRY_UPDATED
 from homeassistant.helpers.storage import Store
 
 from ..const import (
+    DEFAULT_FLEET_PROBE_CONCURRENCY,
     DOMAIN,
     EVENT_ESPHOME_TELEMETRY,
     EVENT_OPENHVAC_TELEMETRY,
@@ -349,7 +350,16 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
             return res
 
         if targets:
-            results = await asyncio.gather(*[_probe_single(t) for t in targets])
+            if len(targets) == 1:
+                results = [await _probe_single(targets[0])]
+            else:
+                sem = asyncio.Semaphore(DEFAULT_FLEET_PROBE_CONCURRENCY)
+
+                async def _probe_guarded(target: Any) -> dict[str, Any]:
+                    async with sem:
+                        return await _probe_single(target)
+
+                results = await asyncio.gather(*[_probe_guarded(t) for t in targets])
 
         return results
 

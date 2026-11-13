@@ -81,10 +81,12 @@ class NodeRpcCoordinator:
         node: OpenHVACNodeController | None = None,
         cooldown_sec: float = TELEMETRY_COOLDOWN_SEC,
         singleflight: SingleFlightGate | None = None,
+        presence: Any = None,
     ) -> None:
         self.hass = hass
         self.mac = mac
         self.node = node
+        self.presence = presence or (node.presence if node and hasattr(node, "presence") else None)
         self.cooldown_sec = cooldown_sec
         self.singleflight = singleflight or SingleFlightGate()
 
@@ -245,13 +247,13 @@ class NodeRpcCoordinator:
                     caller_is_probe,
                 )
                 # Failure Decoupling: Opportunistic probes do NOT trigger RPC_TIMEOUT on presence!
-                if not caller_is_probe and self.node and hasattr(self.node, "presence"):
-                    self.node.presence.signal(PresenceSignal.RPC_TIMEOUT)
+                if not caller_is_probe and self.presence:
+                    self.presence.signal(PresenceSignal.RPC_TIMEOUT)
 
             except Exception as err:
                 _LOGGER.debug("Could not call telemetry service %s: %s (probe=%s)", matched_service, err, caller_is_probe)
-                if not caller_is_probe and self.node and hasattr(self.node, "presence"):
-                    self.node.presence.signal(PresenceSignal.RPC_ERROR, {"error": str(err)})
+                if not caller_is_probe and self.presence:
+                    self.presence.signal(PresenceSignal.RPC_ERROR, {"error": str(err)})
 
             finally:
                 self._pending_telemetry_future = None

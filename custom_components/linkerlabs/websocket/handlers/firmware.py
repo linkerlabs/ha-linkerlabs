@@ -1,0 +1,175 @@
+"""Firmware flashing, restart, rollback, batch OTA, and release notes WebSocket handlers."""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+import voluptuous as vol
+from homeassistant.components import websocket_api
+from homeassistant.core import HomeAssistant
+
+from ...core.helpers import clean_mac
+from .common import (
+    WS_TYPE_BATCH_FLASH,
+    WS_TYPE_CANCEL_FLASH,
+    WS_TYPE_FLASH_NODE,
+    WS_TYPE_GET_RELEASE_NOTES,
+    WS_TYPE_RESTART_NODE,
+    WS_TYPE_ROLLBACK_NODE,
+    get_hub,
+    resolve_target_node,
+)
+
+_LOGGER = logging.getLogger(__name__)
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_FLASH_NODE,
+    vol.Required("entry_id"): str,
+    vol.Optional("target_brand"): str,
+    vol.Optional("target_version"): str,
+})
+@websocket_api.async_response
+async def ws_flash_node(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Trigger differential OTA flashing on a specific OpenHVAC node."""
+    entry_id = msg["entry_id"]
+    _, target_node = resolve_target_node(hass, connection, msg)
+    if not target_node:
+        return
+
+    target_brand = msg.get("target_brand")
+    target_version = msg.get("target_version")
+    _LOGGER.info(
+        "WebSocket flash requested for node %s: brand=%s, version=%s",
+        getattr(target_node, "mac", entry_id),
+        target_brand,
+        target_version,
+    )
+
+    try:
+        clean_mac_val = getattr(target_node, "clean_mac", clean_mac(entry_id))
+        hass.async_create_task(
+            target_node.async_flash_target_firmware(
+                brand=target_brand,
+                version=target_version,
+            )
+        )
+        connection.send_result(
+            msg["id"],
+            {
+                "success": True,
+                "node_id": f"openhvac_{clean_mac_val}",
+                "status": "flashing_started",
+            },
+        )
+    except Exception as err:
+        connection.send_error(msg["id"], "flash_failed", str(err))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_RESTART_NODE,
+    vol.Required("entry_id"): str,
+})
+@websocket_api.async_response
+async def ws_restart_node(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Trigger controller reboot for a specific OpenHVAC node."""
+    _, target_node = resolve_target_node(hass, connection, msg)
+    if not target_node:
+        return
+
+    success = await target_node.async_restart()
+    connection.send_result(msg["id"], {"success": success, "reboot_triggered": True})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_ROLLBACK_NODE,
+    vol.Required("entry_id"): str,
+})
+@websocket_api.async_response
+async def ws_rollback_node(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Flip ping-pong boot partition (ota_0 <-> ota_1) for safe rollback."""
+    _, target_node = resolve_target_node(hass, connection, msg)
+    if not target_node:
+        return
+
+    success = await target_node.async_rollback()
+    connection.send_result(
+        msg["id"],
+        {
+            "success": success,
+            "active_slot": getattr(target_node, "active_slot", "unknown"),
+        },
+    )
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_CANCEL_FLASH,
+    vol.Required("entry_id"): str,
+})
+@websocket_api.async_response
+async def ws_cancel_flash(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Cancel in-flight OTA streaming operation."""
+    _, target_node = resolve_target_node(hass, connection, msg)
+    if not target_node:
+        return
+
+    cancelled = await target_node.async_cancel_flash()
+    connection.send_result(msg["id"], {"success": True, "cancelled": cancelled})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_GET_RELEASE_NOTES,
+    vol.Optional("version"): str,
+    vol.Optional("brand"): str,
+})
+@websocket_api.async_response
+async def ws_get_release_notes(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Return markdown changelog and release notes for a specific version."""
+    version = msg.get("version")
+    brand = msg.get("brand")
+    hub = get_hub(hass)
+    notes = await hub.async_get_release_notes(version, brand=brand)
+    connection.send_result(msg["id"], {"version": version, "brand": brand, "release_notes": notes})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_BATCH_FLASH,
+    vol.Optional("node_ids"): [str],
+    vol.Optional("target_version"): str,
+    vol.Optional("target_brand"): str,
+})
+@websocket_api.async_response
+async def ws_batch_flash(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Trigger throttled batch OTA flash across multiple or all outdated nodes."""
+    hub = get_hub(hass)
+    res = await hub.async_batch_flash(
+        node_ids=msg.get("node_ids"),
+        target_version=msg.get("target_version"),
+        target_brand=msg.get("target_brand"),
+    )
+    connection.send_result(msg["id"], {"success": True, **res})

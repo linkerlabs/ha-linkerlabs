@@ -338,7 +338,11 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
             entry_id_val = getattr(target, "entry_id", None) or (
                 target.entry.entry_id if hasattr(target, "entry") else ""
             )
-            clean_mac_val = getattr(target, "clean_mac", entry_id_val)
+            clean_mac_val = getattr(target, "clean_mac", None)
+            if not clean_mac_val and hasattr(target, "mac"):
+                clean_mac_val = clean_mac(target.mac)
+            if not clean_mac_val:
+                clean_mac_val = entry_id_val
             node_id_val = f"openhvac_{clean_mac_val}"
 
             res = {

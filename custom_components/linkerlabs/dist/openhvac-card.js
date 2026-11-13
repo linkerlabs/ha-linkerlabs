@@ -2996,7 +2996,13 @@ const no = ({
         /* @__PURE__ */ t("div", { className: "space-y-1 text-[11px]", children: [
           /* @__PURE__ */ t("div", { className: "flex justify-between", children: [
             /* @__PURE__ */ t("span", { className: "text-slate-400", children: "Telemetry State:" }),
-            /* @__PURE__ */ t("span", { className: "font-semibold text-slate-200", children: e.telemetry_state || "off" })
+            /* @__PURE__ */ t(
+              "span",
+              {
+                className: `font-semibold uppercase ${e.telemetry_state === "real" ? "text-emerald-400 font-bold" : e.telemetry_state === "eco" ? "text-sky-300" : "text-slate-400"}`,
+                children: e.telemetry_state || "off"
+              }
+            )
           ] }),
           /* @__PURE__ */ t("div", { className: "flex justify-between", children: [
             /* @__PURE__ */ t("span", { className: "text-slate-400", children: "Effective Interval:" }),

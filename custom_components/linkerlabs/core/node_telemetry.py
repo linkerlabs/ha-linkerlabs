@@ -148,9 +148,7 @@ class NodeTelemetryManager:
 
     @property
     def is_focused(self) -> bool:
-        """True if this specific node has active UI focus or real-time debug is enabled."""
-        if self._state == TelemetryState.REAL:
-            return True
+        """True if this specific node has active UI focus in the hub."""
         node = self.node
         if not node or not node.hub:
             return False
@@ -178,7 +176,7 @@ class NodeTelemetryManager:
         telemetry_mode = options.get(CONF_TELEMETRY_MODE, DEFAULT_TELEMETRY_MODE)
         is_eco_pref = telemetry_mode == TELEMETRY_MODE_ECO
 
-        if self.is_focused:
+        if self._state == TelemetryState.REAL or self.is_focused:
             return (
                 TELEMETRY_INTERVAL_FOCUSED_ECO if is_eco_pref else TELEMETRY_INTERVAL_FOCUSED_RESPONSIVE
             )
@@ -187,7 +185,7 @@ class NodeTelemetryManager:
         )
 
     def evaluate_state(self) -> TelemetryState:
-        """Evaluate the operational telemetry state based on presence, subscribers, and debug switch."""
+        """Evaluate the operational telemetry state based on presence, subscribers, focus, and debug switch."""
         node = self.node
         if not node or not node.is_online or node.ota_in_progress:
             return TelemetryState.OFF
@@ -198,11 +196,11 @@ class NodeTelemetryManager:
         if not has_subscribers and not is_debug:
             return TelemetryState.OFF
 
-        # REAL state (1.0s) is strictly reserved for when Verbose Debug is explicitly ON
-        if is_debug:
+        # REAL state (1.0s) is active when node has UI focus (debug drawer open) OR Verbose Debug switch is ON
+        if is_debug or self.is_focused:
             return TelemetryState.REAL
 
-        # Standard viewing mode (card open on dashboard, debug OFF) -> ECO
+        # Standard viewing mode (card/panel open on dashboard, debug & focus OFF) -> ECO (5.0s)
         return TelemetryState.ECO
 
     def _transition_to(self, target_state: TelemetryState) -> None:

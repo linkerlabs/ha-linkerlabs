@@ -159,7 +159,15 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
           <div className="space-y-1 text-[11px]">
             <div className="flex justify-between">
               <span className="text-slate-400">Telemetry State:</span>
-              <span className="font-semibold text-slate-200">
+              <span
+                className={`font-semibold uppercase ${
+                  node.telemetry_state === "real"
+                    ? "text-emerald-400 font-bold"
+                    : node.telemetry_state === "eco"
+                    ? "text-sky-300"
+                    : "text-slate-400"
+                }`}
+              >
                 {node.telemetry_state || "off"}
               </span>
             </div>

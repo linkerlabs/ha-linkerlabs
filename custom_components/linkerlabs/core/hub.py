@@ -164,10 +164,15 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
         self.focused_node_id = val
 
     def _notify_focus_change(self) -> None:
-        """Wake up all telemetry pollers so they adapt to new focus states."""
+        """Wake up all telemetry pollers so they adapt to new focus states and broadcast updated telemetry state."""
         for node in self._nodes.values():
-            if hasattr(node, "telemetry") and hasattr(node.telemetry, "trigger_wake"):
-                node.telemetry.trigger_wake()
+            if hasattr(node, "telemetry"):
+                if hasattr(node.telemetry, "evaluate_state"):
+                    new_state = node.telemetry.evaluate_state()
+                    node.telemetry._transition_to(new_state)
+                if hasattr(node.telemetry, "trigger_wake"):
+                    node.telemetry.trigger_wake()
+            self.async_dispatch("node_updated", {"node": node.to_dict()})
 
     @property
     def has_active_subscribers(self) -> bool:

@@ -1,5 +1,6 @@
 export * from "./types";
 export * from "./hooks/useNodeTelemetry";
+export * from "./hooks/useNodeUpdateStatus";
 export * from "./components/Badges";
 export * from "./components/FilterPill";
 export * from "./components/NodeDiagnosticsGrid";

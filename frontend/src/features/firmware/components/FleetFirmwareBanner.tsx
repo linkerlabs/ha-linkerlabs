@@ -28,15 +28,20 @@ export const FleetFirmwareBanner: React.FC = () => {
   const primaryBrand = isSingleBrand ? brandsList[0] : null;
 
   // Fleet Firmware Banner strictly promotes non-prerelease (stable) releases
+  const mockAllUpdates = useOpenHVACStore((s) => s.mockAllUpdatesAvailable);
+  const isMocked = Boolean(__ENABLE_DEBUG_DRAWER__ && mockAllUpdates);
+
   const hasStableRelease = Boolean(
     fleetSummary?.has_stable_release ||
     fleetSummary?.latest_stable_version ||
-    fleetNodes.some((n) => Boolean(n.latest_stable_version))
+    fleetNodes.some((n) => Boolean(n.latest_stable_version)) ||
+    isMocked
   );
 
   const rawStableVersion =
     fleetSummary?.latest_stable_version ||
-    fleetNodes.find((n) => Boolean(n.latest_stable_version))?.latest_stable_version;
+    fleetNodes.find((n) => Boolean(n.latest_stable_version))?.latest_stable_version ||
+    (isMocked ? "v1.0.0" : null);
 
   const cleanStableVersion = rawStableVersion
     ? rawStableVersion.includes("/")
@@ -45,11 +50,12 @@ export const FleetFirmwareBanner: React.FC = () => {
     : null;
 
   // Calculate outdated nodes based strictly on stable releases
-  const outdatedNodes = hasStableRelease
+  const outdatedNodes = (hasStableRelease || isMocked)
     ? fleetNodes.filter(
         (n) =>
-          Boolean(n.latest_stable_version) &&
-          isVersionOutdated(n.installed_version, n.latest_stable_version)
+          isMocked ||
+          (Boolean(n.latest_stable_version) &&
+            isVersionOutdated(n.installed_version, n.latest_stable_version))
       )
     : [];
   const outdatedCount = outdatedNodes.length;

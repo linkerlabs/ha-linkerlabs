@@ -80,6 +80,7 @@ export interface UISlice {
   searchQuery: string;
   filterStatus: FilterStatus;
   activeModal: ActiveModalState;
+  mockAllUpdatesAvailable: boolean;
 
   setSearchQuery: (query: string) => void;
   setFilterStatus: (filter: FilterStatus) => void;
@@ -87,6 +88,7 @@ export interface UISlice {
   expandAll: () => void;
   collapseAll: () => void;
   setActiveModal: (type: ModalType, node?: FleetNode | null, targetVersion?: string) => void;
+  toggleMockAllUpdates: () => void;
 }
 
 export interface RootStore extends FleetSlice, FirmwareSlice, TerminalSlice, UISlice {

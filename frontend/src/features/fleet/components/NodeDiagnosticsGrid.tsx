@@ -1,7 +1,8 @@
 import React from "react";
 import type { FleetNode } from "../types";
 import { useNodeTelemetry } from "../hooks/useNodeTelemetry";
-import { getFriendlyBrand, isVersionOutdated } from "@/core/utils/formatters";
+import { useNodeUpdateStatus } from "../hooks/useNodeUpdateStatus";
+import { getFriendlyBrand } from "@/core/utils/formatters";
 import {
   Activity,
   Zap,
@@ -24,7 +25,7 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
   const telemetry = useNodeTelemetry(node);
   const { voltage, bus, silicon, network, hasAlert, alertMessages } = telemetry;
 
-  const hasUpdate = isVersionOutdated(node.installed_version, node.latest_version);
+  const { hasUpdate, targetVersion } = useNodeUpdateStatus(node);
   const displayVersion = node.installed_version
     ? (node.installed_version.startsWith("v") ? node.installed_version : `v${node.installed_version}`)
     : "v1.0.0";
@@ -125,7 +126,7 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
               </span>
               {hasUpdate && (
                 <span className="text-[11px] font-sans font-medium text-amber-400">
-                  (Update: {node.latest_version})
+                  (Update: {targetVersion})
                 </span>
               )}
             </div>

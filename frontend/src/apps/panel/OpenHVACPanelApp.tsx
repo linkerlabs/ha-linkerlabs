@@ -13,6 +13,7 @@ import {
   ChevronDown,
   ChevronUp,
   Sparkles,
+  Bug,
 } from "lucide-react";
 
 export const OpenHVACPanelApp: React.FC = () => {
@@ -40,6 +41,8 @@ export const OpenHVACPanelApp: React.FC = () => {
     setSelectedVersion,
     flashNode,
     batchFlash,
+    mockAllUpdatesAvailable: mockAllUpdates,
+    toggleMockAllUpdates,
   } = useOpenHVACStore();
 
   const menuButtonContainerRef = useRef<HTMLDivElement>(null);
@@ -84,7 +87,7 @@ export const OpenHVACPanelApp: React.FC = () => {
       if (filterStatus === "offline" && node.is_online !== false) return false;
       if (
         filterStatus === "outdated" &&
-        !isVersionOutdated(node.installed_version, node.latest_version)
+        !(Boolean(__ENABLE_DEBUG_DRAWER__ && mockAllUpdates) || isVersionOutdated(node.installed_version, node.latest_version))
       ) {
         return false;
       }
@@ -109,14 +112,16 @@ export const OpenHVACPanelApp: React.FC = () => {
 
       return true;
     });
-  }, [fleetNodes, searchQuery, filterStatus]);
+  }, [fleetNodes, searchQuery, filterStatus, mockAllUpdates]);
 
   // Counts for filter pills
   const totalCount = fleetNodes.length;
   const onlineCount = fleetNodes.filter((n) => n.is_online !== false).length;
   const offlineCount = totalCount - onlineCount;
   const outdatedCount = fleetNodes.filter(
-    (n) => isVersionOutdated(n.installed_version, n.latest_version)
+    (n) =>
+      Boolean(__ENABLE_DEBUG_DRAWER__ && mockAllUpdates) ||
+      isVersionOutdated(n.installed_version, n.latest_version)
   ).length;
 
   const allExpanded =
@@ -179,6 +184,25 @@ export const OpenHVACPanelApp: React.FC = () => {
               {isRefreshing ? "Checking Fleet..." : "Refresh"}
             </span>
           </Button>
+
+          {__ENABLE_DEBUG_DRAWER__ && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => toggleMockAllUpdates()}
+              className={`flex items-center gap-1.5 text-xs border h-9 px-3 transition ${
+                mockAllUpdates
+                  ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
+                  : "border-ha-border bg-ha-card text-ha-muted hover:text-ha-text"
+              }`}
+              title="Dev: Simulate pending updates on all entities for cosmetic testing"
+            >
+              <Bug className="h-4 w-4 text-amber-400" />
+              <span className="hidden lg:inline">
+                Mock Updates: {mockAllUpdates ? "ON" : "OFF"}
+              </span>
+            </Button>
+          )}
         </div>
       </header>
 

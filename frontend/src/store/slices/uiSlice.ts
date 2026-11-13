@@ -7,10 +7,14 @@ export const createUISlice: StateCreator<RootStore, [], [], UISlice> = (set, get
   searchQuery: "",
   filterStatus: "all",
   activeModal: { type: null, node: null },
+  mockAllUpdatesAvailable: false,
 
   setSearchQuery: (searchQuery: string) => set({ searchQuery }),
 
   setFilterStatus: (filterStatus: FilterStatus) => set({ filterStatus }),
+
+  toggleMockAllUpdates: () =>
+    set((state) => ({ mockAllUpdatesAvailable: !state.mockAllUpdatesAvailable })),
 
   toggleAccordion: (nodeId: string) => {
     const { expandedNodes, fleetNodes, probeNode, focusNode } = get();

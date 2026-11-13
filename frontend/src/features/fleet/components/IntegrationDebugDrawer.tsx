@@ -13,7 +13,9 @@ import {
   Layers,
   ShieldCheck,
   RotateCw,
+  Sparkles,
 } from "lucide-react";
+import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 
 interface IntegrationDebugDrawerProps {
   node: FleetNode;
@@ -25,6 +27,8 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
   onClose,
 }) => {
   const [copied, setCopied] = useState(false);
+  const mockAllUpdates = useOpenHVACStore((s) => s.mockAllUpdatesAvailable);
+  const toggleMockAllUpdates = useOpenHVACStore((s) => s.toggleMockAllUpdates);
   const telem = node.advanced_telemetry || {};
 
   const handleCopyJson = () => {
@@ -117,6 +121,20 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
               <Copy className="h-3.5 w-3.5 text-slate-300" />
             )}
             <span>{copied ? "Copied JSON" : "Copy Payload"}</span>
+          </button>
+
+          {/* Dev Mock Updates Toggle Button (Cosmetic Check) */}
+          <button
+            onClick={toggleMockAllUpdates}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border transition font-sans font-medium text-[11px] ${
+              mockAllUpdates
+                ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
+                : "bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-300"
+            }`}
+            title="Cosmetics Test: Force all nodes to show pending update state"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+            <span>Mock Updates: {mockAllUpdates ? "ON" : "OFF"}</span>
           </button>
 
           {/* Close Drawer Button */}

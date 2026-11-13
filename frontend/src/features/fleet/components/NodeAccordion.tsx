@@ -20,7 +20,7 @@ import {
   Bug,
 } from "lucide-react";
 import { IntegrationDebugDrawer } from "./IntegrationDebugDrawer";
-import { isVersionOutdated } from "@/core/utils/formatters";
+import { useNodeUpdateStatus } from "../hooks/useNodeUpdateStatus";
 
 interface NodeAccordionProps {
   node: FleetNode;
@@ -52,7 +52,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
   const [isDebugOpen, setIsDebugOpen] = React.useState(false);
 
   const isOnline = node.is_online !== false;
-  const hasUpdate = isVersionOutdated(node.installed_version, node.latest_version);
+  const { hasUpdate } = useNodeUpdateStatus(node);
 
   return (
     <div

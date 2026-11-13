@@ -14,10 +14,10 @@ import {
   ReleaseScopeBadge,
   PrereleaseBadge,
   IntegrationDebugDrawer,
+  useNodeUpdateStatus,
 } from "@/features/fleet";
 import { FirmwareFlashControl } from "@/features/firmware";
 import { Cpu, CheckCircle2, Bug } from "lucide-react";
-import { isVersionOutdated } from "@/core/utils/formatters";
 
 interface OpenHVACCardAppProps {
   hass?: HomeAssistant;
@@ -180,7 +180,7 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
     flashEntity(targetEntity, selectedBrand, selectedVersion);
   };
 
-  const hasUpdate = isVersionOutdated(currentVersion, attrs.latest_version);
+  const { hasUpdate } = useNodeUpdateStatus(currentVersion, attrs.latest_version);
 
   const cardFleetNode = React.useMemo(() => {
     return (

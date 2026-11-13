@@ -38,6 +38,7 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
   const setSelectedVersion = useOpenHVACStore((s) => s.setSelectedVersion);
   const fleetNodes = useOpenHVACStore((s) => s.fleetNodes);
   const flashEntity = useOpenHVACStore((s) => s.flashEntity);
+  const focusNode = useOpenHVACStore((s) => s.focusNode);
 
   const [isDebugOpen, setIsDebugOpen] = React.useState(false);
 
@@ -91,16 +92,25 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
       ? attrs.available_versions
       : [];
 
-  // Subscribe to real-time events while Card is mounted in DOM
+  // Subscribe to real-time events while Card is mounted in DOM and focus node
   useEffect(() => {
     let unsub: (() => void) | undefined;
     subscribeFleet().then((cleanup) => {
       unsub = cleanup;
     });
+
+    const nodeId = attrs.node_id || attrs.clean_mac;
+    if (nodeId) {
+      focusNode(nodeId);
+    }
+
     return () => {
       if (unsub) unsub();
+      if (nodeId) {
+        focusNode(null);
+      }
     };
-  }, [subscribeFleet]);
+  }, [subscribeFleet, focusNode, attrs.node_id, attrs.clean_mac]);
 
   // Sync initial brand & version selections in Zustand store
   useEffect(() => {

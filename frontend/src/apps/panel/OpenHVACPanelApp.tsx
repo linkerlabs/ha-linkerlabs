@@ -122,13 +122,13 @@ export const OpenHVACPanelApp: React.FC = () => {
     fleetNodes.length > 0 && expandedNodes.size === fleetNodes.length;
 
   return (
-    <div className="min-h-full flex flex-col bg-ha-bg text-ha-text font-sans selection:bg-sky-500/30">
+    <div className="h-full w-full flex flex-col bg-ha-bg text-ha-text font-sans selection:bg-sky-500/30 overflow-hidden">
       {/* Action Modals Container (Restart, Rollback, Changelog, Live Terminal) */}
       <ActionModals />
       <LiveTerminalModal />
 
-      {/* App Header (Non-sticky to avoid clipping under Home Assistant toolbars) */}
-      <header className="flex items-center justify-between border-b border-ha-border bg-ha-card px-4 sm:px-6 py-4 shadow-sm">
+      {/* App Header (Pinned at top of full-height viewport) */}
+      <header className="shrink-0 flex items-center justify-between border-b border-ha-border bg-ha-card px-4 sm:px-6 lg:px-8 py-3.5 shadow-sm z-10">
         <div className="flex items-center gap-3.5">
           <div
             ref={menuButtonContainerRef}
@@ -181,8 +181,8 @@ export const OpenHVACPanelApp: React.FC = () => {
         </div>
       </header>
 
-      {/* Main Content Area with generous bottom padding for dropdown menus */}
-      <main className="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-5 pb-32">
+      {/* Main Content Area: 100% fluid width scrollable viewport */}
+      <main className="flex-1 w-full overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 space-y-5 pb-32">
         {/* Top Fleet Firmware Status & Differential Update Banner */}
         <FleetFirmwareBanner />
 

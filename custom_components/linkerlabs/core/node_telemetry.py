@@ -146,6 +146,40 @@ class NodeTelemetryManager:
         """Return the current operational telemetry state (off, eco, real)."""
         return self._state
 
+    @property
+    def is_focused(self) -> bool:
+        """True if this specific node has active UI focus or real-time debug is enabled."""
+        if self._state == TelemetryState.REAL:
+            return True
+        node = self.node
+        if not node or not node.hub:
+            return False
+        focused_id = getattr(node.hub, "focused_node_id", None)
+        return focused_id in (
+            getattr(node, "node_id", None),
+            getattr(node, "entry_id", None),
+            getattr(node, "clean_mac", None),
+        )
+
+    @property
+    def effective_interval_s(self) -> float:
+        """The single authoritative polling cadence in seconds."""
+        if self._state == TelemetryState.OFF:
+            return 0.0
+
+        node = self.node
+        options = node.entry.options if (node and node.entry and hasattr(node.entry, "options")) else {}
+        telemetry_mode = options.get(CONF_TELEMETRY_MODE, DEFAULT_TELEMETRY_MODE)
+        is_eco_pref = telemetry_mode == TELEMETRY_MODE_ECO
+
+        if self.is_focused:
+            return (
+                TELEMETRY_INTERVAL_FOCUSED_ECO if is_eco_pref else TELEMETRY_INTERVAL_FOCUSED_RESPONSIVE
+            )
+        return (
+            TELEMETRY_INTERVAL_RELAXED_ECO if is_eco_pref else TELEMETRY_INTERVAL_RELAXED_RESPONSIVE
+        )
+
     def evaluate_state(self) -> TelemetryState:
         """Evaluate the operational telemetry state based on presence, subscribers, and debug switch."""
         node = self.node
@@ -162,7 +196,7 @@ class NodeTelemetryManager:
         if is_debug:
             return TelemetryState.REAL
 
-        # Standard viewing mode (card open on dashboard, debug OFF) -> ECO (5.0s)
+        # Standard viewing mode (card open on dashboard, debug OFF) -> ECO
         return TelemetryState.ECO
 
     def _transition_to(self, target_state: TelemetryState) -> None:
@@ -245,31 +279,10 @@ class NodeTelemetryManager:
                         poll_err,
                     )
 
-                # 4. Adaptive wait driven by TelemetryState & configuration options
-                options = node.entry.options if (node.entry and hasattr(node.entry, "options")) else {}
-                telemetry_mode = options.get(CONF_TELEMETRY_MODE, DEFAULT_TELEMETRY_MODE)
-                is_eco_pref = telemetry_mode == TELEMETRY_MODE_ECO
-
-                is_focused = bool(
-                    current_state == TelemetryState.REAL
-                    or (
-                        node.hub
-                        and getattr(node.hub, "focused_node_id", None) in (
-                            getattr(node, "node_id", None),
-                            getattr(node, "entry_id", None),
-                            getattr(node, "clean_mac", None),
-                        )
-                    )
-                )
-
-                if is_focused:
-                    poll_interval = (
-                        TELEMETRY_INTERVAL_FOCUSED_ECO if is_eco_pref else TELEMETRY_INTERVAL_FOCUSED_RESPONSIVE
-                    )
-                else:  # Unfocused background node
-                    poll_interval = (
-                        TELEMETRY_INTERVAL_RELAXED_ECO if is_eco_pref else TELEMETRY_INTERVAL_RELAXED_RESPONSIVE
-                    )
+                # 4. Adaptive wait driven by single authoritative effective_interval_s
+                poll_interval = self.effective_interval_s
+                if poll_interval <= 0:
+                    poll_interval = 2.0
 
                 try:
                     await asyncio.wait_for(self._wake_event.wait(), timeout=poll_interval)

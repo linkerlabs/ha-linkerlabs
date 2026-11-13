@@ -233,6 +233,16 @@ class OpenHVACNodeController:
         return self._telemetry.state
 
     @property
+    def is_focused(self) -> bool:
+        """Return whether node has active UI focus."""
+        return self._telemetry.is_focused
+
+    @property
+    def effective_interval_s(self) -> float:
+        """Return the single authoritative polling cadence in seconds."""
+        return self._telemetry.effective_interval_s
+
+    @property
     def advanced_telemetry(self) -> dict[str, Any]:
         """Live advanced telemetry metrics."""
         return self._telemetry.advanced_telemetry
@@ -527,6 +537,8 @@ class OpenHVACNodeController:
             "is_online": self.is_online,
             "presence_state": self.presence_state.value,
             "telemetry_state": self.telemetry_state.value,
+            "is_focused": self.is_focused,
+            "effective_interval_s": self.effective_interval_s,
             "last_seen": self.last_seen,
             "ota_in_progress": self.ota_in_progress,
             "ota_state": self.ota_state.value,

@@ -98,7 +98,18 @@ class NodeRpcCoordinator:
         """Return True if a successful telemetry payload was received within the freshness window."""
         if self.last_rpc_monotonic <= 0.0:
             return False
-        max_age = max_age_sec if max_age_sec is not None else self.cooldown_sec
+
+        if max_age_sec is None:
+            # Dynamic cooldown: adapt to active polling interval (70% of poll cadence, max 2.0s)
+            # This ensures that in 1.0s focused polling, cooldown is 0.7s so every 1.0s tick hits the network!
+            poll_interval = getattr(self.node, "effective_interval_s", None)
+            if isinstance(poll_interval, (int, float)) and poll_interval > 0:
+                max_age = min(poll_interval * 0.7, self.cooldown_sec)
+            else:
+                max_age = self.cooldown_sec
+        else:
+            max_age = max_age_sec
+
         return (time.monotonic() - self.last_rpc_monotonic) < max_age
 
     def resolve_telemetry_service_name(

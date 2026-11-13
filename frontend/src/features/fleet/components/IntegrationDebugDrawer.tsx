@@ -52,17 +52,21 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const getCadenceLabel = (state?: string) => {
-    switch (state) {
-      case "real":
-        return "1.0s (Real-Time)";
-      case "eco":
-        return "5.0s (Eco Background)";
-      case "off":
-        return "0 Hz (Dormant Sleep)";
-      default:
-        return "Unknown";
+  const getCadenceLabel = (n: FleetNode) => {
+    if (n.telemetry_state === "off" || n.is_online === false) {
+      return "0 Hz (Dormant Sleep)";
     }
+    if (typeof n.effective_interval_s === "number" && n.effective_interval_s > 0) {
+      const modeDesc = n.is_focused ? "Focused" : "Background";
+      return `${n.effective_interval_s.toFixed(1)}s (${modeDesc})`;
+    }
+    if (n.telemetry_state === "real") {
+      return "1.0s (Real-Time)";
+    }
+    if (n.telemetry_state === "eco") {
+      return "5.0s (Eco Background)";
+    }
+    return "Unknown";
   };
 
   return (
@@ -143,8 +147,8 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
             </div>
             <div className="flex justify-between">
               <span className="text-slate-400">Effective Interval:</span>
-              <span className="text-sky-300">
-                {getCadenceLabel(node.telemetry_state)}
+              <span className="text-sky-300 font-semibold">
+                {getCadenceLabel(node)}
               </span>
             </div>
             <div className="flex justify-between">

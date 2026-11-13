@@ -79,6 +79,8 @@ export interface FleetNode {
   is_online?: boolean;
   presence_state?: PresenceState;
   telemetry_state?: TelemetryState;
+  is_focused?: boolean;
+  effective_interval_s?: number;
   last_seen?: string | null;
   ota_in_progress: boolean;
   ota_state?: OtaState;

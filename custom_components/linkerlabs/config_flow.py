@@ -31,11 +31,13 @@ from .const import (
     CONF_RELEASE_CHANNEL,
     CONF_TARGET_BRAND,
     CONF_TELEMETRY_MODE,
+    CONF_MAX_FOCUSED_NODES,
     DEFAULT_ACTIVE_SLOT,
     DEFAULT_BOARD_REV,
     DEFAULT_BRAND,
     DEFAULT_FIRMWARE_VERSION,
     DEFAULT_MAC_SUFFIX_LEN,
+    DEFAULT_MAX_FOCUSED_NODES,
     DEFAULT_MODEL,
     DEFAULT_OTA_PORT,
     DEFAULT_RELEASE_CHANNEL,
@@ -377,6 +379,7 @@ class LinkerLabsOptionsFlowHandler(config_entries.OptionsFlowWithReload):
             release_channel = user_input.get(CONF_RELEASE_CHANNEL, DEFAULT_RELEASE_CHANNEL)
             telemetry_mode = user_input.get(CONF_TELEMETRY_MODE, DEFAULT_TELEMETRY_MODE)
             github_repo = str(user_input.get(CONF_GITHUB_REPO, GITHUB_FIRMWARE_REPO)).strip() or GITHUB_FIRMWARE_REPO
+            max_focused = int(user_input.get(CONF_MAX_FOCUSED_NODES, DEFAULT_MAX_FOCUSED_NODES))
 
             coordinator.target_brand = target_brand
             coordinator.target_firmware_version = target_ver
@@ -386,6 +389,7 @@ class LinkerLabsOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 CONF_FIRMWARE_VERSION: target_ver,
                 CONF_RELEASE_CHANNEL: release_channel,
                 CONF_TELEMETRY_MODE: telemetry_mode,
+                CONF_MAX_FOCUSED_NODES: max_focused,
                 CONF_GITHUB_REPO: github_repo,
             }
             if token:
@@ -407,6 +411,9 @@ class LinkerLabsOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         )
         current_telemetry_mode = self.config_entry.options.get(
             CONF_TELEMETRY_MODE, DEFAULT_TELEMETRY_MODE
+        )
+        current_max_focused = self.config_entry.options.get(
+            CONF_MAX_FOCUSED_NODES, DEFAULT_MAX_FOCUSED_NODES
         )
         current_repo = self.config_entry.options.get(
             CONF_GITHUB_REPO, GITHUB_FIRMWARE_REPO
@@ -454,6 +461,17 @@ class LinkerLabsOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                             {"value": TELEMETRY_MODE_ECO, "label": "Eco Mode (2.5s focused / 30s fleet)"},
                         ],
                         mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Required(
+                    CONF_MAX_FOCUSED_NODES,
+                    default=current_max_focused,
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=1,
+                        max=10,
+                        step=1,
+                        mode=selector.NumberSelectorMode.BOX,
                     )
                 ),
                 vol.Optional(

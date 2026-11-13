@@ -1,6 +1,30 @@
 import React from "react";
 import { Badge } from "@/components/ui/badge";
-import { Layers, Sparkles } from "lucide-react";
+import { Layers, Sparkles, ShieldCheck } from "lucide-react";
+
+/**
+ * Authentic hardware certification badge.
+ */
+export const AuthenticityBadge: React.FC<{
+  isAuthentic?: boolean;
+  className?: string;
+}> = ({ isAuthentic = true, className = "" }) => (
+  <span
+    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono uppercase font-semibold tracking-wide border ${
+      isAuthentic
+        ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+        : "bg-rose-500/10 text-rose-400 border-rose-500/30"
+    } ${className}`}
+    title={
+      isAuthentic
+        ? "Verified Authentic LinkerLabs Hardware"
+        : "Unverified Hardware"
+    }
+  >
+    <ShieldCheck className="h-3.5 w-3.5" />
+    <span>{isAuthentic ? "Genuine Hardware" : "Unverified HW"}</span>
+  </span>
+);
 
 /**
  * Pulsating emerald dot when online, static rose dot when offline.

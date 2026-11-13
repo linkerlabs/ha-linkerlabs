@@ -42,6 +42,7 @@
           "github_token": "GitHub Personal Access Token (for rate limits / private repos)",
           "release_channel": "Firmware Release Channel",
           "telemetry_mode": "Telemetry Cadence Mode",
+          "max_focused_nodes": "Maximum High-Frequency Focused Nodes (LRU Concurrency)",
           "github_repo": "Firmware GitHub Repository"
         }
       }

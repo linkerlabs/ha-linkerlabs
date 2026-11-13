@@ -15,7 +15,9 @@ from homeassistant.helpers.entity_registry import EVENT_ENTITY_REGISTRY_UPDATED
 from homeassistant.helpers.storage import Store
 
 from ..const import (
+    CONF_MAX_FOCUSED_NODES,
     DEFAULT_FLEET_PROBE_CONCURRENCY,
+    DEFAULT_MAX_FOCUSED_NODES,
     DOMAIN,
     EVENT_ESPHOME_TELEMETRY,
     EVENT_OPENHVAC_TELEMETRY,
@@ -49,7 +51,8 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
         self._store = Store[dict[str, Any]](hass, STORAGE_METADATA_VERSION, STORAGE_METADATA_KEY)
         self._metadata: dict[str, dict[str, Any]] = {}
         self._nodes: dict[str, Any] = {}
-        self._focused_node_id: str | None = None
+        self._focused_node_ids: list[str] = []
+        self._max_focused_nodes: int = DEFAULT_MAX_FOCUSED_NODES
         self._subscribers: dict[int, Callable[[str, dict[str, Any]], None]] = {}
         self._sub_counter: int = 0
         self._unsub_listeners: list[Callable[[], None]] = []
@@ -110,14 +113,58 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
         return None
 
     @property
+    def max_focused_nodes(self) -> int:
+        """Maximum number of simultaneously focused nodes allowed at high-frequency cadence."""
+        return self._max_focused_nodes
+
+    @max_focused_nodes.setter
+    def max_focused_nodes(self, val: int) -> None:
+        self._max_focused_nodes = max(1, int(val))
+        # Trim LRU queue if needed
+        if len(self._focused_node_ids) > self._max_focused_nodes:
+            self._focused_node_ids = self._focused_node_ids[-self._max_focused_nodes:]
+            self._notify_focus_change()
+
+    @property
+    def focused_node_ids(self) -> list[str]:
+        """Return list of currently focused node IDs in LRU order."""
+        return list(self._focused_node_ids)
+
+    @property
     def focused_node_id(self) -> str | None:
-        """Return currently focused node ID in the UI."""
-        return self._focused_node_id
+        """Return the most recently focused node ID (for backward compatibility)."""
+        return self._focused_node_ids[-1] if self._focused_node_ids else None
 
     @focused_node_id.setter
     def focused_node_id(self, val: str | None) -> None:
-        """Set focused node ID and trigger wake on all nodes to adapt polling cadence."""
-        self._focused_node_id = val
+        """Set or update focused node with bounded LRU eviction."""
+        if val is None or not str(val).strip():
+            self._focused_node_ids.clear()
+        else:
+            node_id = str(val).strip()
+            # If already in queue, bump to most recent position
+            if node_id in self._focused_node_ids:
+                self._focused_node_ids.remove(node_id)
+            self._focused_node_ids.append(node_id)
+            # Evict oldest if exceeding max_focused_nodes
+            if len(self._focused_node_ids) > self._max_focused_nodes:
+                evicted = self._focused_node_ids.pop(0)
+                _LOGGER.debug(
+                    "FleetHub: LRU focus evicted node '%s' (max_focused_nodes=%d)",
+                    evicted,
+                    self._max_focused_nodes,
+                )
+
+        self._notify_focus_change()
+
+    def set_node_focus(self, val: str | None, max_limit: int | None = None) -> None:
+        """Set focused node with optional dynamic limit override."""
+        if max_limit is not None:
+            self._max_focused_nodes = max(1, int(max_limit))
+        self.focused_node_id = val
+
+    def _notify_focus_change(self) -> None:
+        """Wake up all telemetry pollers so they adapt to new focus states."""
         for node in self._nodes.values():
             if hasattr(node, "telemetry") and hasattr(node.telemetry, "trigger_wake"):
                 node.telemetry.trigger_wake()
@@ -249,7 +296,9 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
             "managed_nodes": managed_nodes,
             "unmanaged_candidates": unmanaged,
             "summary": self.get_fleet_summary(),
-            "focused_node_id": self._focused_node_id,
+            "focused_node_id": self.focused_node_id,
+            "focused_node_ids": self.focused_node_ids,
+            "max_focused_nodes": self.max_focused_nodes,
         }
 
     async def async_register_node(self, node: Any) -> None:

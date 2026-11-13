@@ -154,12 +154,18 @@ class NodeTelemetryManager:
         node = self.node
         if not node or not node.hub:
             return False
-        focused_id = getattr(node.hub, "focused_node_id", None)
-        return focused_id in (
+        # Support bounded multi-focus queue (focused_node_ids) and legacy single-focus (focused_node_id)
+        focused_ids = getattr(node.hub, "focused_node_ids", None)
+        if focused_ids is None:
+            single = getattr(node.hub, "focused_node_id", None)
+            focused_ids = [single] if single else []
+
+        node_keys = (
             getattr(node, "node_id", None),
             getattr(node, "entry_id", None),
             getattr(node, "clean_mac", None),
         )
+        return any(k in focused_ids for k in node_keys if k is not None)
 
     @property
     def effective_interval_s(self) -> float:

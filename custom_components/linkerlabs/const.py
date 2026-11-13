@@ -44,6 +44,8 @@ CONF_GITHUB_TOKEN: Final = "github_token"
 CONF_RELEASE_CHANNEL: Final = "release_channel"
 CONF_GITHUB_REPO: Final = "github_repo"
 CONF_TELEMETRY_MODE: Final = "telemetry_mode"
+CONF_MAX_FOCUSED_NODES: Final = "max_focused_nodes"
+DEFAULT_MAX_FOCUSED_NODES: Final = 2
 
 # Release Channels
 CHANNEL_STABLE: Final = "stable"

@@ -22,6 +22,7 @@ from homeassistant.helpers.device_registry import EVENT_DEVICE_REGISTRY_UPDATED
 from homeassistant.helpers.entity_registry import EVENT_ENTITY_REGISTRY_UPDATED
 
 from .const import (
+    CONF_MAX_FOCUSED_NODES,
     DOMAIN,
     FRONTEND_FILE,
     PLATFORMS,
@@ -254,6 +255,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # Single Device UX: Reconcile now and subscribe for late ESPHome adoption
     async_reconcile_device_attachment(hass, entry.entry_id, node.mac)
+
+    # Apply any fleet-level options configured on this entry
+    if entry.options and CONF_MAX_FOCUSED_NODES in entry.options:
+        hub.max_focused_nodes = entry.options[CONF_MAX_FOCUSED_NODES]
 
     # Ensure frontend sidebar panel and Lovelace card are registered
     hass.async_create_task(async_register_panel(hass))

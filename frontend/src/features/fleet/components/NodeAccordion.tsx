@@ -6,12 +6,8 @@ import { NodeDiagnosticsGrid } from "./NodeDiagnosticsGrid";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import {
   ConnectionStatusDot,
-  BrandBadge,
-  SlotBadge,
-  VersionBadge,
+  AuthenticityBadge,
   FlashingBadge,
-  ReleaseScopeBadge,
-  PrereleaseBadge,
 } from "./Badges";
 import {
   ChevronDown,
@@ -135,18 +131,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
             <FlashingBadge progress={node.ota_progress} />
           )}
 
-          <BrandBadge brand={node.brand} />
-          <SlotBadge slot={node.active_slot} />
-          <VersionBadge
-            version={node.installed_version}
-            hasUpdate={hasUpdate}
-          />
-          {hasUpdate && node.latest_release_info?.scope && (
-            <ReleaseScopeBadge scope={node.latest_release_info.scope} />
-          )}
-          {hasUpdate && node.latest_release_info?.is_prerelease && (
-            <PrereleaseBadge stage={node.latest_release_info.prerelease_stage} />
-          )}
+          <AuthenticityBadge isAuthentic={true} />
 
           {__ENABLE_DEBUG_DRAWER__ && (
             <button

@@ -4,6 +4,7 @@ import { UnmanagedBanner, NodeAccordion, FilterPill } from "@/features/fleet";
 import { FleetFirmwareBanner } from "@/features/firmware";
 import { ActionModals } from "@/features/node-actions";
 import { LiveTerminalModal } from "@/features/terminal";
+import { isVersionOutdated } from "@/core/utils/formatters";
 import { Button } from "@/components/ui/button";
 import {
   RefreshCw,
@@ -83,7 +84,7 @@ export const OpenHVACPanelApp: React.FC = () => {
       if (filterStatus === "offline" && node.is_online !== false) return false;
       if (
         filterStatus === "outdated" &&
-        (!node.latest_version || node.latest_version === node.installed_version)
+        !isVersionOutdated(node.installed_version, node.latest_version)
       ) {
         return false;
       }
@@ -115,7 +116,7 @@ export const OpenHVACPanelApp: React.FC = () => {
   const onlineCount = fleetNodes.filter((n) => n.is_online !== false).length;
   const offlineCount = totalCount - onlineCount;
   const outdatedCount = fleetNodes.filter(
-    (n) => n.latest_version && n.latest_version !== n.installed_version
+    (n) => isVersionOutdated(n.installed_version, n.latest_version)
   ).length;
 
   const allExpanded =

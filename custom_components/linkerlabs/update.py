@@ -17,6 +17,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import DOMAIN, GITHUB_FIRMWARE_REPO
 from .coordinator import OpenHVACCoordinator
 from .entity import OpenHVACEntity
+from .net.github_client import normalize_version
 from .core.helpers import (
     async_get_device_area_name,
     async_get_parent_device,
@@ -63,7 +64,7 @@ class OpenHVACUpdateEntity(OpenHVACEntity, UpdateEntity):
     def installed_version(self) -> str | None:
         """Return currently running firmware version on the board."""
         ver = self.coordinator.installed_version
-        return ver if ver.startswith("v") else f"v{ver}"
+        return normalize_version(ver) if ver else None
 
     @property
     def latest_version(self) -> str | None:
@@ -74,7 +75,7 @@ class OpenHVACUpdateEntity(OpenHVACEntity, UpdateEntity):
             or getattr(node, "latest_version", None)
             or self.coordinator.installed_version
         )
-        return ver if ver.startswith("v") else f"v{ver}"
+        return normalize_version(ver) if ver else None
 
     @property
     def in_progress(self) -> bool:

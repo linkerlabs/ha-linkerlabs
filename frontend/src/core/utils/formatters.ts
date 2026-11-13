@@ -15,6 +15,27 @@ export function formatUptime(secondsStr: string | number | null | undefined): st
 }
 
 /**
+ * Robust SemVer comparison that normalizes leading 'v' and decorations.
+ * Returns true strictly when an update is actually available.
+ */
+export function isVersionOutdated(
+  installed?: string | null,
+  latest?: string | null
+): boolean {
+  if (!installed || !latest) return false;
+  const cleanInst = installed.replace(/^v/, "").split("(")[0].trim();
+  const cleanLat = latest.replace(/^v/, "").split("(")[0].trim();
+  if (!cleanInst || !cleanLat || cleanInst === "unknown" || cleanLat === "unknown") {
+    return false;
+  }
+  // If installed is the ESPHome compiler date (e.g. 2024.x, 2026.x), do not treat as semver mismatch
+  if (cleanInst.startsWith("202")) {
+    return false;
+  }
+  return cleanInst !== cleanLat;
+}
+
+/**
  * Return friendly commercial label for HVAC protocol engine brand keys.
  */
 export function getFriendlyBrand(brand: string): string {

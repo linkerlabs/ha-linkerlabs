@@ -89,16 +89,32 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             CONF_HOST: discovery_info.host,
             CONF_OTA_PORT: discovery_info.port or DEFAULT_OTA_PORT,
         }
-        if props.get("version"):
-            updates_to_apply[CONF_FIRMWARE_VERSION] = str(props["version"])
+        # ESPHome mDNS advertises project_version (e.g. 0.1.0-alpha.6) alongside framework version (2026.10.2).
+        # We strictly prioritize project_version / firmware_version over generic compiler framework version.
+        raw_fw = props.get("project_version") or props.get("firmware_version") or props.get("version")
+        if isinstance(raw_fw, bytes):
+            raw_fw = raw_fw.decode("utf-8", errors="ignore")
+        if raw_fw:
+            updates_to_apply[CONF_FIRMWARE_VERSION] = normalize_version(str(raw_fw))
         if props.get("brand"):
-            updates_to_apply[CONF_BRAND] = str(props["brand"])
+            raw_brand = props["brand"]
+            if isinstance(raw_brand, bytes):
+                raw_brand = raw_brand.decode("utf-8", errors="ignore")
+            updates_to_apply[CONF_BRAND] = normalize_brand(str(raw_brand))
         if props.get("hw_rev"):
-            updates_to_apply[CONF_BOARD_REV] = str(props["hw_rev"])
+            raw_hw_rev = props["hw_rev"]
+            if isinstance(raw_hw_rev, bytes):
+                raw_hw_rev = raw_hw_rev.decode("utf-8", errors="ignore")
+            updates_to_apply[CONF_BOARD_REV] = str(raw_hw_rev)
         if props.get("model"):
-            updates_to_apply[CONF_MODEL] = str(props["model"])
+            raw_model = props["model"]
+            if isinstance(raw_model, bytes):
+                raw_model = raw_model.decode("utf-8", errors="ignore")
+            updates_to_apply[CONF_MODEL] = str(raw_model)
         slot = props.get("slot") or props.get("active_slot")
         if slot:
+            if isinstance(slot, bytes):
+                slot = slot.decode("utf-8", errors="ignore")
             updates_to_apply[CONF_ACTIVE_SLOT] = str(slot)
 
         # Direct discovery signal wiring: If already configured, notify running node of mDNS arrival & IP
@@ -109,19 +125,22 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 or hub.get_node(discovery_info.host)
                 or (hub.get_node(discovery_info.hostname) if discovery_info.hostname else None)
             )
-            if node and hasattr(node, "presence"):
-                node.presence.signal(PresenceSignal.DISCOVERY, {"host": discovery_info.host})
+            if node:
+                if hasattr(node, "presence"):
+                    node.presence.signal(PresenceSignal.DISCOVERY, {"host": discovery_info.host})
+                if updates_to_apply.get(CONF_FIRMWARE_VERSION):
+                    node.installed_version = updates_to_apply[CONF_FIRMWARE_VERSION]
 
         self._abort_if_unique_id_configured(updates=updates_to_apply)
 
         config_data = LinkerLabsConfigData(
             host=discovery_info.host,
             mac=formatted_mac,
-            model=str(props.get("model", DEFAULT_MODEL)),
-            board_rev=str(props.get("hw_rev", DEFAULT_BOARD_REV)),
-            brand=str(props.get("brand", DEFAULT_BRAND)),
-            firmware_version=str(props.get("version", DEFAULT_FIRMWARE_VERSION)),
-            active_slot=str(props.get("slot") or props.get("active_slot") or DEFAULT_ACTIVE_SLOT),
+            model=str(updates_to_apply.get(CONF_MODEL, DEFAULT_MODEL)),
+            board_rev=str(updates_to_apply.get(CONF_BOARD_REV, DEFAULT_BOARD_REV)),
+            brand=str(updates_to_apply.get(CONF_BRAND, DEFAULT_BRAND)),
+            firmware_version=str(updates_to_apply.get(CONF_FIRMWARE_VERSION, DEFAULT_FIRMWARE_VERSION)),
+            active_slot=str(updates_to_apply.get(CONF_ACTIVE_SLOT, DEFAULT_ACTIVE_SLOT)),
             ota_port=discovery_info.port or DEFAULT_OTA_PORT,
         )
         self._discovered_device = config_data.to_dict()

@@ -1,6 +1,7 @@
 import React from "react";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { Button } from "@/components/ui/button";
+import { isVersionOutdated } from "@/core/utils/formatters";
 import {
   Sparkles,
   RefreshCw,
@@ -47,8 +48,8 @@ export const FleetFirmwareBanner: React.FC = () => {
   const outdatedNodes = hasStableRelease
     ? fleetNodes.filter(
         (n) =>
-          n.latest_stable_version &&
-          n.latest_stable_version !== n.installed_version
+          Boolean(n.latest_stable_version) &&
+          isVersionOutdated(n.installed_version, n.latest_stable_version)
       )
     : [];
   const outdatedCount = outdatedNodes.length;

@@ -1,7 +1,7 @@
 import React from "react";
 import type { FleetNode } from "../types";
 import { useNodeTelemetry } from "../hooks/useNodeTelemetry";
-import { AdvancedDiagnosticsPanel } from "./AdvancedDiagnosticsPanel";
+import { getFriendlyBrand, isVersionOutdated } from "@/core/utils/formatters";
 import {
   Activity,
   Zap,
@@ -24,24 +24,38 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
   const telemetry = useNodeTelemetry(node);
   const { voltage, bus, silicon, network, hasAlert, alertMessages } = telemetry;
 
-  const hasUpdate =
-    Boolean(node.latest_version) &&
-    node.latest_version !== node.installed_version;
+  const hasUpdate = isVersionOutdated(node.installed_version, node.latest_version);
+  const displayVersion = node.installed_version
+    ? (node.installed_version.startsWith("v") ? node.installed_version : `v${node.installed_version}`)
+    : "v1.0.0";
+
+  const friendlyBrand = getFriendlyBrand(node.brand);
+
+  // Sourced strictly from live telemetry snapshot (openhvac_core driver_lib) - zero hardcoded fallback guesses
+  const hvacDriver =
+    node.advanced_telemetry?.driver_lib ||
+    (node.is_online !== false ? "Awaiting Telemetry..." : "Offline");
 
   const commitTag = React.useMemo(() => {
-    if (node.advanced_telemetry?.git_commit) {
-      return String(node.advanced_telemetry.git_commit).slice(0, 7);
+    if (
+      node.advanced_telemetry?.commit &&
+      node.advanced_telemetry.commit !== "unknown"
+    ) {
+      return String(node.advanced_telemetry.commit).slice(0, 7);
     }
-    if (node.advanced_telemetry?.build_tag) {
-      return String(node.advanced_telemetry.build_tag);
+    if (
+      node.advanced_telemetry?.git_commit &&
+      node.advanced_telemetry.git_commit !== "unknown"
+    ) {
+      return String(node.advanced_telemetry.git_commit).slice(0, 7);
     }
     if (node.latest_release_info?.tag) {
       return node.latest_release_info.tag;
     }
     if (node.mac_suffix) {
-      return `build#${node.mac_suffix}`;
+      return `#${node.mac_suffix}`;
     }
-    return "LL-REL-HEAD";
+    return "—";
   }, [node]);
 
   return (
@@ -65,20 +79,49 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
           <ShieldCheck className="h-3.5 w-3.5 text-sky-400" />
           <span>Hardware & Firmware Identity</span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
-          {/* Tile 1: Firmware Engine & Version */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+          {/* Tile 1: HVAC Firmware Engine */}
           <div className="rounded-lg bg-ha-card border border-ha-border p-3">
             <span className="text-ha-muted text-xs font-medium flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <Cpu className="h-3.5 w-3.5 text-sky-400" /> Firmware Engine
+                <Cpu className="h-3.5 w-3.5 text-sky-400" /> HVAC Firmware Engine
               </span>
               <span className="font-mono text-[11px] uppercase font-semibold px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/25">
                 {node.brand}
               </span>
             </span>
+            <div className="mt-1">
+              <span className="font-mono text-ha-text font-bold text-sm block truncate">
+                {friendlyBrand}
+              </span>
+              <span className="text-[11px] text-ha-muted block truncate mt-0.5 font-mono">
+                Driver:{" "}
+                <span
+                  className={
+                    node.advanced_telemetry?.driver_lib
+                      ? "text-sky-300 font-medium"
+                      : "text-ha-muted"
+                  }
+                >
+                  {hvacDriver}
+                </span>
+              </span>
+            </div>
+          </div>
+
+          {/* Tile 2: OpenHVAC Firmware Version */}
+          <div className="rounded-lg bg-ha-card border border-ha-border p-3">
+            <span className="text-ha-muted text-xs font-medium flex items-center justify-between">
+              <span className="flex items-center gap-1.5">
+                <GitBranch className="h-3.5 w-3.5 text-purple-400" /> OpenHVAC Firmware
+              </span>
+              <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20 font-medium">
+                {node.latest_release_info?.is_prerelease ? "Pre-release" : "Release"}
+              </span>
+            </span>
             <div className="mt-1 flex items-baseline gap-1.5">
               <span className="font-mono text-ha-text font-bold text-sm">
-                {node.installed_version || "v1.0.0"}
+                {displayVersion}
               </span>
               {hasUpdate && (
                 <span className="text-[11px] font-sans font-medium text-amber-400">
@@ -86,20 +129,8 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
                 </span>
               )}
             </div>
-          </div>
-
-          {/* Tile 2: Commit / Build Tag */}
-          <div className="rounded-lg bg-ha-card border border-ha-border p-3">
-            <span className="text-ha-muted text-xs font-medium flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <GitBranch className="h-3.5 w-3.5 text-purple-400" /> Commit / Build Tag
-              </span>
-              <span className="font-mono text-[11px] px-1.5 py-0.2 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20">
-                {node.latest_release_info?.is_prerelease ? "Pre-release" : "Release"}
-              </span>
-            </span>
-            <span className="font-mono text-ha-text font-semibold text-sm mt-1 block truncate">
-              {commitTag}
+            <span className="font-mono text-ha-muted text-[11px] block truncate mt-0.5">
+              Commit: <span className="text-slate-300">{commitTag}</span>
             </span>
           </div>
 
@@ -113,24 +144,14 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
                 {node.board_rev || "Rev 1.0"}
               </span>
             </span>
-            <span className="font-mono text-ha-muted text-xs mt-1 block truncate">
-              MAC: {node.mac}
-            </span>
-          </div>
-
-          {/* Tile 4: Authenticity & Calibration */}
-          <div className="rounded-lg bg-ha-card border border-ha-border p-3">
-            <span className="text-ha-muted text-xs font-medium flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" /> Authenticity
+            <div className="mt-1">
+              <span className="font-mono text-ha-text font-semibold text-sm block truncate">
+                {node.model || "OpenHVAC Controller"}
               </span>
-              <span className="font-mono text-[10px] uppercase font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30">
-                Genuine
+              <span className="font-mono text-ha-muted text-[11px] block truncate mt-0.5">
+                MAC: <span className="text-slate-300">{node.mac}</span>
               </span>
-            </span>
-            <span className="font-mono text-emerald-400/90 text-xs font-medium mt-1 block truncate">
-              Factory Cal: 0xf000 (Locked)
-            </span>
+            </div>
           </div>
         </div>
       </div>
@@ -232,9 +253,6 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
           </div>
         </div>
       </div>
-
-      {/* On-Demand Advanced Diagnostics & Field Notes Panel */}
-      <AdvancedDiagnosticsPanel node={node} />
     </div>
   );
 };

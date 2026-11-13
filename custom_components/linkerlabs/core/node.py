@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 import logging
+import re
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -47,6 +48,14 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 
+def _is_esphome_framework_version(ver: str | None) -> bool:
+    """Return True if version string is an ESPHome compiler framework release (e.g. 2024.x, 2026.x)."""
+    if not ver:
+        return False
+    v = ver.lstrip("v").strip()
+    return bool(re.match(r"^202\d\.\d+", v))
+
+
 class OpenHVACNodeController:
     """Manages low-level hardware state, reachability, and OTA updates for a single controller."""
 
@@ -70,7 +79,7 @@ class OpenHVACNodeController:
         self.board_rev: str = self.config_data.board_rev
         self.brand: str = normalize_brand(self.config_data.brand)
         self.target_brand: str = normalize_brand(entry.options.get(CONF_TARGET_BRAND, self.brand))
-        self.installed_version: str = self.config_data.firmware_version
+        self.installed_version: str = normalize_version(self.config_data.firmware_version)
         self.active_slot: str = self.config_data.active_slot
 
         # Hub release manager or dedicated fallback
@@ -292,19 +301,60 @@ class OpenHVACNodeController:
     def location_tag(self, val: str) -> None:
         self._inventory.location_tag = val
 
+    def _persist_healed_version(self) -> None:
+        """Update entry data with healed firmware version if needed."""
+        try:
+            if self.entry and self.hass:
+                new_data = dict(self.entry.data)
+                if new_data.get("firmware_version") != self.installed_version:
+                    new_data["firmware_version"] = self.installed_version
+                    self.hass.config_entries.async_update_entry(self.entry, data=new_data)
+        except Exception as err:
+            _LOGGER.debug("Failed to persist healed firmware version: %s", err)
+
     def hydrate_metadata(self, meta: dict[str, Any]) -> None:
         """Hydrate persistent metadata and last known telemetry."""
         self._inventory = NodeInventoryData.from_dict(meta)
         self._telemetry.hydrate_metadata(meta)
+        last_telem = meta.get("last_telemetry") or {}
+        if isinstance(last_telem, dict):
+            # Observational telemetry snapshot - do NOT overwrite self.installed_version,
+            # UNLESS current installed_version is contaminated with the ESPHome framework date
+            fw_ver = last_telem.get("firmware_version")
+            if (
+                fw_ver
+                and str(fw_ver).strip()
+                and str(fw_ver).strip() != "unknown"
+                and _is_esphome_framework_version(self.installed_version)
+                and not _is_esphome_framework_version(str(fw_ver))
+            ):
+                self.installed_version = normalize_version(str(fw_ver).strip())
+                self._persist_healed_version()
+
+            slot = last_telem.get("active_slot") or last_telem.get("slot")
+            if slot and str(slot).strip():
+                self.active_slot = str(slot).strip()
+            b_rev = last_telem.get("board_rev") or last_telem.get("hw_rev")
+            if b_rev and str(b_rev).strip():
+                self.board_rev = str(b_rev).replace("Rev ", "").strip()
 
     def handle_telemetry_event(self, data: dict[str, Any]) -> None:
-        """Process incoming telemetry event and sync firmware slot/version."""
+        """Process incoming telemetry event and sync slot/board rev."""
         self._telemetry.handle_telemetry_event(data)
         self._presence.signal(PresenceSignal.HEARTBEAT)
 
+        # Telemetry is strictly observational.
+        # Only heal if self.installed_version was contaminated with ESPHome framework date
         fw_ver = data.get("firmware_version")
-        if fw_ver and str(fw_ver).strip():
-            self.installed_version = str(fw_ver).strip()
+        if (
+            fw_ver
+            and str(fw_ver).strip()
+            and str(fw_ver).strip() != "unknown"
+            and _is_esphome_framework_version(self.installed_version)
+            and not _is_esphome_framework_version(str(fw_ver))
+        ):
+            self.installed_version = normalize_version(str(fw_ver).strip())
+            self._persist_healed_version()
 
         slot = data.get("active_slot") or data.get("slot")
         if slot and str(slot).strip():
@@ -326,7 +376,27 @@ class OpenHVACNodeController:
     @callback
     def _on_telemetry_updated(self, telemetry: dict[str, Any]) -> None:
         """Callback fired by telemetry manager when fresh metrics arrive."""
+        fw_ver = telemetry.get("firmware_version")
+        if (
+            fw_ver
+            and str(fw_ver).strip()
+            and str(fw_ver).strip() != "unknown"
+            and _is_esphome_framework_version(self.installed_version)
+            and not _is_esphome_framework_version(str(fw_ver))
+        ):
+            self.installed_version = normalize_version(str(fw_ver).strip())
+            self._persist_healed_version()
+
+        slot = telemetry.get("active_slot") or telemetry.get("slot")
+        if slot and str(slot).strip():
+            self.active_slot = str(slot).strip()
+        b_rev = telemetry.get("board_rev") or telemetry.get("hw_rev")
+        if b_rev and str(b_rev).strip():
+            self.board_rev = str(b_rev).replace("Rev ", "").strip()
+
         self.async_notify_listeners()
+        if self.hub:
+            self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
 
     async def async_request_advanced_telemetry(
         self,
@@ -525,7 +595,7 @@ class OpenHVACNodeController:
             "board_rev": f"Rev {self.board_rev}",
             "brand": self.brand,
             "target_brand": self.target_brand,
-            "installed_version": self.installed_version,
+            "installed_version": normalize_version(self.installed_version),
             "latest_version": getattr(self, "latest_version", self.installed_version),
             "latest_stable_version": getattr(self, "latest_stable_version", None),
             "latest_release_info": getattr(self, "latest_release_info", None),

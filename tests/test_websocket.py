@@ -18,12 +18,21 @@ import pytest
 from custom_components.linkerlabs.const import DOMAIN
 from custom_components.linkerlabs.core.hub import OpenHVACFleetHub
 from custom_components.linkerlabs.websocket.commands import (
+    ALL_WS_COMMANDS,
     async_register_websocket_commands,
-    ws_flash_node,
+)
+from custom_components.linkerlabs.websocket.handlers.firmware import ws_flash_node
+from custom_components.linkerlabs.websocket.handlers.fleet import (
+    ws_focus_node,
     ws_get_fleet,
     ws_probe_node,
-    ws_refresh_fleet,
+    ws_save_metadata,
     ws_subscribe_fleet,
+)
+from custom_components.linkerlabs.websocket.handlers.terminal import (
+    ws_request_diagnostics,
+    ws_send_terminal,
+    ws_subscribe_terminal,
 )
 
 
@@ -38,7 +47,7 @@ async def test_ws_get_fleet_empty():
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(
-            "custom_components.linkerlabs.websocket.commands.async_get_unmanaged_openhvac_candidates",
+            "custom_components.linkerlabs.websocket.handlers.common.async_get_unmanaged_openhvac_candidates",
             lambda hass: [],
         )
         ws_get_fleet(mock_hass, mock_connection, msg)
@@ -78,7 +87,7 @@ async def test_ws_get_fleet_with_nodes():
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(
-            "custom_components.linkerlabs.websocket.commands.async_get_unmanaged_openhvac_candidates",
+            "custom_components.linkerlabs.websocket.handlers.common.async_get_unmanaged_openhvac_candidates",
             lambda hass: [],
         )
         ws_get_fleet(mock_hass, mock_connection, msg)
@@ -175,7 +184,7 @@ async def test_ws_subscribe_fleet():
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(
-            "custom_components.linkerlabs.websocket.commands.async_get_unmanaged_openhvac_candidates",
+            "custom_components.linkerlabs.websocket.handlers.common.async_get_unmanaged_openhvac_candidates",
             lambda hass: [],
         )
         ws_subscribe_fleet(mock_hass, mock_connection, msg)
@@ -242,18 +251,12 @@ def test_command_registration():
     mock_hass = MagicMock()
     async_register_websocket_commands(mock_hass)
     from homeassistant.components import websocket_api
-    from custom_components.linkerlabs.websocket.commands import ALL_WS_COMMANDS
     assert websocket_api.async_register_command.call_count == len(ALL_WS_COMMANDS)
 
 
 @pytest.mark.asyncio
 async def test_ws_terminal_commands_flow():
     """Test ws_subscribe_terminal and ws_send_terminal."""
-    from custom_components.linkerlabs.websocket.commands import (
-        ws_subscribe_terminal,
-        ws_send_terminal,
-    )
-
     mock_hass = MagicMock()
     mock_conn = MagicMock()
     mock_conn.subscriptions = {}
@@ -322,11 +325,6 @@ async def test_ws_terminal_commands_flow():
 @pytest.mark.asyncio
 async def test_ws_diagnostics_and_metadata_flow():
     """Test ws_request_diagnostics and ws_save_metadata."""
-    from custom_components.linkerlabs.websocket.commands import (
-        ws_request_diagnostics,
-        ws_save_metadata,
-    )
-
     mock_hass = MagicMock()
     mock_conn = MagicMock()
     hub = OpenHVACFleetHub(mock_hass)
@@ -376,8 +374,6 @@ async def test_ws_diagnostics_and_metadata_flow():
 @pytest.mark.asyncio
 async def test_ws_focus_node():
     """Test focusing a node for adaptive telemetry."""
-    from custom_components.linkerlabs.websocket.commands import ws_focus_node
-
     mock_hass = MagicMock()
     hub = OpenHVACFleetHub(mock_hass)
     mock_hass.data = {DOMAIN: hub}

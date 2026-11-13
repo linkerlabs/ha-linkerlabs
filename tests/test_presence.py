@@ -490,3 +490,73 @@ async def test_offline_node_recovers_to_online_when_entity_reconnects(mock_hass,
         assert mgr.is_online is True
         assert mgr._consecutive_timeouts == 0
         assert True in transitions
+
+
+@pytest.mark.asyncio
+async def test_offline_node_recovers_immediately_on_mdns_discovery(mock_hass, mock_entry):
+    """Test that mDNS announcement (PresenceSignal.DISCOVERY) instantly restores ONLINE status."""
+    from custom_components.linkerlabs.core.node_presence import (
+        NodePresenceManager,
+        PresenceSignal,
+        PresenceState,
+    )
+
+    transitions = []
+    mgr = NodePresenceManager(
+        hass=mock_hass,
+        mac="a0:a3:b3:97:4b:30",
+        entry=mock_entry,
+        on_presence_change=lambda online: transitions.append(online),
+    )
+
+    # 1. Take node offline via timeouts
+    mgr.signal(PresenceSignal.RPC_TIMEOUT)
+    mgr.signal(PresenceSignal.RPC_TIMEOUT)
+    assert mgr.state == PresenceState.OFFLINE
+    assert mgr.is_online is False
+    assert False in transitions
+
+    # 2. mDNS discovery packet arrives
+    mgr.signal(PresenceSignal.DISCOVERY, {"host": "192.168.3.33"})
+
+    # 3. Must transition to ONLINE immediately without waiting for RPC
+    assert mgr.state == PresenceState.ONLINE
+    assert mgr.is_online is True
+    assert mgr._consecutive_timeouts == 0
+    assert mgr.host == "192.168.3.33"
+    assert mgr.last_seen is not None
+    assert transitions[-1] is True
+
+
+def test_hub_get_node_resolves_hostname_and_ip_variants():
+    """Test that FleetHub.get_node cleanly matches clean MAC, MAC suffix in hostname, host IP, and entry_id."""
+    from custom_components.linkerlabs.core.hub import OpenHVACFleetHub
+
+    mock_hass = MagicMock()
+    mock_hass.states = {}
+    mock_hass.data = {}
+
+    hub = OpenHVACFleetHub(mock_hass)
+
+    node = MagicMock()
+    node.clean_mac = "a0a3b3974b30"
+    node.mac = "a0:a3:b3:97:4b:30"
+    node.node_id = "openhvac_a0a3b3974b30"
+    node.host = "192.168.3.33"
+    node.entry_id = "entry_123"
+
+    hub["entry_123"] = node
+
+    # By entry_id
+    assert hub.get_node("entry_123") is node
+    # By exact clean MAC
+    assert hub.get_node("a0a3b3974b30") is node
+    # By colon MAC
+    assert hub.get_node("a0:a3:b3:97:4b:30") is node
+    # By node_id
+    assert hub.get_node("openhvac_a0a3b3974b30") is node
+    # By host IP
+    assert hub.get_node("192.168.3.33") is node
+    # By ESPHome mDNS hostname with suffix
+    assert hub.get_node("openhvac-974b30.local.") is node
+    assert hub.get_node("openhvac-974b30") is node

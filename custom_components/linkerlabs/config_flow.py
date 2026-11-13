@@ -75,7 +75,11 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     ) -> FlowResult:
         """Handle LinkerLabs mDNS discovery (_linkerlabs._tcp.local.)."""
         props = discovery_info.properties
-        mac_raw = props.get("mac") or discovery_info.hostname or ""
+        mac_raw = props.get("mac")
+        if isinstance(mac_raw, bytes):
+            mac_raw = mac_raw.decode("utf-8", errors="ignore")
+        if not mac_raw:
+            mac_raw = discovery_info.hostname or ""
         formatted_mac = format_mac_address(mac_raw) if clean_mac(mac_raw) else discovery_info.host
 
         await self.async_set_unique_id(formatted_mac)
@@ -95,10 +99,14 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if slot:
             updates_to_apply[CONF_ACTIVE_SLOT] = str(slot)
 
-        # Direct discovery signal wiring: If already configured, notify running node of new IP
+        # Direct discovery signal wiring: If already configured, notify running node of mDNS arrival & IP
         hub = self.hass.data.get(DOMAIN)
         if hub and hasattr(hub, "get_node"):
-            node = hub.get_node(formatted_mac)
+            node = (
+                hub.get_node(formatted_mac)
+                or hub.get_node(discovery_info.host)
+                or (hub.get_node(discovery_info.hostname) if discovery_info.hostname else None)
+            )
             if node and hasattr(node, "presence"):
                 node.presence.signal(PresenceSignal.DISCOVERY, {"host": discovery_info.host})
 
@@ -135,7 +143,11 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         # Direct discovery signal wiring: If already configured, notify running node of new IP
         hub = self.hass.data.get(DOMAIN)
         if hub and hasattr(hub, "get_node"):
-            node = hub.get_node(formatted_mac)
+            node = (
+                hub.get_node(formatted_mac)
+                or hub.get_node(discovery_info.ip)
+                or (hub.get_node(discovery_info.hostname) if getattr(discovery_info, "hostname", None) else None)
+            )
             if node and hasattr(node, "presence"):
                 node.presence.signal(PresenceSignal.DISCOVERY, {"host": discovery_info.ip})
 

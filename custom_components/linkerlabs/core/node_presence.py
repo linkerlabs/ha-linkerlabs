@@ -169,10 +169,10 @@ class NodePresenceManager:
             new_host = data.get("host")
             if new_host:
                 self.host = str(new_host)
-            if self._state == PresenceState.OFFLINE:
-                self._transition_to(PresenceState.RECONNECTING)
-            if hasattr(self.hass, "async_create_task"):
-                self.hass.async_create_task(self._async_verify_reachability())
+            self._consecutive_timeouts = 0
+            self._is_reachable = True
+            self.last_seen = dt_util.utcnow().isoformat()
+            self._transition_to(PresenceState.ONLINE)
 
         elif sig == PresenceSignal.ENTITY_STATE:
             if hasattr(self.hass, "async_create_task"):
@@ -218,6 +218,10 @@ class NodePresenceManager:
 
     def evaluate_is_online(self) -> bool:
         """Evaluate device presence based on socket reachability and adopted child entities."""
+        # If active polling timed out, do not trust stale cached entity states
+        if self._consecutive_timeouts > 0:
+            return False
+
         if not self._is_reachable or self._state == PresenceState.OFFLINE:
             return False
 
@@ -316,6 +320,7 @@ class NodePresenceManager:
                 self._transition_to(PresenceState.ONLINE)
                 return
 
+        # If no adopted entities exist, perform active check
         await self._async_verify_reachability()
 
     async def async_check_reachability(self, timeout: float = PROBE_TIMEOUT_DEFAULT) -> bool:

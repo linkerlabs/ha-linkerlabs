@@ -70,18 +70,31 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
         return len(self._nodes)
 
     def get_node(self, node_id_or_entry_id: str) -> Any | None:
-        """Find a node controller by either entry_id or clean MAC / node_id."""
+        """Find a node controller by either entry_id, clean MAC, node_id, hostname, or IP."""
         if not node_id_or_entry_id:
             return None
 
         if node_id_or_entry_id in self._nodes:
             return self._nodes[node_id_or_entry_id]
 
-        target = node_id_or_entry_id.lower().replace("openhvac_", "").replace(":", "").replace("-", "")
+        target = (
+            str(node_id_or_entry_id)
+            .lower()
+            .replace(".local.", "")
+            .replace(".local", "")
+            .replace("openhvac_", "")
+            .replace("openhvac-", "")
+            .replace("openhvac", "")
+            .replace(":", "")
+            .replace("-", "")
+        )
         for node in self._nodes.values():
             clean = getattr(node, "clean_mac", None)
-            if clean and clean.lower() == target:
-                return node
+            if clean:
+                if clean.lower() == target:
+                    return node
+                if len(target) >= 6 and clean.lower().endswith(target[-6:]):
+                    return node
             if getattr(node, "node_id", None) == node_id_or_entry_id:
                 return node
             if getattr(node, "host", None) == node_id_or_entry_id:

@@ -10,7 +10,11 @@ export type TerminalWebSocketEvent =
       line: TerminalLine;
     }
   | {
+      type: "history";
+      history: TerminalLine[];
+    }
+  | {
       type: "state";
-      state: "connecting" | "connected" | "disconnected" | "error";
+      state: "connecting" | "connected" | "reconnecting" | "disconnected" | "error";
       detail?: string;
     };

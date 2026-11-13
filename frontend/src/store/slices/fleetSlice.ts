@@ -62,14 +62,32 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
             }
 
             case "ota_progress": {
-              const { node_id, in_progress, progress, status } = event.data;
+              const { node_id, in_progress, progress, status, state: ota_state } = event.data;
               set((state) => ({
                 fleetNodes: state.fleetNodes.map((n) =>
                   n.node_id === node_id
                     ? {
                         ...n,
                         ota_in_progress: in_progress,
+                        ota_state: ota_state || n.ota_state,
                         ota_progress: progress,
+                        status_message: status,
+                      }
+                    : n
+                ),
+              }));
+              break;
+            }
+
+            case "action_progress": {
+              const { node_id, in_progress, progress, status, state: action_state } = event.data;
+              set((state) => ({
+                fleetNodes: state.fleetNodes.map((n) =>
+                  n.node_id === node_id
+                    ? {
+                        ...n,
+                        action_in_progress: in_progress,
+                        action_state: action_state || n.action_state,
                         status_message: status,
                       }
                     : n

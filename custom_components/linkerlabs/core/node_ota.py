@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable
+from enum import StrEnum
 import logging
 import time
 from typing import TYPE_CHECKING, Any
@@ -30,6 +31,20 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 
+class OtaState(StrEnum):
+    """Discrete operational states of the firmware OTA lifecycle."""
+
+    IDLE = "idle"
+    PREFLIGHT = "preflight"
+    DOWNLOADING = "downloading"
+    VERIFYING = "verifying"
+    FLASHING = "flashing"
+    REBOOTING = "rebooting"
+    VERIFYING_SLOT = "verifying_slot"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+
 class NodeOtaManager:
     """Manages firmware downloading, SHA-256 pre-flight gate, chunk streaming (port 3232), and post-OTA verification."""
 
@@ -46,16 +61,58 @@ class NodeOtaManager:
         self.github_manager = github_manager
         self.ota_client = ota_client
 
-        self.ota_in_progress: bool = False
+        self._state: OtaState = OtaState.IDLE
         self.ota_progress_percentage: float = 0.0
         self.status_message: str = "Idle"
 
         self._flash_lock = asyncio.Lock()
         self._active_flash_task: asyncio.Task[Any] | None = None
 
-    def dispatch_progress(self, in_progress: bool, progress: float, status: str) -> None:
-        """Broadcast live OTA or partition operation progress through the node and hub."""
-        self.ota_in_progress = in_progress
+    @property
+    def state(self) -> OtaState:
+        """Return the discrete OTA state."""
+        return self._state
+
+    @property
+    def ota_in_progress(self) -> bool:
+        """Return True if an OTA firmware update is actively running."""
+        return self._state not in (OtaState.IDLE, OtaState.COMPLETED, OtaState.FAILED)
+
+    @ota_in_progress.setter
+    def ota_in_progress(self, val: bool) -> None:
+        """Legacy setter for backward compatibility."""
+        if not val and self._state not in (OtaState.IDLE, OtaState.COMPLETED, OtaState.FAILED):
+            self._state = OtaState.IDLE
+        elif val and self._state == OtaState.IDLE:
+            self._state = OtaState.FLASHING
+
+    def dispatch_progress(self, state: OtaState | bool, progress: float, status: str) -> None:
+        """Broadcast live OTA operation progress through the node and hub."""
+        if isinstance(state, bool):
+            if state:
+                lower = status.lower()
+                if "download" in lower:
+                    new_state = OtaState.DOWNLOADING
+                elif "sha" in lower or "verif" in lower and progress < 100:
+                    new_state = OtaState.VERIFYING
+                elif "reboot" in lower:
+                    new_state = OtaState.REBOOTING
+                elif "slot" in lower or "partition" in lower:
+                    new_state = OtaState.VERIFYING_SLOT
+                else:
+                    new_state = OtaState.FLASHING
+            else:
+                lower = status.lower()
+                if "error" in lower or "failed" in lower:
+                    new_state = OtaState.FAILED
+                elif progress >= 100.0 or "updated" in lower or "success" in lower:
+                    new_state = OtaState.COMPLETED
+                else:
+                    new_state = OtaState.IDLE
+        else:
+            new_state = state
+
+        self._state = new_state
         self.ota_progress_percentage = progress
         self.status_message = status
         self.node.async_notify_listeners()
@@ -65,7 +122,8 @@ class NodeOtaManager:
                 {
                     "node_id": self.node.node_id,
                     "entry_id": self.node.entry_id,
-                    "in_progress": in_progress,
+                    "in_progress": self.ota_in_progress,
+                    "state": self._state.value,
                     "progress": progress,
                     "status": status,
                 },
@@ -102,10 +160,10 @@ class NodeOtaManager:
             )
 
             self._active_flash_task = asyncio.current_task()
-            self._dispatch_progress(True, 0.0, f"Downloading {brand_to_flash} {version_to_flash}...")
+            self._dispatch_progress(OtaState.DOWNLOADING, 0.0, f"Downloading {brand_to_flash} {version_to_flash}...")
 
             def _on_progress(pct: float) -> None:
-                self._dispatch_progress(True, pct, f"Writing partition ({int(pct)}%)...")
+                self._dispatch_progress(OtaState.FLASHING, pct, f"Writing partition ({int(pct)}%)...")
 
             try:
                 # 1. Download & verify SHA-256 against release manifest
@@ -124,7 +182,7 @@ class NodeOtaManager:
                     )
 
                 self._dispatch_progress(
-                    True,
+                    OtaState.VERIFYING,
                     self.ota_progress_percentage,
                     "Connecting to ESPHome OTA socket (port 3232)...",
                 )
@@ -142,7 +200,7 @@ class NodeOtaManager:
                 target_slot = "ota_1" if old_slot == "ota_0" else "ota_0"
                 old_version = self.node.installed_version
 
-                self._dispatch_progress(True, 100.0, "Binary streamed. Board rebooting...")
+                self._dispatch_progress(OtaState.REBOOTING, 100.0, "Binary streamed. Board rebooting...")
 
                 _LOGGER.info(
                     "OTA binary streamed for %s (%s). Entering post-OTA verification loop...",
@@ -157,7 +215,7 @@ class NodeOtaManager:
                 while time.monotonic() - reboot_start < REBOOT_MAX_TIMEOUT_SEC:
                     elapsed = int(time.monotonic() - reboot_start)
                     self._dispatch_progress(
-                        True, 100.0, f"Awaiting board reboot ({elapsed}s)..."
+                        OtaState.REBOOTING, 100.0, f"Awaiting board reboot ({elapsed}s)..."
                     )
 
                     if await self.node.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED):
@@ -167,7 +225,7 @@ class NodeOtaManager:
 
                 if reconnected:
                     self._dispatch_progress(
-                        True, 100.0, "Reconnected! Verifying active partition & firmware version..."
+                        OtaState.VERIFYING_SLOT, 100.0, "Reconnected! Verifying active partition & firmware version..."
                     )
 
                     # Settle window for daemon and mDNS
@@ -182,6 +240,7 @@ class NodeOtaManager:
                         self.node.installed_version = running_ver
                         self.node.brand = brand_to_flash
                         final_status = f"Updated successfully to {brand_to_flash} {version_to_flash} ({running_slot})"
+                        is_success = True
                         _LOGGER.info(
                             "OTA update confirmed successful on %s: running %s on %s",
                             self.node.mac,
@@ -190,6 +249,7 @@ class NodeOtaManager:
                         )
                     elif running_slot == old_slot and running_ver == old_version:
                         final_status = f"Update failed: Board rolled back to safe partition {old_slot} ({old_version})"
+                        is_success = False
                         _LOGGER.error(
                             "OTA rollback detected on %s: board reverted to %s on %s",
                             self.node.mac,
@@ -201,23 +261,27 @@ class NodeOtaManager:
                         self.node.installed_version = version_to_flash
                         self.node.brand = brand_to_flash
                         final_status = f"Updated to {brand_to_flash} {version_to_flash}"
+                        is_success = True
                 else:
                     final_status = "Firmware written, but board did not reconnect within 45s"
+                    is_success = False
                     _LOGGER.warning("OTA post-flight reachability timeout for %s", self.node.mac)
 
-                self._dispatch_progress(False, 100.0, final_status)
+                final_state = OtaState.COMPLETED if is_success else OtaState.FAILED
+                self._dispatch_progress(final_state, 100.0, final_status)
                 if self.node.hub:
                     self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
-                return True
+                return is_success
 
             except Exception as err:
                 _LOGGER.error("OTA update failed for %s: %s", self.node.host, err, exc_info=True)
-                self._dispatch_progress(False, self.ota_progress_percentage, f"Error: {err}")
+                self._dispatch_progress(OtaState.FAILED, self.ota_progress_percentage, f"Error: {err}")
                 raise UpdateFailed(f"OTA update failed: {err}") from err
 
             finally:
                 self._active_flash_task = None
-                self.ota_in_progress = False
+                if self._state not in (OtaState.COMPLETED, OtaState.FAILED):
+                    self._state = OtaState.IDLE
                 self.node.async_notify_listeners()
 
     async def async_cancel_flash(self) -> bool:
@@ -229,5 +293,5 @@ class NodeOtaManager:
         if self._active_flash_task and not self._active_flash_task.done():
             self._active_flash_task.cancel()
 
-        self._dispatch_progress(False, self.ota_progress_percentage, "Flashing cancelled by user")
+        self._dispatch_progress(OtaState.FAILED, self.ota_progress_percentage, "Flashing cancelled by user")
         return True

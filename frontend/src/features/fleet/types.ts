@@ -24,6 +24,26 @@ export interface ReleaseInfo {
   name?: string;
 }
 
+export type OtaState =
+  | "idle"
+  | "preflight"
+  | "downloading"
+  | "verifying"
+  | "flashing"
+  | "rebooting"
+  | "verifying_slot"
+  | "completed"
+  | "failed";
+
+export type ActionState =
+  | "idle"
+  | "restarting"
+  | "rolling_back"
+  | "rebooting"
+  | "verifying"
+  | "completed"
+  | "failed";
+
 export interface FleetNode {
   entry_id: string;
   node_id: string;
@@ -53,7 +73,10 @@ export interface FleetNode {
   telemetry_state?: "off" | "eco" | "real";
   last_seen?: string | null;
   ota_in_progress: boolean;
+  ota_state?: OtaState;
   ota_progress: number;
+  action_in_progress?: boolean;
+  action_state?: ActionState;
   status_message: string;
   is_verbose_debug?: boolean;
   diagnostics?: Record<string, DiagnosticEntry>;
@@ -113,6 +136,18 @@ export type FleetWebSocketEvent =
         node_id: string;
         entry_id: string;
         in_progress: boolean;
+        state?: OtaState;
+        progress: number;
+        status: string;
+      };
+    }
+  | {
+      event: "action_progress";
+      data: {
+        node_id: string;
+        entry_id: string;
+        in_progress: boolean;
+        state: ActionState;
         progress: number;
         status: string;
       };

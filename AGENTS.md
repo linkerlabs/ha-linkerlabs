@@ -79,6 +79,20 @@ The frontend (`frontend/src/`) powers both the **Lovelace Custom Card** (`OpenHV
    * Built via Vite library mode into a single file (`custom_components/linkerlabs/dist/openhvac-card.js`).
    * Dynamic SHA-256 content hashes (`?v=<hash>`) ensure instantaneous cache invalidation upon every release or rebuild.
 
+### 2.6 Strict Finite State Machine (FSM) & Domain Isolation Mandate (CRITICAL)
+All asynchronous subsystems must be governed by explicit, strictly-typed Finite State Machines (Python `StrEnum` matching TypeScript union types) rather than ad-hoc mutable boolean flags or freeform strings:
+1. **Authoritative Subsystem State Enums**:
+   * **Presence Engine (`core/node_presence.py`)**: `PresenceState` (`ONLINE`, `UNRESPONSIVE`, `RECONNECTING`, `OFFLINE`) ingested via `PresenceSignal`.
+   * **Telemetry Engine (`core/node_telemetry.py`)**: `TelemetryState` (`OFF`, `ECO`, `REAL`) with UI-focus and sniffer reactive cadencing.
+   * **OTA Firmware Engine (`core/node_ota.py`)**: `OtaState` (`IDLE`, `PREFLIGHT`, `DOWNLOADING`, `VERIFYING`, `FLASHING`, `REBOOTING`, `VERIFYING_SLOT`, `COMPLETED`, `FAILED`).
+   * **Hardware Actions Engine (`core/node_actions.py`)**: `ActionState` (`IDLE`, `RESTARTING`, `ROLLING_BACK`, `REBOOTING`, `VERIFYING`, `COMPLETED`, `FAILED`).
+   * **DiagStream Terminal (`net/terminal.py`)**: `TerminalState` (`DISCONNECTED`, `CONNECTING`, `CONNECTED`, `RECONNECTING`, `ERROR`).
+2. **Zero Domain Conflation (Action vs OTA Isolation)**:
+   * Maintenance actions (e.g., slot rollback via button press, hardware reboot) must **NEVER** borrow or hijack `node.ota.dispatch_progress()` or mutate `node.ota_in_progress`.
+   * `node.ota_in_progress` must strictly reflect active firmware OTA flashing over port 3232. Fleet Hub aggregate metrics (`flashing`) must never falsely count nodes undergoing board maintenance.
+3. **1:1 WebSocket Contract Synchronization**:
+   * Any state broadcasted over WebSockets must be strictly typed in both backend Python (`StrEnum`) and frontend TypeScript (`types.ts`). Divergent states (e.g. backend emitting `"reconnecting"` without frontend schema representation) are strictly prohibited.
+
 ---
 
 ## 3. Codebase Structure Standards
@@ -184,5 +198,8 @@ docker start ha-dev
 - [ ] Bundle size remains lean (~170 kB / ~40 kB gzip) with zero extraneous `react` or `react-dom` packages.
 - [ ] UI components use scoped Tailwind styling and self-contained shadcn primitives.
 - [ ] High-frequency Home Assistant entity states update through the Zustand store without full-tree re-renders.
+- [ ] All stateful operations flow through formal `StrEnum` Finite State Machines (`PresenceState`, `TelemetryState`, `OtaState`, `ActionState`, `TerminalState`).
+- [ ] Maintenance actions (restart, rollback) are isolated from OTA firmware flashing and never inflate `ota_in_progress`.
+- [ ] WebSocket event schemas and state names match 1:1 between Python StrEnums and frontend TypeScript types.
 - [ ] Any Preact compatibility issues or pattern conflicts are immediately announced to the user.
 - [ ] **NO autonomous git commits or git pushes performed.**

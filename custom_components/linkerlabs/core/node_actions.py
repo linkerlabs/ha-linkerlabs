@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from enum import StrEnum
 import logging
 import time
 from typing import TYPE_CHECKING, Any
@@ -26,6 +27,18 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 
+class ActionState(StrEnum):
+    """Discrete operational states of hardware maintenance actions."""
+
+    IDLE = "idle"
+    RESTARTING = "restarting"
+    ROLLING_BACK = "rolling_back"
+    REBOOTING = "rebooting"
+    VERIFYING = "verifying"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+
 class NodeActionsManager:
     """Manages physical board maintenance commands (restart, partition rollback) via Home Assistant services."""
 
@@ -33,12 +46,77 @@ class NodeActionsManager:
         """Initialize the actions manager."""
         self.hass = hass
         self.node = node
+        self._state: ActionState = ActionState.IDLE
+        self.action_progress_percentage: float = 0.0
+        self.status_message: str = "Idle"
+        self._action_lock = asyncio.Lock()
+
+    @property
+    def state(self) -> ActionState:
+        """Return the current action state."""
+        return self._state
+
+    @property
+    def action_in_progress(self) -> bool:
+        """Return True if a maintenance action is running."""
+        return self._state not in (ActionState.IDLE, ActionState.COMPLETED, ActionState.FAILED)
+
+    def dispatch_progress(
+        self,
+        state: ActionState | bool,
+        progress: float,
+        status: str,
+    ) -> None:
+        """Broadcast live action progress through the node and hub."""
+        if isinstance(state, bool):
+            if state:
+                new_state = ActionState.ROLLING_BACK
+            else:
+                lower = status.lower()
+                if "failed" in lower or "error" in lower:
+                    new_state = ActionState.FAILED
+                elif progress >= 100.0:
+                    new_state = ActionState.COMPLETED
+                else:
+                    new_state = ActionState.IDLE
+        else:
+            new_state = state
+
+        self._state = new_state
+        self.action_progress_percentage = progress
+        self.status_message = status
+        self.node.async_notify_listeners()
+        if self.node.hub:
+            self.node.hub.async_dispatch(
+                "action_progress",
+                {
+                    "node_id": self.node.node_id,
+                    "entry_id": self.node.entry_id,
+                    "in_progress": self.action_in_progress,
+                    "state": self._state.value,
+                    "progress": progress,
+                    "status": status,
+                },
+            )
+            # Legacy event bridge for UI progress modals listening on ota_progress
+            self.node.hub.async_dispatch(
+                "ota_progress",
+                {
+                    "node_id": self.node.node_id,
+                    "entry_id": self.node.entry_id,
+                    "in_progress": self.action_in_progress,
+                    "state": self._state.value,
+                    "progress": progress,
+                    "status": status,
+                },
+            )
 
     async def async_restart(self) -> bool:
         """Trigger controller restart over ESPHome Native API or child restart button."""
         _LOGGER.info(
             "Restart requested for OpenHVAC node %s (%s)", self.node.node_id, self.node.host
         )
+        self.dispatch_progress(ActionState.RESTARTING, 0.0, "Initiating controller reboot...")
         parent = async_get_parent_device(self.hass, self.node.mac)
         if parent:
             ent_reg = er.async_get(self.hass)
@@ -53,7 +131,14 @@ class NodeActionsManager:
                             blocking=True,
                         )
                         _LOGGER.info("Restart triggered via ESPHome button %s", entry.entity_id)
-                        return True
+                        online = await self.node.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED)
+                        final_state = ActionState.COMPLETED if online else ActionState.FAILED
+                        self.dispatch_progress(
+                            final_state,
+                            100.0 if online else 0.0,
+                            "Controller online" if online else "Restart timeout",
+                        )
+                        return online
                     except Exception as err:
                         _LOGGER.debug(
                             "Could not trigger restart via button %s: %s",
@@ -61,7 +146,14 @@ class NodeActionsManager:
                             err,
                         )
 
-        return await self.node.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED)
+        online = await self.node.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED)
+        final_state = ActionState.COMPLETED if online else ActionState.FAILED
+        self.dispatch_progress(
+            final_state,
+            100.0 if online else 0.0,
+            "Controller online" if online else "Restart timeout",
+        )
+        return online
 
     async def async_rollback(self) -> bool:
         """Trigger slot rollback on ESP32 via btn_rollback_slot and verify reboot."""
@@ -91,8 +183,10 @@ class NodeActionsManager:
 
         if rollback_btn_id:
             try:
-                self.node.ota.dispatch_progress(
-                    True, 100.0, f"Executing guarded slot swap ({old_slot} -> {target_slot})..."
+                self.dispatch_progress(
+                    ActionState.ROLLING_BACK,
+                    100.0,
+                    f"Executing guarded slot swap ({old_slot} -> {target_slot})...",
                 )
 
                 await self.hass.services.async_call(
@@ -113,13 +207,15 @@ class NodeActionsManager:
                     self.node.mac,
                     err,
                 )
-                self.node.ota.dispatch_progress(False, 0.0, f"Rollback failed: {err}")
+                self.dispatch_progress(ActionState.FAILED, 0.0, f"Rollback failed: {err}")
                 return False
         else:
             _LOGGER.warning("Rollback button not found for %s; toggling slot locally", self.node.mac)
             self.node.active_slot = target_slot
-            self.node.ota.dispatch_progress(
-                False, 100.0, f"Partition slot toggled: {old_slot} -> {self.node.active_slot}"
+            self.dispatch_progress(
+                ActionState.COMPLETED,
+                100.0,
+                f"Partition slot toggled: {old_slot} -> {self.node.active_slot}",
             )
             if self.node.hub:
                 self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
@@ -133,8 +229,10 @@ class NodeActionsManager:
             reboot_start = time.monotonic()
             while time.monotonic() - reboot_start < REBOOT_MAX_TIMEOUT_SEC:
                 elapsed = int(time.monotonic() - reboot_start)
-                self.node.ota.dispatch_progress(
-                    True, 100.0, f"Awaiting board reboot after rollback ({elapsed}s)..."
+                self.dispatch_progress(
+                    ActionState.REBOOTING,
+                    100.0,
+                    f"Awaiting board reboot after rollback ({elapsed}s)...",
                 )
 
                 if await self.node.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED):
@@ -143,8 +241,10 @@ class NodeActionsManager:
                 await asyncio.sleep(REBOOT_POLL_INTERVAL_SEC)
 
             if reconnected:
-                self.node.ota.dispatch_progress(
-                    True, 100.0, "Reconnected! Verifying active partition after rollback..."
+                self.dispatch_progress(
+                    ActionState.VERIFYING,
+                    100.0,
+                    "Reconnected! Verifying active partition after rollback...",
                 )
                 await asyncio.sleep(POST_RECONNECT_TELEMETRY_DELAY_SEC)
 
@@ -167,7 +267,8 @@ class NodeActionsManager:
 
             return reconnected
         finally:
-            self.node.ota.dispatch_progress(False, 100.0 if reconnected else 0.0, final_status)
+            final_state = ActionState.COMPLETED if reconnected else ActionState.FAILED
+            self.dispatch_progress(final_state, 100.0 if reconnected else 0.0, final_status)
             if self.node.hub:
                 self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
 

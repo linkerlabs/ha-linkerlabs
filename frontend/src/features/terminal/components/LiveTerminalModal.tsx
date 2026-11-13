@@ -34,7 +34,7 @@ export const LiveTerminalModal: React.FC = () => {
 
   const [lines, setLines] = useState<TerminalLine[]>([]);
   const [connectionState, setConnectionState] = useState<
-    "connecting" | "connected" | "disconnected" | "error"
+    "connecting" | "connected" | "reconnecting" | "disconnected" | "error"
   >("connecting");
   const [statusDetail, setStatusDetail] = useState<string>("");
   const [autoScroll, setAutoScroll] = useState<boolean>(true);
@@ -68,7 +68,7 @@ export const LiveTerminalModal: React.FC = () => {
       (state: string, detail?: string) => {
         if (!isMounted) return;
         setConnectionState(
-          state as "connecting" | "connected" | "disconnected" | "error"
+          state as "connecting" | "connected" | "reconnecting" | "disconnected" | "error"
         );
         if (detail) setStatusDetail(detail);
       }
@@ -185,10 +185,10 @@ export const LiveTerminalModal: React.FC = () => {
                     <span className="text-emerald-400">Online (8888)</span>
                   </>
                 )}
-                {connectionState === "connecting" && (
+                {(connectionState === "connecting" || connectionState === "reconnecting") && (
                   <>
                     <Loader2 className="h-3 w-3 animate-spin text-amber-400" />
-                    <span className="text-amber-400">Connecting...</span>
+                    <span className="text-amber-400 capitalize">{connectionState}...</span>
                   </>
                 )}
                 {connectionState === "disconnected" && (

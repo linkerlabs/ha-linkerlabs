@@ -11,6 +11,7 @@ import asyncio
 from collections import deque
 from collections.abc import Callable
 from datetime import datetime, timezone
+from enum import StrEnum
 import logging
 import socket
 from typing import Any
@@ -46,6 +47,16 @@ def classify_diagnostic_line(text: str) -> str:
     return "info"
 
 
+class TerminalState(StrEnum):
+    """Discrete connection states of the DiagStream terminal session."""
+
+    DISCONNECTED = "disconnected"
+    CONNECTING = "connecting"
+    CONNECTED = "connected"
+    RECONNECTING = "reconnecting"
+    ERROR = "error"
+
+
 class OpenHVACTerminalSession:
     """Represents an active or standby on-demand diagnostic TCP session to an ESP32 node."""
 
@@ -69,13 +80,25 @@ class OpenHVACTerminalSession:
         self._heartbeat_task: asyncio.Task[None] | None = None
         self._subscribers: set[Callable[[dict[str, Any]], None]] = set()
         self._buffer: deque[dict[str, str]] = deque(maxlen=DIAG_BUFFER_MAX_LINES)
+        self._state: TerminalState = TerminalState.DISCONNECTED
         self._is_connected: bool = False
         self._connect_lock = asyncio.Lock()
 
     @property
+    def state(self) -> TerminalState:
+        """Return the discrete connection state."""
+        return self._state
+
+    @property
     def is_connected(self) -> bool:
         """Return True if the TCP connection is established and active."""
-        return self._is_connected
+        return self._state == TerminalState.CONNECTED
+
+    @is_connected.setter
+    def is_connected(self, val: bool) -> None:
+        """Legacy setter for backward compatibility."""
+        self._state = TerminalState.CONNECTED if val else TerminalState.DISCONNECTED
+        self._is_connected = val
 
     @property
     def subscriber_count(self) -> int:
@@ -108,9 +131,18 @@ class OpenHVACTerminalSession:
                     err,
                 )
 
-    def _notify_state(self, state: str, detail: str | None = None) -> None:
+    def _notify_state(self, state: TerminalState | str, detail: str | None = None) -> None:
         """Broadcast connection state change event."""
-        payload: dict[str, Any] = {"type": "state", "state": state}
+        if isinstance(state, TerminalState):
+            self._state = state
+        else:
+            try:
+                self._state = TerminalState(state)
+            except ValueError:
+                self._state = TerminalState.ERROR
+
+        self._is_connected = (self._state == TerminalState.CONNECTED)
+        payload: dict[str, Any] = {"type": "state", "state": self._state.value}
         if detail:
             payload["detail"] = detail
         self._broadcast_event(payload)
@@ -118,7 +150,7 @@ class OpenHVACTerminalSession:
     async def async_connect(self) -> None:
         """Open the TCP socket to port 8888 and launch ingestion tasks."""
         async with self._connect_lock:
-            if self._is_connected:
+            if self.is_connected:
                 return
 
             _LOGGER.info(
@@ -127,7 +159,7 @@ class OpenHVACTerminalSession:
                 self.port,
                 self.entry_id,
             )
-            self._notify_state("connecting")
+            self._notify_state(TerminalState.CONNECTING)
 
             try:
                 connect_coro = asyncio.open_connection(self.host, self.port)
@@ -142,12 +174,13 @@ class OpenHVACTerminalSession:
                     except (OSError, AttributeError):
                         pass
 
+                self._state = TerminalState.CONNECTED
                 self._is_connected = True
                 self._read_task = self.hass.async_create_task(self._async_read_loop())
                 self._heartbeat_task = self.hass.async_create_task(
                     self._async_heartbeat_loop()
                 )
-                self._notify_state("connected")
+                self._notify_state(TerminalState.CONNECTED)
                 self.hass.async_create_task(self._async_set_verbose_debug(True))
                 _LOGGER.info(
                     "Diagnostic session connected to %s:%s for %s",
@@ -162,7 +195,7 @@ class OpenHVACTerminalSession:
                     self.port,
                     err,
                 )
-                self._notify_state("error", str(err))
+                self._notify_state(TerminalState.ERROR, str(err))
                 await self.async_disconnect()
                 raise
 
@@ -251,7 +284,7 @@ class OpenHVACTerminalSession:
             self.writer = None
 
         self.reader = None
-        self._notify_state("disconnected")
+        self._notify_state(TerminalState.DISCONNECTED)
         self.hass.async_create_task(self._async_set_verbose_debug(False))
         _LOGGER.info(
             "Diagnostic session cleanly disconnected from %s for %s",

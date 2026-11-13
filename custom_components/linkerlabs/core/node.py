@@ -36,9 +36,9 @@ from .helpers import (
     mac_suffix,
 )
 from .models import LinkerLabsConfigData, NodeInventoryData
-from .node_actions import NodeActionsManager
+from .node_actions import ActionState, NodeActionsManager
 from .node_presence import NodePresenceManager, PresenceSignal, PresenceState
-from .node_ota import NodeOtaManager
+from .node_ota import NodeOtaManager, OtaState
 from .node_telemetry import NodeTelemetryManager, TelemetryState
 
 if TYPE_CHECKING:
@@ -335,6 +335,11 @@ class OpenHVACNodeController:
     # --- OTA Delegations ---
 
     @property
+    def ota_state(self) -> OtaState:
+        """Return the discrete firmware OTA state."""
+        return self._ota.state
+
+    @property
     def ota_in_progress(self) -> bool:
         return self._ota.ota_in_progress
 
@@ -344,6 +349,8 @@ class OpenHVACNodeController:
 
     @property
     def ota_progress_percentage(self) -> float:
+        if self._actions.action_in_progress:
+            return self._actions.action_progress_percentage
         return self._ota.ota_progress_percentage
 
     @ota_progress_percentage.setter
@@ -352,6 +359,8 @@ class OpenHVACNodeController:
 
     @property
     def status_message(self) -> str:
+        if self._actions.action_in_progress:
+            return self._actions.status_message
         return self._ota.status_message
 
     @status_message.setter
@@ -374,6 +383,16 @@ class OpenHVACNodeController:
     def actions(self) -> NodeActionsManager:
         """Return the hardware actions manager."""
         return self._actions
+
+    @property
+    def action_state(self) -> ActionState:
+        """Return the discrete maintenance action state."""
+        return self._actions.state
+
+    @property
+    def action_in_progress(self) -> bool:
+        """Return True if a maintenance action is running."""
+        return self._actions.action_in_progress
 
     @property
     def is_verbose_debug(self) -> bool:
@@ -510,7 +529,10 @@ class OpenHVACNodeController:
             "telemetry_state": self.telemetry_state.value,
             "last_seen": self.last_seen,
             "ota_in_progress": self.ota_in_progress,
+            "ota_state": self.ota_state.value,
             "ota_progress": self.ota_progress_percentage,
+            "action_in_progress": self.action_in_progress,
+            "action_state": self.action_state.value,
             "status_message": self.status_message,
             "is_verbose_debug": self.is_verbose_debug,
             "diagnostics": diagnostics,

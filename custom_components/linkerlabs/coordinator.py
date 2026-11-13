@@ -53,6 +53,150 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Wire node changes to coordinator listeners dynamically
         self.node.async_add_listener(lambda: self.async_update_listeners())
 
+    # --- Explicit Strongly Typed Entity Attributes ---
+
+    @property
+    def clean_mac(self) -> str:
+        """Return sanitized MAC address."""
+        if getattr(self, "node", None) is not None:
+            return self.node.clean_mac
+        return clean_mac(getattr(self, "mac", ""))
+
+    @property
+    def host(self) -> str:
+        """Return node network host or IP."""
+        if getattr(self, "node", None) is not None:
+            return self.node.host
+        if getattr(self, "entry", None) and self.entry.data.get(CONF_HOST):
+            return str(self.entry.data[CONF_HOST])
+        return ""
+
+    @property
+    def is_online(self) -> bool:
+        """Return device presence status."""
+        if getattr(self, "node", None) is not None:
+            return self.node.is_online
+        return bool(self.__dict__.get("_is_online", False))
+
+    @is_online.setter
+    def is_online(self, val: bool) -> None:
+        if getattr(self, "node", None) is not None:
+            self.node.is_online = val
+        else:
+            self._is_online = val
+
+    @property
+    def brand(self) -> str:
+        """Active HVAC engine/brand."""
+        if getattr(self, "node", None) is not None:
+            return self.node.brand
+        return str(self.__dict__.get("_brand", ""))
+
+    @property
+    def target_brand(self) -> str:
+        """Target HVAC brand selected for flashing."""
+        if getattr(self, "node", None) is not None:
+            return self.node.target_brand
+        return str(self.__dict__.get("_target_brand", ""))
+
+    @target_brand.setter
+    def target_brand(self, val: str) -> None:
+        if getattr(self, "node", None) is not None:
+            self.node.target_brand = val
+        else:
+            self._target_brand = val
+
+    @property
+    def installed_version(self) -> str:
+        """Currently installed firmware version."""
+        if getattr(self, "node", None) is not None:
+            return self.node.installed_version
+        return str(self.__dict__.get("_installed_version", ""))
+
+    @installed_version.setter
+    def installed_version(self, val: str) -> None:
+        if getattr(self, "node", None) is not None:
+            self.node.installed_version = val
+        else:
+            self._installed_version = val
+
+    @property
+    def target_firmware_version(self) -> str:
+        """Target firmware version selected for flashing."""
+        if getattr(self, "node", None) is not None:
+            return self.node.target_firmware_version
+        return str(self.__dict__.get("_target_firmware_version", ""))
+
+    @target_firmware_version.setter
+    def target_firmware_version(self, val: str) -> None:
+        if getattr(self, "node", None) is not None:
+            self.node.target_firmware_version = val
+        else:
+            self._target_firmware_version = val
+
+    @property
+    def active_slot(self) -> str:
+        """Currently running flash partition slot."""
+        if getattr(self, "node", None) is not None:
+            return self.node.active_slot
+        return str(self.__dict__.get("_active_slot", ""))
+
+    @property
+    def board_rev(self) -> str:
+        """Hardware board revision."""
+        if getattr(self, "node", None) is not None:
+            return self.node.board_rev
+        return str(self.__dict__.get("_board_rev", ""))
+
+    @property
+    def model(self) -> str:
+        """Device hardware model."""
+        if getattr(self, "node", None) is not None:
+            return self.node.model
+        return str(self.__dict__.get("_model", ""))
+
+    @property
+    def ota_in_progress(self) -> bool:
+        """True if an OTA update is currently streaming."""
+        if getattr(self, "node", None) is not None:
+            return self.node.ota_in_progress
+        return bool(self.__dict__.get("_ota_in_progress", False))
+
+    @property
+    def ota_progress_percentage(self) -> float:
+        """OTA progress (0-100%)."""
+        if getattr(self, "node", None) is not None:
+            return self.node.ota_progress_percentage
+        return float(self.__dict__.get("_ota_progress_percentage", 0.0))
+
+    @property
+    def status_message(self) -> str:
+        """Human-readable status summary."""
+        if getattr(self, "node", None) is not None:
+            return self.node.status_message
+        return str(self.__dict__.get("_status_message", "Idle"))
+
+    @property
+    def available_brands(self) -> list[str]:
+        """List of available HVAC brands from firmware catalog."""
+        if getattr(self, "node", None) is not None:
+            return self.node.available_brands
+        return self.__dict__.get("_available_brands", [])
+
+    @property
+    def available_releases(self) -> list[str]:
+        """List of available firmware release tags."""
+        if getattr(self, "node", None) is not None:
+            return self.node.available_releases
+        return self.__dict__.get("_available_releases", [])
+
+    @property
+    def available_brand_descriptors(self) -> list[dict[str, Any]]:
+        """List of brand descriptor metadata."""
+        if getattr(self, "node", None) is not None:
+            return self.node.available_brand_descriptors
+        return self.__dict__.get("_available_brand_descriptors", [])
+
     def __getattr__(self, item: str) -> Any:
         """Dynamically delegate attribute access to the underlying OpenHVACNodeController."""
         node = self.__dict__.get("node")

@@ -46,6 +46,9 @@ if "homeassistant" not in sys.modules:
     sys.modules["homeassistant.helpers.aiohttp_client"] = ha_mock.helpers.aiohttp_client
     sys.modules["homeassistant.helpers.area_registry"] = ha_mock.helpers.area_registry
     sys.modules["homeassistant.helpers.config_validation"] = ha_mock.helpers.config_validation
+    ha_mock.helpers.device_registry.async_get = MagicMock()
+    ha_mock.helpers.entity_registry.async_get = MagicMock()
+    ha_mock.helpers.area_registry.async_get = MagicMock()
     sys.modules["homeassistant.helpers.device_registry"] = ha_mock.helpers.device_registry
     sys.modules["homeassistant.helpers.entity_platform"] = ha_mock.helpers.entity_platform
     sys.modules["homeassistant.helpers.entity_registry"] = ha_mock.helpers.entity_registry

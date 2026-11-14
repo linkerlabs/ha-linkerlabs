@@ -553,7 +553,21 @@ class OpenHVACNodeController:
         area_name = async_get_device_area_name(self.hass, parent) if parent else None
         suffix = mac_suffix(self.mac)
         serial_number = f"LL-OH10-{suffix}"
-        friendly_name = parent.name if parent and parent.name else f"OpenHVAC ({suffix})"
+        clean_brand = self.brand.title() if self.brand else "Mitsubishi"
+        default_clean = f"{clean_brand} - OpenHVAC"
+
+        if parent:
+            if getattr(parent, "name_by_user", None):
+                friendly_name = parent.name_by_user
+            elif parent.name:
+                friendly_name = (
+                    re.sub(r"[\s_-]+[0-9a-fA-F]{5,6}$", "", parent.name).strip()
+                    or default_clean
+                )
+            else:
+                friendly_name = default_clean
+        else:
+            friendly_name = default_clean
 
         is_online = self.is_online
         if is_online and not self.last_seen:

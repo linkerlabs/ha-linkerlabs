@@ -48,16 +48,17 @@ from ..const import (
     DOMAIN_DISCOVERY_FSM,
     ESPHOME_DOMAIN,
 )
-from .helpers import (
+from .device_registry import (
     async_get_parent_device,
-    clean_mac,
     dr,
-    format_mac_address,
-    infer_brand_from_text,
-    is_flow_in_progress_or_configured,
     is_openhvac_device_or_entry,
 )
-from .models import LinkerLabsConfigData
+from .mac import (
+    clean_mac,
+    format_mac_address,
+    infer_brand_from_text,
+)
+from .models import LinkerLabsConfigData, OpenHVACDiscoveryCandidate
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -113,6 +114,49 @@ class PendingDiscovery:
             active_slot=self.active_slot,
             ota_port=self.ota_port,
         )
+
+
+def is_flow_in_progress_or_configured(
+    hass: HomeAssistant,
+    mac: str,
+    host: str | None = None,
+) -> bool:
+    """Check if a config flow is already active or an entry is configured for this MAC/host.
+
+    Prevents race conditions and duplicate discovery cards during device adoption.
+    """
+    target_clean_mac = clean_mac(mac)
+    target_host = (host or "").strip().lower()
+
+    # 1. Check existing configured LinkerLabs entries
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        entry_mac = clean_mac(entry.data.get(CONF_MAC, ""))
+        entry_host = str(entry.data.get(CONF_HOST, "")).strip().lower()
+        if target_clean_mac and entry_mac == target_clean_mac:
+            return True
+        if target_host and entry_host == target_host:
+            return True
+
+    # 2. Check in-flight config flows for DOMAIN
+    for flow in hass.config_entries.flow.async_progress_by_handler(DOMAIN):
+        flow_context = flow.get("context", {})
+        flow_uid = flow_context.get("unique_id") or ""
+        if flow_uid and clean_mac(flow_uid) == target_clean_mac:
+            return True
+
+        flow_data = flow.get("data", {})
+        flow_data_mac = flow_data.get(CONF_MAC) or flow_data.get("mac")
+        if flow_data_mac and clean_mac(str(flow_data_mac)) == target_clean_mac:
+            return True
+
+        # Fallback check against title placeholder suffix
+        title_placeholders = flow_context.get("title_placeholders", {})
+        suffix = title_placeholders.get("name", "")
+        if target_clean_mac and len(target_clean_mac) >= 4:
+            if target_clean_mac[-4:].upper() in suffix:
+                return True
+
+    return False
 
 
 class DiscoveryFSM:
@@ -361,3 +405,65 @@ def get_discovery_fsm(hass: HomeAssistant) -> DiscoveryFSM:
         hass.data[DOMAIN_DISCOVERY_FSM] = fsm
         fsm.async_setup()
     return hass.data[DOMAIN_DISCOVERY_FSM]
+
+
+def async_inspect_and_trigger_companion_discovery(
+    hass: HomeAssistant,
+    device: DeviceEntry,
+) -> bool:
+    """Inspect DeviceEntry and trigger companion discovery if an OpenHVAC device is adopted."""
+    return get_discovery_fsm(hass).inspect_and_trigger(device)
+
+
+def async_setup_companion_watcher(hass: HomeAssistant) -> None:
+    """Register live listener and startup scan for ESPHome OpenHVAC device adoption."""
+    get_discovery_fsm(hass)
+
+
+def async_get_unmanaged_openhvac_candidates(hass: HomeAssistant) -> list[OpenHVACDiscoveryCandidate]:
+    """Scan adopted ESPHome entries and return OpenHVAC controllers without LinkerLabs attached."""
+    esphome_entries = hass.config_entries.async_entries(ESPHOME_DOMAIN)
+    linkerlabs_entries = hass.config_entries.async_entries(DOMAIN)
+
+    managed_macs = {clean_mac(e.data.get(CONF_MAC, "")) for e in linkerlabs_entries}
+    managed_hosts = {str(e.data.get(CONF_HOST, "")).lower() for e in linkerlabs_entries}
+
+    candidates: list[OpenHVACDiscoveryCandidate] = []
+
+    for entry in esphome_entries:
+        title = entry.title or ""
+        host = entry.data.get("host")
+        if not host:
+            continue
+
+        raw_mac = entry.unique_id or ""
+        cleaned = clean_mac(raw_mac)
+        formatted = format_mac_address(raw_mac) if cleaned else host
+
+        # Skip if already managed by LinkerLabs
+        if (cleaned and cleaned in managed_macs) or (str(host).lower() in managed_hosts):
+            continue
+
+        # Look up corresponding device entry if present in device registry
+        device = async_get_parent_device(hass, formatted) if cleaned else None
+
+        # STRICT GATE: Only consider device if it matches OpenHVAC hardware signature
+        if not is_openhvac_device_or_entry(device=device, entry=entry):
+            continue
+
+        combined_info = f"{title} {entry.data.get('device_name', '')} {entry.data}"
+        if device:
+            combined_info += f" {device.name or ''} {device.model or ''}"
+        brand = infer_brand_from_text(combined_info)
+
+        candidates.append(
+            OpenHVACDiscoveryCandidate(
+                entry_id=entry.entry_id,
+                title=title,
+                host=host,
+                mac=formatted,
+                brand=brand,
+            )
+        )
+
+    return candidates

@@ -123,11 +123,18 @@ class NodePresenceManager:
 
         parent = _resolve_parent_device(self.hass, self.mac)
         if parent:
-            entry_ids = (
-                [parent.primary_config_entry]
-                if getattr(parent, "primary_config_entry", None)
-                else ([parent.config_entry_id] if getattr(parent, "config_entry_id", None) else [])
-            )
+            entry_ids: list[str] = []
+            cfg_id = getattr(parent, "config_entry_id", None)
+            if isinstance(cfg_id, str):
+                entry_ids.append(cfg_id)
+            else:
+                prim_id = getattr(parent, "primary_config_entry", None)
+                if isinstance(prim_id, str):
+                    entry_ids.append(prim_id)
+                cfgs = getattr(parent, "config_entries", None)
+                if isinstance(cfgs, (set, list, tuple)):
+                    entry_ids.extend(x for x in cfgs if isinstance(x, str))
+
             for entry_id in entry_ids:
                 if entry_id and entry_id != self.entry_id:
                     other_entry = self.hass.config_entries.async_get_entry(entry_id)

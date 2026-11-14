@@ -330,5 +330,56 @@ def test_async_get_parent_device_lookup():
     mock_dev_reg.async_get_devices.assert_called_once()
 
 
+def test_async_reconcile_device_name_canonicalization():
+    """Test async_reconcile_device_attachment sanitizes device name and syncs ESPHome entry."""
+    from unittest.mock import MagicMock
+    from custom_components.linkerlabs.const import ESPHOME_DOMAIN
+    from custom_components.linkerlabs.core.device_registry import async_reconcile_device_attachment
+
+    mock_hass = MagicMock()
+    mock_dev_reg = MagicMock()
+    mock_ent_reg = MagicMock()
+
+    mock_ent_reg.async_entries_for_config_entry.return_value = []
+    mock_dev_reg.async_entries_for_config_entry.return_value = []
+
+    # Parent device with polluted compiler MAC suffix
+    parent_dev = MagicMock(
+        id="parent_dev_123",
+        name="Mitsubishi - OpenHVAC 974b30",
+        name_by_user=None,
+        config_entries={"esphome_entry_1"},
+    )
+
+    esphome_entry = MagicMock(
+        domain=ESPHOME_DOMAIN,
+        title="Mitsubishi - OpenHVAC 974b30",
+    )
+    mock_hass.config_entries.async_get_entry.return_value = esphome_entry
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(
+            "custom_components.linkerlabs.core.device_registry.async_get_parent_device",
+            lambda hass, mac: parent_dev,
+        )
+        mp.setattr("custom_components.linkerlabs.core.device_registry.dr.async_get", lambda hass: mock_dev_reg)
+        mp.setattr("custom_components.linkerlabs.core.device_registry.er.async_get", lambda hass: mock_ent_reg)
+
+        result = async_reconcile_device_attachment(mock_hass, "linkerlabs_cfg", "a0:a3:b3:97:4b:30")
+
+    assert result is parent_dev
+    # Verify async_update_device was called with clean name
+    mock_dev_reg.async_update_device.assert_called_once()
+    call_kwargs = mock_dev_reg.async_update_device.call_args[1]
+    assert call_kwargs["name"] == "Mitsubishi - OpenHVAC"
+    assert call_kwargs["serial_number"] == "LL-OH10-74B30"
+
+    # Verify ESPHome entry title was synchronized
+    mock_hass.config_entries.async_update_entry.assert_called_once_with(
+        esphome_entry, title="Mitsubishi - OpenHVAC"
+    )
+
+
+
 
 

@@ -224,6 +224,8 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
         presence_state: (attrs.presence_state as any) || (isOnline ? "online" : "offline"),
         last_seen: attrs.last_seen || null,
         advanced_telemetry: attrs.advanced_telemetry || {},
+        ota_state: "idle" as any,
+        action_state: "idle" as any,
       }
     );
   }, [
@@ -295,7 +297,14 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
             SN: {attrs.mac_suffix}
           </span>
         )}
-        <ConnectionStatusIndicator isOnline={isOnline} />
+        <ConnectionStatusIndicator
+          isOnline={isOnline}
+          hasUpdate={hasUpdate}
+          hasError={Boolean(
+            cardFleetNode?.ota_state === "failed" ||
+            cardFleetNode?.action_state === "failed"
+          )}
+        />
         <BrandBadge brand={currentBrand} />
         <SlotBadge slot={activeSlot} />
         <VersionBadge version={currentVersion} hasUpdate={hasUpdate} />

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { IntegrationDebugDrawer } from "./IntegrationDebugDrawer";
 import { useNodeUpdateStatus } from "../hooks/useNodeUpdateStatus";
+import { useNodeTelemetry } from "../hooks/useNodeTelemetry";
 
 interface NodeAccordionProps {
   node: FleetNode;
@@ -65,16 +66,20 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
     };
   }, [isDebugOpen, node.node_id, node.entry_id, focusNode, probeNode]);
 
+  const telemetry = useNodeTelemetry(node);
   const isOnline = node.is_online !== false;
   const { hasUpdate } = useNodeUpdateStatus(node);
+  const hasError = Boolean(
+    telemetry.hasAlert ||
+    node.ota_state === "failed" ||
+    node.action_state === "failed"
+  );
 
   return (
     <div
-      className={`rounded-xl border shadow-sm transition-all mb-4 ${
-        hasUpdate
-          ? "border-amber-500/40 bg-ha-card ring-1 ring-amber-500/20"
-          : "border-ha-border bg-ha-card"
-      } ${isExpanded || isDebugOpen ? "overflow-visible" : "overflow-hidden"}`}
+      className={`rounded-xl border border-ha-border bg-ha-card shadow-sm transition-all mb-4 ${
+        isExpanded || isDebugOpen ? "overflow-visible" : "overflow-hidden"
+      }`}
     >
       {/* Dev Integration Debug Drawer (Spawns at the very top of container) */}
       {__ENABLE_DEBUG_DRAWER__ && isDebugOpen && (
@@ -87,11 +92,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
       {/* Primary Header Bar */}
       <div
         onClick={() => onToggle(node.node_id)}
-        className={`flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-4.5 cursor-pointer transition-colors gap-3 select-none ${
-          hasUpdate
-            ? "bg-amber-500/[0.03] hover:bg-amber-500/[0.07]"
-            : "hover:bg-slate-800/30"
-        }`}
+        className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-4.5 cursor-pointer hover:bg-slate-800/30 transition-colors gap-3 select-none"
       >
         <div className="flex items-center gap-3.5 min-w-0">
           {/* Chevron Collapsible Toggle */}
@@ -105,8 +106,12 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
             <ChevronDown className="h-4 w-4 text-ha-muted" />
           </div>
 
-          {/* Connection Status Dot: Vertically centered in front of name and room */}
-          <ConnectionStatusDot isOnline={isOnline} />
+          {/* Connection & Update Status Dot */}
+          <ConnectionStatusDot
+            isOnline={isOnline}
+            hasUpdate={hasUpdate}
+            hasError={hasError}
+          />
 
           {/* Device Title & Details */}
           <div className="min-w-0">
@@ -124,13 +129,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
                 {node.area || "Unassigned"}
               </span>
               <span>•</span>
-              <span
-                className={
-                  isOnline
-                    ? "text-ha-muted"
-                    : "text-rose-400 font-semibold"
-                }
-              >
+              <span className="text-ha-muted">
                 {node.host}
                 {!isOnline && " (Offline)"}
               </span>

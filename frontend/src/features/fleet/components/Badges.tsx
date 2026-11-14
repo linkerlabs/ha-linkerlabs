@@ -26,45 +26,128 @@ export const AuthenticityBadge: React.FC<{
   </span>
 );
 
+export type DeviceStatus = "online" | "update" | "offline" | "error";
+
 /**
- * Pulsating emerald dot when online, static rose dot when offline.
+ * Pulsating emerald dot when online, pulsating amber dot when update available,
+ * non-pulsating gray dot when offline, red dot strictly reserved for error/fault.
  */
 export const ConnectionStatusDot: React.FC<{
   isOnline: boolean;
+  hasUpdate?: boolean;
+  hasError?: boolean;
+  status?: DeviceStatus;
   className?: string;
-}> = ({ isOnline, className = "" }) => (
-  <div className={`relative flex items-center justify-center shrink-0 ${className}`}>
-    {isOnline ? (
-      <span className="relative flex h-2.5 w-2.5">
-        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
-      </span>
-    ) : (
-      <span className="inline-flex rounded-full h-2.5 w-2.5 bg-rose-500" />
-    )}
-  </div>
-);
+}> = ({
+  isOnline,
+  hasUpdate = false,
+  hasError = false,
+  status: explicitStatus,
+  className = "",
+}) => {
+  const resolvedStatus: DeviceStatus =
+    explicitStatus ||
+    (hasError
+      ? "error"
+      : !isOnline
+      ? "offline"
+      : hasUpdate
+      ? "update"
+      : "online");
+
+  return (
+    <div className={`relative flex items-center justify-center shrink-0 ${className}`}>
+      {resolvedStatus === "error" && (
+        <span className="relative flex h-2.5 w-2.5" title="Error / Diagnostic Fault">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
+          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500 shadow-sm shadow-rose-500/50" />
+        </span>
+      )}
+
+      {resolvedStatus === "update" && (
+        <span className="relative flex h-2.5 w-2.5" title="Firmware Update Available">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500 shadow-sm shadow-amber-500/50" />
+        </span>
+      )}
+
+      {resolvedStatus === "online" && (
+        <span className="relative flex h-2.5 w-2.5" title="Online & Healthy">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 shadow-sm shadow-emerald-500/50" />
+        </span>
+      )}
+
+      {resolvedStatus === "offline" && (
+        <span
+          className="inline-flex rounded-full h-2.5 w-2.5 bg-slate-500/80 border border-slate-400/40"
+          title="Offline"
+        />
+      )}
+    </div>
+  );
+};
 
 /**
  * Clean connection indicator with optional text label.
  */
 export const ConnectionStatusIndicator: React.FC<{
   isOnline: boolean;
+  hasUpdate?: boolean;
+  hasError?: boolean;
+  status?: DeviceStatus;
   showLabel?: boolean;
   className?: string;
-}> = ({ isOnline, showLabel = true, className = "" }) => {
+}> = ({
+  isOnline,
+  hasUpdate = false,
+  hasError = false,
+  status: explicitStatus,
+  showLabel = true,
+  className = "",
+}) => {
+  const resolvedStatus: DeviceStatus =
+    explicitStatus ||
+    (hasError
+      ? "error"
+      : !isOnline
+      ? "offline"
+      : hasUpdate
+      ? "update"
+      : "online");
+
+  const config = {
+    error: {
+      border: "border-rose-500/30 bg-rose-500/10 text-rose-400",
+      label: "Fault",
+    },
+    update: {
+      border: "border-amber-500/30 bg-amber-500/10 text-amber-400",
+      label: "Update Available",
+    },
+    online: {
+      border: "border-emerald-500/20 bg-emerald-500/10 text-emerald-400",
+      label: "Online",
+    },
+    offline: {
+      border: "border-slate-500/20 bg-slate-500/10 text-slate-400",
+      label: "Offline",
+    },
+  }[resolvedStatus];
+
   return (
     <div
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium border ${
-        isOnline
-          ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
-          : "border-rose-500/20 bg-rose-500/10 text-rose-400"
-      } ${className}`}
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium border ${config.border} ${className}`}
     >
-      <ConnectionStatusDot isOnline={isOnline} />
+      <ConnectionStatusDot
+        status={resolvedStatus}
+        isOnline={isOnline}
+        hasUpdate={hasUpdate}
+        hasError={hasError}
+      />
       {showLabel && (
         <span className="font-sans text-[11px] font-medium">
-          {isOnline ? "Online" : "Offline"}
+          {config.label}
         </span>
       )}
     </div>

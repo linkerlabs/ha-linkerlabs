@@ -164,7 +164,7 @@ docker run --rm -v "D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-openhvac:/github/wor
 ```
 
 ### 4.2 Building the Frontend Assets
-Compile and bundle the Lit frontend into `custom_components/linkerlabs/dist/`:
+Compile and bundle the Preact frontend into `custom_components/linkerlabs/dist/`:
 ```powershell
 cd frontend
 npm run build

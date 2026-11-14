@@ -31,6 +31,7 @@ export default defineConfig(({ mode }) => ({
         inlineDynamicImports: true,
       },
     },
+    sourcemap: false,
     minify: "esbuild",
     target: "es2022",
   },

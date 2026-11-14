@@ -50,6 +50,7 @@ from .const import (
     TELEMETRY_MODE_RESPONSIVE,
 )
 from .core.helpers import (
+    async_get_parent_device,
     async_get_unmanaged_openhvac_candidates,
     clean_mac,
     format_mac_address,
@@ -133,6 +134,10 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         self._abort_if_unique_id_configured(updates=updates_to_apply)
 
+        # Companion overlay gate: do not pop up initial discovery card via mDNS before ESPHome adoption
+        if not async_get_parent_device(self.hass, formatted_mac):
+            return self.async_abort(reason="esphome_not_adopted")
+
         config_data = LinkerLabsConfigData(
             host=discovery_info.host,
             mac=formatted_mac,
@@ -178,6 +183,10 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 CONF_HOST: discovery_info.ip,
             }
         )
+
+        # Companion overlay gate: do not pop up initial discovery card via DHCP before ESPHome adoption
+        if not async_get_parent_device(self.hass, formatted_mac):
+            return self.async_abort(reason="esphome_not_adopted")
 
         config_data = LinkerLabsConfigData(
             host=discovery_info.ip,

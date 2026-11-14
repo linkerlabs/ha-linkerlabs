@@ -148,6 +148,39 @@ async def test_integration_discovery_flow(mock_hass):
 
 
 @pytest.mark.asyncio
+async def test_dhcp_discovery_gated_by_esphome(mock_hass):
+    """Test that DHCP discovery does NOT spawn a card before ESPHome adoption."""
+    from unittest.mock import AsyncMock, MagicMock
+
+    flow = LinkerLabsConfigFlow()
+    flow.hass = mock_hass
+    flow.context = {}
+    flow.async_set_unique_id = AsyncMock()
+    flow._abort_if_unique_id_configured = MagicMock()
+
+    discovery_info = MagicMock()
+    discovery_info.macaddress = "a0a3b3974b30"
+    discovery_info.ip = "192.168.3.214"
+    discovery_info.hostname = "openhvac-974b30"
+
+    # Case 1: ESPHome has NOT adopted the device yet -> Must silently abort!
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("custom_components.linkerlabs.config_flow.async_get_parent_device", lambda hass, mac: None)
+        result = await flow.async_step_dhcp(discovery_info)
+        assert result["type"] == "abort"
+        assert result["reason"] == "esphome_not_adopted"
+
+    # Case 2: ESPHome HAS adopted the device -> Proceeds to confirm!
+    mock_parent = MagicMock()
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("custom_components.linkerlabs.config_flow.async_get_parent_device", lambda hass, mac: mock_parent)
+        result = await flow.async_step_dhcp(discovery_info)
+        assert result["type"] == "form"
+        assert result["step_id"] == "zeroconf_confirm"
+
+
+
+@pytest.mark.asyncio
 async def test_device_registry_companion_watcher():
     """Test that Device Registry watcher triggers companion flow on OpenHVAC device creation."""
     from unittest.mock import AsyncMock, MagicMock

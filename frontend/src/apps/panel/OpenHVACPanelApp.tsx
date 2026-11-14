@@ -6,6 +6,7 @@ import { ActionModals } from "@/features/node-actions";
 import { LiveTerminalModal } from "@/features/terminal";
 import { isVersionOutdated } from "@/core/utils/formatters";
 import { Button } from "@/components/ui/button";
+import { LinkerLabsLogo } from "@/components/ui/LinkerLabsLogo";
 import {
   RefreshCw,
   Cpu,
@@ -141,8 +142,8 @@ export const OpenHVACPanelApp: React.FC = () => {
             className="flex items-center md:hidden"
           />
 
-          <div className="h-10 w-10 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
-            <Cpu className="h-6 w-6" />
+          <div className="h-10 w-10 rounded-xl bg-slate-900 border border-ha-border flex items-center justify-center p-2 shrink-0 shadow-inner">
+            <LinkerLabsLogo className="h-5 w-auto" />
           </div>
 
           <div>

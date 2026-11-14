@@ -71,13 +71,13 @@ def run_ssh(
 
 
 def build_frontend() -> bool:
-    """Compile the Lit frontend card bundle using Vite."""
+    """Compile the Preact frontend card bundle using Vite."""
     frontend_dir = REPO_ROOT / "frontend"
     if not frontend_dir.exists():
         print("[WARN] frontend/ directory not found, skipping frontend build.")
         return True
 
-    print("\n[Build] Compiling Lit frontend card bundle with Vite...")
+    print("\n[Build] Compiling Preact frontend card bundle with Vite...")
     npm_cmd = "npm.cmd" if sys.platform == "win32" else "npm"
     try:
         res = subprocess.run([npm_cmd, "run", "build"], cwd=frontend_dir, check=False)
@@ -108,7 +108,7 @@ def main() -> int:
     parser.add_argument(
         "--skip-build",
         action="store_true",
-        help="Skip compiling the Lit frontend card before deploying",
+        help="Skip compiling the Preact frontend card before deploying",
     )
     parser.add_argument(
         "--no-logs",

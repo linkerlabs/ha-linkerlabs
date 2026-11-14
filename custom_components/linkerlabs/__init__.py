@@ -134,6 +134,7 @@ async def async_register_panel(hass: HomeAssistant) -> None:
                 module_url=module_url,
                 require_admin=True,
                 config_panel_domain=DOMAIN,
+                config={},
             )
             _LOGGER.info("Registered LinkerLabs OpenHVAC sidebar panel at /openhvac")
         except Exception as err:
@@ -150,7 +151,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     # 2. Register WebSocket API commands for fleet management
     async_setup_websocket(hass)
 
-    # 3. Register static path hosting for compiled Lit frontend cards and panel
+    # 3. Register static path hosting for compiled Preact frontend cards and panel
     dist_dir = Path(__file__).parent / "dist"
     if dist_dir.exists():
         await hass.http.async_register_static_paths(

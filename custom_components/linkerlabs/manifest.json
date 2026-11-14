@@ -7,7 +7,6 @@
   "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
   "dhcp": [
     {
-      "hostname": "openhvac*",
       "registered_devices": true
     }
   ],

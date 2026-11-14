@@ -30,7 +30,8 @@
     },
     "abort": {
       "already_configured": "This LinkerLabs device is already configured.",
-      "invalid_mac": "The device MAC address is invalid or cannot be parsed."
+      "invalid_mac": "The device MAC address is invalid or cannot be parsed.",
+      "esphome_not_adopted": "The underlying ESPHome controller must be adopted before LinkerLabs companion setup."
     }
   },
   "options": {

@@ -17,7 +17,8 @@ import {
   useNodeUpdateStatus,
 } from "@/features/fleet";
 import { FirmwareFlashControl } from "@/features/firmware";
-import { Cpu, CheckCircle2, Bug } from "lucide-react";
+import { LinkerLabsLogo } from "@/components/ui/LinkerLabsLogo";
+import { CheckCircle2, Bug } from "lucide-react";
 
 interface OpenHVACCardAppProps {
   hass?: HomeAssistant;
@@ -259,8 +260,8 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="h-8 w-8 rounded-lg bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
-            <Cpu className="h-4 w-4" />
+          <div className="h-8 w-8 rounded-lg bg-slate-900 border border-ha-border flex items-center justify-center p-1.5 shrink-0 shadow-inner">
+            <LinkerLabsLogo className="h-4 w-auto" />
           </div>
           <div>
             <h3 className="text-sm font-semibold text-ha-text tracking-tight">

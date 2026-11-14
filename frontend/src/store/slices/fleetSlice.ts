@@ -153,7 +153,12 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
         { type: "linkerlabs/fleet/subscribe" }
       );
       return unsub;
-    } catch (err) {
+    } catch (err: any) {
+      if (err?.code === "unknown_command") {
+        console.debug("LinkerLabs fleet subscription endpoint not registered; backend integration not yet active.");
+        set({ isLoading: false });
+        return () => {};
+      }
       console.warn("WebSocket subscription fallback to polling:", err);
       await fetchFleet();
       return () => {};

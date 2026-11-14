@@ -10,7 +10,7 @@ export const AuthenticityBadge: React.FC<{
   className?: string;
 }> = ({ isAuthentic = true, className = "" }) => (
   <span
-    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono uppercase font-semibold tracking-wide border ${
+    className={`inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md text-[10px] sm:text-[11px] font-mono uppercase font-semibold tracking-wide border ${
       isAuthentic
         ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
         : "bg-rose-500/10 text-rose-400 border-rose-500/30"
@@ -21,8 +21,9 @@ export const AuthenticityBadge: React.FC<{
         : "Unverified Hardware"
     }
   >
-    <ShieldCheck className="h-3.5 w-3.5" />
-    <span>{isAuthentic ? "Genuine Hardware" : "Unverified HW"}</span>
+    <ShieldCheck className="h-3 sm:h-3.5 w-3 sm:w-3.5" />
+    <span className="hidden sm:inline">{isAuthentic ? "Genuine Hardware" : "Unverified HW"}</span>
+    <span className="sm:hidden">{isAuthentic ? "Genuine" : "Unverified"}</span>
   </span>
 );
 

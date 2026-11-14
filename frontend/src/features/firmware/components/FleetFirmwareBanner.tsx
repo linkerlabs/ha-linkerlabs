@@ -82,17 +82,17 @@ export const FleetFirmwareBanner: React.FC = () => {
 
   return (
     <div
-      className={`rounded-2xl border p-4 sm:p-5 shadow-sm transition-all duration-200 ${
+      className={`rounded-xl sm:rounded-2xl border p-3.5 sm:p-5 shadow-sm transition-all duration-200 ${
         outdatedCount > 0
           ? "bg-gradient-to-br from-amber-500/10 via-ha-card to-ha-card border-amber-500/30"
           : "bg-ha-card border-ha-border"
       }`}
     >
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
         {/* Left Section: Status, Version Info, and Fleet State */}
-        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+        <div className="flex items-start sm:items-center gap-3 sm:gap-3.5 min-w-0">
           <div
-            className={`h-11 w-11 rounded-xl flex items-center justify-center shrink-0 border ${
+            className={`h-9 w-9 sm:h-11 sm:w-11 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 border ${
               outdatedCount > 0
                 ? "bg-amber-500/15 border-amber-500/30 text-amber-400"
                 : hasStableRelease
@@ -101,36 +101,36 @@ export const FleetFirmwareBanner: React.FC = () => {
             }`}
           >
             {outdatedCount > 0 ? (
-              <ArrowUpCircle className="h-6 w-6" />
+              <ArrowUpCircle className="h-5 w-5 sm:h-6 sm:w-6" />
             ) : (
-              <CheckCircle2 className="h-6 w-6" />
+              <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
             )}
           </div>
 
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-bold text-ha-text tracking-tight flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <h2 className="text-sm sm:text-base font-bold text-ha-text tracking-tight flex items-center gap-1.5 sm:gap-2">
                 <span>Fleet Firmware</span>
                 {hasStableRelease && cleanStableVersion ? (
                   isSingleBrand && primaryBrand && (
-                    <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30 font-medium">
+                    <span className="font-mono text-[11px] sm:text-xs px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30 font-medium">
                       {primaryBrand.toUpperCase()} • {cleanStableVersion}
                     </span>
                   )
                 ) : (
-                  <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700/60 font-medium">
-                    No Stable Release on Git
+                  <span className="font-mono text-[11px] sm:text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700/60 font-medium">
+                    No Stable Release
                   </span>
                 )}
               </h2>
 
               {/* Stability Channel Badge */}
               {hasStableRelease ? (
-                <span className="font-mono text-xs px-2 py-0.5 rounded-full border font-medium bg-slate-800 text-slate-300 border-slate-700/60">
+                <span className="font-mono text-[11px] sm:text-xs px-2 py-0.5 rounded-full border font-medium bg-slate-800 text-slate-300 border-slate-700/60">
                   Stable Channel
                 </span>
               ) : (
-                <span className="font-mono text-xs px-2 py-0.5 rounded-full border font-medium bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30">
+                <span className="font-mono text-[11px] sm:text-xs px-2 py-0.5 rounded-full border font-medium bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30">
                   Pre-release Testing
                 </span>
               )}
@@ -148,13 +148,13 @@ export const FleetFirmwareBanner: React.FC = () => {
                   <span>All Up to Date</span>
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700/60">
+                <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700/60">
                   No Major Release Yet
                 </span>
               )}
             </div>
 
-            <p className="text-sm text-ha-muted mt-0.5">
+            <p className="text-xs sm:text-sm text-ha-muted mt-1 leading-relaxed">
               {outdatedCount > 0 ? (
                 <span>
                   Differential OTA update ready for{" "}
@@ -169,7 +169,7 @@ export const FleetFirmwareBanner: React.FC = () => {
                 </span>
               ) : (
                 <span>
-                  No production stable release has been published on GitHub yet. Individual controllers can be tested with pre-release builds below.
+                  No production stable release on GitHub yet. Individual controllers can be tested with pre-release builds below.
                 </span>
               )}
             </p>
@@ -177,16 +177,16 @@ export const FleetFirmwareBanner: React.FC = () => {
         </div>
 
         {/* Right Section: Action Controls */}
-        <div className="flex flex-wrap items-center gap-2.5 sm:self-center self-start shrink-0">
+        <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:items-center sm:gap-2.5 shrink-0 pt-1 sm:pt-0">
           {/* View Changelog Button */}
           <Button
             variant="outline"
             size="sm"
             onClick={handleOpenChangelog}
-            className="h-9 px-3.5 text-sm border-ha-border bg-ha-card text-ha-text hover:bg-slate-800 flex items-center gap-2"
+            className="h-9 px-3 sm:px-3.5 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-slate-800 flex items-center justify-center gap-2"
           >
-            <FileText className="h-4 w-4 text-sky-400" />
-            <span>Changelog</span>
+            <FileText className="h-4 w-4 text-sky-400 shrink-0" />
+            <span className="truncate">Changelog</span>
           </Button>
 
           {/* Refresh Releases from GitHub (Cached / ETag-Safe) */}
@@ -195,14 +195,14 @@ export const FleetFirmwareBanner: React.FC = () => {
             size="sm"
             disabled={isRefreshing}
             onClick={() => refreshFleet()}
-            className="h-9 px-3.5 text-sm border-ha-border bg-ha-card text-ha-text hover:bg-slate-800 flex items-center gap-2"
+            className="h-9 px-3 sm:px-3.5 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-slate-800 flex items-center justify-center gap-2"
           >
             <RefreshCw
-              className={`h-4 w-4 text-sky-400 ${
+              className={`h-4 w-4 text-sky-400 shrink-0 ${
                 isRefreshing ? "animate-spin" : ""
               }`}
             />
-            <span>{isRefreshing ? "Checking..." : "Check for Updates"}</span>
+            <span className="truncate">{isRefreshing ? "Checking..." : "Check Updates"}</span>
           </Button>
 
           {/* Flash Outdated Fleet (Visible only when stable outdated nodes exist) */}
@@ -210,9 +210,9 @@ export const FleetFirmwareBanner: React.FC = () => {
             <Button
               size="sm"
               onClick={() => batchFlash(cleanStableVersion)}
-              className="h-9 px-4 text-sm bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-white font-semibold flex items-center gap-2 shadow-sm"
+              className="col-span-2 sm:col-span-1 h-9 px-4 text-xs sm:text-sm bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-white font-semibold flex items-center justify-center gap-2 shadow-sm"
             >
-              <Sparkles className="h-4 w-4" />
+              <Sparkles className="h-4 w-4 shrink-0" />
               <span>Update Fleet ({outdatedCount})</span>
             </Button>
           )}

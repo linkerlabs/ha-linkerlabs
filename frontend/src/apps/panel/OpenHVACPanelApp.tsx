@@ -207,7 +207,7 @@ export const OpenHVACPanelApp: React.FC = () => {
       </header>
 
       {/* Main Content Area: 100% fluid width scrollable viewport */}
-      <main className="flex-1 w-full overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 space-y-5 pb-32">
+      <main className="flex-1 w-full overflow-y-auto overflow-x-hidden p-3 sm:p-5 lg:p-8 space-y-3.5 sm:space-y-5 pb-24 sm:pb-32">
         {/* Top Fleet Firmware Status & Differential Update Banner */}
         <FleetFirmwareBanner />
 
@@ -215,7 +215,7 @@ export const OpenHVACPanelApp: React.FC = () => {
         <UnmanagedBanner candidates={unmanagedCandidates} />
 
         {/* Search, Filter, and Accordion Controls Bar */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-ha-card p-3.5 rounded-xl border border-ha-border">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3 bg-ha-card p-2.5 sm:p-3.5 rounded-xl border border-ha-border">
           {/* Search Input */}
           <div className="relative flex-1 min-w-[220px]">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ha-muted" />

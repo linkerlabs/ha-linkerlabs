@@ -267,17 +267,7 @@ class DiscoveryFSM:
         Returns True if a companion config flow was initiated.
         """
         # 1. Resolve associated ESPHome config entry
-        entry_ids: set[str] = set()
-        cfg_id = getattr(device, "config_entry_id", None)
-        if isinstance(cfg_id, str):
-            entry_ids.add(cfg_id)
-        else:
-            prim_id = getattr(device, "primary_config_entry", None)
-            if isinstance(prim_id, str):
-                entry_ids.add(prim_id)
-            cfgs = getattr(device, "config_entries", None)
-            if isinstance(cfgs, (set, list, tuple)):
-                entry_ids.update(x for x in cfgs if isinstance(x, str))
+        entry_ids = set(getattr(device, "config_entries", None) or ())
 
         esphome_entry: ConfigEntry | None = None
         for entry_id in entry_ids:

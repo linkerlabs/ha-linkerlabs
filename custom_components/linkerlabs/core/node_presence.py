@@ -24,7 +24,7 @@ from ..const import (
     PROBE_TIMEOUT_DEFAULT,
     TELEMETRY_CONSECUTIVE_TIMEOUTS_THRESHOLD,
 )
-from . import helpers
+from .device_registry import async_get_parent_device
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -50,8 +50,8 @@ class PresenceSignal(StrEnum):
 
 
 def _resolve_parent_device(hass: HomeAssistant, mac: str) -> Any:
-    """Resolve parent device via core helpers."""
-    return helpers.async_get_parent_device(hass, mac)
+    """Resolve parent device via device registry."""
+    return async_get_parent_device(hass, mac)
 
 
 class NodePresenceManager:
@@ -123,18 +123,7 @@ class NodePresenceManager:
 
         parent = _resolve_parent_device(self.hass, self.mac)
         if parent:
-            entry_ids: list[str] = []
-            cfg_id = getattr(parent, "config_entry_id", None)
-            if isinstance(cfg_id, str):
-                entry_ids.append(cfg_id)
-            else:
-                prim_id = getattr(parent, "primary_config_entry", None)
-                if isinstance(prim_id, str):
-                    entry_ids.append(prim_id)
-                cfgs = getattr(parent, "config_entries", None)
-                if isinstance(cfgs, (set, list, tuple)):
-                    entry_ids.extend(x for x in cfgs if isinstance(x, str))
-
+            entry_ids = set(getattr(parent, "config_entries", None) or ())
             for entry_id in entry_ids:
                 if entry_id and entry_id != self.entry_id:
                     other_entry = self.hass.config_entries.async_get_entry(entry_id)

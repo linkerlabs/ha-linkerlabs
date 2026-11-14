@@ -262,7 +262,7 @@ async def test_device_registry_companion_watcher():
     mock_dev_reg.async_get = mock_dev_reg_get
 
     with pytest.MonkeyPatch.context() as mp:
-        mp.setattr("custom_components.linkerlabs.core.helpers.dr.async_get", lambda hass: mock_dev_reg)
+        mp.setattr("custom_components.linkerlabs.core.device_registry.dr.async_get", lambda hass: mock_dev_reg)
         mp.setattr("custom_components.linkerlabs.dr.async_get", lambda hass: mock_dev_reg)
         mp.setattr("custom_components.linkerlabs.async_register_panel", AsyncMock())
         mp.setattr("custom_components.linkerlabs.async_setup_websocket", MagicMock())

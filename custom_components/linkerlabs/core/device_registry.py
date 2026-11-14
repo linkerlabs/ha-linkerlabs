@@ -54,17 +54,7 @@ def async_get_parent_device(hass: HomeAssistant, mac: str) -> DeviceEntry | None
             if matching:
                 # If multiple matches exist, prefer the one with an ESPHome config entry
                 for dev in matching:
-                    entry_ids: set[str] = set()
-                    cfg_id = getattr(dev, "config_entry_id", None)
-                    if isinstance(cfg_id, str):
-                        entry_ids.add(cfg_id)
-                    else:
-                        prim_id = getattr(dev, "primary_config_entry", None)
-                        if isinstance(prim_id, str):
-                            entry_ids.add(prim_id)
-                        cfgs = getattr(dev, "config_entries", None)
-                        if isinstance(cfgs, (set, list, tuple)):
-                            entry_ids.update(x for x in cfgs if isinstance(x, str))
+                    entry_ids = set(getattr(dev, "config_entries", None) or ())
                     for entry_id in entry_ids:
                         if entry_id and (entry := hass.config_entries.async_get_entry(entry_id)):
                             if entry.domain == ESPHOME_DOMAIN:

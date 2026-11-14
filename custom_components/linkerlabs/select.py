@@ -119,8 +119,3 @@ class OpenHVACSelectEntity(OpenHVACEntity, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         """Handle option selection via descriptor."""
         await self.entity_description.select_option_fn(self.coordinator, option)
-
-
-# Backward-compatibility aliases
-OpenHVACTargetBrandSelect = OpenHVACSelectEntity
-OpenHVACTargetVersionSelect = OpenHVACSelectEntity

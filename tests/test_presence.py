@@ -208,7 +208,7 @@ def test_node_dynamic_host_resolution_companion(mock_hass, mock_entry):
 
     mock_hass.config_entries.async_get_entry = MagicMock(return_value=esphome_entry)
 
-    with patch("custom_components.linkerlabs.core.helpers.async_get_parent_device", return_value=parent_dev):
+    with patch("custom_components.linkerlabs.core.node_presence._resolve_parent_device", return_value=parent_dev):
         node = OpenHVACNodeController(mock_hass, mock_entry)
         # Sibling ESPHome entry changed to .33
         assert node.host == "192.168.3.33"
@@ -218,7 +218,7 @@ def test_node_dynamic_host_resolution_config_entry(mock_hass, mock_entry):
     """Test that OpenHVACNodeController dynamically resolves host from entry data when parent is None."""
     from custom_components.linkerlabs.core.node import OpenHVACNodeController
 
-    with patch("custom_components.linkerlabs.core.helpers.async_get_parent_device", return_value=None):
+    with patch("custom_components.linkerlabs.core.node_presence._resolve_parent_device", return_value=None):
         node = OpenHVACNodeController(mock_hass, mock_entry)
         assert node.host == "192.168.3.214"
 

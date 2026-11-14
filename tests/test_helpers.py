@@ -149,9 +149,9 @@ def test_reconcile_device_attachment():
     mock_dr_module.async_entries_for_config_entry.return_value = [mock_dev_duplicate]
 
     with pytest.MonkeyPatch.context() as mp:
-        mp.setattr("custom_components.linkerlabs.core.helpers.async_get_parent_device", lambda hass, mac: mock_parent)
-        mp.setattr("custom_components.linkerlabs.core.helpers.er", mock_er_module)
-        mp.setattr("custom_components.linkerlabs.core.helpers.dr", mock_dr_module)
+        mp.setattr("custom_components.linkerlabs.core.device_registry.async_get_parent_device", lambda hass, mac: mock_parent)
+        mp.setattr("custom_components.linkerlabs.core.device_registry.er", mock_er_module)
+        mp.setattr("custom_components.linkerlabs.core.device_registry.dr", mock_dr_module)
 
         result = async_reconcile_device_attachment(mock_hass, "entry_123", "a0:a3:b3:97:4b:30")
         assert result == mock_parent
@@ -291,7 +291,7 @@ def test_async_get_unmanaged_openhvac_candidates_filtering():
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(
-            "custom_components.linkerlabs.core.helpers.async_get_parent_device",
+            "custom_components.linkerlabs.core.discovery_fsm.async_get_parent_device",
             lambda hass, mac: None,
         )
         candidates = async_get_unmanaged_openhvac_candidates(mock_hass)

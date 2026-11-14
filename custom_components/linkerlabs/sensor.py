@@ -94,8 +94,3 @@ class OpenHVACSensorEntity(OpenHVACEntity, SensorEntity):
         if self.entity_description.extra_attrs_fn:
             return self.entity_description.extra_attrs_fn(self.coordinator)
         return None
-
-
-# Backward-compatibility aliases
-OpenHVACActivePartitionSensor = OpenHVACSensorEntity
-OpenHVACFirmwareBrandSensor = OpenHVACSensorEntity

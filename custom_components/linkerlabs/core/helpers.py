@@ -20,44 +20,11 @@ from .device_registry import (
     ar,
     async_get_device_area_name,
     async_get_parent_device,
+    async_reconcile_device_attachment,
     dr,
     er,
     is_openhvac_device_or_entry,
 )
-from .device_registry import (
-    async_reconcile_device_attachment as _core_reconcile,
-)
-
-def async_reconcile_device_attachment(
-    hass: HomeAssistant,
-    config_entry_id: str,
-    mac: str,
-) -> DeviceEntry | None:
-    """Ensure all entities for this config entry attach to the primary ESPHome device,
-    and purge any duplicate standalone devices created in the device registry.
-    """
-    import sys
-    from . import device_registry
-
-    helpers_mod = sys.modules.get("custom_components.linkerlabs.core.helpers")
-
-    orig_parent = getattr(device_registry, "async_get_parent_device")
-    orig_er = getattr(device_registry, "er")
-    orig_dr = getattr(device_registry, "dr")
-
-    patched_parent = getattr(helpers_mod, "async_get_parent_device", orig_parent)
-    patched_er = getattr(helpers_mod, "er", orig_er)
-    patched_dr = getattr(helpers_mod, "dr", orig_dr)
-
-    try:
-        device_registry.async_get_parent_device = patched_parent
-        device_registry.er = patched_er
-        device_registry.dr = patched_dr
-        return _core_reconcile(hass, config_entry_id, mac)
-    finally:
-        device_registry.async_get_parent_device = orig_parent
-        device_registry.er = orig_er
-        device_registry.dr = orig_dr
 
 
 # Re-export Discovery domain

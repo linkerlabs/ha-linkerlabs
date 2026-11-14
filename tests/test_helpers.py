@@ -50,6 +50,9 @@ def test_infer_brand_from_text():
     assert infer_brand_from_text("Hisense DruidBlack AC") == "hisense"
     assert infer_brand_from_text("Midea Smart Inverter") == "midea"
     assert infer_brand_from_text("Generic ESP32 HVAC") == "mitsubishi"
+    assert infer_brand_from_text("openhvac-974b30") == "mitsubishi"
+    assert infer_brand_from_text("openhvac-daikin-123456") == "daikin"
+    assert infer_brand_from_text("974B30 - OpenHVAC") == "mitsubishi"
 
 
 def test_linkerlabs_config_data_serialization():
@@ -377,6 +380,38 @@ def test_async_reconcile_device_name_canonicalization():
     # Verify ESPHome entry title was synchronized
     mock_hass.config_entries.async_update_entry.assert_called_once_with(
         esphome_entry, title="Mitsubishi - OpenHVAC"
+    )
+
+    # Test healing corrupted "974B30 - OpenHVAC"
+    parent_dev_corrupted = MagicMock(
+        id="parent_dev_456",
+        name="974B30 - OpenHVAC",
+        name_by_user=None,
+        config_entries={"esphome_entry_2"},
+    )
+    esphome_entry_corrupted = MagicMock(
+        domain=ESPHOME_DOMAIN,
+        title="974B30 - OpenHVAC",
+    )
+    mock_hass.config_entries.async_get_entry.return_value = esphome_entry_corrupted
+    mock_dev_reg.reset_mock()
+    mock_hass.config_entries.async_update_entry.reset_mock()
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(
+            "custom_components.linkerlabs.core.device_registry.async_get_parent_device",
+            lambda hass, mac: parent_dev_corrupted,
+        )
+        mp.setattr("custom_components.linkerlabs.core.device_registry.dr.async_get", lambda hass: mock_dev_reg)
+        mp.setattr("custom_components.linkerlabs.core.device_registry.er.async_get", lambda hass: mock_ent_reg)
+
+        result = async_reconcile_device_attachment(mock_hass, "linkerlabs_cfg", "a0:a3:b3:97:4b:30")
+
+    assert result is parent_dev_corrupted
+    call_kwargs_healed = mock_dev_reg.async_update_device.call_args[1]
+    assert call_kwargs_healed["name"] == "Mitsubishi - OpenHVAC"
+    mock_hass.config_entries.async_update_entry.assert_called_once_with(
+        esphome_entry_corrupted, title="Mitsubishi - OpenHVAC"
     )
 
 

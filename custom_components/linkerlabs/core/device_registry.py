@@ -26,8 +26,14 @@ from homeassistant.helpers.device_registry import (
     DeviceEntry,
 )
 
-from ..const import ESPHOME_DOMAIN, SKU_PREFIX, URL_PANEL_NAVIGATE
-from .mac import clean_mac, format_mac_address, infer_brand_from_text, mac_suffix
+from ..const import DEFAULT_BRAND, DOMAIN, ESPHOME_DOMAIN, SKU_PREFIX, URL_PANEL_NAVIGATE
+from .mac import (
+    KNOWN_BRANDS,
+    clean_mac,
+    format_mac_address,
+    infer_brand_from_text,
+    mac_suffix,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -114,9 +120,26 @@ def async_reconcile_device_attachment(
                     parent.id,
                 )
 
-        # 3. Canonicalize Device Name, configuration_url, and serial_number
+        # 3. Resolve authoritative brand and canonicalize Device Name, configuration_url, and serial_number
         suffix = mac_suffix(mac)
-        brand = infer_brand_from_text(parent.name or "")
+
+        # 3a. Resolve brand authoritatively from config entry, node inventory, or metadata
+        brand: str | None = None
+        if ll_entry := hass.config_entries.async_get_entry(config_entry_id):
+            cfg_brand = ll_entry.data.get("brand") if isinstance(ll_entry.data, dict) else None
+            if cfg_brand and cfg_brand.lower() in KNOWN_BRANDS:
+                brand = cfg_brand.lower()
+
+        if not brand:
+            hub = hass.data.get(DOMAIN)
+            if hub and hasattr(hub, "get_node"):
+                node = hub.get_node(mac)
+                if node and getattr(node, "brand", None) and node.brand.lower() in KNOWN_BRANDS:
+                    brand = node.brand.lower()
+
+        if not brand:
+            brand = infer_brand_from_text(parent.name or "", default=DEFAULT_BRAND)
+
         clean_name = f"{brand.title()} - OpenHVAC"
 
         if hasattr(dev_reg, "async_update_device"):
@@ -125,7 +148,7 @@ def async_reconcile_device_attachment(
                 "serial_number": f"{SKU_PREFIX}{suffix}",
             }
 
-            # Update default name if unset or polluted with MAC/hostname suffix,
+            # Update default name if unset, raw hostname, MAC suffix polluted, or corrupted MAC brand,
             # while strictly preserving user customizations (name_by_user)
             if not getattr(parent, "name_by_user", None):
                 current_name = parent.name or ""
@@ -133,6 +156,7 @@ def async_reconcile_device_attachment(
                     not current_name
                     or current_name.lower().startswith("openhvac")
                     or re.search(r"[\s_-]+[0-9a-fA-F]{5,6}$", current_name)
+                    or re.match(r"^[0-9a-fA-F]{5,6}\s*-\s*openhvac", current_name, re.I)
                 ):
                     update_kwargs["name"] = clean_name
 
@@ -154,8 +178,10 @@ def async_reconcile_device_attachment(
             if entry := hass.config_entries.async_get_entry(entry_id):
                 if entry.domain == ESPHOME_DOMAIN and not getattr(parent, "name_by_user", None):
                     entry_title = entry.title or ""
-                    if entry_title.lower().startswith("openhvac") or re.search(
-                        r"[\s_-]+[0-9a-fA-F]{5,6}$", entry_title
+                    if (
+                        entry_title.lower().startswith("openhvac")
+                        or re.search(r"[\s_-]+[0-9a-fA-F]{5,6}$", entry_title)
+                        or re.match(r"^[0-9a-fA-F]{5,6}\s*-\s*openhvac", entry_title, re.I)
                     ):
                         hass.config_entries.async_update_entry(entry, title=clean_name)
                         _LOGGER.info("Synchronized ESPHome companion entry title to %s", clean_name)

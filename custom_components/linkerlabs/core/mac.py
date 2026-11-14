@@ -36,6 +36,6 @@ def infer_brand_from_text(text: str, default: str = DEFAULT_BRAND) -> str:
             return brand
     if "openhvac-" in text_lower:
         part = text_lower.split("openhvac-")[1].split(" ")[0].split("-")[0].strip()
-        if part:
+        if part in KNOWN_BRANDS:
             return part
     return default

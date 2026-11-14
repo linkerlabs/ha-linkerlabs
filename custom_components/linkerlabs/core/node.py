@@ -560,10 +560,13 @@ class OpenHVACNodeController:
             if getattr(parent, "name_by_user", None):
                 friendly_name = parent.name_by_user
             elif parent.name:
-                friendly_name = (
-                    re.sub(r"[\s_-]+[0-9a-fA-F]{5,6}$", "", parent.name).strip()
-                    or default_clean
-                )
+                if re.match(r"^[0-9a-fA-F]{5,6}\s*-\s*openhvac", parent.name, re.I):
+                    friendly_name = default_clean
+                else:
+                    friendly_name = (
+                        re.sub(r"[\s_-]+[0-9a-fA-F]{5,6}$", "", parent.name).strip()
+                        or default_clean
+                    )
             else:
                 friendly_name = default_clean
         else:

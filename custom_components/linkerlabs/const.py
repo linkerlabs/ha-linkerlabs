@@ -127,8 +127,6 @@ GITHUB_UPDATE_CHECK_INTERVAL_HOURS: Final = 6
 
 # Supported Platforms for the Supervisor Plane (Single Source of Truth)
 PLATFORMS: Final = [
-    Platform.UPDATE,
     Platform.BUTTON,
-    Platform.SELECT,
     Platform.SENSOR,
 ]

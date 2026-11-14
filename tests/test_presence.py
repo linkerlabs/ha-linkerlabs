@@ -563,25 +563,16 @@ def test_hub_get_node_resolves_hostname_and_ip_variants():
 
 
 @pytest.mark.asyncio
-async def test_select_entities_persistence(mock_hass, mock_entry):
-    """Test that target brand and version selection updates in-memory and persists to entry.options."""
+async def test_coordinator_target_selection_persistence(mock_hass, mock_entry):
+    """Test that target brand and version selection updates in-memory on coordinator/node."""
     from custom_components.linkerlabs.coordinator import OpenHVACCoordinator
-    from custom_components.linkerlabs.select import _select_brand, _select_version
-    from custom_components.linkerlabs.const import CONF_FIRMWARE_VERSION, CONF_TARGET_BRAND
-
-    mock_entry.options = {}
-    mock_hass.config_entries.async_update_entry = MagicMock(
-        side_effect=lambda entry, options: entry.options.update(options)
-    )
 
     coord = OpenHVACCoordinator(mock_hass, mock_entry)
 
     # 1. Select Brand
-    await _select_brand(coord, "daikin")
+    coord.target_brand = "daikin"
     assert coord.target_brand == "daikin"
-    assert mock_entry.options[CONF_TARGET_BRAND] == "daikin"
 
     # 2. Select Version
-    await _select_version(coord, "v1.2.3")
+    coord.target_firmware_version = "v1.2.3"
     assert coord.target_firmware_version == "v1.2.3"
-    assert mock_entry.options[CONF_FIRMWARE_VERSION] == "v1.2.3"

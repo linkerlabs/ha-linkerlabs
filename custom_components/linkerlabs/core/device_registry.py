@@ -90,8 +90,21 @@ def async_reconcile_device_attachment(
         ent_reg = er.async_get(hass)
         dev_reg = dr.async_get(hass)
 
-        # 1. Update all entities belonging to this config entry to point to parent
+        # 1. Update all entities belonging to this config entry to point to parent,
+        # and purge any obsolete legacy select or update entities
         for entity_entry in er.async_entries_for_config_entry(ent_reg, config_entry_id):
+            if entity_entry.domain in ("select", "update"):
+                if hasattr(ent_reg, "async_remove"):
+                    ent_reg.async_remove(entity_entry.entity_id)
+                elif hasattr(ent_reg, "async_remove_entity"):
+                    ent_reg.async_remove_entity(entity_entry.entity_id)
+                _LOGGER.info(
+                    "Purged obsolete %s entity %s from device card",
+                    entity_entry.domain,
+                    entity_entry.entity_id,
+                )
+                continue
+
             if entity_entry.device_id != parent.id:
                 ent_reg.async_update_entity(entity_entry.entity_id, device_id=parent.id)
                 _LOGGER.info(

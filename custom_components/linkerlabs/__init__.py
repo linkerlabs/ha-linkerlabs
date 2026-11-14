@@ -179,24 +179,41 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     async def _async_handle_flash_firmware(call: ServiceCall) -> None:
         """Handle the flash_firmware service call."""
         entity_id: str | None = call.data.get("entity_id")
+        device_id: str | None = call.data.get("device_id")
         target_brand: str | None = call.data.get("target_brand")
         target_version: str | None = call.data.get("target_version")
 
-        if not entity_id:
-            raise HomeAssistantError("entity_id parameter is required for flash_firmware")
+        target_node = None
+        if entity_id:
+            registry = er.async_get(hass)
+            entity_entry = registry.async_get(entity_id)
+            if entity_entry and entity_entry.config_entry_id:
+                target_node = hub.get_node(entity_entry.config_entry_id)
+        elif device_id:
+            dev_reg = dr.async_get(hass)
+            dev_entry = dev_reg.async_get(device_id)
+            if dev_entry:
+                entry_ids: set[str] = set()
+                cfg_id = getattr(dev_entry, "config_entry_id", None)
+                if isinstance(cfg_id, str):
+                    entry_ids.add(cfg_id)
+                cfgs = getattr(dev_entry, "config_entries", None)
+                if isinstance(cfgs, (set, list, tuple)):
+                    entry_ids.update(x for x in cfgs if isinstance(x, str))
+                for eid in entry_ids:
+                    target_node = hub.get_node(eid)
+                    if target_node:
+                        break
 
-        registry = er.async_get(hass)
-        entity_entry = registry.async_get(entity_id)
-        if not entity_entry or not entity_entry.config_entry_id:
-            raise HomeAssistantError(f"Entity {entity_id} is not associated with an active LinkerLabs entry")
+        if not target_node and len(hub.nodes) == 1:
+            target_node = next(iter(hub.nodes.values()))
 
-        target_node = hub.get_node(entity_entry.config_entry_id)
         if not target_node:
-            raise HomeAssistantError(f"No active LinkerLabs node for {entity_id}")
+            raise HomeAssistantError("Could not resolve an active LinkerLabs node for flash_firmware")
 
         _LOGGER.info(
-            "Service flash_firmware invoked for %s: brand=%s, version=%s",
-            entity_id,
+            "Service flash_firmware invoked for node %s: brand=%s, version=%s",
+            target_node.mac,
             target_brand,
             target_version,
         )

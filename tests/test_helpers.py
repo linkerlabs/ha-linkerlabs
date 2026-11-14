@@ -130,8 +130,8 @@ def test_reconcile_device_attachment():
     mock_parent.id = "parent_esphome_id"
 
     # Entities
-    mock_ent1 = MagicMock(entity_id="update.test_firmware", device_id="old_duplicate_id")
-    mock_ent2 = MagicMock(entity_id="sensor.test_sensor", device_id="parent_esphome_id")
+    mock_ent1 = MagicMock(entity_id="button.test_restart", domain="button", device_id="old_duplicate_id")
+    mock_ent2 = MagicMock(entity_id="sensor.test_sensor", domain="sensor", device_id="parent_esphome_id")
     mock_ent_reg = MagicMock()
     mock_ent_reg.async_entries_for_config_entry.return_value = [mock_ent1, mock_ent2]
 
@@ -157,10 +157,63 @@ def test_reconcile_device_attachment():
         assert result == mock_parent
 
         # Verify ent1 was updated to parent_esphome_id
-        mock_ent_reg.async_update_entity.assert_called_once_with("update.test_firmware", device_id="parent_esphome_id")
+        mock_ent_reg.async_update_entity.assert_called_once_with("button.test_restart", device_id="parent_esphome_id")
 
         # Verify duplicate device was purged
         mock_dev_reg.async_remove_device.assert_called_once_with("old_duplicate_id")
+
+
+def test_reconcile_device_attachment_purges_legacy_select_and_update():
+    """Test that async_reconcile_device_attachment purges obsolete select and update entities."""
+    from unittest.mock import MagicMock
+    from custom_components.linkerlabs.core.helpers import async_reconcile_device_attachment
+
+    mock_hass = MagicMock()
+    mock_parent = MagicMock()
+    mock_parent.id = "parent_esphome_id"
+
+    mock_select = MagicMock(
+        domain="select",
+        entity_id="select.openhvac_target_brand",
+        unique_id="openhvac_a0a3b3974b30_target_brand",
+    )
+    mock_update = MagicMock(
+        domain="update",
+        entity_id="update.openhvac_firmware",
+        unique_id="openhvac_a0a3b3974b30_firmware_update",
+    )
+    mock_sensor = MagicMock(
+        domain="sensor",
+        entity_id="sensor.openhvac_voltage",
+        unique_id="openhvac_a0a3b3974b30_voltage",
+        device_id="parent_esphome_id",
+    )
+    mock_ent_reg = MagicMock()
+    mock_ent_reg.async_entries_for_config_entry.return_value = [mock_select, mock_update, mock_sensor]
+
+    mock_dev_reg = MagicMock()
+    mock_dev_reg.async_entries_for_config_entry.return_value = []
+
+    mock_er_module = MagicMock()
+    mock_er_module.async_get.return_value = mock_ent_reg
+    mock_er_module.async_entries_for_config_entry.return_value = [mock_select, mock_update, mock_sensor]
+
+    mock_dr_module = MagicMock()
+    mock_dr_module.async_get.return_value = mock_dev_reg
+    mock_dr_module.async_entries_for_config_entry.return_value = []
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("custom_components.linkerlabs.core.device_registry.async_get_parent_device", lambda hass, mac: mock_parent)
+        mp.setattr("custom_components.linkerlabs.core.device_registry.er", mock_er_module)
+        mp.setattr("custom_components.linkerlabs.core.device_registry.dr", mock_dr_module)
+
+        result = async_reconcile_device_attachment(mock_hass, "entry_123", "a0:a3:b3:97:4b:30")
+        assert result == mock_parent
+
+        # Verify legacy select and update entities were purged
+        mock_ent_reg.async_remove.assert_any_call("select.openhvac_target_brand")
+        mock_ent_reg.async_remove.assert_any_call("update.openhvac_firmware")
+
 
 
 def test_frontend_cache_key():

@@ -24,7 +24,7 @@ from ..const import (
     PROBE_TIMEOUT_DEFAULT,
     TELEMETRY_CONSECUTIVE_TIMEOUTS_THRESHOLD,
 )
-from .device_registry import async_get_parent_device
+from .device_registry import async_get_parent_device, get_device_config_entry_ids
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -123,7 +123,7 @@ class NodePresenceManager:
 
         parent = _resolve_parent_device(self.hass, self.mac)
         if parent:
-            entry_ids = set(getattr(parent, "config_entries", None) or ())
+            entry_ids = get_device_config_entry_ids(parent)
             for entry_id in entry_ids:
                 if entry_id and entry_id != self.entry_id:
                     other_entry = self.hass.config_entries.async_get_entry(entry_id)

@@ -19,12 +19,12 @@ def test_constants() -> None:
     assert DOMAIN == "linkerlabs"
     assert MANUFACTURER == "LinkerLabs"
     assert DEFAULT_OTA_PORT == 3232
-    assert len(PLATFORMS) == 4
+    assert len(PLATFORMS) == 2
     from homeassistant.const import Platform
-    assert Platform.UPDATE in PLATFORMS
+    assert Platform.UPDATE not in PLATFORMS
     assert Platform.BUTTON in PLATFORMS
-    assert Platform.SELECT in PLATFORMS
     assert Platform.SENSOR in PLATFORMS
+    assert Platform.SELECT not in PLATFORMS
 
 
 def test_manifest_structure() -> None:

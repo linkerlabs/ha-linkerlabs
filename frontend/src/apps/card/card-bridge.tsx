@@ -13,10 +13,11 @@ export const OpenHVACCardBridge = createHassElement({
   getStubConfig: (_hass, entities) => {
     if (entities && entities.length > 0) {
       const match = entities.find(
-        (id) => id.includes("firmware") || id.startsWith("update.")
+        (id) => id.includes("openhvac") || id.startsWith("sensor.openhvac_")
       );
       if (match) return { entity: match };
+      return { entity: entities[0] };
     }
-    return { entity: "update.linkerlabs_openhvac_974b30_firmware" };
+    return { entity: "" };
   },
 });

@@ -65,7 +65,8 @@ export interface OpenHVACAttributes {
 
 export interface OpenHVACCardConfig {
   type: string;
-  entity: string;
+  entity?: string;
+  mac?: string;
   title?: string;
 }
 

@@ -39,6 +39,7 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
   const setSelectedBrand = useOpenHVACStore((s) => s.setSelectedBrand);
   const setSelectedVersion = useOpenHVACStore((s) => s.setSelectedVersion);
   const fleetNodes = useOpenHVACStore((s) => s.fleetNodes);
+  const flashNode = useOpenHVACStore((s) => s.flashNode);
   const flashEntity = useOpenHVACStore((s) => s.flashEntity);
   const focusNode = useOpenHVACStore((s) => s.focusNode);
   const probeNode = useOpenHVACStore((s) => s.probeNode);
@@ -47,51 +48,78 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
 
   const hass = propHass || storeHass;
 
-  // Resolve target firmware entity
+  // Resolve matching node from WebSocket store
+  const matchedNode = React.useMemo(() => {
+    if (!fleetNodes.length) return undefined;
+    if (config?.mac) {
+      const clean = config.mac.replace(/[:-]/g, "").toLowerCase();
+      const byMac = fleetNodes.find((n) => n.clean_mac.toLowerCase() === clean);
+      if (byMac) return byMac;
+    }
+    if (config?.entity) {
+      const ent = config.entity;
+      const byEntity = fleetNodes.find(
+        (n) => n.entry_id === ent || ent.includes(n.clean_mac)
+      );
+      if (byEntity) return byEntity;
+    }
+    return fleetNodes[0];
+  }, [fleetNodes, config?.mac, config?.entity]);
+
+  // Fallback target entity if present in hass.states
   const targetEntity = React.useMemo(() => {
     if (config?.entity) return config.entity;
+    if (matchedNode) return matchedNode.node_id;
     if (hass?.states) {
       const match = Object.keys(hass.states).find(
         (id) =>
-          id.startsWith("update.linkerlabs_") ||
-          (id.startsWith("update.") && id.includes("openhvac"))
+          id.includes("openhvac") ||
+          id.startsWith("sensor.openhvac_") ||
+          id.startsWith("climate.openhvac_")
       );
       if (match) return match;
-      return Object.keys(hass.states).find((id) => id.startsWith("update."));
     }
     return undefined;
-  }, [config?.entity, hass?.states]);
+  }, [config?.entity, matchedNode, hass?.states]);
 
-  const entity = targetEntity ? hass?.states[targetEntity] : undefined;
+  const entity = targetEntity && hass?.states ? hass.states[targetEntity] : undefined;
   const attrs = (entity?.attributes || {}) as OpenHVACAttributes;
-  const isOnline = Boolean(entity && entity.state !== "unavailable");
-  const progress = Math.min(Math.max(attrs.update_percentage ?? 0, 0), 100);
+
+  const nodeKey = matchedNode ? matchedNode.node_id : targetEntity || "openhvac";
+  const isOnline = matchedNode ? matchedNode.is_online !== false : Boolean(entity && entity.state !== "unavailable");
+  const progress = Math.min(
+    Math.max(matchedNode ? matchedNode.ota_progress : attrs.update_percentage ?? 0, 0),
+    100
+  );
   const isFlashing = Boolean(
-    attrs.in_progress || (targetEntity && submitting[targetEntity])
+    matchedNode
+      ? matchedNode.ota_in_progress || submitting[nodeKey]
+      : attrs.in_progress || (targetEntity && submitting[targetEntity])
   );
 
-  const currentBrand = (attrs.current_brand || "mitsubishi").toLowerCase();
+  const currentBrand = (matchedNode ? matchedNode.brand : attrs.current_brand || "mitsubishi").toLowerCase();
   const currentVersion =
-    attrs.installed_version ||
-    (entity?.state !== "off" &&
-    entity?.state !== "on" &&
-    entity?.state !== "unavailable"
-      ? entity?.state
-      : "v1.0.0") ||
-    "v1.0.0";
+    (matchedNode ? matchedNode.installed_version : attrs.installed_version) || "v1.0.0";
+  const latestVersion =
+    (matchedNode ? matchedNode.latest_version : attrs.latest_version) || currentVersion;
 
-  const hwRevision = attrs.hw_revision || "Rev 1.0";
-  const activeSlot = attrs.active_partition || "ota_0";
+  const hwRevision = matchedNode ? `Rev ${matchedNode.board_rev}` : attrs.hw_revision || "Rev 1.0";
+  const activeSlot = matchedNode ? matchedNode.active_slot : attrs.active_partition || "ota_0";
   const statusMessage =
-    attrs.status_message || `Flashing target partition (${progress}%)...`;
+    (matchedNode ? matchedNode.status_message : attrs.status_message) ||
+    (isFlashing ? `Flashing target partition (${progress}%)...` : "Idle");
 
   const availableBrands =
-    attrs.available_brands && attrs.available_brands.length > 0
+    (matchedNode && matchedNode.available_brands && matchedNode.available_brands.length > 0)
+      ? matchedNode.available_brands
+      : attrs.available_brands && attrs.available_brands.length > 0
       ? attrs.available_brands
       : [currentBrand];
 
   const availableVersions =
-    attrs.available_versions && attrs.available_versions.length > 0
+    (matchedNode && matchedNode.available_versions && matchedNode.available_versions.length > 0)
+      ? matchedNode.available_versions
+      : attrs.available_versions && attrs.available_versions.length > 0
       ? attrs.available_versions
       : [];
 
@@ -108,88 +136,93 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
   }, [subscribeFleet]);
 
   // 1.0s high-frequency telemetry polling is triggered strictly when the bug icon is active & drawer is open.
-  // Otherwise, cadence remains at relaxed 5.0s rate.
   useEffect(() => {
     if (!isDebugOpen) return undefined;
-    const nodeId = attrs.node_id || attrs.clean_mac;
+    const nodeId = matchedNode?.clean_mac || attrs.node_id || attrs.clean_mac;
     if (!nodeId) return undefined;
-    probeNode(attrs.entry_id || nodeId);
+    probeNode(matchedNode?.entry_id || attrs.entry_id || nodeId);
     focusNode(nodeId);
     return () => {
       focusNode(null);
     };
-  }, [isDebugOpen, attrs.node_id, attrs.clean_mac, attrs.entry_id, focusNode, probeNode]);
+  }, [isDebugOpen, matchedNode, attrs.node_id, attrs.clean_mac, attrs.entry_id, focusNode, probeNode]);
 
   // Sync initial brand & version selections in Zustand store
   useEffect(() => {
-    if (!targetEntity) return;
+    if (!nodeKey) return;
 
-    if (!selectedBrands[targetEntity] && availableBrands.length > 0) {
+    if (!selectedBrands[nodeKey] && availableBrands.length > 0) {
       const defaultBrand = availableBrands.includes(currentBrand)
         ? currentBrand
         : availableBrands[0];
-      setSelectedBrand(targetEntity, defaultBrand);
+      setSelectedBrand(nodeKey, defaultBrand);
     }
 
-    if (!selectedVersions[targetEntity]) {
+    if (!selectedVersions[nodeKey]) {
       const defaultVer =
-        attrs.latest_version || (availableVersions.length > 0 ? availableVersions[0] : "");
+        latestVersion || (availableVersions.length > 0 ? availableVersions[0] : "");
       if (defaultVer) {
-        setSelectedVersion(targetEntity, defaultVer);
+        setSelectedVersion(nodeKey, defaultVer);
       }
     }
   }, [
-    targetEntity,
+    nodeKey,
     selectedBrands,
     selectedVersions,
     availableBrands,
     availableVersions,
     currentBrand,
-    attrs.latest_version,
+    latestVersion,
     setSelectedBrand,
     setSelectedVersion,
   ]);
 
-  if (!hass || !targetEntity) {
+  if (!hass) {
     return (
       <div className="p-4 text-xs text-ha-muted">
-        Searching for OpenHVAC firmware entities...
+        Connecting to Home Assistant...
       </div>
     );
   }
 
-  if (!entity) {
+  if (!matchedNode && !entity) {
     return (
-      <div className="p-4 text-xs text-rose-400">
-        Entity <strong>{targetEntity}</strong> not found in Home Assistant.
+      <div className="p-4 text-xs text-ha-muted">
+        Searching for OpenHVAC controllers...
       </div>
     );
   }
 
-  const selectedBrand = selectedBrands[targetEntity] || currentBrand;
+  const selectedBrand = selectedBrands[nodeKey] || currentBrand;
   const selectedVersion =
-    selectedVersions[targetEntity] || attrs.latest_version || currentVersion;
-  const isSubmitting = Boolean(submitting[targetEntity]);
-  const errorMessage = errors[targetEntity];
+    selectedVersions[nodeKey] || latestVersion || currentVersion;
+  const isSubmitting = Boolean(submitting[nodeKey]);
+  const errorMessage = errors[nodeKey];
 
   const deviceTitle =
     config?.title ||
+    matchedNode?.name ||
     attrs.device_name ||
-    (attrs.mac_suffix ? `OpenHVAC — ${attrs.mac_suffix}` : "OpenHVAC");
+    (matchedNode?.mac_suffix ? `OpenHVAC — ${matchedNode.mac_suffix}` : "OpenHVAC");
 
   const subtitleParts = [
-    attrs.serial_number ? `SN: ${attrs.serial_number}` : "Firmware Manager",
-    attrs.area ? `Area: ${attrs.area}` : null,
-    attrs.ip_address ? attrs.ip_address : null,
+    (matchedNode?.serial_number || attrs.serial_number) ? `SN: ${matchedNode?.serial_number || attrs.serial_number}` : "Firmware Manager",
+    (matchedNode?.area || attrs.area) ? `Area: ${matchedNode?.area || attrs.area}` : null,
+    (matchedNode?.host || attrs.ip_address) ? (matchedNode?.host || attrs.ip_address) : null,
   ].filter(Boolean);
 
   const handleFlash = () => {
-    flashEntity(targetEntity, selectedBrand, selectedVersion);
+    if (matchedNode) {
+      flashNode(matchedNode);
+    } else if (targetEntity) {
+      flashEntity(targetEntity, selectedBrand, selectedVersion);
+    }
   };
 
-  const { hasUpdate } = useNodeUpdateStatus(currentVersion, attrs.latest_version);
+  const { hasUpdate } = useNodeUpdateStatus(currentVersion, latestVersion);
 
   const cardFleetNode = React.useMemo(() => {
+    if (matchedNode) return matchedNode;
     return (
       fleetNodes.find(
         (n) =>
@@ -212,7 +245,7 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
         brand: currentBrand,
         target_brand: selectedBrand,
         installed_version: currentVersion,
-        latest_version: attrs.latest_version || currentVersion,
+        latest_version: latestVersion,
         active_slot: activeSlot,
         available_brands: availableBrands,
         available_versions: availableVersions,
@@ -230,6 +263,7 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
       }
     );
   }, [
+    matchedNode,
     fleetNodes,
     attrs,
     targetEntity,
@@ -238,6 +272,7 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
     currentBrand,
     selectedBrand,
     currentVersion,
+    latestVersion,
     activeSlot,
     availableBrands,
     availableVersions,
@@ -322,14 +357,14 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
 
       {/* Reusable Firmware Flashing Control */}
       <FirmwareFlashControl
-        id={targetEntity}
+        id={nodeKey}
         currentBrand={currentBrand}
         currentVersion={currentVersion}
-        latestVersion={attrs.latest_version}
+        latestVersion={latestVersion}
         availableBrands={availableBrands}
-        availableBrandDescriptors={attrs.available_brand_descriptors}
+        availableBrandDescriptors={matchedNode?.available_brand_descriptors || attrs.available_brand_descriptors}
         availableVersions={availableVersions}
-        brandAvailableVersions={attrs.brand_available_versions}
+        brandAvailableVersions={matchedNode?.brand_available_versions || attrs.brand_available_versions}
         isOnline={isOnline}
         isFlashing={isFlashing}
         progress={progress}
@@ -338,8 +373,8 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
         selectedVersion={selectedVersion}
         isSubmitting={isSubmitting}
         errorMessage={errorMessage}
-        onBrandChange={(brand) => setSelectedBrand(targetEntity, brand)}
-        onVersionChange={(ver) => setSelectedVersion(targetEntity, ver)}
+        onBrandChange={(brand) => setSelectedBrand(nodeKey, brand)}
+        onVersionChange={(ver) => setSelectedVersion(nodeKey, ver)}
         onFlash={handleFlash}
         buttonLabel="Flash Engine via LAN"
         compact

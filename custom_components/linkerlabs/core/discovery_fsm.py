@@ -51,6 +51,7 @@ from ..const import (
 from .device_registry import (
     async_get_parent_device,
     dr,
+    get_device_config_entry_ids,
     is_openhvac_device_or_entry,
 )
 from .mac import (
@@ -267,7 +268,7 @@ class DiscoveryFSM:
         Returns True if a companion config flow was initiated.
         """
         # 1. Resolve associated ESPHome config entry
-        entry_ids = set(getattr(device, "config_entries", None) or ())
+        entry_ids = get_device_config_entry_ids(device)
 
         esphome_entry: ConfigEntry | None = None
         for entry_id in entry_ids:

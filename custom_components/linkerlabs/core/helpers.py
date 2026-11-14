@@ -23,6 +23,7 @@ from .device_registry import (
     async_reconcile_device_attachment,
     dr,
     er,
+    get_device_config_entry_ids,
     is_openhvac_device_or_entry,
 )
 
@@ -58,6 +59,7 @@ __all__ = [
     "ar",
     "dr",
     "er",
+    "get_device_config_entry_ids",
     "async_get_parent_device",
     "async_reconcile_device_attachment",
     "async_get_device_area_name",

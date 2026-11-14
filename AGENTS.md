@@ -21,7 +21,7 @@ Your code must be performant, strictly typed, non-blocking, and adhere to Home A
 **`ha-openhvac`** is the official Home Assistant custom integration for **LinkerLabs OpenHVAC** commercial smart HVAC controllers (Rev 1.0, ESP32-WROOM-32UE).
 * **Firmware Counterpart**: `openhvac-firmware` (ESPHome-based, dynamically composed for Mitsubishi CN105, Daikin S21, Midea, Panasonic, Hisense).
 * **Core Distribution**: 100% plug & play via GitHub link (HACS custom repository) and 1-click **My Home Assistant** deep links.
-* **Primary USP**: Dropdown-driven OTA firmware management that pulls pre-compiled differential `.ota.bin` images from GitHub Releases and flashes boards over the local LAN (port 3232)—**eliminating the need for clients to compile C++ code or run the ESPHome Dashboard**.
+* **Primary USP**: High-speed differential OTA firmware management managed via the LinkerLabs Fleet Hub Panel and Custom Card (`<FirmwareFlashControl />`), pulling pre-compiled differential `.ota.bin` images from GitHub Releases and streaming them directly over the local LAN (port 3232)—**eliminating the need for clients to compile C++ code or run the ESPHome Dashboard**.
 
 ---
 
@@ -44,12 +44,18 @@ Home Assistant runs on a single async Python event loop (`asyncio`). Any blockin
 5. **Single Device UX & Device Merging**: All LinkerLabs entities dynamically attach to the primary ESPHome parent device via `async_reconcile_device_attachment()`. Duplicate standalone devices are purged, keeping a clean, unified device card in Home Assistant.
 6. **Strict Entity Categorization**: All internal diagnostic, bus monitoring, and rail voltage sensors must be tagged with `EntityCategory.DIAGNOSTIC` or `EntityCategory.CONFIG`. This prevents Home Assistant's default dashboard from auto-generating 20+ separate cards.
 
-### 2.3 Dropdown-Driven Firmware OTA Flashing Engine
+### 2.3 Differential Firmware OTA Flashing Engine & Elimination of Standard Update Entities
 1. **Rate-Limit Safe Polling**: Query GitHub Releases API with HTTP `ETag` (`If-None-Match`) caching to prevent exhausting the 60 req/hr unauthenticated limit.
 2. **Release Manifest Resolution**: Always parse `dist/release_manifest.json` from the release assets to match the exact hardware revision (`rev1_0`) and brand (`mitsubishi`, `daikin`, etc.).
 3. **Pre-Flight SHA-256 Gate**: Before touching the network socket, calculate and verify `sha256(downloaded_bin) == manifest.sha256`.
-4. **LAN Socket Push (Port 3232)**: Stream the binary over TCP port 3232 using the ESPHome OTA Protocol v2. Provide a progress callback to report live 0–100% status to Home Assistant's `UpdateEntity`.
+4. **LAN Socket Push (Port 3232)**: Stream the binary over TCP port 3232 using the ESPHome OTA Protocol v2. Provide live 0–100% progress reporting over WebSocket to the Fleet Hub Panel and Custom Card.
 5. **Air-Gapped Operation**: Because Home Assistant pushes the binary over LAN, the OpenHVAC board never requires outbound WAN access.
+6. **Complete Elimination of Standard Update Entities (`Platform.UPDATE`, `Platform.SELECT`)**:
+   * **Architectural Mandate**: Never register Home Assistant `update` entities (`update.py` / `Platform.UPDATE`) or `select` entities (`select.py` / `Platform.SELECT`) for OpenHVAC devices.
+   * **Sole Authority**: `ha-openhvac` is the **sole system responsible** for firmware updates, operating exclusively through the dedicated LinkerLabs Fleet Hub Panel (`/openhvac`) and Custom Card (`<FirmwareFlashControl />`) via WebSocket RPC (`linkerlabs/fleet/flash_node`) or the `linkerlabs.flash_firmware` service.
+   * **No Competing Update Buttons**: Standard Home Assistant `update` entities on the parent device card and in `Settings -> System -> Updates` are completely eliminated to prevent confusing or accidental updates through generic HA update mechanisms.
+   * **ESPHome Dashboard Add-on Isolation**: In `openhvac-firmware`, the native ESPHome OTA engine is dedicated and protected, ensuring the ESPHome Dashboard add-on panel in the HA sidebar never attempts adoption or generic C++ compilation over port 3232.
+   * **Automated Registry Pruning**: `async_reconcile_device_attachment()` automatically purges any legacy `select` or `update` entities from the Home Assistant entity registry upon startup or onboarding.
 
 ### 2.4 Hardware Safety & Partition Boundaries
 * **Immutable Factory Calibration**: The dedicated partition **`factory_cal` at `0xf000`** stores the physical hardware revision and ADC voltage calibration. OTA updates write exclusively to `ota_0` (`0x020000`) or `ota_1` (`0x200000`).
@@ -107,18 +113,29 @@ ha-openhvac/
 │       ├── manifest.json        # Domain, version, requirements, zeroconf patterns
 │       ├── const.py             # DOMAIN, ports, config keys, default intervals
 │       ├── config_flow.py       # Zeroconf discovery with ESPHome suppression & manual IP flow
+│       ├── options_flow.py      # Options flow handler for release channel & telemetry settings
 │       ├── coordinator.py       # DataUpdateCoordinator managing Native API & telemetry
-│       ├── ota_client.py        # Asynchronous ESPHome OTA v2 streaming client (Port 3232)
-│       ├── github_client.py     # GitHub Releases & release_manifest.json fetcher with ETag caching
-│       ├── climate.py           # Core Climate platform (HVAC modes, target temp, fan speeds)
-│       ├── select.py            # Vane positions & Target Firmware Version Dropdown
-│       ├── update.py            # UpdateEntity (1-click OTA update, changelog, progress)
-│       ├── sensor.py            # Supply voltage, Wi-Fi RSSI, uptime, compressor freq
-│       ├── binary_sensor.py     # Power fault, cable disconnect, bus polarity, profile mismatch
-│       ├── switch.py            # Verbose UART sniffer toggle
+│       ├── sensor.py            # Active partition slot and active engine sensors
 │       ├── button.py            # Restart Controller & Force Update Check
+│       ├── services.yaml        # Service schemas (linkerlabs.flash_firmware)
 │       ├── strings.json         # Localization template
 │       ├── translations/        # English & other UI strings
+│       ├── core/                # Dedicated domain modules
+│       │   ├── discovery_fsm.py # Discovery FSM enforcing sequential onboarding
+│       │   ├── device_registry.py # Device registry lifecycle & legacy entity pruning
+│       │   ├── mac.py           # MAC sanitization, formatting, and brand inference
+│       │   ├── hub.py           # FleetHub central orchestrator
+│       │   ├── node.py          # OpenHVACNodeController lifecycle
+│       │   ├── node_ota.py      # OTA flashing FSM & streaming coordinator
+│       │   ├── node_presence.py # Presence FSM & reachability watchdog
+│       │   ├── node_telemetry.py # Adaptive telemetry engine
+│       │   ├── node_actions.py  # Maintenance actions FSM (reboot, rollback)
+│       │   └── helpers.py       # Backward-compatible domain facade
+│       ├── net/                 # Asynchronous network clients
+│       │   ├── ota_client.py    # Asynchronous ESPHome OTA v2 streaming client (Port 3232)
+│       │   ├── github_client.py # GitHub Releases fetcher with ETag caching
+│       │   └── terminal.py      # DiagStream TCP terminal client
+│       ├── websocket/           # Typed WebSocket RPC subsystem (17 commands)
 │       └── dist/                # Bundled frontend assets (openhvac-card.js)
 ├── frontend/                    # Vite + TypeScript + React + shadcn + Zustand workspace
 │   ├── package.json
@@ -201,6 +218,7 @@ docker start ha-dev
 - [ ] UI components use scoped Tailwind styling and self-contained shadcn primitives.
 - [ ] High-frequency Home Assistant entity states update through the Zustand store without full-tree re-renders.
 - [ ] All stateful operations flow through formal `StrEnum` Finite State Machines (`PresenceState`, `TelemetryState`, `OtaState`, `ActionState`, `TerminalState`).
+- [ ] No standard update/select entities registered (Platform.UPDATE and Platform.SELECT eliminated; firmware management is 100% exclusive to LinkerLabs UI/WebSockets).
 - [ ] Maintenance actions (restart, rollback) are isolated from OTA firmware flashing and never inflate `ota_in_progress`.
 - [ ] WebSocket event schemas and state names match 1:1 between Python StrEnums and frontend TypeScript types.
 - [ ] Any Preact compatibility issues or pattern conflicts are immediately announced to the user.

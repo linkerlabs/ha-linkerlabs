@@ -48,12 +48,5 @@
         }
       }
     }
-  },
-  "entity": {
-    "update": {
-      "firmware": {
-        "name": "Firmware"
-      }
-    }
   }
 }

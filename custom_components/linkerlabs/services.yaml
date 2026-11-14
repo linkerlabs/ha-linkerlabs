@@ -2,8 +2,9 @@ flash_firmware:
   name: Flash Target Firmware
   description: Downloads and streams pre-compiled differential firmware to the LinkerLabs OpenHVAC controller via OTA port 3232.
   target:
+    device:
+      integration: linkerlabs
     entity:
-      domain: update
       integration: linkerlabs
   fields:
     target_brand:

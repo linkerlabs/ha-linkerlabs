@@ -1,6 +1,7 @@
 {
   "domain": "linkerlabs",
   "name": "LinkerLabs Firmware Manager",
+  "after_dependencies": ["esphome"],
   "codeowners": ["@LinkerLabs"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
@@ -19,10 +20,6 @@
   "zeroconf": [
     {
       "type": "_linkerlabs._tcp.local."
-    },
-    {
-      "name": "openhvac*",
-      "type": "_esphomelib._tcp.local."
     }
   ]
 }

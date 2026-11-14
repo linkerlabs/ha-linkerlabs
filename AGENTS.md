@@ -34,13 +34,15 @@ Home Assistant runs on a single async Python event loop (`asyncio`). Any blockin
 * **Socket Communication**: All TCP communication with port 3232 (OTA) and port 6053 (Native API) must be purely asynchronous (`asyncio.open_connection`, `asyncio.StreamReader`, `asyncio.StreamWriter`).
 * **Disk I/O**: Heavy file reading or binary checksum calculations must be offloaded via `await hass.async_add_executor_job(...)`.
 
-### 2.2 Zero Duplicate Discovery & Zero Card Clutter
-1. **Targeted Zeroconf Discovery**: `manifest.json` matches exclusively instance names beginning with `"openhvac*"` on `_esphomelib._tcp.local.`.
-2. **Programmatic ESPHome Discovery Suppression**: When an OpenHVAC device is discovered or configured, `config_flow.py` must register an `ignore` flow (`SOURCE_IGNORE`) under the core `esphome` domain for that physical MAC address. The user must **never** be prompted to adopt a duplicate generic ESPHome card.
-3. **Silicon MAC-Pinned Unique IDs**: Every entity's `_attr_unique_id` is derived permanently from the hardware MAC address burned into eFuse:
+### 2.2 Zero Duplicate Discovery & Zero Card Clutter (Companion Overlay Pattern)
+1. **Zero Competing mDNS Popups**: `manifest.json` deliberately does NOT match `_esphomelib._tcp.local.`. When a new OpenHVAC board is powered on, only Home Assistant's native ESPHome integration pops up an initial discovery card.
+2. **Event-Driven Companion Discovery (`EVENT_DEVICE_REGISTRY_UPDATED`)**: `__init__.py` listens on `EVENT_DEVICE_REGISTRY_UPDATED`. When ESPHome finishes onboarding and creates/updates the `DeviceEntry`, LinkerLabs verifies the hardware signature (`is_openhvac_device_or_entry`), checks in-flight flow deduplication (`is_flow_in_progress_or_configured`), and triggers an `integration_discovery` flow (`SOURCE_INTEGRATION_DISCOVERY`).
+3. **Strict Hardware Signature Gate**: Only authentic OpenHVAC controllers (`project_name: "linkerlabs.openhvac"`, manufacturer `"LinkerLabs"`, or model/title containing `"openhvac"`) are discovered or listed as unmanaged candidates. Generic ESPHome devices (e.g. smart plugs, ambient sensors) are strictly ignored.
+4. **Silicon MAC-Pinned Unique IDs**: Every entity's `_attr_unique_id` is derived permanently from the hardware MAC address burned into eFuse:
    $$\text{unique\_id} = \text{"openhvac\_"} + \text{device\_mac} + \text{"\_"} + \text{entity\_key}$$
    Never use hostnames, friendly names, or IP addresses in unique IDs.
-4. **Strict Entity Categorization**: All internal diagnostic, bus monitoring, and rail voltage sensors must be tagged with `EntityCategory.DIAGNOSTIC` or `EntityCategory.CONFIG`. This prevents Home Assistant's default dashboard from auto-generating 20+ separate cards.
+5. **Single Device UX & Device Merging**: All LinkerLabs entities dynamically attach to the primary ESPHome parent device via `async_reconcile_device_attachment()`. Duplicate standalone devices are purged, keeping a clean, unified device card in Home Assistant.
+6. **Strict Entity Categorization**: All internal diagnostic, bus monitoring, and rail voltage sensors must be tagged with `EntityCategory.DIAGNOSTIC` or `EntityCategory.CONFIG`. This prevents Home Assistant's default dashboard from auto-generating 20+ separate cards.
 
 ### 2.3 Dropdown-Driven Firmware OTA Flashing Engine
 1. **Rate-Limit Safe Polling**: Query GitHub Releases API with HTTP `ETag` (`If-None-Match`) caching to prevent exhausting the 60 req/hr unauthenticated limit.

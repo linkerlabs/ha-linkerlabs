@@ -8,9 +8,12 @@ import sys
 import pytest
 
 from custom_components.linkerlabs.core.helpers import (
+    async_get_unmanaged_openhvac_candidates,
     clean_mac,
     format_mac_address,
     infer_brand_from_text,
+    is_flow_in_progress_or_configured,
+    is_openhvac_device_or_entry,
     mac_suffix,
 )
 from custom_components.linkerlabs.core.models import (
@@ -186,6 +189,115 @@ def test_node_inventory_data_model():
     assert empty.indoor_model == ""
     assert empty.outdoor_model == ""
     assert empty.location_tag == ""
+
+
+def test_is_openhvac_device_or_entry():
+    """Test detection of authentic OpenHVAC devices vs generic ESPHome devices."""
+    from unittest.mock import MagicMock
+
+    # 1. DeviceEntry positive matches
+    dev_mfr = MagicMock(manufacturer="LinkerLabs", model="ESP32", name="Living Room AC", name_by_user=None)
+    assert is_openhvac_device_or_entry(device=dev_mfr) is True
+
+    dev_model = MagicMock(manufacturer="ESPHome", model="OpenHVAC-Rev1.0", name="Heat Pump", name_by_user=None)
+    assert is_openhvac_device_or_entry(device=dev_model) is True
+
+    dev_name = MagicMock(manufacturer="ESPHome", model="esp32dev")
+    dev_name.name = "openhvac-mitsubishi"
+    dev_name.name_by_user = None
+    assert is_openhvac_device_or_entry(device=dev_name) is True
+
+    dev_user_name = MagicMock(manufacturer="ESPHome", model="esp32dev")
+    dev_user_name.name = "Device"
+    dev_user_name.name_by_user = "OpenHVAC Office"
+    assert is_openhvac_device_or_entry(device=dev_user_name) is True
+
+    # 2. ConfigEntry positive matches
+    entry_title = MagicMock(title="OpenHVAC Living Room", data={})
+    assert is_openhvac_device_or_entry(entry=entry_title) is True
+
+    entry_dev_name = MagicMock(title="ESPHome Device", data={"device_name": "openhvac-974b30"})
+    assert is_openhvac_device_or_entry(entry=entry_dev_name) is True
+
+    entry_project = MagicMock(title="ESPHome Device", data={"project_name": "linkerlabs.openhvac"})
+    assert is_openhvac_device_or_entry(entry=entry_project) is True
+
+    # 3. Negative matches (Generic ESPHome devices)
+    dev_generic = MagicMock(manufacturer="Sonoff", model="S31", name="Living Room Lamp", name_by_user=None)
+    entry_generic = MagicMock(title="Sonoff Plug", data={"device_name": "living-room-plug", "host": "192.168.1.50"})
+    assert is_openhvac_device_or_entry(device=dev_generic, entry=entry_generic) is False
+
+    # Empty / None
+    assert is_openhvac_device_or_entry(device=None, entry=None) is False
+
+
+def test_is_flow_in_progress_or_configured():
+    """Test deduplication logic for active flows and configured entries."""
+    from unittest.mock import MagicMock
+    from custom_components.linkerlabs.const import CONF_HOST, CONF_MAC, DOMAIN
+
+    mock_hass = MagicMock()
+
+    # Case 1: Already configured by MAC
+    configured_entry = MagicMock()
+    configured_entry.data = {CONF_MAC: "a0:a3:b3:97:4b:30", CONF_HOST: "192.168.3.214"}
+    mock_hass.config_entries.async_entries.return_value = [configured_entry]
+    mock_hass.config_entries.flow.async_progress_by_handler.return_value = []
+
+    assert is_flow_in_progress_or_configured(mock_hass, "a0:a3:b3:97:4b:30") is True
+    assert is_flow_in_progress_or_configured(mock_hass, "11:22:33:44:55:66", host="192.168.3.214") is True
+    assert is_flow_in_progress_or_configured(mock_hass, "11:22:33:44:55:66", host="192.168.3.99") is False
+
+    # Case 2: In-flight config flow by unique_id
+    mock_hass.config_entries.async_entries.return_value = []
+    in_flight_flow = {
+        "context": {"unique_id": "a0:a3:b3:97:4b:30"},
+        "data": {},
+    }
+    mock_hass.config_entries.flow.async_progress_by_handler.return_value = [in_flight_flow]
+    assert is_flow_in_progress_or_configured(mock_hass, "a0:a3:b3:97:4b:30") is True
+    assert is_flow_in_progress_or_configured(mock_hass, "11:22:33:44:55:66") is False
+
+
+def test_async_get_unmanaged_openhvac_candidates_filtering():
+    """Test that candidate scanning includes OpenHVAC devices and excludes generic ESPHome devices."""
+    from unittest.mock import MagicMock
+    from custom_components.linkerlabs.const import DOMAIN, ESPHOME_DOMAIN
+
+    mock_hass = MagicMock()
+
+    # 1. Existing LinkerLabs entries (none)
+    mock_hass.config_entries.async_entries.side_effect = lambda domain: (
+        [] if domain == DOMAIN else [
+            # OpenHVAC entry (should be candidate)
+            MagicMock(
+                entry_id="esphome_openhvac",
+                title="OpenHVAC Living Room",
+                unique_id="a0:a3:b3:97:4b:30",
+                data={"host": "192.168.3.214", "device_name": "openhvac-mitsubishi"},
+            ),
+            # Generic ESPHome smart plug (MUST BE IGNORED)
+            MagicMock(
+                entry_id="esphome_plug",
+                title="Kitchen Coffee Maker",
+                unique_id="11:22:33:44:55:66",
+                data={"host": "192.168.3.50", "device_name": "kitchen-plug"},
+            ),
+        ]
+    )
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(
+            "custom_components.linkerlabs.core.helpers.async_get_parent_device",
+            lambda hass, mac: None,
+        )
+        candidates = async_get_unmanaged_openhvac_candidates(mock_hass)
+
+    assert len(candidates) == 1
+    assert candidates[0].entry_id == "esphome_openhvac"
+    assert candidates[0].mac == "a0:a3:b3:97:4b:30"
+    assert candidates[0].brand == "mitsubishi"
+
 
 
 

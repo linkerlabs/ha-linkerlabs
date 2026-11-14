@@ -16,6 +16,7 @@ from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import (
     config_validation as cv,
+    device_registry as dr,
     entity_registry as er,
 )
 from homeassistant.helpers.device_registry import EVENT_DEVICE_REGISTRY_UPDATED
@@ -32,6 +33,7 @@ from .const import (
 from .coordinator import OpenHVACCoordinator
 from .core.helpers import (
     async_reconcile_device_attachment,
+    async_setup_companion_watcher,
 )
 from .core.hub import OpenHVACFleetHub
 from .core.models import LinkerLabsConfigData
@@ -208,29 +210,8 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             _async_handle_flash_firmware,
         )
 
-    # 6. Proactively discover adopted ESPHome OpenHVAC devices missing LinkerLabs supervisor
-    async def _async_discover_unattached_openhvac() -> None:
-        """Scan adopted ESPHome entries and register discovery flows for unmanaged OpenHVAC devices."""
-        for candidate in hub.get_unmanaged_candidates():
-            _LOGGER.info(
-                "Detected unmanaged ESPHome OpenHVAC device at %s (%s); triggering LinkerLabs companion discovery",
-                candidate["host"],
-                candidate["mac"],
-            )
-            config_data = LinkerLabsConfigData(
-                host=candidate["host"],
-                mac=candidate["mac"],
-                brand=candidate["brand"],
-            )
-            hass.async_create_task(
-                hass.config_entries.flow.async_init(
-                    DOMAIN,
-                    context={"source": config_entries.SOURCE_INTEGRATION_DISCOVERY},
-                    data=config_data.to_dict(),
-                )
-            )
-
-    hass.async_create_task(_async_discover_unattached_openhvac())
+    # 6. Companion Watcher: Auto-discover adopted ESPHome OpenHVAC devices via Device Registry
+    async_setup_companion_watcher(hass)
 
     return True
 

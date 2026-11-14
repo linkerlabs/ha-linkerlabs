@@ -81,13 +81,39 @@ def async_get_parent_device(hass: HomeAssistant, mac: str) -> DeviceEntry | None
     dev_reg = dr.async_get(hass)
     conn = (CONNECTION_NETWORK_MAC, formatted)
 
+    # 1. Prefer modern HA Core async_get_devices (non-deprecated cross-entry lookup)
     if hasattr(dev_reg, "async_get_devices"):
-        matching = dev_reg.async_get_devices(connections={conn})
-        if matching:
-            return matching[0]
+        try:
+            matching = dev_reg.async_get_devices(connections={conn})
+            if matching:
+                # If multiple matches exist, prefer the one with an ESPHome config entry
+                for dev in matching:
+                    entry_ids: set[str] = set()
+                    cfg_id = getattr(dev, "config_entry_id", None)
+                    if isinstance(cfg_id, str):
+                        entry_ids.add(cfg_id)
+                    else:
+                        prim_id = getattr(dev, "primary_config_entry", None)
+                        if isinstance(prim_id, str):
+                            entry_ids.add(prim_id)
+                        cfgs = getattr(dev, "config_entries", None)
+                        if isinstance(cfgs, (set, list, tuple)):
+                            entry_ids.update(x for x in cfgs if isinstance(x, str))
+                    for entry_id in entry_ids:
+                        if entry_id and (entry := hass.config_entries.async_get_entry(entry_id)):
+                            if entry.domain == ESPHOME_DOMAIN:
+                                return dev
+                return matching[0]
+            return None
+        except (TypeError, ValueError):
+            pass
 
+    # 2. Fallback for older Home Assistant versions (< 2026.x without async_get_devices)
     if hasattr(dev_reg, "async_get_device"):
-        return dev_reg.async_get_device(connections={conn})
+        try:
+            return dev_reg.async_get_device(connections={conn})
+        except (TypeError, ValueError):
+            pass
 
     return None
 
@@ -253,89 +279,19 @@ def async_inspect_and_trigger_companion_discovery(
 ) -> bool:
     """Inspect DeviceEntry and trigger companion discovery if an OpenHVAC device is adopted.
 
-    Returns True if a discovery flow was initiated.
+    Delegates to the DiscoveryFSM singleton for state management and deduplication.
     """
-    # 1. Confirm device was created/adopted by the core ESPHome integration
-    if not any(domain == ESPHOME_DOMAIN for domain, _ in device.identifiers):
-        return False
+    from .discovery_fsm import get_discovery_fsm
 
-    # 2. Extract hardware MAC connection
-    mac = next(
-        (val for conn_type, val in device.connections if conn_type == CONNECTION_NETWORK_MAC),
-        None,
-    )
-    if not mac:
-        return False
-    formatted_mac = format_mac_address(mac)
-
-    # 3. Resolve associated ESPHome config entry for IP and metadata
-    esphome_entry = next(
-        (
-            entry for entry_id in device.config_entries
-            if (entry := hass.config_entries.async_get_entry(entry_id))
-            and entry.domain == ESPHOME_DOMAIN
-        ),
-        None,
-    )
-
-    # 4. Strict hardware signature check
-    if not is_openhvac_device_or_entry(device=device, entry=esphome_entry):
-        return False
-
-    host = str(esphome_entry.data.get("host", "")) if esphome_entry else ""
-
-    # 5. Prevent duplicate flows or triggering for already managed nodes
-    if is_flow_in_progress_or_configured(hass, formatted_mac, host):
-        return False
-
-    combined_info = f"{device.name or ''} {device.model or ''}"
-    if esphome_entry:
-        combined_info += f" {esphome_entry.title or ''} {esphome_entry.data.get('device_name', '')}"
-    brand = infer_brand_from_text(combined_info)
-
-    config_data = LinkerLabsConfigData(
-        host=host,
-        mac=formatted_mac,
-        brand=brand,
-    )
-
-    _LOGGER.info(
-        "Detected adopted ESPHome OpenHVAC device at %s (%s); initiating LinkerLabs companion discovery",
-        host,
-        formatted_mac,
-    )
-    hass.async_create_task(
-        hass.config_entries.flow.async_init(
-            DOMAIN,
-            context={
-                "source": config_entries.SOURCE_INTEGRATION_DISCOVERY,
-                "unique_id": formatted_mac,
-            },
-            data=config_data.to_dict(),
-        )
-    )
-    return True
+    fsm = get_discovery_fsm(hass)
+    return fsm.inspect_and_trigger(device)
 
 
 def async_setup_companion_watcher(hass: HomeAssistant) -> None:
     """Register live listener and startup scan for ESPHome OpenHVAC device adoption."""
-    dev_reg = dr.async_get(hass)
+    from .discovery_fsm import get_discovery_fsm
 
-    @callback
-    def _on_device_registry_updated(event: Any) -> None:
-        if getattr(event, "data", {}).get("action") not in ("create", "update"):
-            return
-        device_id = getattr(event, "data", {}).get("device_id")
-        if device_id and (device := dev_reg.async_get(device_id)):
-            async_inspect_and_trigger_companion_discovery(hass, device)
-
-    hass.bus.async_listen(EVENT_DEVICE_REGISTRY_UPDATED, _on_device_registry_updated)
-
-    async def _async_scan_existing_devices() -> None:
-        for device in list(dev_reg.devices.values()):
-            async_inspect_and_trigger_companion_discovery(hass, device)
-
-    hass.async_create_task(_async_scan_existing_devices())
+    get_discovery_fsm(hass)
 
 
 def async_get_unmanaged_openhvac_candidates(hass: HomeAssistant) -> list[OpenHVACDiscoveryCandidate]:

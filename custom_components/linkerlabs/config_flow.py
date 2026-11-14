@@ -49,6 +49,7 @@ from .const import (
     TELEMETRY_MODE_ECO,
     TELEMETRY_MODE_RESPONSIVE,
 )
+from .core.discovery_fsm import DiscoveryState, get_discovery_fsm
 from .core.helpers import (
     async_get_parent_device,
     async_get_unmanaged_openhvac_candidates,
@@ -84,6 +85,13 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if not mac_raw:
             mac_raw = discovery_info.hostname or ""
         formatted_mac = format_mac_address(mac_raw) if clean_mac(mac_raw) else discovery_info.host
+
+        _LOGGER.info(
+            "mDNS Zeroconf discovery received for %s (%s) via %s",
+            discovery_info.host,
+            formatted_mac,
+            discovery_info.type,
+        )
 
         await self.async_set_unique_id(formatted_mac)
         updates_to_apply: dict[str, Any] = {
@@ -134,10 +142,6 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         self._abort_if_unique_id_configured(updates=updates_to_apply)
 
-        # Companion overlay gate: do not pop up initial discovery card via mDNS before ESPHome adoption
-        if not async_get_parent_device(self.hass, formatted_mac):
-            return self.async_abort(reason="esphome_not_adopted")
-
         config_data = LinkerLabsConfigData(
             host=discovery_info.host,
             mac=formatted_mac,
@@ -150,6 +154,23 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
         self._discovered_device = config_data.to_dict()
 
+        # Gate on Discovery FSM: If underlying ESPHome controller is not yet adopted,
+        # transition state to WAITING_ESPHOME and abort to prevent competing discovery popups.
+        fsm = get_discovery_fsm(self.hass)
+        state = fsm.record_pending(
+            mac=formatted_mac,
+            data=self._discovered_device,
+            source="zeroconf",
+        )
+        if state == DiscoveryState.WAITING_ESPHOME:
+            _LOGGER.info(
+                "OpenHVAC controller at %s (%s) detected via mDNS, waiting for ESPHome adoption before presenting LinkerLabs card",
+                discovery_info.host,
+                formatted_mac,
+            )
+            return self.async_abort(reason="esphome_not_adopted")
+
+        fsm.mark_flow_active(formatted_mac)
         suffix = mac_suffix(formatted_mac, DEFAULT_MAC_SUFFIX_LEN)
         self.context["title_placeholders"] = {
             "name": f"LinkerLabs {config_data.model.upper()} ({suffix})",
@@ -184,10 +205,6 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             }
         )
 
-        # Companion overlay gate: do not pop up initial discovery card via DHCP before ESPHome adoption
-        if not async_get_parent_device(self.hass, formatted_mac):
-            return self.async_abort(reason="esphome_not_adopted")
-
         config_data = LinkerLabsConfigData(
             host=discovery_info.ip,
             mac=formatted_mac,
@@ -200,6 +217,18 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
         self._discovered_device = config_data.to_dict()
 
+        # Gate on Discovery FSM: If underlying ESPHome controller is not yet adopted,
+        # transition state to WAITING_ESPHOME and abort.
+        fsm = get_discovery_fsm(self.hass)
+        state = fsm.record_pending(
+            mac=formatted_mac,
+            data=self._discovered_device,
+            source="dhcp",
+        )
+        if state == DiscoveryState.WAITING_ESPHOME:
+            return self.async_abort(reason="esphome_not_adopted")
+
+        fsm.mark_flow_active(formatted_mac)
         suffix = mac_suffix(formatted_mac, DEFAULT_MAC_SUFFIX_LEN)
         self.context["title_placeholders"] = {
             "name": f"LinkerLabs {config_data.model.upper()} ({suffix})",
@@ -212,6 +241,9 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Confirm discovery of a LinkerLabs device with a single click."""
         mac = self._discovered_device.get(CONF_MAC, "")
         if user_input is not None:
+            fsm = get_discovery_fsm(self.hass)
+            if mac:
+                fsm.mark_configured(mac)
             model = self._discovered_device.get(CONF_MODEL, DEFAULT_MODEL).upper()
             suffix = mac_suffix(mac, DEFAULT_MAC_SUFFIX_LEN)
             return self.async_create_entry(
@@ -221,6 +253,11 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         model = self._discovered_device.get(CONF_MODEL, DEFAULT_MODEL).upper()
         hw_rev = self._discovered_device.get(CONF_BOARD_REV, DEFAULT_BOARD_REV)
+        _LOGGER.info(
+            "Presenting LinkerLabs discovery confirmation card for %s (%s)",
+            self._discovered_device.get(CONF_HOST),
+            mac,
+        )
         return self.async_show_form(
             step_id="zeroconf_confirm",
             description_placeholders={
@@ -241,6 +278,9 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 node = hub.get_node(mac)
                 if node and hasattr(node, "presence") and discovery_info.get(CONF_HOST):
                     node.presence.signal(PresenceSignal.DISCOVERY, {"host": discovery_info.get(CONF_HOST)})
+
+            fsm = get_discovery_fsm(self.hass)
+            fsm.mark_flow_active(mac)
 
             await self.async_set_unique_id(mac)
             self._abort_if_unique_id_configured(
@@ -275,6 +315,9 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 candidate = candidate_map[selected]
                 await self.async_set_unique_id(candidate.mac)
                 self._abort_if_unique_id_configured(updates={CONF_HOST: candidate.host})
+
+                fsm = get_discovery_fsm(self.hass)
+                fsm.mark_configured(candidate.mac)
 
                 config_data = LinkerLabsConfigData(
                     host=candidate.host,

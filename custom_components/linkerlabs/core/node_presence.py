@@ -124,9 +124,9 @@ class NodePresenceManager:
         parent = _resolve_parent_device(self.hass, self.mac)
         if parent:
             entry_ids = (
-                [parent.config_entry_id]
-                if getattr(parent, "config_entry_id", None)
-                else list(getattr(parent, "config_entries", []))
+                [parent.primary_config_entry]
+                if getattr(parent, "primary_config_entry", None)
+                else ([parent.config_entry_id] if getattr(parent, "config_entry_id", None) else [])
             )
             for entry_id in entry_ids:
                 if entry_id and entry_id != self.entry_id:

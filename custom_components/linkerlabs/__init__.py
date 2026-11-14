@@ -235,6 +235,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # HA Core Bronze Standard: Store in entry.runtime_data
     entry.runtime_data = OpenHVACRuntimeData(node=node, coordinator=coordinator)
 
+    # Mark node as configured in Discovery FSM
+    from .core.discovery_fsm import get_discovery_fsm
+
+    get_discovery_fsm(hass).mark_configured(node.mac)
+
     # Single Device UX: Reconcile now and subscribe for late ESPHome adoption
     async_reconcile_device_attachment(hass, entry.entry_id, node.mac)
 

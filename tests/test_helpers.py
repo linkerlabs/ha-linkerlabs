@@ -299,5 +299,36 @@ def test_async_get_unmanaged_openhvac_candidates_filtering():
     assert candidates[0].brand == "mitsubishi"
 
 
+def test_async_get_parent_device_lookup():
+    """Test async_get_parent_device uses async_get_devices and prefers ESPHome parent."""
+    from unittest.mock import MagicMock
+    from custom_components.linkerlabs.const import ESPHOME_DOMAIN
+    from custom_components.linkerlabs.core.helpers import async_get_parent_device
+
+    mock_hass = MagicMock()
+    mock_dev_reg = MagicMock()
+
+    # Device with ESPHome entry
+    dev_esphome = MagicMock(primary_config_entry="entry_esphome", config_entries={"entry_esphome"})
+    # Device with other entry
+    dev_other = MagicMock(primary_config_entry="entry_other", config_entries={"entry_other"})
+
+    mock_dev_reg.async_get_devices.return_value = [dev_other, dev_esphome]
+
+    mock_entry_esphome = MagicMock(domain=ESPHOME_DOMAIN)
+    mock_entry_other = MagicMock(domain="other_domain")
+
+    mock_hass.config_entries.async_get_entry.side_effect = lambda eid: (
+        mock_entry_esphome if eid == "entry_esphome" else mock_entry_other
+    )
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("homeassistant.helpers.device_registry.async_get", lambda hass: mock_dev_reg)
+        result = async_get_parent_device(mock_hass, "a0:a3:b3:97:4b:30")
+
+    assert result is dev_esphome
+    mock_dev_reg.async_get_devices.assert_called_once()
+
+
 
 

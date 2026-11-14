@@ -16,6 +16,7 @@ except ImportError:
         SENSOR = "sensor"
 
 DOMAIN: Final = "linkerlabs"
+DOMAIN_DISCOVERY_FSM: Final = "linkerlabs_discovery_fsm"
 MANUFACTURER: Final = "LinkerLabs"
 
 # Default Network Ports

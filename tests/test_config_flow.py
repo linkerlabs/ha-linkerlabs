@@ -149,7 +149,7 @@ async def test_integration_discovery_flow(mock_hass):
 
 @pytest.mark.asyncio
 async def test_dhcp_discovery_flow(mock_hass):
-    """Test that DHCP discovery triggers confirmation form."""
+    """Test that DHCP discovery suppresses popup until ESPHome is adopted, then presents confirmation form."""
     from unittest.mock import AsyncMock, MagicMock
 
     flow = LinkerLabsConfigFlow()
@@ -163,9 +163,26 @@ async def test_dhcp_discovery_flow(mock_hass):
     discovery_info.ip = "192.168.3.214"
     discovery_info.hostname = "openhvac-974b30"
 
-    result = await flow.async_step_dhcp(discovery_info)
-    assert result["type"] == "form"
-    assert result["step_id"] == "zeroconf_confirm"
+    # 1. When ESPHome is NOT adopted, DHCP flow must be suppressed to avoid competing cards
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(
+            "custom_components.linkerlabs.core.discovery_fsm.async_get_parent_device",
+            lambda hass, mac: None,
+        )
+        result_unadopted = await flow.async_step_dhcp(discovery_info)
+        assert result_unadopted["type"] == "abort"
+        assert result_unadopted["reason"] == "esphome_not_adopted"
+
+    # 2. When ESPHome IS adopted, DHCP discovery presents the confirmation form
+    mock_parent = MagicMock(id="parent_esphome_id")
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(
+            "custom_components.linkerlabs.core.discovery_fsm.async_get_parent_device",
+            lambda hass, mac: mock_parent,
+        )
+        result_adopted = await flow.async_step_dhcp(discovery_info)
+        assert result_adopted["type"] == "form"
+        assert result_adopted["step_id"] == "zeroconf_confirm"
 
 
 

@@ -50,7 +50,11 @@ def get_device_config_entry_ids(device: DeviceEntry | Any) -> set[str]:
 
 
 def async_get_parent_device(hass: HomeAssistant, mac: str) -> DeviceEntry | None:
-    """Look up parent ESPHome device in registry using the physical hardware MAC."""
+    """Look up parent ESPHome device in registry using the physical hardware MAC.
+
+    Strictly returns a DeviceEntry ONLY if it has an adopted ESPHome config entry.
+    Prevents unadopted or transient devices from triggering premature companion flows.
+    """
     formatted = format_mac_address(mac)
     if not formatted or len(clean_mac(formatted)) < 12:
         return None
@@ -58,29 +62,32 @@ def async_get_parent_device(hass: HomeAssistant, mac: str) -> DeviceEntry | None
     dev_reg = dr.async_get(hass)
     conn = (CONNECTION_NETWORK_MAC, formatted)
 
-    # 1. Prefer modern HA Core async_get_devices (non-deprecated cross-entry lookup)
+    devices: list[DeviceEntry] = []
+    # 1. Prefer modern HA Core async_get_devices (cross-entry lookup)
     if hasattr(dev_reg, "async_get_devices"):
         try:
             matching = dev_reg.async_get_devices(connections={conn})
             if matching:
-                # If multiple matches exist, prefer the one with an ESPHome config entry
-                for dev in matching:
-                    entry_ids = set(getattr(dev, "config_entries", None) or ())
-                    for entry_id in entry_ids:
-                        if entry_id and (entry := hass.config_entries.async_get_entry(entry_id)):
-                            if entry.domain == ESPHOME_DOMAIN:
-                                return dev
-                return matching[0]
-            return None
+                devices.extend(matching)
         except (TypeError, ValueError):
             pass
 
     # 2. Fallback for older Home Assistant versions (< 2026.x without async_get_devices)
-    if hasattr(dev_reg, "async_get_device"):
+    if not devices and hasattr(dev_reg, "async_get_device"):
         try:
-            return dev_reg.async_get_device(connections={conn})
+            single = dev_reg.async_get_device(connections={conn})
+            if single:
+                devices.append(single)
         except (TypeError, ValueError):
             pass
+
+    # Strictly require that the parent device has an adopted ESPHome config entry
+    for dev in devices:
+        entry_ids = get_device_config_entry_ids(dev)
+        for entry_id in entry_ids:
+            if entry_id and (entry := hass.config_entries.async_get_entry(entry_id)):
+                if entry.domain == ESPHOME_DOMAIN:
+                    return dev
 
     return None
 

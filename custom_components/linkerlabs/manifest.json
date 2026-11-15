@@ -19,10 +19,6 @@
   "zeroconf": [
     {
       "type": "_linkerlabs._tcp.local."
-    },
-    {
-      "name": "openhvac*",
-      "type": "_esphomelib._tcp.local."
     }
   ]
 }

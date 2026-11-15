@@ -468,6 +468,51 @@ def test_async_reconcile_device_name_canonicalization():
     )
 
 
+def test_async_get_parent_device_strictly_requires_adopted_esphome():
+    """Verify async_get_parent_device returns None if a matching device has no adopted ESPHome config entry."""
+    from unittest.mock import MagicMock
+    from custom_components.linkerlabs.const import ESPHOME_DOMAIN
+    from custom_components.linkerlabs.core.device_registry import async_get_parent_device
+    from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC
+
+    mock_hass = MagicMock()
+    mock_dev_reg = MagicMock()
+
+    mac = "a0:a3:b3:97:4b:30"
+    conn = (CONNECTION_NETWORK_MAC, mac)
+
+    # 1. Device exists in registry (e.g. from Zeroconf / DHCP stub), but has no adopted ESPHome entry
+    unadopted_dev = MagicMock(
+        id="unadopted_dev_1",
+        connections={conn},
+        config_entries={"some_other_domain_entry"},
+    )
+    mock_dev_reg.async_get_devices.return_value = [unadopted_dev]
+
+    mock_other_entry = MagicMock(domain="other_domain")
+    mock_hass.config_entries.async_get_entry.return_value = mock_other_entry
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("custom_components.linkerlabs.core.device_registry.dr.async_get", lambda h: mock_dev_reg)
+        parent = async_get_parent_device(mock_hass, mac)
+        assert parent is None
+
+    # 2. When ESPHome is adopted, async_get_parent_device successfully returns the parent device
+    adopted_dev = MagicMock(
+        id="adopted_esphome_dev",
+        connections={conn},
+        config_entries={"esphome_entry_123"},
+    )
+    mock_dev_reg.async_get_devices.return_value = [adopted_dev]
+    mock_esphome_entry = MagicMock(domain=ESPHOME_DOMAIN)
+    mock_hass.config_entries.async_get_entry.return_value = mock_esphome_entry
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("custom_components.linkerlabs.core.device_registry.dr.async_get", lambda h: mock_dev_reg)
+        parent = async_get_parent_device(mock_hass, mac)
+        assert parent is adopted_dev
+
+
 
 
 

@@ -266,6 +266,11 @@ def parse_channels_catalog(data: dict[str, Any]) -> ChannelsCatalog:
                 if rel:
                     history_list.append(rel)
 
+            if not history_list:
+                for rel in (stable_rel, pre_rel):
+                    if rel and rel not in history_list:
+                        history_list.append(rel)
+
             brands_map[canonical_brand] = BrandChannelData(
                 brand=canonical_brand,
                 brand_name=str(b_val.get("brand_name", canonical_brand.title())),

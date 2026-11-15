@@ -666,8 +666,7 @@ class OpenHVACNodeController:
         self._listeners.clear()
 
     async def async_refresh_releases(self, force_refresh: bool = False) -> None:
-        """Fetch available releases and brand metadata using channels.json catalog with legacy fallback."""
-        # 1. Primary path: channels.json catalog
+        """Fetch available releases and brand metadata using channels.json catalog."""
         catalog = await self.github_manager.async_get_channels(force_refresh=force_refresh)
         if catalog and catalog.brands:
             self.available_brands = list(catalog.brands.keys())
@@ -688,6 +687,11 @@ class OpenHVACNodeController:
                 self.available_releases = [h.version for h in brand_data.history]
                 stable_rel = brand_data.stable
                 pre_rel = brand_data.prerelease
+
+                if not self.available_releases:
+                    for rel in (stable_rel, pre_rel):
+                        if rel and rel.version not in self.available_releases:
+                            self.available_releases.append(rel.version)
 
                 self.latest_stable_version = stable_rel.version if stable_rel else None
 
@@ -735,72 +739,5 @@ class OpenHVACNodeController:
                 self.target_brand = (
                     self.brand if self.brand in self.available_brands else self.available_brands[0]
                 )
-
-            self.async_notify_listeners()
-            return
-
-        # 2. Legacy fallback: Fetch release list once (ETag-cached)
-        descriptors = await self.github_manager.async_get_release_descriptors(
-            force_refresh=force_refresh
-        )
-        if not descriptors:
-            return
-
-        # Scope releases to this board's brand and global fleet releases
-        matching_releases = [
-            d for d in descriptors
-            if d.brand in (self.brand, None)
-        ]
-        self.available_releases = [
-            r.clean_version for r in (matching_releases or descriptors)
-        ]
-
-        stable_rel = next((d for d in matching_releases if not d.is_prerelease), None)
-        self.latest_stable_version = stable_rel.clean_version if stable_rel else None
-
-        latest_rel = matching_releases[0] if matching_releases else descriptors[0]
-        self.latest_version = latest_rel.clean_version
-        self.latest_release_info = {
-            "tag": latest_rel.tag,
-            "version": latest_rel.clean_version,
-            "brand": latest_rel.brand,
-            "is_prerelease": latest_rel.is_prerelease,
-            "prerelease_stage": latest_rel.prerelease_stage,
-            "scope": latest_rel.scope,
-            "name": latest_rel.name,
-        }
-
-        if self.available_releases and not self.target_firmware_version:
-            self.target_firmware_version = self.available_releases[0]
-
-        # 3. Fetch the single release_manifest.json once for the target release
-        target_tag = self.target_firmware_version or self.latest_version
-        brand_descriptors = await self.github_manager.async_get_brand_descriptors(
-            target_tag, brand=self.brand
-        )
-        if brand_descriptors:
-            self.available_brands = list(brand_descriptors.keys())
-            self.available_brand_descriptors = [
-                {"key": d.key, "label": d.label, "port": d.protocol_port}
-                for d in brand_descriptors.values()
-            ]
-        else:
-            self.available_brands = await self.github_manager.async_get_available_brands(
-                target_tag, brand=self.brand
-            )
-            self.available_brand_descriptors = [
-                {"key": b, "label": b.replace("_", " ").title(), "port": "UART"}
-                for b in self.available_brands
-            ]
-
-        # 4. All brands in this release share the unified release catalog (zero extra HTTP calls)
-        self.brand_available_versions = {
-            b: self.available_releases for b in self.available_brands
-        }
-
-        if self.target_brand not in self.available_brands and self.available_brands:
-            self.target_brand = (
-                self.brand if self.brand in self.available_brands else self.available_brands[0]
-            )
 
         self.async_notify_listeners()

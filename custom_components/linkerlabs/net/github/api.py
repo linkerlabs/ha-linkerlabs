@@ -200,7 +200,7 @@ class GitHubApiClient:
             except Exception as err:
                 _LOGGER.debug("Could not fetch channels.json from %s: %s", url, err)
 
-        # Tier 3 Fallback: check cached channels.json in .storage
+        # Runtime Fallback: check cached channels.json in .storage
         cached_file = self._cache_dir / CACHE_CHANNELS_FILE
         if cached_file.exists():
             try:
@@ -210,17 +210,6 @@ class GitHubApiClient:
                 return self._cached_channels
             except Exception as err:
                 _LOGGER.debug("Error reading cached channels.json: %s", err)
-
-        # Tier 4 Fallback: check bundled dist/channels.json
-        dist_channels = self._releases_dir.parent / "dist" / CHANNELS_FILENAME
-        if dist_channels.exists():
-            try:
-                content = await self.hass.async_add_executor_job(dist_channels.read_text, "utf-8")
-                self._cached_channels = json.loads(content)
-                _LOGGER.info("Using bundled channels.json from %s", dist_channels.name)
-                return self._cached_channels
-            except Exception as err:
-                _LOGGER.debug("Error reading bundled channels.json: %s", err)
 
         return self._cached_channels
 

@@ -6,6 +6,8 @@ import hashlib
 from pathlib import Path
 import sys
 
+import pytest
+
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
@@ -577,6 +579,169 @@ async def test_async_download_binary_preflight_size_and_checksum(tmp_path: Path)
     assert path is not None
     assert sha == valid_sha256
     assert path.exists()
+
+
+def test_parse_channels_catalog_auto_populates_history_when_empty() -> None:
+    """Verify parse_channels_catalog populates history from stable/prerelease if history list is empty."""
+    from custom_components.linkerlabs.net.github.models import parse_channels_catalog
+
+    raw_data = {
+        "schema_version": 1,
+        "generated_at": "2026-11-15T12:00:00Z",
+        "brands": {
+            "mitsubishi": {
+                "brand": "mitsubishi",
+                "brand_name": "Mitsubishi Electric",
+                "display_name": "Mitsubishi Electric (CN105)",
+                "protocol_port": "CN105",
+                "stable": None,
+                "prerelease": {
+                    "version": "0.1.0-alpha.1",
+                    "channel": "prerelease",
+                    "tag": "mitsubishi/v0.1.0-alpha.1",
+                    "release_url": "https://...",
+                    "ota_url": "https://...",
+                    "sha256": "abc123",
+                    "size_bytes": 1000,
+                },
+                "history": [],
+            }
+        },
+    }
+
+    catalog = parse_channels_catalog(raw_data)
+    mitsu = catalog.brands["mitsubishi"]
+    assert len(mitsu.history) == 1
+    assert mitsu.history[0].version == "0.1.0-alpha.1"
+
+
+@pytest.mark.asyncio
+async def test_channels_storage_cache_fallback(tmp_path: Path) -> None:
+    """Verify runtime fallback reads .storage/openhvac_cache/channels.json when remote returns 404."""
+    import json
+    from custom_components.linkerlabs.const import CACHE_CHANNELS_FILE
+
+    mock_hass = MagicMock()
+    cache_dir = tmp_path / "cache" / ".storage" / "openhvac_cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    cache_file = cache_dir / CACHE_CHANNELS_FILE
+    cached_content = {
+        "schema_version": 1,
+        "generated_at": "2026-11-15T12:00:00Z",
+        "brands": {
+            "mitsubishi": {
+                "brand": "mitsubishi",
+                "brand_name": "Mitsubishi Electric",
+                "display_name": "Mitsubishi Electric (CN105)",
+                "protocol_port": "CN105",
+                "stable": None,
+                "prerelease": {
+                    "version": "0.1.0-alpha.1",
+                    "channel": "prerelease",
+                    "tag": "mitsubishi/v0.1.0-alpha.1",
+                    "release_url": "https://...",
+                    "ota_url": "https://...",
+                    "sha256": "abc12345",
+                    "size_bytes": 1000,
+                },
+                "history": [],
+            }
+        },
+    }
+    cache_file.write_text(json.dumps(cached_content), encoding="utf-8")
+
+    mock_hass.config.path.return_value = str(tmp_path / "cache" / ".storage" / "openhvac_cache")
+    mock_hass.async_add_executor_job = AsyncMock(side_effect=lambda func, *args: func(*args))
+
+    manager = GitHubReleaseManager(mock_hass)
+
+    # Mock network 404
+    mock_resp_404 = MagicMock()
+    mock_resp_404.status = 404
+    manager.api._session.get = MagicMock(
+        return_value=AsyncMock(
+            __aenter__=AsyncMock(return_value=mock_resp_404),
+            __aexit__=AsyncMock(return_value=None),
+        )
+    )
+
+    catalog = await manager.async_get_channels(force_refresh=True)
+    assert catalog is not None
+    assert "mitsubishi" in catalog.brands
+    assert catalog.brands["mitsubishi"].prerelease is not None
+    assert catalog.brands["mitsubishi"].prerelease.version == "0.1.0-alpha.1"
+
+
+@pytest.mark.asyncio
+async def test_node_refresh_releases_from_channels(tmp_path: Path) -> None:
+    """Verify node.async_refresh_releases populates versions directly from channels.json."""
+    from custom_components.linkerlabs.core.node import OpenHVACNodeController
+    from custom_components.linkerlabs.net.github.models import BrandChannelData, ChannelRelease, ChannelsCatalog
+
+    mock_hass = MagicMock()
+    mock_hass.config.path.return_value = str(tmp_path / "cache")
+    mock_hass.async_add_executor_job = AsyncMock(side_effect=lambda func, *args: func(*args))
+
+    entry = MagicMock()
+    entry.options = {}
+    entry.data = {
+        "mac": "AA:BB:CC:DD:EE:FF",
+        "host": "192.168.1.100",
+        "port": 3232,
+        "brand": "mitsubishi",
+        "model": "openhvac",
+        "firmware_version": "0.0.0",
+        "board_rev": "1.0",
+        "active_slot": "ota_0",
+    }
+    entry.entry_id = "test_entry_id"
+
+    node = OpenHVACNodeController(mock_hass, entry)
+
+    rel = ChannelRelease(
+        version="0.1.0-alpha.1",
+        channel="prerelease",
+        tag="mitsubishi/v0.1.0-alpha.1",
+        release_url="https://...",
+        ota_url="https://...",
+        sha256="abc12345",
+        size_bytes=1000,
+    )
+
+    catalog = ChannelsCatalog(
+        schema_version=1,
+        generated_at="2026-11-15T12:00:00Z",
+        brands={
+            "mitsubishi": BrandChannelData(
+                brand="mitsubishi",
+                brand_name="Mitsubishi Electric",
+                display_name="Mitsubishi Electric (CN105)",
+                protocol_port="CN105",
+                stable=None,
+                prerelease=rel,
+                history=[rel],
+            ),
+            "daikin": BrandChannelData(
+                brand="daikin",
+                brand_name="Daikin",
+                display_name="Daikin (S21)",
+                protocol_port="S21",
+                stable=None,
+                prerelease=None,
+                history=[],
+            ),
+        },
+    )
+
+    node.github_manager.async_get_channels = AsyncMock(return_value=catalog)
+
+    await node.async_refresh_releases(force_refresh=True)
+
+    assert "0.1.0-alpha.1" in node.available_releases
+    assert node.latest_version == "0.1.0-alpha.1"
+    assert node.brand_available_versions["mitsubishi"] == ["0.1.0-alpha.1"]
+    assert node.brand_available_versions["daikin"] == []
+
 
 
 

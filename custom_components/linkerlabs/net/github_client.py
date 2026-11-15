@@ -211,9 +211,39 @@ class GitHubReleaseManager:
         self, release_tag: str | None = None, brand: str | None = None
     ) -> dict[str, BrandDescriptor]:
         """Extract all brand descriptors dynamically from channels.json or release_manifest.json."""
+        if not release_tag:
+            catalog = await self.async_get_channels()
+            if catalog and catalog.brands:
+                descriptors: dict[str, BrandDescriptor] = {}
+                for b_key, b_data in catalog.brands.items():
+                    target_rel = b_data.stable or b_data.prerelease or (b_data.history[0] if b_data.history else None)
+                    fn = target_rel.ota_url.split("/")[-1] if target_rel else f"openhvac-{b_key}.ota.bin"
+                    sha = target_rel.sha256 if target_rel else ""
+                    sz = target_rel.size_bytes if target_rel else 0
+                    descriptors[b_key] = BrandDescriptor(
+                        key=b_key,
+                        display_name=b_data.display_name,
+                        protocol_port=b_data.protocol_port,
+                        filename=fn,
+                        sha256=sha,
+                        size_bytes=sz,
+                    )
+                if brand:
+                    clean_b = normalize_brand(brand)
+                    if clean_b in descriptors:
+                        return {clean_b: descriptors[clean_b]}
+                return descriptors
+
+        manifest = await self.async_get_release_manifest(release_tag, brand=brand)
+        descriptors = await self.downloader.async_get_brand_descriptors(
+            release_tag=release_tag, brand=brand, manifest=manifest
+        )
+        if descriptors:
+            return descriptors
+
         catalog = await self.async_get_channels()
         if catalog and catalog.brands:
-            descriptors: dict[str, BrandDescriptor] = {}
+            descriptors = {}
             for b_key, b_data in catalog.brands.items():
                 target_rel = b_data.stable or b_data.prerelease or (b_data.history[0] if b_data.history else None)
                 fn = target_rel.ota_url.split("/")[-1] if target_rel else f"openhvac-{b_key}.ota.bin"
@@ -233,18 +263,16 @@ class GitHubReleaseManager:
                     return {clean_b: descriptors[clean_b]}
             return descriptors
 
-        manifest = await self.async_get_release_manifest(release_tag, brand=brand)
-        return await self.downloader.async_get_brand_descriptors(
-            release_tag=release_tag, brand=brand, manifest=manifest
-        )
+        return {}
 
     async def async_get_available_brands(
         self, release_tag: str | None = None, brand: str | None = None
     ) -> list[str]:
         """Extract available brand keys dynamically from channels.json or release_manifest.json."""
-        catalog = await self.async_get_channels()
-        if catalog and catalog.brands:
-            return list(catalog.brands.keys())
+        if not release_tag:
+            catalog = await self.async_get_channels()
+            if catalog and catalog.brands:
+                return list(catalog.brands.keys())
 
         descriptors = await self.async_get_brand_descriptors(release_tag, brand=brand)
         if descriptors:

@@ -9,10 +9,15 @@ import sys
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
+from custom_components.linkerlabs.const import MAX_OTA_BINARY_SIZE_BYTES
 from custom_components.linkerlabs.net.github_client import (
+    BrandChannelData,
     BrandDescriptor,
+    ChannelRelease,
+    ChannelsCatalog,
     GitHubReleaseManager,
     normalize_brand,
+    parse_channels_catalog,
 )
 
 
@@ -357,6 +362,221 @@ async def test_force_refresh_propagation(tmp_path: Path) -> None:
 
     await manager.async_get_versions_for_brand("mitsubishi", force_refresh=True)
     manager.async_get_release_descriptors.assert_called_once_with(force_refresh=True)
+
+
+def test_parse_channels_catalog_and_models() -> None:
+    """Verify parse_channels_catalog parses raw channels.json schema version 1."""
+    raw_catalog = {
+        "schema_version": 1,
+        "generated_at": "2026-11-15T12:00:00Z",
+        "brands": {
+            "mitsubishi": {
+                "brand": "mitsubishi",
+                "brand_name": "Mitsubishi Electric",
+                "display_name": "Mitsubishi Electric (CN105)",
+                "protocol_port": "CN105",
+                "stable": None,
+                "prerelease": {
+                    "version": "0.1.0-alpha.1",
+                    "channel": "prerelease",
+                    "tag": "mitsubishi/v0.1.0-alpha.1",
+                    "release_url": "https://github.com/LinkerLabs/openhvac-firmware/releases/tag/mitsubishi/v0.1.0-alpha.1",
+                    "ota_url": "https://github.com/LinkerLabs/openhvac-firmware/releases/download/mitsubishi/v0.1.0-alpha.1/openhvac-mitsubishi-0.1.0-alpha.1.ota.bin",
+                    "sha256": "53e2162e6fbf65a6dbd685e1c499c0b35d73334e2ff17ea9a3c869a1911f6805",
+                    "size_bytes": 1015168,
+                    "published_at": "2026-11-15T12:00:00Z",
+                },
+                "history": [
+                    {
+                        "version": "0.1.0-alpha.1",
+                        "channel": "prerelease",
+                        "tag": "mitsubishi/v0.1.0-alpha.1",
+                        "release_url": "https://github.com/LinkerLabs/openhvac-firmware/releases/tag/mitsubishi/v0.1.0-alpha.1",
+                        "ota_url": "https://github.com/LinkerLabs/openhvac-firmware/releases/download/mitsubishi/v0.1.0-alpha.1/openhvac-mitsubishi-0.1.0-alpha.1.ota.bin",
+                        "sha256": "53e2162e6fbf65a6dbd685e1c499c0b35d73334e2ff17ea9a3c869a1911f6805",
+                        "size_bytes": 1015168,
+                        "published_at": "2026-11-15T12:00:00Z",
+                    }
+                ],
+            },
+            "daikin": {
+                "brand": "daikin",
+                "brand_name": "Daikin",
+                "display_name": "Daikin (S21)",
+                "protocol_port": "S21",
+                "stable": None,
+                "prerelease": None,
+                "history": [],
+            },
+        },
+    }
+
+    catalog = parse_channels_catalog(raw_catalog)
+    assert catalog.schema_version == 1
+    assert "mitsubishi" in catalog.brands
+    assert "daikin" in catalog.brands
+
+    mitsu = catalog.brands["mitsubishi"]
+    assert mitsu.brand_name == "Mitsubishi Electric"
+    assert mitsu.protocol_port == "CN105"
+    assert mitsu.stable is None
+    assert mitsu.prerelease is not None
+    assert mitsu.prerelease.version == "0.1.0-alpha.1"
+    assert mitsu.prerelease.size_bytes == 1015168
+    assert len(mitsu.history) == 1
+    assert mitsu.label == "Mitsubishi Electric (CN105)"
+
+    daikin = catalog.brands["daikin"]
+    assert daikin.stable is None
+    assert daikin.prerelease is None
+    assert len(daikin.history) == 0
+    assert daikin.label == "Daikin (S21)"
+
+
+async def test_async_get_channels_etag_caching(tmp_path: Path) -> None:
+    """Verify async_get_channels applies HTTP ETag caching and handles 304 Not Modified."""
+    mock_hass = MagicMock()
+    mock_hass.config.path.return_value = str(tmp_path / "cache")
+    mock_hass.async_add_executor_job = AsyncMock(side_effect=lambda func, *args: func(*args))
+
+    manager = GitHubReleaseManager(mock_hass)
+    raw_catalog = {
+        "schema_version": 1,
+        "brands": {
+            "mitsubishi": {
+                "brand": "mitsubishi",
+                "brand_name": "Mitsubishi Electric",
+                "display_name": "Mitsubishi Electric (CN105)",
+                "protocol_port": "CN105",
+                "stable": None,
+                "prerelease": None,
+                "history": [],
+            }
+        },
+    }
+
+    # 1. First call: 200 OK with ETag
+    mock_resp_200 = MagicMock()
+    mock_resp_200.status = 200
+    mock_resp_200.headers = {"ETag": '"etag_abc123"'}
+    import json
+    mock_resp_200.read = AsyncMock(return_value=json.dumps(raw_catalog).encode("utf-8"))
+
+    # Context manager mock
+    manager.api._session.get = MagicMock(
+        return_value=AsyncMock(
+            __aenter__=AsyncMock(return_value=mock_resp_200),
+            __aexit__=AsyncMock(return_value=None),
+        )
+    )
+
+    catalog1 = await manager.async_get_channels()
+    assert catalog1 is not None
+    assert catalog1.schema_version == 1
+    assert "mitsubishi" in catalog1.brands
+    assert manager.api._channels_etag == '"etag_abc123"'
+
+    # 2. Second call: 304 Not Modified
+    mock_resp_304 = MagicMock()
+    mock_resp_304.status = 304
+    manager.api._session.get = MagicMock(
+        return_value=AsyncMock(
+            __aenter__=AsyncMock(return_value=mock_resp_304),
+            __aexit__=AsyncMock(return_value=None),
+        )
+    )
+
+    catalog2 = await manager.async_get_channels()
+    assert catalog2 is not None
+    assert catalog2.schema_version == 1
+    assert "mitsubishi" in catalog2.brands
+
+
+async def test_async_download_binary_preflight_size_and_checksum(tmp_path: Path) -> None:
+    """Verify async_download_binary strictly rejects oversized and corrupted binaries."""
+    mock_hass = MagicMock()
+    mock_hass.config.path.return_value = str(tmp_path / "cache")
+    mock_hass.async_add_executor_job = AsyncMock(side_effect=lambda func, *args: func(*args))
+
+    manager = GitHubReleaseManager(mock_hass)
+
+    valid_content = b"VALID_FIRMWARE_PAYLOAD_3232"
+    valid_sha256 = hashlib.sha256(valid_content).hexdigest()
+
+    mock_catalog = ChannelsCatalog(
+        schema_version=1,
+        generated_at="2026-11-15T12:00:00Z",
+        brands={
+            "mitsubishi": BrandChannelData(
+                brand="mitsubishi",
+                brand_name="Mitsubishi Electric",
+                display_name="Mitsubishi Electric (CN105)",
+                protocol_port="CN105",
+                stable=None,
+                prerelease=ChannelRelease(
+                    version="0.1.0-alpha.1",
+                    channel="prerelease",
+                    tag="mitsubishi/v0.1.0-alpha.1",
+                    release_url="https://github.com/...",
+                    ota_url="https://github.com/LinkerLabs/openhvac-firmware/releases/download/mitsubishi/v0.1.0-alpha.1/openhvac-mitsubishi-0.1.0-alpha.1.ota.bin",
+                    sha256=valid_sha256,
+                    size_bytes=len(valid_content),
+                ),
+                history=[],
+            )
+        },
+    )
+
+    manager.async_get_channels = AsyncMock(return_value=mock_catalog)
+    manager.downloader.async_get_channels = AsyncMock(return_value=mock_catalog)
+
+    # 1. Test Gate 1: Oversized binary (> 1,984 KB)
+    oversized_content = b"A" * (MAX_OTA_BINARY_SIZE_BYTES + 1024)
+    mock_resp_oversized = MagicMock()
+    mock_resp_oversized.status = 200
+    mock_resp_oversized.read = AsyncMock(return_value=oversized_content)
+    manager.downloader._session.get = MagicMock(
+        return_value=AsyncMock(
+            __aenter__=AsyncMock(return_value=mock_resp_oversized),
+            __aexit__=AsyncMock(return_value=None),
+        )
+    )
+
+    path, sha = await manager.async_download_binary("0.1.0-alpha.1", "mitsubishi", "1.0")
+    assert path is None
+    assert sha is None
+
+    # 2. Test Gate 2: Checksum mismatch (corrupted download)
+    corrupted_content = b"CORRUPTED_STREAM_CONTENT"
+    mock_resp_corrupted = MagicMock()
+    mock_resp_corrupted.status = 200
+    mock_resp_corrupted.read = AsyncMock(return_value=corrupted_content)
+    manager.downloader._session.get = MagicMock(
+        return_value=AsyncMock(
+            __aenter__=AsyncMock(return_value=mock_resp_corrupted),
+            __aexit__=AsyncMock(return_value=None),
+        )
+    )
+
+    path, sha = await manager.async_download_binary("0.1.0-alpha.1", "mitsubishi", "1.0")
+    assert path is None
+    assert sha is None
+
+    # 3. Test Success: Valid payload within size ceiling and matching SHA-256
+    mock_resp_valid = MagicMock()
+    mock_resp_valid.status = 200
+    mock_resp_valid.read = AsyncMock(return_value=valid_content)
+    manager.downloader._session.get = MagicMock(
+        return_value=AsyncMock(
+            __aenter__=AsyncMock(return_value=mock_resp_valid),
+            __aexit__=AsyncMock(return_value=None),
+        )
+    )
+
+    path, sha = await manager.async_download_binary("0.1.0-alpha.1", "mitsubishi", "1.0")
+    assert path is not None
+    assert sha == valid_sha256
+    assert path.exists()
 
 
 

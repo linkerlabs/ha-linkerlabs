@@ -16,12 +16,16 @@ from ...const import (
     GITHUB_TIMEOUT_BINARY_SEC,
     GITHUB_TIMEOUT_MANIFEST_SEC,
     MANIFEST_FILENAME,
+    MAX_OTA_BINARY_SIZE_BYTES,
 )
 from .api import GitHubApiClient
 from .models import (
     BrandDescriptor,
+    ChannelRelease,
+    ChannelsCatalog,
     normalize_brand,
     normalize_version,
+    parse_channels_catalog,
     parse_release_tag,
 )
 
@@ -50,6 +54,13 @@ class FirmwareDownloader:
         await self.hass.async_add_executor_job(
             self._cache_dir.mkdir, 0o755, True, True
         )
+
+    async def async_get_channels(self, force_refresh: bool = False) -> ChannelsCatalog | None:
+        """Fetch and parse root channels.json catalog."""
+        raw_data = await self.api.async_get_channels(force_refresh=force_refresh)
+        if not raw_data:
+            return None
+        return parse_channels_catalog(raw_data)
 
     async def async_get_release_manifest(
         self,
@@ -242,28 +253,73 @@ class FirmwareDownloader:
         clean_brand = normalize_brand(brand)
         clean_tag = normalize_version(release_tag)
 
-        if manifest is None:
-            manifest = await self.async_get_release_manifest(clean_tag, brand=clean_brand)
-        if not manifest or "brands" not in manifest:
-            _LOGGER.error("Manifest missing or invalid for brand %s release %s", clean_brand, clean_tag)
-            return None, None
+        # 0. Fast-path: Check channels.json catalog
+        catalog = await self.async_get_channels()
+        channel_rel: ChannelRelease | None = None
+        if catalog and clean_brand in catalog.brands:
+            b_channel = catalog.brands[clean_brand]
+            candidates: list[ChannelRelease] = []
+            if b_channel.prerelease:
+                candidates.append(b_channel.prerelease)
+            if b_channel.stable:
+                candidates.append(b_channel.stable)
+            candidates.extend(b_channel.history)
 
-        brand_info = None
-        for b_key, b_data in manifest.get("brands", {}).items():
-            if normalize_brand(b_key) == clean_brand or b_key == clean_brand:
-                brand_info = b_data
-                break
+            raw_ver = release_tag.lstrip("v").strip()
+            clean_ver = clean_tag.lstrip("v").strip()
 
-        if not brand_info:
-            _LOGGER.error("Manifest does not contain build for brand '%s' (%s)", clean_brand, clean_tag)
-            return None, None
+            for cand in candidates:
+                cand_clean = cand.version.lstrip("v").strip()
+                if cand.tag == release_tag or cand_clean in (raw_ver, clean_ver):
+                    channel_rel = cand
+                    break
 
-        ota_info = brand_info.get("home_assistant_ota", {})
-        target_filename = ota_info.get("filename")
-        expected_sha256 = ota_info.get("sha256")
+        target_filename = None
+        expected_sha256 = None
+        download_url = None
+
+        if channel_rel:
+            target_filename = (
+                channel_rel.ota_url.split("/")[-1]
+                if channel_rel.ota_url
+                else f"openhvac-{clean_brand}-{channel_rel.version}.ota.bin"
+            )
+            expected_sha256 = channel_rel.sha256
+            download_url = channel_rel.ota_url
+        else:
+            if manifest is None:
+                manifest = await self.async_get_release_manifest(clean_tag, brand=clean_brand)
+            if not manifest or "brands" not in manifest:
+                _LOGGER.error(
+                    "Manifest missing or invalid for brand %s release %s",
+                    clean_brand,
+                    clean_tag,
+                )
+                return None, None
+
+            brand_info = None
+            for b_key, b_data in manifest.get("brands", {}).items():
+                if normalize_brand(b_key) == clean_brand or b_key == clean_brand:
+                    brand_info = b_data
+                    break
+
+            if not brand_info:
+                _LOGGER.error(
+                    "Manifest does not contain build for brand '%s' (%s)",
+                    clean_brand,
+                    clean_tag,
+                )
+                return None, None
+
+            ota_info = brand_info.get("home_assistant_ota", {})
+            target_filename = ota_info.get("filename")
+            expected_sha256 = ota_info.get("sha256")
 
         if not target_filename or not expected_sha256:
-            _LOGGER.error("Manifest entry for brand '%s' missing filename or SHA-256", clean_brand)
+            _LOGGER.error(
+                "Manifest or channel entry for brand '%s' missing filename or SHA-256",
+                clean_brand,
+            )
             return None, None
 
         # 1. Tier 1: Check runtime storage cache (.storage/openhvac_cache/{tag}/{filename})
@@ -275,7 +331,10 @@ class FirmwareDownloader:
             if computed == expected_sha256:
                 _LOGGER.info("Using cached binary %s (SHA-256 valid)", storage_file.name)
                 return storage_file, expected_sha256
-            _LOGGER.warning("Cached binary %s checksum mismatch; removing invalid cache", storage_file.name)
+            _LOGGER.warning(
+                "Cached binary %s checksum mismatch; removing invalid cache",
+                storage_file.name,
+            )
             try:
                 storage_file.unlink()
             except OSError:
@@ -289,7 +348,10 @@ class FirmwareDownloader:
             if computed == expected_sha256:
                 _LOGGER.info("Using cached binary %s (SHA-256 valid)", flat_cache.name)
                 return flat_cache, expected_sha256
-            _LOGGER.warning("Flat cached binary %s checksum mismatch; removing invalid cache", flat_cache.name)
+            _LOGGER.warning(
+                "Flat cached binary %s checksum mismatch; removing invalid cache",
+                flat_cache.name,
+            )
             try:
                 flat_cache.unlink()
             except OSError:
@@ -315,65 +377,93 @@ class FirmwareDownloader:
                 expected_sha256,
             )
 
-        # 3. Tier 3: Remote download from GitHub Releases
-        releases = await self.api.async_get_releases()
-        target_release = next((r for r in releases if r.get("tag_name") == release_tag), None)
-        if not target_release:
-            target_release = next((r for r in releases if r.get("tag_name") == clean_tag), None)
-        if not target_release:
-            target_release = next(
-                (
-                    r for r in releases
-                    if parse_release_tag(r.get("tag_name", ""))["clean_version"] == clean_tag
-                    and parse_release_tag(r.get("tag_name", ""))["brand"] in (clean_brand, None)
-                ),
-                None,
-            )
-        if target_release:
-            asset = next(
-                (a for a in target_release.get("assets", []) if a.get("name") == target_filename),
-                None,
-            )
-            if asset:
-                token = self.api.resolve_token()
-                if token and asset.get("url"):
-                    download_url = asset["url"]
-                    headers = self.api.get_api_headers("application/octet-stream")
-                else:
-                    download_url = asset.get("browser_download_url") or asset.get("url")
-                    headers = self.api.get_api_headers()
+        # 3. Tier 3: Remote download
+        if not download_url:
+            releases = await self.api.async_get_releases()
+            target_release = next((r for r in releases if r.get("tag_name") == release_tag), None)
+            if not target_release:
+                target_release = next((r for r in releases if r.get("tag_name") == clean_tag), None)
+            if not target_release:
+                target_release = next(
+                    (
+                        r for r in releases
+                        if parse_release_tag(r.get("tag_name", ""))["clean_version"] == clean_tag
+                        and parse_release_tag(r.get("tag_name", ""))["brand"] in (clean_brand, None)
+                    ),
+                    None,
+                )
+            if target_release:
+                asset = next(
+                    (a for a in target_release.get("assets", []) if a.get("name") == target_filename),
+                    None,
+                )
+                if asset:
+                    token = self.api.resolve_token()
+                    if token and asset.get("url"):
+                        download_url = asset["url"]
+                    else:
+                        download_url = asset.get("browser_download_url") or asset.get("url")
 
-                if download_url:
-                    _LOGGER.info("Downloading %s from GitHub: %s", target_filename, download_url)
-                    try:
-                        async with self._session.get(
-                            download_url, headers=headers, timeout=GITHUB_TIMEOUT_BINARY_SEC
-                        ) as resp:
-                            if resp.status == 200:
-                                content = await resp.read()
-                                if content.startswith(b"<!DOCTYPE html>") or content.startswith(b"<html"):
-                                    _LOGGER.error(
-                                        "GitHub returned HTML login page instead of binary for %s. A valid GitHub Token is required for private repositories.",
-                                        target_filename,
-                                    )
-                                    return None, None
+        if download_url:
+            token = self.api.resolve_token()
+            if token and ("api.github.com" in download_url or "raw.githubusercontent.com" in download_url):
+                headers = self.api.get_api_headers("application/octet-stream")
+            elif token:
+                headers = self.api.get_api_headers()
+            else:
+                headers = {"User-Agent": "HomeAssistant-LinkerLabs"}
 
-                                computed_sha = hashlib.sha256(content).hexdigest()
-                                if computed_sha == expected_sha256:
-                                    storage_file.parent.mkdir(parents=True, exist_ok=True)
-                                    await self.hass.async_add_executor_job(storage_file.write_bytes, content)
-                                    _LOGGER.info("Successfully downloaded and verified %s", target_filename)
-                                    return storage_file, expected_sha256
-                                _LOGGER.error(
-                                    "SHA-256 mismatch for downloaded %s (expected %s, got %s)",
-                                    target_filename,
-                                    expected_sha256,
-                                    computed_sha,
-                                )
-                            else:
-                                _LOGGER.error("Failed downloading binary %s: HTTP %d", target_filename, resp.status)
-                    except Exception as err:
-                        _LOGGER.error("Error downloading binary from %s: %s", download_url, err)
+            _LOGGER.info("Downloading %s from: %s", target_filename, download_url)
+            try:
+                async with self._session.get(
+                    download_url, headers=headers, timeout=GITHUB_TIMEOUT_BINARY_SEC
+                ) as resp:
+                    if resp.status == 200:
+                        content = await resp.read()
+                        if content.startswith(b"<!DOCTYPE html>") or content.startswith(b"<html"):
+                            _LOGGER.error(
+                                "GitHub returned HTML login page instead of binary for %s. A valid GitHub Token is required for private repositories.",
+                                target_filename,
+                            )
+                            return None, None
+
+                        # Gate 1: Check partition safety boundary (1,984 KB)
+                        if len(content) > MAX_OTA_BINARY_SIZE_BYTES:
+                            _LOGGER.error(
+                                "Downloaded binary %s is oversized (%d bytes > %d limit)",
+                                target_filename,
+                                len(content),
+                                MAX_OTA_BINARY_SIZE_BYTES,
+                            )
+                            return None, None
+
+                        # Gate 2: Pre-flight SHA-256 verification
+                        computed_sha = hashlib.sha256(content).hexdigest()
+                        if computed_sha == expected_sha256:
+                            storage_file.parent.mkdir(parents=True, exist_ok=True)
+                            await self.hass.async_add_executor_job(
+                                storage_file.write_bytes, content
+                            )
+                            _LOGGER.info(
+                                "Successfully downloaded and verified %s (%d bytes)",
+                                target_filename,
+                                len(content),
+                            )
+                            return storage_file, expected_sha256
+                        _LOGGER.error(
+                            "SHA-256 mismatch for downloaded %s (expected %s, got %s)",
+                            target_filename,
+                            expected_sha256,
+                            computed_sha,
+                        )
+                    else:
+                        _LOGGER.error(
+                            "Failed downloading binary %s: HTTP %d",
+                            target_filename,
+                            resp.status,
+                        )
+            except Exception as err:
+                _LOGGER.error("Error downloading binary from %s: %s", download_url, err)
 
         # 4. Tier 4: Brand prefix scan in releases/ with strict checksum verification only
         if self._releases_dir.exists():

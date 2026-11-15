@@ -119,6 +119,15 @@ GITHUB_FIRMWARE_REPO: Final = "LinkerLabs/openhvac-firmware"
 GITHUB_API_RELEASES_URL: Final = (
     f"https://api.github.com/repos/{GITHUB_FIRMWARE_REPO}/releases"
 )
+CHANNELS_RAW_URL: Final = (
+    f"https://raw.githubusercontent.com/{GITHUB_FIRMWARE_REPO}/main/channels.json"
+)
+CHANNELS_PAGES_URL: Final = (
+    "https://linkerlabs.github.io/openhvac-firmware/channels.json"
+)
+CACHE_CHANNELS_FILE: Final = "channels.json"
+CHANNELS_FILENAME: Final = "channels.json"
+MAX_OTA_BINARY_SIZE_BYTES: Final = 1984 * 1024  # 1,984 KB partition ceiling (2,031,616 bytes)
 MANIFEST_FILENAME: Final = "release_manifest.json"
 GITHUB_TIMEOUT_RELEASES_SEC: Final = 15
 GITHUB_TIMEOUT_MANIFEST_SEC: Final = 20

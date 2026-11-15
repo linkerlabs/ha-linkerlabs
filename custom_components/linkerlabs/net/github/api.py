@@ -13,12 +13,17 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from ...const import (
+    CACHE_CHANNELS_FILE,
     CACHE_RELEASES_FILE,
+    CHANNELS_FILENAME,
+    CHANNELS_PAGES_URL,
+    CHANNELS_RAW_URL,
     CONF_GITHUB_TOKEN,
     DOMAIN,
     ENV_GITHUB_TOKEN,
     GITHUB_API_RELEASES_URL,
     GITHUB_FIRMWARE_REPO,
+    GITHUB_TIMEOUT_MANIFEST_SEC,
     GITHUB_TIMEOUT_RELEASES_SEC,
     MANIFEST_FILENAME,
 )
@@ -42,7 +47,9 @@ class GitHubApiClient:
         self._session: ClientSession = async_get_clientsession(hass)
         self._token: str | None = token
         self._etag: str | None = None
+        self._channels_etag: str | None = None
         self._cached_releases: list[dict[str, Any]] = []
+        self._cached_channels: dict[str, Any] | None = None
         self._cache_dir = cache_dir
         self._releases_dir = releases_dir
 
@@ -146,6 +153,76 @@ class GitHubApiClient:
             return self._cached_releases
 
         return []
+
+    async def async_get_channels(self, force_refresh: bool = False) -> dict[str, Any] | None:
+        """Fetch channels.json catalog with HTTP ETag rate-limit protection and multi-tier fallbacks."""
+        if force_refresh:
+            self._channels_etag = None
+
+        headers = self.get_api_headers()
+        if not force_refresh and self._channels_etag:
+            headers["If-None-Match"] = self._channels_etag
+
+        # Candidate endpoints: Primary raw/authenticated endpoint -> Fastly / GitHub Pages
+        urls = [CHANNELS_RAW_URL, CHANNELS_PAGES_URL]
+
+        for url in urls:
+            try:
+                async with self._session.get(
+                    url, headers=headers, timeout=GITHUB_TIMEOUT_MANIFEST_SEC
+                ) as response:
+                    if response.status == 304:
+                        _LOGGER.debug("channels.json unchanged (HTTP 304 Not Modified)")
+                        return self._cached_channels
+
+                    if response.status == 200:
+                        self._channels_etag = response.headers.get("ETag")
+                        raw_bytes = await response.read()
+                        data = json.loads(raw_bytes.decode("utf-8"))
+                        self._cached_channels = data
+                        _LOGGER.debug(
+                            "Fetched channels.json from %s (schema_version=%s)",
+                            url,
+                            data.get("schema_version"),
+                        )
+
+                        # Cache to disk (.storage/openhvac_cache/channels.json)
+                        cache_file = self._cache_dir / CACHE_CHANNELS_FILE
+                        cache_file.parent.mkdir(parents=True, exist_ok=True)
+                        await self.hass.async_add_executor_job(
+                            cache_file.write_text, json.dumps(data), "utf-8"
+                        )
+                        return self._cached_channels
+
+                    _LOGGER.debug(
+                        "Fetching channels.json from %s returned HTTP %d", url, response.status
+                    )
+            except Exception as err:
+                _LOGGER.debug("Could not fetch channels.json from %s: %s", url, err)
+
+        # Tier 3 Fallback: check cached channels.json in .storage
+        cached_file = self._cache_dir / CACHE_CHANNELS_FILE
+        if cached_file.exists():
+            try:
+                content = await self.hass.async_add_executor_job(cached_file.read_text, "utf-8")
+                self._cached_channels = json.loads(content)
+                _LOGGER.info("Using cached channels.json from %s", cached_file.name)
+                return self._cached_channels
+            except Exception as err:
+                _LOGGER.debug("Error reading cached channels.json: %s", err)
+
+        # Tier 4 Fallback: check bundled dist/channels.json
+        dist_channels = self._releases_dir.parent / "dist" / CHANNELS_FILENAME
+        if dist_channels.exists():
+            try:
+                content = await self.hass.async_add_executor_job(dist_channels.read_text, "utf-8")
+                self._cached_channels = json.loads(content)
+                _LOGGER.info("Using bundled channels.json from %s", dist_channels.name)
+                return self._cached_channels
+            except Exception as err:
+                _LOGGER.debug("Error reading bundled channels.json: %s", err)
+
+        return self._cached_channels
 
     def _scan_local_releases_dir(self) -> list[dict[str, Any]]:
         """Synchronously scan the bundled releases/ folder structure."""

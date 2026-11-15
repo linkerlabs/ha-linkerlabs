@@ -14,6 +14,8 @@ from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, Device
 import homeassistant.util.dt as dt_util
 
 from ..const import (
+    CHANNEL_PRERELEASE,
+    CONF_RELEASE_CHANNEL,
     CONF_TARGET_BRAND,
     DEFAULT_MAC_SUFFIX_LEN,
     DOMAIN,
@@ -664,8 +666,80 @@ class OpenHVACNodeController:
         self._listeners.clear()
 
     async def async_refresh_releases(self, force_refresh: bool = False) -> None:
-        """Fetch available releases and extract all brands directly from the single release manifest."""
-        # 1. Fetch release list once (ETag-cached)
+        """Fetch available releases and brand metadata using channels.json catalog with legacy fallback."""
+        # 1. Primary path: channels.json catalog
+        catalog = await self.github_manager.async_get_channels(force_refresh=force_refresh)
+        if catalog and catalog.brands:
+            self.available_brands = list(catalog.brands.keys())
+            self.available_brand_descriptors = [
+                {"key": b.brand, "label": b.label, "port": b.protocol_port}
+                for b in catalog.brands.values()
+            ]
+
+            # Populate brand_available_versions mapping from history
+            self.brand_available_versions = {
+                b_key: [h.version for h in b_val.history]
+                for b_key, b_val in catalog.brands.items()
+            }
+
+            brand_data = catalog.brands.get(self.brand)
+            if brand_data:
+                # 15-version sliding window from history
+                self.available_releases = [h.version for h in brand_data.history]
+                stable_rel = brand_data.stable
+                pre_rel = brand_data.prerelease
+
+                self.latest_stable_version = stable_rel.version if stable_rel else None
+
+                allow_beta = (
+                    self.entry.options.get(CONF_RELEASE_CHANNEL) == CHANNEL_PRERELEASE
+                    if hasattr(self, "entry") and self.entry and self.entry.options
+                    else False
+                )
+
+                if allow_beta and pre_rel:
+                    target_rel = pre_rel
+                elif stable_rel:
+                    target_rel = stable_rel
+                elif pre_rel:
+                    target_rel = pre_rel
+                elif brand_data.history:
+                    target_rel = brand_data.history[0]
+                else:
+                    target_rel = None
+
+                if target_rel:
+                    self.latest_version = target_rel.version
+                    self.latest_release_info = {
+                        "tag": target_rel.tag,
+                        "version": target_rel.version,
+                        "brand": brand_data.brand,
+                        "is_prerelease": target_rel.channel == "prerelease",
+                        "prerelease_stage": (
+                            "rc"
+                            if "-rc" in target_rel.version
+                            else ("beta" if "-beta" in target_rel.version else "pre")
+                        ),
+                        "scope": "brand",
+                        "name": f"{brand_data.brand_name} {target_rel.version}",
+                        "ota_url": target_rel.ota_url,
+                        "sha256": target_rel.sha256,
+                    }
+                else:
+                    self.latest_version = self.installed_version
+
+            if self.available_releases and not self.target_firmware_version:
+                self.target_firmware_version = self.available_releases[0]
+
+            if self.target_brand not in self.available_brands and self.available_brands:
+                self.target_brand = (
+                    self.brand if self.brand in self.available_brands else self.available_brands[0]
+                )
+
+            self.async_notify_listeners()
+            return
+
+        # 2. Legacy fallback: Fetch release list once (ETag-cached)
         descriptors = await self.github_manager.async_get_release_descriptors(
             force_refresh=force_refresh
         )
@@ -699,7 +773,7 @@ class OpenHVACNodeController:
         if self.available_releases and not self.target_firmware_version:
             self.target_firmware_version = self.available_releases[0]
 
-        # 2. Fetch the single release_manifest.json once for the target release
+        # 3. Fetch the single release_manifest.json once for the target release
         target_tag = self.target_firmware_version or self.latest_version
         brand_descriptors = await self.github_manager.async_get_brand_descriptors(
             target_tag, brand=self.brand
@@ -719,7 +793,7 @@ class OpenHVACNodeController:
                 for b in self.available_brands
             ]
 
-        # 3. All brands in this release share the unified release catalog (zero extra HTTP calls)
+        # 4. All brands in this release share the unified release catalog (zero extra HTTP calls)
         self.brand_available_versions = {
             b: self.available_releases for b in self.available_brands
         }

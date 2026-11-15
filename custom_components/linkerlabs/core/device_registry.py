@@ -38,6 +38,17 @@ from .mac import (
 _LOGGER = logging.getLogger(__name__)
 
 
+def get_device_config_entry_ids(device: DeviceEntry | Any) -> set[str]:
+    """Extract set of config entry IDs associated with a device across HA Core versions."""
+    if not device:
+        return set()
+    entries = getattr(device, "config_entries", None)
+    if isinstance(entries, (set, list, tuple)):
+        return set(entries)
+    primary = getattr(device, "primary_config_entry", None)
+    return {primary} if primary else set()
+
+
 def async_get_parent_device(hass: HomeAssistant, mac: str) -> DeviceEntry | None:
     """Look up parent ESPHome device in registry using the physical hardware MAC."""
     formatted = format_mac_address(mac)

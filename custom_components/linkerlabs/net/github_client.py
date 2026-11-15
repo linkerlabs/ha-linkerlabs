@@ -12,11 +12,15 @@ from ..const import CACHE_DIR_NAME
 from .github.api import GitHubApiClient
 from .github.downloader import FirmwareDownloader
 from .github.models import (
+    BrandChannelData,
     BrandDescriptor,
+    ChannelRelease,
+    ChannelsCatalog,
     ReleaseDescriptor,
     ResolvedFirmware,
     normalize_brand,
     normalize_version,
+    parse_channels_catalog,
     parse_release_tag,
     semver_sort_key,
 )
@@ -25,12 +29,16 @@ _LOGGER = logging.getLogger(__name__)
 
 # Re-export public models and normalization utilities for 100% backward compatibility
 __all__ = [
+    "BrandChannelData",
     "BrandDescriptor",
+    "ChannelRelease",
+    "ChannelsCatalog",
     "ReleaseDescriptor",
     "ResolvedFirmware",
     "GitHubReleaseManager",
     "normalize_brand",
     "normalize_version",
+    "parse_channels_catalog",
     "parse_release_tag",
     "semver_sort_key",
 ]
@@ -143,14 +151,33 @@ class GitHubReleaseManager:
         )
         return releases[0] if releases else None
 
+    async def async_get_channels(
+        self, force_refresh: bool = False
+    ) -> ChannelsCatalog | None:
+        """Fetch and parse root channels.json catalog."""
+        return await self.downloader.async_get_channels(force_refresh=force_refresh)
+
     async def async_get_available_versions(
         self,
         brand: str | None = None,
         include_prereleases: bool = True,
         force_refresh: bool = False,
     ) -> list[str]:
-        """Return clean list of available versions for a brand or fleet directly from Git."""
+        """Return clean list of available versions for a brand or fleet directly from catalog or Git."""
         if brand:
+            target_b = normalize_brand(brand)
+            catalog = await self.async_get_channels(force_refresh=force_refresh)
+            if catalog and target_b in catalog.brands:
+                b_data = catalog.brands[target_b]
+                vers: list[str] = []
+                for h in b_data.history:
+                    if not include_prereleases and h.channel == "prerelease":
+                        continue
+                    if h.version not in vers:
+                        vers.append(h.version)
+                if vers:
+                    return vers
+
             brand_releases = await self.async_get_versions_for_brand(
                 brand,
                 include_prereleases=include_prereleases,
@@ -183,7 +210,29 @@ class GitHubReleaseManager:
     async def async_get_brand_descriptors(
         self, release_tag: str | None = None, brand: str | None = None
     ) -> dict[str, BrandDescriptor]:
-        """Extract all brand descriptors dynamically from release_manifest.json."""
+        """Extract all brand descriptors dynamically from channels.json or release_manifest.json."""
+        catalog = await self.async_get_channels()
+        if catalog and catalog.brands:
+            descriptors: dict[str, BrandDescriptor] = {}
+            for b_key, b_data in catalog.brands.items():
+                target_rel = b_data.stable or b_data.prerelease or (b_data.history[0] if b_data.history else None)
+                fn = target_rel.ota_url.split("/")[-1] if target_rel else f"openhvac-{b_key}.ota.bin"
+                sha = target_rel.sha256 if target_rel else ""
+                sz = target_rel.size_bytes if target_rel else 0
+                descriptors[b_key] = BrandDescriptor(
+                    key=b_key,
+                    display_name=b_data.display_name,
+                    protocol_port=b_data.protocol_port,
+                    filename=fn,
+                    sha256=sha,
+                    size_bytes=sz,
+                )
+            if brand:
+                clean_b = normalize_brand(brand)
+                if clean_b in descriptors:
+                    return {clean_b: descriptors[clean_b]}
+            return descriptors
+
         manifest = await self.async_get_release_manifest(release_tag, brand=brand)
         return await self.downloader.async_get_brand_descriptors(
             release_tag=release_tag, brand=brand, manifest=manifest
@@ -192,7 +241,11 @@ class GitHubReleaseManager:
     async def async_get_available_brands(
         self, release_tag: str | None = None, brand: str | None = None
     ) -> list[str]:
-        """Extract available brand keys dynamically from release_manifest.json."""
+        """Extract available brand keys dynamically from channels.json or release_manifest.json."""
+        catalog = await self.async_get_channels()
+        if catalog and catalog.brands:
+            return list(catalog.brands.keys())
+
         descriptors = await self.async_get_brand_descriptors(release_tag, brand=brand)
         if descriptors:
             return list(descriptors.keys())

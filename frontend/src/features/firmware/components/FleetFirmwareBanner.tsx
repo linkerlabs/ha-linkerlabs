@@ -1,6 +1,7 @@
 import React from "react";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { Button } from "@/components/ui/button";
+import { OpenCard } from "@/components/layout";
 import { isVersionOutdated } from "@/core/utils/formatters";
 import {
   Sparkles,
@@ -81,12 +82,10 @@ export const FleetFirmwareBanner: React.FC = () => {
   };
 
   return (
-    <div
-      className={`rounded-xl sm:rounded-2xl border p-3.5 sm:p-5 shadow-sm transition-all duration-200 ${
-        outdatedCount > 0
-          ? "bg-gradient-to-br from-amber-500/10 via-ha-card to-ha-card border-amber-500/30"
-          : "bg-ha-card border-ha-border"
-      }`}
+    <OpenCard
+      variant={outdatedCount > 0 ? "warning" : "default"}
+      padding="default"
+      className="transition-all duration-200"
     >
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
         {/* Left Section: Status, Version Info, and Fleet State */}
@@ -97,7 +96,7 @@ export const FleetFirmwareBanner: React.FC = () => {
                 ? "bg-amber-500/15 border-amber-500/30 text-amber-400"
                 : hasStableRelease
                 ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
-                : "bg-slate-800 border-slate-700/60 text-slate-400"
+                : "bg-ha-card-subtle border-ha-border text-ha-muted"
             }`}
           >
             {outdatedCount > 0 ? (
@@ -218,6 +217,6 @@ export const FleetFirmwareBanner: React.FC = () => {
           )}
         </div>
       </div>
-    </div>
+    </OpenCard>
   );
 };

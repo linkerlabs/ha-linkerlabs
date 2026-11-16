@@ -1,5 +1,6 @@
 import React from "react";
 import { Cpu } from "lucide-react";
+import { SectionHeader } from "@/components/layout";
 import { BrandSelector } from "./BrandSelector";
 import { ReleaseSelector } from "./ReleaseSelector";
 import { FlashActionButton } from "./FlashActionButton";
@@ -100,10 +101,11 @@ export const DeviceFirmwareControl: React.FC<DeviceFirmwareControlProps> = ({
   return (
     <div className="space-y-3.5 font-sans">
       {!compact && (
-        <div className="text-sm font-semibold text-ha-muted flex items-center gap-2 mb-1.5">
-          <Cpu className="h-4 w-4 text-sky-400" />
-          <span>Firmware Lifecycle & Differential Flashing</span>
-        </div>
+        <SectionHeader
+          icon={<Cpu className="h-4 w-4 text-sky-400" />}
+          title="Firmware Lifecycle & Differential Flashing"
+          className="mb-1.5"
+        />
       )}
 
       {/* Selectors Grid: Split into dedicated sub-components */}

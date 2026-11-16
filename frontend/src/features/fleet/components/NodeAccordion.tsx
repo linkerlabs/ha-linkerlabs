@@ -1,6 +1,7 @@
 import React from "react";
 import type { FleetNode } from "../types";
 import { Button } from "@/components/ui/button";
+import { OpenCard, SectionHeader } from "@/components/layout";
 import { FirmwareFlashControl } from "@/features/firmware";
 import { NodeDiagnosticsGrid } from "./NodeDiagnosticsGrid";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
@@ -76,8 +77,9 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
   );
 
   return (
-    <div
-      className={`rounded-xl border border-ha-border bg-ha-card shadow-sm transition-all mb-4 ${
+    <OpenCard
+      padding="none"
+      className={`mb-4 transition-all ${
         isExpanded || isDebugOpen ? "overflow-visible" : "overflow-hidden"
       }`}
     >
@@ -92,15 +94,15 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
       {/* Primary Header Bar */}
       <div
         onClick={() => onToggle(node.node_id)}
-        className="flex items-center justify-between p-3.5 sm:p-4.5 cursor-pointer hover:bg-slate-800/30 transition-colors gap-2.5 sm:gap-3 select-none"
+        className="flex items-center justify-between p-3.5 sm:p-4.5 cursor-pointer hover:bg-ha-card-subtle/50 transition-colors gap-2.5 sm:gap-3 select-none"
       >
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
           {/* Chevron Collapsible Toggle */}
           <div
             className={`p-1.5 sm:p-2 rounded-lg border transition-transform duration-200 shrink-0 ${
               isExpanded
-                ? "bg-slate-800 border-slate-700 rotate-180"
-                : "bg-slate-900 border-ha-border"
+                ? "bg-ha-card-subtle border-ha-border rotate-180"
+                : "bg-ha-card border-ha-border"
             }`}
           >
             <ChevronDown className="h-4 w-4 text-ha-muted" />
@@ -245,10 +247,11 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
 
           {/* Section 1: Hardware & Bus Diagnostics Grid */}
           <div>
-            <div className="text-sm font-semibold text-ha-muted flex items-center gap-2 mb-3">
-              <Activity className="h-4 w-4 text-sky-400" />
-              <span>Hardware & Bus Diagnostics</span>
-            </div>
+            <SectionHeader
+              icon={<Activity className="h-4 w-4 text-sky-400" />}
+              title="Hardware & Bus Diagnostics"
+              className="mb-3"
+            />
             <NodeDiagnosticsGrid node={node} />
           </div>
 
@@ -281,6 +284,6 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
           </div>
         </div>
       )}
-    </div>
+    </OpenCard>
   );
 };

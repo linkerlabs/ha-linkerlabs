@@ -4,6 +4,7 @@ import { UnmanagedBanner, NodeAccordion, FilterPill, isNodeOutdated } from "@/fe
 import { FleetFirmwareBanner } from "@/features/firmware";
 import { ActionModals } from "@/features/node-actions";
 import { LiveTerminalModal } from "@/features/terminal";
+import { OpenCard } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { LinkerLabsLogo } from "@/components/ui/LinkerLabsLogo";
 import {
@@ -136,7 +137,7 @@ export const OpenHVACPanelApp: React.FC = () => {
             className="flex items-center md:hidden"
           />
 
-          <div className="h-10 w-10 rounded-xl bg-slate-900 border border-ha-border flex items-center justify-center p-2 shrink-0 shadow-inner">
+          <div className="h-10 w-10 rounded-xl bg-ha-card-subtle border border-ha-border flex items-center justify-center p-2 shrink-0 shadow-inner">
             <LinkerLabsLogo className="h-5 w-auto" />
           </div>
 
@@ -168,7 +169,7 @@ export const OpenHVACPanelApp: React.FC = () => {
             size="sm"
             disabled={isRefreshing}
             onClick={() => refreshFleet()}
-            className="flex items-center gap-2 text-sm border-ha-border bg-ha-card text-ha-text hover:bg-slate-800 h-9 px-3.5"
+            className="flex items-center gap-2 text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle h-9 px-3.5"
           >
             <RefreshCw
               className={`h-4 w-4 text-sky-400 ${
@@ -210,7 +211,10 @@ export const OpenHVACPanelApp: React.FC = () => {
         <UnmanagedBanner candidates={unmanagedCandidates} />
 
         {/* Search, Filter, and Accordion Controls Bar */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3 bg-ha-card p-2.5 sm:p-3.5 rounded-xl border border-ha-border">
+        <OpenCard
+          padding="sm"
+          className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3"
+        >
           {/* Search Input */}
           <div className="relative flex-1 min-w-[220px]">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ha-muted" />
@@ -276,7 +280,7 @@ export const OpenHVACPanelApp: React.FC = () => {
               )}
             </Button>
           </div>
-        </div>
+        </OpenCard>
 
         {/* Node Accordion Fleet List */}
         {filteredNodes.length === 0 ? (

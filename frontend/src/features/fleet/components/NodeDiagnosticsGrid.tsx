@@ -3,6 +3,7 @@ import type { FleetNode } from "../types";
 import { useNodeTelemetry } from "../hooks/useNodeTelemetry";
 import { useNodeUpdateStatus } from "../hooks/useNodeUpdateStatus";
 import { getFriendlyBrand } from "@/core/utils/formatters";
+import { SectionHeader, MetricTile, BannerBox } from "@/components/layout";
 import {
   Activity,
   Zap,
@@ -63,39 +64,39 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
     <div className="space-y-4">
       {/* Critical Bus & Power Alerts if Detected */}
       {hasAlert && (
-        <div className="p-3.5 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-300 text-sm flex flex-wrap gap-4 items-center">
-          <div className="flex items-center gap-2 font-semibold text-rose-400">
-            <AlertTriangle className="h-4 w-4" />
-            <span>Hardware Diagnostics Alert:</span>
-          </div>
-          {alertMessages.map((msg, i) => (
-            <span key={i}>• {msg}</span>
-          ))}
-        </div>
+        <BannerBox
+          variant="error"
+          icon={<AlertTriangle className="h-4 w-4 text-rose-400" />}
+          title="Hardware Diagnostics Alert:"
+          description={
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              {alertMessages.map((msg, i) => (
+                <span key={i}>• {msg}</span>
+              ))}
+            </div>
+          }
+        />
       )}
 
       {/* SECTION 1: Hardware & Firmware Identity */}
       <div>
-        <div className="text-xs font-bold text-ha-muted uppercase tracking-wider flex items-center gap-1.5 mb-2.5">
-          <ShieldCheck className="h-3.5 w-3.5 text-sky-400" />
-          <span>Hardware & Firmware Identity</span>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+        <SectionHeader
+          icon={<ShieldCheck className="h-3.5 w-3.5 text-sky-400" />}
+          title="Hardware & Firmware Identity"
+        />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {/* Tile 1: HVAC Firmware Engine */}
-          <div className="rounded-lg bg-ha-card border border-ha-border p-3">
-            <span className="text-ha-muted text-xs font-medium flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <Cpu className="h-3.5 w-3.5 text-sky-400" /> HVAC Firmware Engine
-              </span>
+          <MetricTile
+            icon={<Cpu className="h-3.5 w-3.5 text-sky-400" />}
+            label="HVAC Firmware Engine"
+            badge={
               <span className="font-mono text-[11px] uppercase font-semibold px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/25">
                 {node.brand}
               </span>
-            </span>
-            <div className="mt-1">
-              <span className="font-mono text-ha-text font-bold text-sm block truncate">
-                {friendlyBrand}
-              </span>
-              <span className="text-[11px] text-ha-muted block truncate mt-0.5 font-mono">
+            }
+            value={<span className="font-bold">{friendlyBrand}</span>}
+            subValue={
+              <span>
                 Driver:{" "}
                 <span
                   className={
@@ -107,151 +108,135 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
                   {hvacDriver}
                 </span>
               </span>
-            </div>
-          </div>
+            }
+          />
 
           {/* Tile 2: OpenHVAC Firmware Version */}
-          <div className="rounded-lg bg-ha-card border border-ha-border p-3">
-            <span className="text-ha-muted text-xs font-medium flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <GitBranch className="h-3.5 w-3.5 text-purple-400" /> OpenHVAC Firmware
-              </span>
+          <MetricTile
+            icon={<GitBranch className="h-3.5 w-3.5 text-purple-400" />}
+            label="OpenHVAC Firmware"
+            badge={
               <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20 font-medium">
                 {node.latest_release_info?.is_prerelease ? "Pre-release" : "Release"}
               </span>
-            </span>
-            <div className="mt-1 flex items-baseline gap-1.5">
-              <span className="font-mono text-ha-text font-bold text-sm">
-                {displayVersion}
+            }
+            value={
+              <div className="flex items-baseline gap-1.5">
+                <span className="font-bold">{displayVersion}</span>
+                {hasUpdate && (
+                  <span className="text-[11px] font-sans font-medium text-amber-400">
+                    (Update: {targetVersion})
+                  </span>
+                )}
+              </div>
+            }
+            subValue={
+              <span>
+                Commit: <span className="text-ha-text font-medium">{commitTag}</span>
               </span>
-              {hasUpdate && (
-                <span className="text-[11px] font-sans font-medium text-amber-400">
-                  (Update: {targetVersion})
-                </span>
-              )}
-            </div>
-            <span className="font-mono text-ha-muted text-[11px] block truncate mt-0.5">
-              Commit: <span className="text-slate-300">{commitTag}</span>
-            </span>
-          </div>
+            }
+          />
 
           {/* Tile 3: PCB Revision */}
-          <div className="rounded-lg bg-ha-card border border-ha-border p-3">
-            <span className="text-ha-muted text-xs font-medium flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <Layers className="h-3.5 w-3.5 text-emerald-400" /> PCB Revision
-              </span>
-              <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700/60 font-medium">
+          <MetricTile
+            icon={<Layers className="h-3.5 w-3.5 text-emerald-400" />}
+            label="PCB Revision"
+            badge={
+              <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-ha-card-subtle text-ha-text border border-ha-border font-medium">
                 {node.board_rev || "Rev 1.0"}
               </span>
-            </span>
-            <div className="mt-1">
-              <span className="font-mono text-ha-text font-semibold text-sm block truncate">
-                {node.model || "OpenHVAC Controller"}
+            }
+            value={node.model || "OpenHVAC Controller"}
+            subValue={
+              <span>
+                MAC: <span className="text-ha-text font-medium">{node.mac}</span>
               </span>
-              <span className="font-mono text-ha-muted text-[11px] block truncate mt-0.5">
-                MAC: <span className="text-slate-300">{node.mac}</span>
-              </span>
-            </div>
-          </div>
+            }
+          />
         </div>
       </div>
 
       {/* SECTION 2: Pre-Flight System & Safety Readiness */}
       <div>
-        <div className="text-xs font-bold text-ha-muted uppercase tracking-wider flex items-center gap-1.5 mb-2.5">
-          <Activity className="h-3.5 w-3.5 text-sky-400" />
-          <span>Pre-Flight System & Safety Readiness</span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+        <SectionHeader
+          icon={<Activity className="h-3.5 w-3.5 text-sky-400" />}
+          title="Pre-Flight System & Safety Readiness"
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* Tile 1: 3V3 Supply Rail */}
-          <div className="rounded-lg bg-ha-card border border-ha-border p-3">
-            <span className="text-ha-muted text-xs font-medium flex items-center gap-1.5">
+          <MetricTile
+            icon={
               <Zap
                 className={`h-3.5 w-3.5 ${
                   voltage.isFault ? "text-rose-400" : "text-emerald-400"
                 }`}
-              />{" "}
-              3V3 Rail Voltage
-            </span>
-            <div className="mt-1 flex items-center gap-2">
-              <span className="font-mono text-ha-text font-semibold text-sm">
-                {voltage.raw}
-              </span>
-              {node.is_online !== false && voltage.health.label !== "Offline" && (
-                <span
-                  className={`text-[11px] px-1.5 py-0.5 rounded font-sans font-medium ${
-                    voltage.isFault
-                      ? "bg-rose-500/20 text-rose-300"
-                      : "bg-emerald-500/10 text-emerald-400"
-                  }`}
-                >
-                  {voltage.health.label}
-                </span>
-              )}
-            </div>
-          </div>
+              />
+            }
+            label="3V3 Rail Voltage"
+            value={
+              <div className="flex items-center gap-2">
+                <span>{voltage.raw}</span>
+                {node.is_online !== false && voltage.health.label !== "Offline" && (
+                  <span
+                    className={`text-[11px] px-1.5 py-0.5 rounded font-sans font-medium ${
+                      voltage.isFault
+                        ? "bg-rose-500/20 text-rose-300"
+                        : "bg-emerald-500/10 text-emerald-400"
+                    }`}
+                  >
+                    {voltage.health.label}
+                  </span>
+                )}
+              </div>
+            }
+          />
 
           {/* Tile 2: Wi-Fi RSSI & LAN Socket */}
-          <div className="rounded-lg bg-ha-card border border-ha-border p-3">
-            <span className="text-ha-muted text-xs font-medium flex items-center gap-1.5">
-              <Wifi className={`h-3.5 w-3.5 ${network.wifiSignal.color}`} /> Wi-Fi & LAN
-            </span>
-            <div className="mt-1 flex items-baseline justify-between gap-1">
-              <span className={`font-mono font-semibold text-sm ${network.wifiSignal.color}`}>
+          <MetricTile
+            icon={<Wifi className={`h-3.5 w-3.5 ${network.wifiSignal.color}`} />}
+            label="Wi-Fi & LAN"
+            value={
+              <span className={network.wifiSignal.color}>
                 {network.wifiSignal.label}
               </span>
-              <span className="font-mono text-[11px] text-ha-muted truncate">
-                {network.host}:{network.port}
-              </span>
-            </div>
-          </div>
+            }
+            subValue={`${network.host}:${network.port}`}
+          />
 
           {/* Tile 3: Dual Boot Partition (Ping-Pong) */}
-          <div className="rounded-lg bg-ha-card border border-ha-border p-3">
-            <span className="text-ha-muted text-xs font-medium flex items-center gap-1.5">
-              <Layers className="h-3.5 w-3.5 text-sky-400" /> Boot Partition
-            </span>
-            <div className="mt-1 flex items-baseline justify-between gap-1">
-              <span className="font-mono text-sky-400 font-semibold text-sm">
-                {silicon.activeSlot}
-              </span>
-              <span className="text-[11px] text-ha-muted font-mono">
-                Target: {silicon.activeSlot === "ota_0" ? "ota_1" : "ota_0"}
-              </span>
-            </div>
-          </div>
+          <MetricTile
+            icon={<Layers className="h-3.5 w-3.5 text-sky-400" />}
+            label="Boot Partition"
+            value={<span className="text-sky-400">{silicon.activeSlot}</span>}
+            subValue={`Target: ${silicon.activeSlot === "ota_0" ? "ota_1" : "ota_0"}`}
+          />
 
           {/* Tile 4: HVAC Bus Cable */}
-          <div className="rounded-lg bg-ha-card border border-ha-border p-3">
-            <span className="text-ha-muted text-xs font-medium flex items-center gap-1.5">
+          <MetricTile
+            icon={
               <Cable
                 className={`h-3.5 w-3.5 ${
                   bus.isHealthy ? "text-emerald-400" : "text-ha-muted"
                 }`}
-              />{" "}
-              HVAC Bus Cable
-            </span>
-            <div className="mt-1 flex items-baseline justify-between gap-1">
-              <span className="text-ha-text font-semibold text-sm">
-                {bus.cableDisconnected ? (
-                  <span className="text-rose-400">Disconnected</span>
-                ) : bus.polarityReversed ? (
-                  <span className="text-amber-400">Inverted</span>
-                ) : bus.isHealthy ? (
-                  <span className="text-emerald-400 flex items-center gap-1">
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    Active
-                  </span>
-                ) : (
-                  <span className="text-ha-muted font-normal">Offline</span>
-                )}
-              </span>
-              <span className="text-[11px] text-ha-muted truncate">
-                {network.uptime}
-              </span>
-            </div>
-          </div>
+              />
+            }
+            label="HVAC Bus Cable"
+            value={
+              bus.cableDisconnected ? (
+                <span className="text-rose-400">Disconnected</span>
+              ) : bus.polarityReversed ? (
+                <span className="text-amber-400">Inverted</span>
+              ) : bus.isHealthy ? (
+                <span className="text-emerald-400 flex items-center gap-1 font-sans">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Active
+                </span>
+              ) : (
+                <span className="text-ha-muted font-normal">Offline</span>
+              )
+            }
+            subValue={network.uptime}
+          />
         </div>
       </div>
     </div>

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import type { UnmanagedCandidate } from "../types";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { Button } from "@/components/ui/button";
+import { BannerBox } from "@/components/layout";
 import { Zap, Loader2, Check } from "lucide-react";
 
 interface UnmanagedBannerProps {
@@ -34,42 +35,50 @@ export const UnmanagedBanner: React.FC<UnmanagedBannerProps> = ({ candidates }) 
         const isAdopted = adoptedIds.has(c.entry_id);
 
         return (
-          <div
+          <BannerBox
             key={c.entry_id}
-            className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-          >
-            <div className="flex items-start gap-3">
-              <div className="p-2 rounded-lg bg-amber-500/20 text-amber-400 shrink-0">
+            variant="warning"
+            icon={
+              <div className="p-2 rounded-lg bg-amber-500/20 text-amber-400">
                 <Zap className="h-4 w-4" />
               </div>
-              <div>
-                <div className="text-sm font-semibold text-amber-300 flex items-center gap-2">
-                  <span>Unmanaged Controller Detected: {c.title}</span>
-                  <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200">
-                    {c.brand.toUpperCase()}
-                  </span>
-                </div>
-                <div className="text-xs text-amber-200/80 mt-0.5">
-                  Host: <span className="font-mono text-amber-100">{c.host}</span> • MAC:{" "}
-                  <span className="font-mono text-amber-100">{c.mac}</span>. Ready for LinkerLabs supervisor adoption.
-                </div>
+            }
+            title={
+              <div className="flex items-center gap-2">
+                <span>Unmanaged Controller Detected: {c.title}</span>
+                <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200">
+                  {c.brand.toUpperCase()}
+                </span>
               </div>
-            </div>
-
-            <Button
-              size="sm"
-              disabled={isAdopting || isAdopted}
-              onClick={() => handleAdopt(c)}
-              className="text-xs bg-amber-600 hover:bg-amber-500 text-white shrink-0 font-medium flex items-center gap-1.5 self-start sm:self-center"
-            >
-              {isAdopting ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : isAdopted ? (
-                <Check className="h-3.5 w-3.5 text-emerald-300" />
-              ) : null}
-              <span>{isAdopted ? "Adopted" : isAdopting ? "Adopting..." : "Adopt into LinkerLabs"}</span>
-            </Button>
-          </div>
+            }
+            description={
+              <div>
+                Host: <span className="font-mono text-amber-100">{c.host}</span> • MAC:{" "}
+                <span className="font-mono text-amber-100">{c.mac}</span>. Ready for LinkerLabs supervisor adoption.
+              </div>
+            }
+            actions={
+              <Button
+                size="sm"
+                disabled={isAdopting || isAdopted}
+                onClick={() => handleAdopt(c)}
+                className="text-xs bg-amber-600 hover:bg-amber-500 text-white shrink-0 font-medium flex items-center gap-1.5"
+              >
+                {isAdopting ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : isAdopted ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-300" />
+                ) : null}
+                <span>
+                  {isAdopted
+                    ? "Adopted"
+                    : isAdopting
+                    ? "Adopting..."
+                    : "Adopt into LinkerLabs"}
+                </span>
+              </Button>
+            }
+          />
         );
       })}
     </div>

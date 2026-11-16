@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import type { FleetNode } from "../types";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { Button } from "@/components/ui/button";
+import { SectionHeader, MetricTile } from "@/components/layout";
 import {
   Cpu,
   Zap,
@@ -78,52 +79,50 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
 
   return (
     <div className="space-y-4 pt-2 border-t border-ha-border/60">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Activity className="h-4 w-4 text-sky-400" />
-          <span className="text-xs font-semibold uppercase tracking-wider text-ha-muted">
-            Advanced On-Demand Diagnostics & Field Notes
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            isLoading={isTogglingDebug}
-            loadingText={node.is_verbose_debug ? "Disabling..." : "Enabling..."}
-            disabled={node.is_online === false}
-            onClick={() => setVerboseDebug(node.entry_id, !node.is_verbose_debug)}
-            title="Automatically reverts to OFF when tab or panel is closed"
-            className={`h-7 px-2.5 text-xs font-medium border transition ${
-              node.is_verbose_debug
-                ? "bg-amber-500/20 text-amber-300 border-amber-500/50 hover:bg-amber-500/30"
-                : "bg-ha-card text-ha-muted border-ha-border hover:bg-ha-border/40"
-            }`}
-          >
-            <span
-              className={`h-2 w-2 rounded-full mr-1.5 ${
-                node.is_verbose_debug ? "bg-amber-400 animate-pulse" : "bg-slate-500"
+      <SectionHeader
+        icon={<Activity className="h-4 w-4 text-sky-400" />}
+        title="Advanced On-Demand Diagnostics & Field Notes"
+        actions={
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              isLoading={isTogglingDebug}
+              loadingText={node.is_verbose_debug ? "Disabling..." : "Enabling..."}
+              disabled={node.is_online === false}
+              onClick={() => setVerboseDebug(node.entry_id, !node.is_verbose_debug)}
+              title="Automatically reverts to OFF when tab or panel is closed"
+              className={`h-7 px-2.5 text-xs font-medium border transition ${
+                node.is_verbose_debug
+                  ? "bg-amber-500/20 text-amber-300 border-amber-500/50 hover:bg-amber-500/30"
+                  : "bg-ha-card text-ha-muted border-ha-border hover:bg-ha-border/40"
               }`}
-            />
-            Verbose Debug {node.is_verbose_debug ? "ON" : "OFF"}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            isLoading={isFetching}
-            loadingText="Refreshing..."
-            disabled={node.is_online === false}
-            onClick={handleFetch}
-            leftIcon={!isFetching ? <RotateCw className="h-3 w-3 text-sky-400" /> : undefined}
-            className="h-7 px-2.5 text-xs font-medium bg-ha-card border-ha-border hover:bg-ha-border/40 text-ha-text"
-          >
-            {node.is_online === false ? "Offline" : "Fetch Telemetry"}
-          </Button>
-        </div>
-      </div>
+            >
+              <span
+                className={`h-2 w-2 rounded-full mr-1.5 ${
+                  node.is_verbose_debug ? "bg-amber-400 animate-pulse" : "bg-slate-500"
+                }`}
+              />
+              Verbose Debug {node.is_verbose_debug ? "ON" : "OFF"}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              isLoading={isFetching}
+              loadingText="Refreshing..."
+              disabled={node.is_online === false}
+              onClick={handleFetch}
+              leftIcon={!isFetching ? <RotateCw className="h-3 w-3 text-sky-400" /> : undefined}
+              className="h-7 px-2.5 text-xs font-medium bg-ha-card border-ha-border hover:bg-ha-border/40 text-ha-text"
+            >
+              {node.is_online === false ? "Offline" : "Fetch Telemetry"}
+            </Button>
+          </div>
+        }
+      />
 
       {fetchError && (
-        <div className="p-2.5 rounded text-xs border border-rose-500/30 bg-rose-500/10 text-rose-300 flex items-center gap-2">
+        <div className="p-2.5 rounded-lg text-xs border border-rose-500/30 bg-rose-500/10 text-rose-300 flex items-center gap-2">
           <AlertCircle className="h-3.5 w-3.5 text-rose-400 shrink-0" />
           <span>{fetchError}</span>
         </div>
@@ -133,79 +132,63 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
       {hasAdv ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-xs">
           {/* Cold Boot Voltage */}
-          <div className="rounded bg-ha-card/60 border border-ha-border/70 p-2.5">
-            <span className="text-ha-muted flex items-center gap-1 font-medium">
-              <Zap className="h-3 w-3 text-sky-400" /> Cold Voltage
-            </span>
-            <span className="font-mono font-semibold text-ha-text block mt-1">
-              {adv.cold_voltage != null
+          <MetricTile
+            icon={<Zap className="h-3 w-3 text-sky-400" />}
+            label="Cold Voltage"
+            value={
+              adv.cold_voltage != null
                 ? `${Number(adv.cold_voltage).toFixed(2)} V`
                 : adv.v_cold_mv != null
                 ? `${(adv.v_cold_mv / 1000).toFixed(2)} V`
-                : "—"}
-            </span>
-          </div>
+                : "—"
+            }
+          />
 
           {/* Voltage Dip (mV) */}
-          <div className="rounded bg-ha-card/60 border border-ha-border/70 p-2.5">
-            <span className="text-ha-muted flex items-center gap-1 font-medium">
-              <Zap className="h-3 w-3 text-amber-400" /> Max RF Dip
-            </span>
-            <span className="font-mono font-semibold text-ha-text block mt-1">
-              {adv.voltage_dip_mv != null ? `${adv.voltage_dip_mv} mV` : "—"}
-            </span>
-          </div>
+          <MetricTile
+            icon={<Zap className="h-3 w-3 text-amber-400" />}
+            label="Max RF Dip"
+            value={adv.voltage_dip_mv != null ? `${adv.voltage_dip_mv} mV` : "—"}
+          />
 
           {/* Framing Errors */}
-          <div className="rounded bg-ha-card/60 border border-ha-border/70 p-2.5">
-            <span className="text-ha-muted flex items-center gap-1 font-medium">
-              <Activity className="h-3 w-3 text-purple-400" /> Framing Errs
-            </span>
-            <span
-              className={`font-mono font-semibold block mt-1 ${
-                adv.framing_errors > 0 ? "text-amber-400" : "text-emerald-400"
-              }`}
-            >
-              {adv.framing_errors ?? 0}
-            </span>
-          </div>
+          <MetricTile
+            icon={<Activity className="h-3 w-3 text-purple-400" />}
+            label="Framing Errs"
+            value={
+              <span className={adv.framing_errors > 0 ? "text-amber-400" : "text-emerald-400"}>
+                {adv.framing_errors ?? 0}
+              </span>
+            }
+          />
 
           {/* Parity Errors */}
-          <div className="rounded bg-ha-card/60 border border-ha-border/70 p-2.5">
-            <span className="text-ha-muted flex items-center gap-1 font-medium">
-              <Activity className="h-3 w-3 text-purple-400" /> Parity Errs
-            </span>
-            <span
-              className={`font-mono font-semibold block mt-1 ${
-                adv.parity_errors > 0 ? "text-amber-400" : "text-emerald-400"
-              }`}
-            >
-              {adv.parity_errors ?? 0}
-            </span>
-          </div>
+          <MetricTile
+            icon={<Activity className="h-3 w-3 text-purple-400" />}
+            label="Parity Errs"
+            value={
+              <span className={adv.parity_errors > 0 ? "text-amber-400" : "text-emerald-400"}>
+                {adv.parity_errors ?? 0}
+              </span>
+            }
+          />
 
           {/* Free Heap */}
-          <div className="rounded bg-ha-card/60 border border-ha-border/70 p-2.5">
-            <span className="text-ha-muted flex items-center gap-1 font-medium">
-              <Cpu className="h-3 w-3 text-sky-400" /> Free Heap
-            </span>
-            <span className="font-mono font-semibold text-ha-text block mt-1">
-              {adv.free_heap_kb != null ? `${Number(adv.free_heap_kb).toFixed(0)} KB` : "—"}
-            </span>
-          </div>
+          <MetricTile
+            icon={<Cpu className="h-3 w-3 text-sky-400" />}
+            label="Free Heap"
+            value={adv.free_heap_kb != null ? `${Number(adv.free_heap_kb).toFixed(0)} KB` : "—"}
+          />
 
           {/* Min Heap */}
-          <div className="rounded bg-ha-card/60 border border-ha-border/70 p-2.5">
-            <span className="text-ha-muted flex items-center gap-1 font-medium">
-              <HardDrive className="h-3 w-3 text-ha-muted" /> Min Heap
-            </span>
-            <span className="font-mono font-semibold text-ha-text block mt-1">
-              {adv.min_heap_kb != null ? `${Number(adv.min_heap_kb).toFixed(0)} KB` : "—"}
-            </span>
-          </div>
+          <MetricTile
+            icon={<HardDrive className="h-3 w-3 text-ha-muted" />}
+            label="Min Heap"
+            value={adv.min_heap_kb != null ? `${Number(adv.min_heap_kb).toFixed(0)} KB` : "—"}
+          />
         </div>
       ) : (
-        <div className="p-3 rounded bg-ha-card/40 border border-ha-border/60 text-xs text-ha-muted flex items-center justify-between">
+        <div className="p-3 rounded-lg bg-ha-card-subtle border border-ha-border/60 text-xs text-ha-muted flex items-center justify-between">
           <span>No on-demand telemetry captured yet. Click "Fetch Telemetry" to sample live silicon and bus metrics.</span>
         </div>
       )}
@@ -289,20 +272,20 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-ha-text pt-1">
-            <div className="bg-ha-border/10 p-2 rounded">
+            <div className="bg-ha-card-subtle border border-ha-border/60 p-2.5 rounded-lg">
               <span className="text-[11px] text-ha-muted block">Indoor Model:</span>
               <span className="font-medium">{node.indoor_model || "—"}</span>
             </div>
-            <div className="bg-ha-border/10 p-2 rounded">
+            <div className="bg-ha-card-subtle border border-ha-border/60 p-2.5 rounded-lg">
               <span className="text-[11px] text-ha-muted block">Outdoor Model:</span>
               <span className="font-medium">{node.outdoor_model || "—"}</span>
             </div>
-            <div className="bg-ha-border/10 p-2 rounded">
+            <div className="bg-ha-card-subtle border border-ha-border/60 p-2.5 rounded-lg">
               <span className="text-[11px] text-ha-muted block">Location / Circuit:</span>
               <span className="font-medium">{node.location_tag || "—"}</span>
             </div>
             {node.custom_notes && (
-              <div className="sm:col-span-3 bg-ha-border/10 p-2 rounded">
+              <div className="sm:col-span-3 bg-ha-card-subtle border border-ha-border/60 p-2.5 rounded-lg">
                 <span className="text-[11px] text-ha-muted block">Field Notes:</span>
                 <span className="font-sans whitespace-pre-wrap">{node.custom_notes}</span>
               </div>

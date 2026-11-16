@@ -17,6 +17,7 @@ import {
   useNodeUpdateStatus,
 } from "@/features/fleet";
 import { FirmwareFlashControl } from "@/features/firmware";
+import { OpenCard, CardHeaderLockup } from "@/components/layout";
 import { LinkerLabsLogo } from "@/components/ui/LinkerLabsLogo";
 import { CheckCircle2, Bug } from "lucide-react";
 
@@ -283,7 +284,7 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
   ]);
 
   return (
-    <div className="rounded-xl border border-ha-border bg-ha-card text-ha-text shadow-sm p-4 space-y-4 font-sans select-none overflow-hidden">
+    <OpenCard padding="default" className="space-y-4 select-none overflow-hidden">
       {/* Dev Integration Debug Drawer (Spawns at the very top of container) */}
       {__ENABLE_DEBUG_DRAWER__ && isDebugOpen && (
         <IntegrationDebugDrawer
@@ -293,38 +294,34 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
       )}
 
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="h-8 w-8 rounded-lg bg-slate-900 border border-ha-border flex items-center justify-center p-1.5 shrink-0 shadow-inner">
+      <CardHeaderLockup
+        icon={
+          <div className="h-8 w-8 rounded-lg bg-ha-card-subtle border border-ha-border flex items-center justify-center p-1.5 shrink-0 shadow-inner">
             <LinkerLabsLogo className="h-4 w-auto" />
           </div>
-          <div>
-            <h3 className="text-sm font-semibold text-ha-text tracking-tight">
-              {deviceTitle}
-            </h3>
-            <p className="text-[11px] text-ha-muted">
-              {subtitleParts.join(" • ")}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <HwRevisionBadge rev={hwRevision} />
-          {__ENABLE_DEBUG_DRAWER__ && (
-            <button
-              type="button"
-              onClick={() => setIsDebugOpen(!isDebugOpen)}
-              className={`p-1.5 rounded-lg border transition ${
-                isDebugOpen
-                  ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
-                  : "bg-ha-card text-ha-muted border-ha-border hover:bg-ha-border/40 hover:text-ha-text"
-              }`}
-              title="Toggle Integration & Telemetry Debugger (Dev)"
-            >
-              <Bug className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-      </div>
+        }
+        title={deviceTitle}
+        subtitle={subtitleParts.join(" • ")}
+        actions={
+          <>
+            <HwRevisionBadge rev={hwRevision} />
+            {__ENABLE_DEBUG_DRAWER__ && (
+              <button
+                type="button"
+                onClick={() => setIsDebugOpen(!isDebugOpen)}
+                className={`p-1.5 rounded-lg border transition ${
+                  isDebugOpen
+                    ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
+                    : "bg-ha-card text-ha-muted border-ha-border hover:bg-ha-border/40 hover:text-ha-text"
+                }`}
+                title="Toggle Integration & Telemetry Debugger (Dev)"
+              >
+                <Bug className="h-4 w-4" />
+              </button>
+            )}
+          </>
+        }
+      />
 
       {/* Badges Bar */}
       <div className="flex flex-wrap items-center gap-1.5">
@@ -379,6 +376,6 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
         buttonLabel="Flash Engine via LAN"
         compact
       />
-    </div>
+    </OpenCard>
   );
 };

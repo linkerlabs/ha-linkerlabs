@@ -25,6 +25,8 @@
 
 :host,
 :root,
+.ha-react-app-root,
+.ha-react-portal-root,
 .openhvac-scope,
 #ha-portal-root {
   --radius: 0.5rem;

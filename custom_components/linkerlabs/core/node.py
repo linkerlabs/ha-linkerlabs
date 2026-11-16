@@ -675,11 +675,16 @@ class OpenHVACNodeController:
                 for b in catalog.brands.values()
             ]
 
-            # Populate brand_available_versions mapping from history
-            self.brand_available_versions = {
-                b_key: [h.version for h in b_val.history]
-                for b_key, b_val in catalog.brands.items()
-            }
+            # Populate brand_available_versions mapping from history or fallback to stable/prerelease
+            brand_map: dict[str, list[str]] = {}
+            for b_key, b_val in catalog.brands.items():
+                vers = [h.version for h in b_val.history]
+                if not vers:
+                    for rel in (b_val.stable, b_val.prerelease):
+                        if rel and rel.version not in vers:
+                            vers.append(rel.version)
+                brand_map[b_key] = vers
+            self.brand_available_versions = brand_map
 
             brand_data = catalog.brands.get(self.brand)
             if brand_data:
@@ -741,3 +746,5 @@ class OpenHVACNodeController:
                 )
 
         self.async_notify_listeners()
+        if self.hub:
+            self.hub.async_dispatch("node_updated", {"node": self.to_dict()})

@@ -153,10 +153,11 @@ class FirmwareDownloader:
                             if resp.status == 200:
                                 raw_bytes = await resp.read()
                                 data = json.loads(raw_bytes.decode("utf-8"))
-                                tag_cache.parent.mkdir(parents=True, exist_ok=True)
-                                await self.hass.async_add_executor_job(
-                                    tag_cache.write_text, json.dumps(data), "utf-8"
-                                )
+                                def _save_manifest() -> None:
+                                    tag_cache.parent.mkdir(parents=True, exist_ok=True)
+                                    tag_cache.write_text(json.dumps(data), "utf-8")
+
+                                await self.hass.async_add_executor_job(_save_manifest)
                                 return data
                             _LOGGER.warning(
                                 "Downloading manifest from %s returned HTTP %d",
@@ -165,16 +166,6 @@ class FirmwareDownloader:
                             )
                     except Exception as err:
                         _LOGGER.debug("Remote manifest download failed: %s", err)
-
-        # 4. Fallback to root manifest ONLY if no specific release tag was requested
-        if not release_tag:
-            root_manifest = Path(__file__).parents[2] / MANIFEST_FILENAME
-            if root_manifest.exists():
-                try:
-                    content = await self.hass.async_add_executor_job(root_manifest.read_text, "utf-8")
-                    return json.loads(content)
-                except Exception as err:
-                    _LOGGER.debug("Error reading root manifest: %s", err)
 
         return None
 
@@ -461,10 +452,11 @@ class FirmwareDownloader:
                         # Gate 2: Pre-flight SHA-256 verification
                         computed_sha = hashlib.sha256(content).hexdigest()
                         if computed_sha == expected_sha256:
-                            storage_file.parent.mkdir(parents=True, exist_ok=True)
-                            await self.hass.async_add_executor_job(
-                                storage_file.write_bytes, content
-                            )
+                            def _save_binary() -> None:
+                                storage_file.parent.mkdir(parents=True, exist_ok=True)
+                                storage_file.write_bytes(content)
+
+                            await self.hass.async_add_executor_job(_save_binary)
                             _LOGGER.info(
                                 "Successfully downloaded and verified %s (%d bytes)",
                                 target_filename,

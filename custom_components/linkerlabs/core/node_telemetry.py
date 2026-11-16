@@ -137,9 +137,6 @@ class NodeTelemetryManager:
             get_cached_fn=lambda: dict(self.advanced_telemetry or self.last_telemetry_snapshot),
             on_data_fn=self.handle_telemetry_event,
         )
-        if cached:
-            cached["_cached"] = True
-        return cached
 
     @property
     def state(self) -> TelemetryState:

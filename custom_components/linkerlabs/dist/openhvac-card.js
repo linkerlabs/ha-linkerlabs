@@ -2777,7 +2777,7 @@ const mo = ({
     }), w;
   }, [s]), F = B.useMemo(() => {
     const w = u.toLowerCase();
-    return o && o[w] !== void 0 ? o[w] : i;
+    return o && Array.isArray(o[w]) && o[w].length > 0 ? o[w] : i;
   }, [o, u, i]), H = F.length > 0, O = h ? h.includes("-") : !1;
   return B.useEffect(() => {
     H && (!h || !F.includes(h)) && _(F[0]);

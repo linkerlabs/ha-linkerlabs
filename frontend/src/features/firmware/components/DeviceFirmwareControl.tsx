@@ -68,7 +68,11 @@ export const DeviceFirmwareControl: React.FC<DeviceFirmwareControlProps> = ({
   // Sourced strictly from Git for selected brand
   const versionOptions = React.useMemo(() => {
     const brandKey = selectedBrand.toLowerCase();
-    if (brandAvailableVersions && brandAvailableVersions[brandKey] !== undefined) {
+    if (
+      brandAvailableVersions &&
+      Array.isArray(brandAvailableVersions[brandKey]) &&
+      brandAvailableVersions[brandKey].length > 0
+    ) {
       return brandAvailableVersions[brandKey];
     }
     return availableVersions;

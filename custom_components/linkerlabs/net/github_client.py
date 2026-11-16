@@ -51,19 +51,16 @@ class GitHubReleaseManager:
         """Initialize the release manager facade."""
         self.hass = hass
         self._cache_dir: Path = Path(hass.config.path(".storage", CACHE_DIR_NAME))
-        self._releases_dir: Path = Path(__file__).parents[1] / "releases"
 
         self.api = GitHubApiClient(
             hass=hass,
             cache_dir=self._cache_dir,
-            releases_dir=self._releases_dir,
             token=token,
         )
         self.downloader = FirmwareDownloader(
             hass=hass,
             api_client=self.api,
             cache_dir=self._cache_dir,
-            releases_dir=self._releases_dir,
         )
 
     def _resolve_token(self) -> str | None:

@@ -432,6 +432,9 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
 
         await self.async_probe_nodes()
         self.async_dispatch("candidates_updated", {"candidates": self.get_unmanaged_candidates()})
+        for node in list(self._nodes.values()):
+            if hasattr(node, "to_dict"):
+                self.async_dispatch("node_updated", {"node": node.to_dict()})
 
     async def async_adopt_candidate(self, candidate_entry_id: str) -> bool:
         """Adopt an unmanaged ESPHome OpenHVAC candidate by triggering a companion discovery flow."""

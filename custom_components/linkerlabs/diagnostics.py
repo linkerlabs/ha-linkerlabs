@@ -62,7 +62,7 @@ async def async_get_config_entry_diagnostics(
             "available_brands": coordinator.available_brands,
             "last_github_check": (
                 coordinator._last_github_check.isoformat()
-                if coordinator._last_github_check
+                if getattr(coordinator, "_last_github_check", None)
                 else None
             ),
         },

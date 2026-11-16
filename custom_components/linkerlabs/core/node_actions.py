@@ -98,18 +98,6 @@ class NodeActionsManager:
                     "status": status,
                 },
             )
-            # Legacy event bridge for UI progress modals listening on ota_progress
-            self.node.hub.async_dispatch(
-                "ota_progress",
-                {
-                    "node_id": self.node.node_id,
-                    "entry_id": self.node.entry_id,
-                    "in_progress": self.action_in_progress,
-                    "state": self._state.value,
-                    "progress": progress,
-                    "status": status,
-                },
-            )
 
     async def async_restart(self) -> bool:
         """Trigger controller restart over ESPHome Native API or child restart button."""

@@ -39,7 +39,7 @@ class GitHubApiClient:
         self,
         hass: HomeAssistant,
         cache_dir: Path,
-        releases_dir: Path,
+        releases_dir: Path | None = None,
         token: str | None = None,
     ) -> None:
         """Initialize the API client."""
@@ -146,12 +146,6 @@ class GitHubApiClient:
             except Exception as err:
                 _LOGGER.debug("Error reading cached releases.json: %s", err)
 
-        # 2. Fallback: dynamic scan of bundled releases/*/ directories
-        dynamic_releases = await self.hass.async_add_executor_job(self._scan_local_releases_dir)
-        if dynamic_releases:
-            self._cached_releases = dynamic_releases
-            return self._cached_releases
-
         return []
 
     async def async_get_channels(self, force_refresh: bool = False) -> dict[str, Any] | None:
@@ -212,34 +206,6 @@ class GitHubApiClient:
                 _LOGGER.debug("Error reading cached channels.json: %s", err)
 
         return self._cached_channels
-
-    def _scan_local_releases_dir(self) -> list[dict[str, Any]]:
-        """Synchronously scan the bundled releases/ folder structure."""
-        results: list[dict[str, Any]] = []
-        if not self._releases_dir.exists():
-            return results
-
-        for child in sorted(self._releases_dir.iterdir(), reverse=True):
-            if child.is_dir() and (child / MANIFEST_FILENAME).exists():
-                tag = child.name
-                assets = [{"name": f.name} for f in child.iterdir() if f.is_file()]
-                changelog_file = child / "CHANGELOG.md"
-                body = f"Official differential firmware images for OpenHVAC {tag}."
-                if changelog_file.exists():
-                    try:
-                        body = changelog_file.read_text(encoding="utf-8")
-                    except Exception as err:
-                        _LOGGER.debug("Could not read changelog for %s: %s", tag, err)
-
-                results.append({
-                    "tag_name": tag,
-                    "name": f"{tag} — LinkerLabs OpenHVAC Release",
-                    "published_at": "2026-11-10T18:00:00Z",
-                    "html_url": f"https://github.com/{GITHUB_FIRMWARE_REPO}/releases/tag/{tag}",
-                    "body": body,
-                    "assets": assets,
-                })
-        return results
 
     async def async_get_release_notes(
         self, release_tag: str | None = None, brand: str | None = None

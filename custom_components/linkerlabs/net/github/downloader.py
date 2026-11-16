@@ -41,7 +41,7 @@ class FirmwareDownloader:
         hass: HomeAssistant,
         api_client: GitHubApiClient,
         cache_dir: Path,
-        releases_dir: Path,
+        releases_dir: Path | None = None,
     ) -> None:
         """Initialize the downloader."""
         self.hass = hass
@@ -107,16 +107,7 @@ class FirmwareDownloader:
             except Exception as err:
                 _LOGGER.debug("Error reading cached tag manifest: %s", err)
 
-        # 2. Check bundled release structure: releases/{tag}/release_manifest.json
-        bundled_tag_manifest = self._releases_dir / clean_tag / MANIFEST_FILENAME
-        if bundled_tag_manifest.exists():
-            try:
-                content = await self.hass.async_add_executor_job(bundled_tag_manifest.read_text, "utf-8")
-                return json.loads(content)
-            except Exception as err:
-                _LOGGER.debug("Error reading bundled tag manifest: %s", err)
-
-        # 3. Check if remote download is possible from GitHub Releases
+        # 2. Check if remote download is possible from GitHub Releases
         releases = await self.api.async_get_releases(force_refresh=force_refresh)
         target_release = next((r for r in releases if r.get("tag_name") == raw_tag), None)
         if not target_release:
@@ -369,27 +360,7 @@ class FirmwareDownloader:
             except OSError:
                 pass
 
-        # 2. Tier 2: Check bundled release folder structure (releases/{tag}/{filename})
-        bundled_file = self._releases_dir / clean_tag / target_filename
-        if bundled_file.exists():
-            computed = await self.hass.async_add_executor_job(
-                self._compute_file_sha256, bundled_file
-            )
-            if computed == expected_sha256:
-                _LOGGER.info(
-                    "Using bundled release binary %s (SHA-256 valid: %s...)",
-                    bundled_file.name,
-                    expected_sha256[:10],
-                )
-                return bundled_file, expected_sha256
-            _LOGGER.warning(
-                "Bundled binary %s checksum mismatch (got %s, expected %s)",
-                bundled_file.name,
-                computed,
-                expected_sha256,
-            )
-
-        # 3. Remote download
+        # 2. Remote download
         target_tag = (
             channel_rel.tag if channel_rel and channel_rel.tag else release_tag
         ) or clean_tag

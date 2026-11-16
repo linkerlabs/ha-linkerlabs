@@ -53,11 +53,23 @@ async def ws_flash_node(
 
     try:
         clean_mac_val = getattr(target_node, "clean_mac", clean_mac(entry_id))
+
+        async def _run_flash() -> None:
+            try:
+                await target_node.async_flash_target_firmware(
+                    brand=target_brand,
+                    version=target_version,
+                )
+            except Exception as err:
+                _LOGGER.debug(
+                    "Background OTA flash task completed with error for %s: %s",
+                    getattr(target_node, "mac", entry_id),
+                    err,
+                )
+
         hass.async_create_task(
-            target_node.async_flash_target_firmware(
-                brand=target_brand,
-                version=target_version,
-            )
+            _run_flash(),
+            name=f"openhvac_flash_{clean_mac_val}",
         )
         connection.send_result(
             msg["id"],

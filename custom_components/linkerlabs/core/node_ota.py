@@ -236,9 +236,11 @@ class NodeOtaManager:
                     running_ver = telemetry.get("firmware_version") or self.node.installed_version
 
                     if running_slot == target_slot or running_ver == version_to_flash:
-                        self.node.active_slot = running_slot
-                        self.node.installed_version = running_ver
-                        self.node.brand = brand_to_flash
+                        self.node.async_persist_firmware_state(
+                            firmware_version=running_ver,
+                            active_slot=running_slot,
+                            brand=brand_to_flash,
+                        )
                         final_status = f"Updated successfully to {brand_to_flash} {version_to_flash} ({running_slot})"
                         is_success = True
                         _LOGGER.info(
@@ -257,9 +259,11 @@ class NodeOtaManager:
                             running_slot,
                         )
                     else:
-                        self.node.active_slot = target_slot
-                        self.node.installed_version = version_to_flash
-                        self.node.brand = brand_to_flash
+                        self.node.async_persist_firmware_state(
+                            firmware_version=version_to_flash,
+                            active_slot=target_slot,
+                            brand=brand_to_flash,
+                        )
                         final_status = f"Updated to {brand_to_flash} {version_to_flash}"
                         is_success = True
                 else:

@@ -105,12 +105,13 @@ class NodeActionsManager:
             "Restart requested for OpenHVAC node %s (%s)", self.node.node_id, self.node.host
         )
         self.dispatch_progress(ActionState.RESTARTING, 0.0, "Initiating controller reboot...")
+        button_pressed = False
         parent = async_get_parent_device(self.hass, self.node.mac)
         if parent:
             ent_reg = er.async_get(self.hass)
             device_entries = er.async_entries_for_device(ent_reg, parent.id)
             for entry in device_entries:
-                if entry.domain == "button" and "restart" in entry.entity_id:
+                if entry.domain == "button" and "restart" in entry.entity_id and entry.platform != "linkerlabs":
                     try:
                         await self.hass.services.async_call(
                             "button",
@@ -119,14 +120,8 @@ class NodeActionsManager:
                             blocking=True,
                         )
                         _LOGGER.info("Restart triggered via ESPHome button %s", entry.entity_id)
-                        online = await self.node.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED)
-                        final_state = ActionState.COMPLETED if online else ActionState.FAILED
-                        self.dispatch_progress(
-                            final_state,
-                            100.0 if online else 0.0,
-                            "Controller online" if online else "Restart timeout",
-                        )
-                        return online
+                        button_pressed = True
+                        break
                     except Exception as err:
                         _LOGGER.debug(
                             "Could not trigger restart via button %s: %s",
@@ -134,14 +129,39 @@ class NodeActionsManager:
                             err,
                         )
 
-        online = await self.node.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED)
-        final_state = ActionState.COMPLETED if online else ActionState.FAILED
+        if not button_pressed:
+            _LOGGER.warning("No valid restart button found for node %s (%s)", self.node.node_id, self.node.host)
+            self.dispatch_progress(ActionState.FAILED, 0.0, "No restart button found")
+            return False
+
+        reconnected = False
+        try:
+            await asyncio.sleep(REBOOT_INITIAL_SETTLE_SEC)
+            reboot_start = time.monotonic()
+            while time.monotonic() - reboot_start < REBOOT_MAX_TIMEOUT_SEC:
+                elapsed = int(time.monotonic() - reboot_start)
+                self.dispatch_progress(
+                    ActionState.REBOOTING,
+                    100.0,
+                    f"Awaiting controller reboot ({elapsed}s)...",
+                )
+                if await self.node.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED):
+                    reconnected = True
+                    break
+                await asyncio.sleep(REBOOT_POLL_INTERVAL_SEC)
+        except asyncio.CancelledError:
+            self.dispatch_progress(ActionState.FAILED, 0.0, "Restart cancelled")
+            raise
+        except Exception as err:
+            _LOGGER.warning("Error waiting for restart on %s: %s", self.node.mac, err)
+
+        final_state = ActionState.COMPLETED if reconnected else ActionState.FAILED
         self.dispatch_progress(
             final_state,
-            100.0 if online else 0.0,
-            "Controller online" if online else "Restart timeout",
+            100.0 if reconnected else 0.0,
+            "Controller online" if reconnected else "Restart timeout",
         )
-        return online
+        return reconnected
 
     async def async_rollback(self) -> bool:
         """Trigger slot rollback on ESP32 via btn_rollback_slot and verify reboot."""
@@ -240,8 +260,10 @@ class NodeActionsManager:
                 running_slot = telemetry.get("active_slot") or self.node.active_slot
                 running_ver = telemetry.get("firmware_version") or self.node.installed_version
 
-                self.node.active_slot = running_slot
-                self.node.installed_version = running_ver
+                self.node.async_persist_firmware_state(
+                    firmware_version=running_ver,
+                    active_slot=running_slot,
+                )
                 final_status = f"Rollback complete: Running on partition {running_slot} ({running_ver})"
                 _LOGGER.info(
                     "Rollback confirmed on %s: running %s on %s",

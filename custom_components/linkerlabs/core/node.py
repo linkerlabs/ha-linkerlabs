@@ -15,6 +15,9 @@ import homeassistant.util.dt as dt_util
 
 from ..const import (
     CHANNEL_PRERELEASE,
+    CONF_ACTIVE_SLOT,
+    CONF_BRAND,
+    CONF_FIRMWARE_VERSION,
     CONF_RELEASE_CHANNEL,
     CONF_TARGET_BRAND,
     DEFAULT_MAC_SUFFIX_LEN,
@@ -305,16 +308,54 @@ class OpenHVACNodeController:
     def location_tag(self, val: str) -> None:
         self._inventory.location_tag = val
 
+    def async_persist_firmware_state(
+        self,
+        *,
+        firmware_version: str | None = None,
+        active_slot: str | None = None,
+        brand: str | None = None,
+    ) -> bool:
+        """Persist authoritative firmware version, slot, and brand to ConfigEntry.data."""
+        if firmware_version is not None:
+            self.installed_version = firmware_version
+        if active_slot is not None:
+            self.active_slot = active_slot
+        if brand is not None:
+            self.brand = brand
+
+        if not self.entry or not self.hass:
+            return False
+
+        try:
+            new_data = dict(self.entry.data)
+            changed = False
+            if firmware_version is not None and new_data.get(CONF_FIRMWARE_VERSION) != firmware_version:
+                new_data[CONF_FIRMWARE_VERSION] = firmware_version
+                changed = True
+            if active_slot is not None and new_data.get(CONF_ACTIVE_SLOT) != active_slot:
+                new_data[CONF_ACTIVE_SLOT] = active_slot
+                changed = True
+            if brand is not None and new_data.get(CONF_BRAND) != brand:
+                new_data[CONF_BRAND] = brand
+                changed = True
+
+            if changed:
+                self.hass.config_entries.async_update_entry(self.entry, data=new_data)
+                _LOGGER.debug(
+                    "Persisted firmware state for %s: ver=%s, slot=%s, brand=%s",
+                    self.mac,
+                    self.installed_version,
+                    self.active_slot,
+                    self.brand,
+                )
+            return True
+        except Exception as err:
+            _LOGGER.debug("Failed to persist firmware state for %s: %s", self.mac, err)
+            return False
+
     def _persist_healed_version(self) -> None:
         """Update entry data with healed firmware version if needed."""
-        try:
-            if self.entry and self.hass:
-                new_data = dict(self.entry.data)
-                if new_data.get("firmware_version") != self.installed_version:
-                    new_data["firmware_version"] = self.installed_version
-                    self.hass.config_entries.async_update_entry(self.entry, data=new_data)
-        except Exception as err:
-            _LOGGER.debug("Failed to persist healed firmware version: %s", err)
+        self.async_persist_firmware_state(firmware_version=self.installed_version)
 
     def hydrate_metadata(self, meta: dict[str, Any]) -> None:
         """Hydrate persistent metadata and last known telemetry."""

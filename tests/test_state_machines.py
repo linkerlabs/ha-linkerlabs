@@ -125,6 +125,130 @@ def test_action_state_machine_and_ota_isolation():
     assert ota_manager.ota_in_progress is False
 
 
+@pytest.mark.asyncio
+async def test_actions_manager_async_restart_success(monkeypatch):
+    """Verify async_restart triggers the ESPHome restart button, settles, and detects reconnect."""
+    mock_hass = MagicMock()
+    mock_node = MagicMock()
+    mock_node.node_id = "openhvac_test"
+    mock_node.host = "192.168.1.50"
+    mock_node.mac = "AA:BB:CC:DD:EE:FF"
+    mock_node.hub = MagicMock()
+
+    # Fast-forward sleep
+    async def mock_sleep(seconds):
+        pass
+
+    monkeypatch.setattr(asyncio, "sleep", mock_sleep)
+
+    # Mock parent device and entity registry
+    mock_parent = MagicMock()
+    mock_parent.id = "parent_device_123"
+    monkeypatch.setattr(
+        "custom_components.linkerlabs.core.node_actions.async_get_parent_device",
+        lambda hass, mac: mock_parent,
+    )
+
+    mock_btn_entry = MagicMock()
+    mock_btn_entry.domain = "button"
+    mock_btn_entry.entity_id = "button.openhvac_restart"
+    mock_btn_entry.platform = "esphome"
+
+    mock_ent_reg = MagicMock()
+    monkeypatch.setattr(
+        "custom_components.linkerlabs.core.node_actions.er.async_get",
+        lambda hass: mock_ent_reg,
+    )
+    monkeypatch.setattr(
+        "custom_components.linkerlabs.core.node_actions.er.async_entries_for_device",
+        lambda reg, dev_id: [mock_btn_entry],
+    )
+
+    async def mock_async_call(domain, service, data, blocking=True):
+        return None
+
+    mock_hass.services.async_call = mock_async_call
+
+    # Reachability returns True on check
+    mock_node.async_check_reachability = MagicMock()
+    async def _mock_reachability(timeout):
+        return True
+    mock_node.async_check_reachability.side_effect = _mock_reachability
+
+    actions = NodeActionsManager(mock_hass, mock_node)
+    result = await actions.async_restart()
+
+    assert result is True
+    assert actions.state == ActionState.COMPLETED
+    assert actions.action_in_progress is False
+
+
+@pytest.mark.asyncio
+async def test_actions_manager_async_restart_no_button(monkeypatch):
+    """Verify async_restart gracefully fails when no parent restart button is found."""
+    mock_hass = MagicMock()
+    mock_node = MagicMock()
+    mock_node.node_id = "openhvac_test"
+    mock_node.mac = "AA:BB:CC:DD:EE:FF"
+    mock_node.hub = MagicMock()
+
+    monkeypatch.setattr(
+        "custom_components.linkerlabs.core.node_actions.async_get_parent_device",
+        lambda hass, mac: None,
+    )
+
+    actions = NodeActionsManager(mock_hass, mock_node)
+    result = await actions.async_restart()
+
+    assert result is False
+    assert actions.state == ActionState.FAILED
+    assert actions.action_in_progress is False
+
+
+def test_node_async_persist_firmware_state():
+    """Verify async_persist_firmware_state updates in-memory and persists ConfigEntry data."""
+    from custom_components.linkerlabs.core.node import OpenHVACNodeController
+
+    mock_hass = MagicMock()
+    mock_entry = MagicMock()
+    mock_entry.entry_id = "test_entry"
+    mock_entry.data = {
+        "mac": "AA:BB:CC:DD:EE:FF",
+        "firmware_version": "1.0.0",
+        "active_slot": "ota_0",
+        "brand": "mitsubishi",
+    }
+
+    mock_entry.options = {}
+
+    controller = OpenHVACNodeController(
+        hass=mock_hass,
+        entry=mock_entry,
+    )
+
+    # Persist a new version and slot
+    success = controller.async_persist_firmware_state(
+        firmware_version="1.2.0",
+        active_slot="ota_1",
+        brand="daikin",
+    )
+
+    assert success is True
+    assert controller.installed_version == "1.2.0"
+    assert controller.active_slot == "ota_1"
+    assert controller.brand == "daikin"
+
+    mock_hass.config_entries.async_update_entry.assert_called_once_with(
+        mock_entry,
+        data={
+            "mac": "AA:BB:CC:DD:EE:FF",
+            "firmware_version": "1.2.0",
+            "active_slot": "ota_1",
+            "brand": "daikin",
+        },
+    )
+
+
 def test_terminal_state_machine():
     """Verify TerminalState transitions and event broadcasts."""
     mock_hass = MagicMock()

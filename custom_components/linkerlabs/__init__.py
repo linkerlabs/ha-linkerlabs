@@ -32,8 +32,10 @@ from .const import (
 )
 from .coordinator import OpenHVACCoordinator
 from .core.helpers import (
+    async_get_parent_device,
     async_reconcile_device_attachment,
     async_setup_companion_watcher,
+    format_mac_address,
 )
 from .core.hub import OpenHVACFleetHub
 from .core.models import LinkerLabsConfigData
@@ -269,9 +271,38 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     async def _async_on_device_registry_change(event: Any) -> None:
         """Dynamically attach if ESPHome OpenHVAC device is adopted later."""
-        if getattr(event, "data", {}).get("action") in ("create", "update"):
-            async_reconcile_device_attachment(hass, entry.entry_id, node.mac)
-            node.async_setup_state_tracking()
+        event_data = getattr(event, "data", {}) or {}
+        if event_data.get("action") not in ("create", "update"):
+            return
+
+        parent = async_get_parent_device(hass, node.mac)
+        target_mac = format_mac_address(node.mac)
+
+        dev_id = event_data.get("device_id")
+        ent_id = event_data.get("entity_id")
+
+        if dev_id:
+            if parent:
+                if dev_id != parent.id:
+                    return
+            else:
+                dev = dr.async_get(hass).async_get(dev_id)
+                if not dev or (dr.CONNECTION_NETWORK_MAC, target_mac) not in dev.connections:
+                    return
+        elif ent_id:
+            ent = er.async_get(hass).async_get(ent_id)
+            if not ent:
+                return
+            if parent:
+                if ent.device_id != parent.id:
+                    return
+            else:
+                dev = dr.async_get(hass).async_get(ent.device_id) if ent.device_id else None
+                if not dev or (dr.CONNECTION_NETWORK_MAC, target_mac) not in dev.connections:
+                    return
+
+        async_reconcile_device_attachment(hass, entry.entry_id, node.mac)
+        node.async_setup_state_tracking()
 
     entry.async_on_unload(
         hass.bus.async_listen(EVENT_DEVICE_REGISTRY_UPDATED, _async_on_device_registry_change)

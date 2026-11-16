@@ -297,9 +297,3 @@ class NodeTelemetryManager:
             except Exception as loop_err:
                 _LOGGER.debug("Unexpected error in telemetry loop for %s: %s", self.mac, loop_err)
                 await asyncio.sleep(2.0)
-
-            except asyncio.CancelledError:
-                break
-            except Exception as loop_err:
-                _LOGGER.debug("Unexpected error in telemetry loop for %s: %s", self.mac, loop_err)
-                await asyncio.sleep(2.0)

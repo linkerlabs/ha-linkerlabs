@@ -579,6 +579,151 @@ async def test_async_io_helpers(tmp_path: Path):
     assert test_bin_path.read_bytes() == bin_content
 
 
+@pytest.mark.asyncio
+async def test_node_serializer_and_release_manager():
+    """Test NodeReleaseManager and serialize_fleet_node in isolation."""
+    from unittest.mock import AsyncMock, MagicMock
+    from custom_components.linkerlabs.core.helpers import (
+        NodeReleaseManager,
+        collect_node_diagnostics,
+        extract_device_friendly_name,
+        serialize_fleet_node,
+    )
+    from custom_components.linkerlabs.net.github_client import (
+        BrandChannelData,
+        ChannelsCatalog,
+        ChannelRelease,
+    )
+
+    # 1. extract_device_friendly_name
+    assert extract_device_friendly_name(None, "Mitsubishi AC") == "Mitsubishi AC"
+    parent_with_user_name = MagicMock(name_by_user="Office AC")
+    parent_with_user_name.name = "openhvac-123456"
+    assert extract_device_friendly_name(parent_with_user_name, "Mitsubishi AC") == "Office AC"
+
+    parent_with_default_esphome_name = MagicMock(name_by_user=None)
+    parent_with_default_esphome_name.name = "74b30 - openhvac"
+    assert extract_device_friendly_name(parent_with_default_esphome_name, "Mitsubishi AC") == "Mitsubishi AC"
+
+    parent_with_clean_name = MagicMock(name_by_user=None)
+    parent_with_clean_name.name = "Living Room 74B30"
+    assert extract_device_friendly_name(parent_with_clean_name, "Mitsubishi AC") == "Living Room"
+
+    # 2. NodeReleaseManager
+    mock_node = MagicMock()
+    mock_node.brand = "mitsubishi"
+    mock_node.installed_version = "v1.2.0"
+    mock_node.target_brand = "mitsubishi"
+    mock_node.entry = MagicMock(options={})
+    mock_node.github_manager = MagicMock()
+
+    catalog = ChannelsCatalog(
+        schema_version=1,
+        generated_at="2026-11-16T12:00:00Z",
+        brands={
+            "mitsubishi": BrandChannelData(
+                brand="mitsubishi",
+                brand_name="Mitsubishi Electric",
+                display_name="Mitsubishi Electric CN105",
+                protocol_port="CN105",
+                stable=ChannelRelease(
+                    tag="v1.2.3",
+                    version="v1.2.3",
+                    channel="stable",
+                    release_url="http://example.com/rel",
+                    ota_url="http://example.com/fw.bin",
+                    sha256="abc123",
+                    size_bytes=1024,
+                ),
+                prerelease=None,
+                history=[
+                    ChannelRelease(
+                        tag="v1.2.3",
+                        version="v1.2.3",
+                        channel="stable",
+                        release_url="http://example.com/rel",
+                        ota_url="http://example.com/fw.bin",
+                        sha256="abc123",
+                        size_bytes=1024,
+                    ),
+                    ChannelRelease(
+                        tag="v1.2.2",
+                        version="v1.2.2",
+                        channel="stable",
+                        release_url="http://example.com/rel-old",
+                        ota_url="http://example.com/fw-old.bin",
+                        sha256="def456",
+                        size_bytes=1024,
+                    ),
+                ],
+            )
+        },
+    )
+    mock_node.github_manager.async_get_channels = AsyncMock(return_value=catalog)
+
+    rel_mgr = NodeReleaseManager(mock_node)
+    await rel_mgr.async_refresh_releases()
+
+    assert rel_mgr.latest_version == "v1.2.3"
+    assert rel_mgr.latest_stable_version == "v1.2.3"
+    assert "v1.2.3" in rel_mgr.available_releases
+    assert "v1.2.2" in rel_mgr.available_releases
+    assert rel_mgr.available_brands == ["mitsubishi"]
+    assert rel_mgr.target_firmware_version == "v1.2.3"
+
+    # 3. serialize_fleet_node
+    from custom_components.linkerlabs.core.node_presence import PresenceState
+    from custom_components.linkerlabs.core.node_telemetry import TelemetryState
+    from custom_components.linkerlabs.core.node_ota import OtaState
+    from custom_components.linkerlabs.core.node_actions import ActionState
+
+    mock_node.hass = MagicMock()
+    mock_node.hass.states.get.return_value = None
+    mock_node.entry_id = "test_entry"
+    mock_node.node_id = "openhvac_a0a3b3974b30"
+    mock_node.mac = "A0:A3:B3:97:4B:30"
+    mock_node.clean_mac = "a0a3b3974b30"
+    mock_node.formatted_mac = "a0:a3:b3:97:4b:30"
+    mock_node.host = "192.168.3.214"
+    mock_node.ota_port = 3232
+    mock_node.model = "openhvac"
+    mock_node.board_rev = "1.0"
+    mock_node.is_online = True
+    mock_node.last_seen = None
+    mock_node.presence_state = PresenceState.ONLINE
+    mock_node.telemetry_state = TelemetryState.OFF
+    mock_node.is_focused = False
+    mock_node.effective_interval_s = 30.0
+    mock_node.ota_in_progress = False
+    mock_node.ota_state = OtaState.IDLE
+    mock_node.ota_progress_percentage = 0.0
+    mock_node.action_in_progress = False
+    mock_node.action_state = ActionState.IDLE
+    mock_node.status_message = "Ready"
+    mock_node.is_verbose_debug = False
+    mock_node.advanced_telemetry = {}
+    mock_node.last_telemetry_snapshot = {}
+    mock_node.custom_notes = ""
+    mock_node.indoor_model = ""
+    mock_node.outdoor_model = ""
+    mock_node.location_tag = ""
+    mock_node.active_slot = "ota_0"
+    mock_node.available_brands = ["mitsubishi"]
+    mock_node.available_brand_descriptors = []
+    mock_node.available_releases = ["v1.2.3"]
+
+    serialized = serialize_fleet_node(mock_node)
+    assert serialized["node_id"] == "openhvac_a0a3b3974b30"
+    assert serialized["clean_mac"] == "a0a3b3974b30"
+    assert serialized["brand"] == "mitsubishi"
+    assert serialized["presence_state"] == "online"
+    assert serialized["ota_state"] == "idle"
+    assert serialized["is_online"] is True
+    assert serialized["last_seen"] is not None
+
+
+
+
 
 
 

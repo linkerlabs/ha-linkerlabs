@@ -55,6 +55,14 @@ from .io import (
     async_write_json_file,
 )
 
+# Re-export Release & Serializer Managers
+from .node_releases import NodeReleaseManager
+from .node_serializer import (
+    collect_node_diagnostics,
+    extract_device_friendly_name,
+    serialize_fleet_node,
+)
+
 # Re-export Models
 from .models import LinkerLabsConfigData, OpenHVACDiscoveryCandidate
 
@@ -99,6 +107,11 @@ __all__ = [
     "async_read_json_file",
     "async_write_json_file",
     "async_write_bytes_file",
+    # Release & Serializer
+    "NodeReleaseManager",
+    "serialize_fleet_node",
+    "collect_node_diagnostics",
+    "extract_device_friendly_name",
     # Models
     "LinkerLabsConfigData",
     "OpenHVACDiscoveryCandidate",

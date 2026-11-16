@@ -1,21 +1,19 @@
 import React, { useState } from "react";
 import type { FleetNode } from "../types";
 import {
-  Wrench,
-  Bug,
-  Copy,
-  Check,
-  X,
   Activity,
   Cpu,
   Zap,
   Radio,
   Layers,
   ShieldCheck,
-  RotateCw,
-  Sparkles,
+  Copy,
+  Check,
+  X,
 } from "lucide-react";
-import { useOpenHVACStore } from "@/store/useOpenHVACStore";
+import { Button } from "@/components/ui/button";
+import { InspectorRow } from "@/components/layout";
+import { cn } from "@/core/utils";
 
 interface IntegrationDebugDrawerProps {
   node: FleetNode;
@@ -27,8 +25,6 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
   onClose,
 }) => {
   const [copied, setCopied] = useState(false);
-  const mockAllUpdates = useOpenHVACStore((s) => s.mockAllUpdatesAvailable);
-  const toggleMockAllUpdates = useOpenHVACStore((s) => s.toggleMockAllUpdates);
   const telem = node.advanced_telemetry || {};
 
   const handleCopyJson = () => {
@@ -73,23 +69,28 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
     return "Unknown";
   };
 
+  const formatLastSeen = (raw?: string | null) => {
+    if (!raw) return "N/A";
+    if (raw.includes("T")) {
+      return raw.split("T")[1]?.slice(0, 8) || raw;
+    }
+    return raw.slice(-8);
+  };
+
   return (
-    <div className="rounded-t-xl bg-slate-950/95 border-b-2 border-amber-500/40 text-slate-200 text-xs font-mono p-4 space-y-4 shadow-2xl animate-in slide-in-from-top-2 duration-200 select-text">
+    <div className="rounded-t-xl bg-ha-card border-b-2 border-amber-500/50 text-ha-text text-xs p-3.5 sm:p-4 space-y-3.5 shadow-xl animate-in slide-in-from-top-2 duration-200 select-text">
       {/* Drawer Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-ha-border">
         <div className="flex items-center gap-2.5">
-          <div className="p-1.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">
-            <Bug className="h-4 w-4" />
+          <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/30 shrink-0">
+            <Activity className="h-4 w-4" />
           </div>
           <div>
-            <div className="font-bold text-slate-100 flex items-center gap-2">
-              <span>HA Integration & Fleet Telemetry Inspector</span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-400 border border-amber-500/30 uppercase tracking-widest font-sans font-semibold">
-                DEV
-              </span>
+            <div className="font-bold text-sm text-ha-text flex items-center gap-2">
+              <span>Hardware & Fleet Telemetry Inspector</span>
             </div>
-            <div className="text-[11px] text-slate-400 font-sans">
-              Live hardware calibration, timing cadences & state machine engine
+            <div className="text-[11px] text-ha-muted">
+              Live hardware calibration, timing cadences & protocol state engine
             </div>
           </div>
         </div>
@@ -98,299 +99,265 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
         <div className="flex items-center gap-2">
           {/* Telemetry State Pill */}
           <span
-            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${
+            className={cn(
+              "px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border font-mono",
               node.telemetry_state === "real"
-                ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40 animate-pulse"
+                ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30 animate-pulse"
                 : node.telemetry_state === "eco"
-                ? "bg-sky-500/20 text-sky-300 border-sky-500/40"
-                : "bg-slate-700/40 text-slate-400 border-slate-600/40"
-            }`}
+                ? "bg-sky-500/15 text-sky-400 border-sky-500/30"
+                : "bg-ha-card-subtle text-ha-muted border-ha-border"
+            )}
           >
             STATE: {node.telemetry_state?.toUpperCase() || "OFF"}
           </span>
 
           {/* Copy JSON Diagnostic Button */}
-          <button
+          <Button
+            variant="outline"
+            size="sm"
             onClick={handleCopyJson}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition font-sans font-medium text-[11px]"
-            title="Copy full telemetry JSON payload for bug reporting"
+            className="h-7 px-2.5 text-xs bg-ha-card-subtle border-ha-border text-ha-text hover:bg-ha-border/40 gap-1.5"
+            title="Copy full telemetry JSON payload for bug reporting and support"
           >
             {copied ? (
               <Check className="h-3.5 w-3.5 text-emerald-400" />
             ) : (
-              <Copy className="h-3.5 w-3.5 text-slate-300" />
+              <Copy className="h-3.5 w-3.5 text-ha-muted" />
             )}
-            <span>{copied ? "Copied JSON" : "Copy Payload"}</span>
-          </button>
-
-          {/* Dev Mock Updates Toggle Button (Cosmetic Check) */}
-          <button
-            onClick={toggleMockAllUpdates}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border transition font-sans font-medium text-[11px] ${
-              mockAllUpdates
-                ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
-                : "bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-300"
-            }`}
-            title="Cosmetics Test: Force all nodes to show pending update state"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-            <span>Mock Updates: {mockAllUpdates ? "ON" : "OFF"}</span>
-          </button>
+            <span>{copied ? "Copied" : "Copy Payload"}</span>
+          </Button>
 
           {/* Close Drawer Button */}
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-slate-200 transition"
-            title="Close Debug Drawer"
+            className="p-1 rounded-lg text-ha-muted hover:text-ha-text hover:bg-ha-card-subtle transition border border-transparent hover:border-ha-border"
+            title="Close Inspector"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
       </div>
 
-      {/* Structured Diagnostic Grid */}
+      {/* Structured Diagnostic Grid: 6 Domains */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-        {/* Domain 1: Telemetry & State Engine */}
-        <div className="p-3 rounded-lg bg-slate-900/90 border border-slate-800 space-y-2">
-          <div className="flex items-center gap-1.5 font-semibold text-amber-400 border-b border-slate-800/80 pb-1.5">
+        {/* Domain 1: Cadence & Poller Engine */}
+        <div className="p-3 rounded-lg bg-ha-card-subtle border border-ha-border/70 space-y-1.5">
+          <div className="flex items-center gap-1.5 font-semibold text-amber-400 border-b border-ha-border/60 pb-1.5 text-xs">
             <Activity className="h-3.5 w-3.5" />
             <span>Cadence & Poller Engine</span>
           </div>
-          <div className="space-y-1 text-[11px]">
-            <div className="flex justify-between">
-              <span className="text-slate-400">Telemetry State:</span>
-              <span
-                className={`font-semibold uppercase ${
-                  node.telemetry_state === "real"
-                    ? "text-emerald-400 font-bold"
-                    : node.telemetry_state === "eco"
-                    ? "text-sky-300"
-                    : "text-slate-400"
-                }`}
-              >
-                {node.telemetry_state || "off"}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Effective Interval:</span>
-              <span className="text-sky-300 font-semibold">
-                {getCadenceLabel(node)}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Verbose Debug Switch:</span>
-              <span
-                className={
-                  node.is_verbose_debug
-                    ? "text-amber-400 font-bold"
-                    : "text-slate-400"
-                }
-              >
-                {node.is_verbose_debug ? "ACTIVE (ON)" : "INACTIVE (OFF)"}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Presence State:</span>
-              <span
-                className={
-                  node.is_online !== false
-                    ? "text-emerald-400"
-                    : "text-rose-400"
-                }
-              >
-                {node.presence_state || (node.is_online ? "online" : "offline")}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Last Telemetry Seen:</span>
-              <span className="text-slate-300 truncate max-w-[130px]">
-                {node.last_seen ? node.last_seen.split("T")[1]?.slice(0, 8) : "N/A"}
-              </span>
-            </div>
+          <div className="space-y-0.5">
+            <InspectorRow
+              label="Telemetry State"
+              value={node.telemetry_state || "off"}
+              status={
+                node.telemetry_state === "real"
+                  ? "success"
+                  : node.telemetry_state === "eco"
+                  ? "info"
+                  : "muted"
+              }
+            />
+            <InspectorRow
+              label="Effective Interval"
+              value={getCadenceLabel(node)}
+              status="info"
+            />
+            <InspectorRow
+              label="Verbose Debug Switch"
+              value={node.is_verbose_debug ? "ACTIVE (ON)" : "INACTIVE (OFF)"}
+              status={node.is_verbose_debug ? "warning" : "muted"}
+            />
+            <InspectorRow
+              label="Presence State"
+              value={node.presence_state || (node.is_online ? "online" : "offline")}
+              status={node.is_online !== false ? "success" : "error"}
+            />
+            <InspectorRow
+              label="Last Telemetry Seen"
+              value={formatLastSeen(node.last_seen)}
+              status="muted"
+            />
           </div>
         </div>
 
-        {/* Domain 2: Hardware Silicon & Factory Calibration (0xf000) */}
-        <div className="p-3 rounded-lg bg-slate-900/90 border border-slate-800 space-y-2">
-          <div className="flex items-center gap-1.5 font-semibold text-sky-400 border-b border-slate-800/80 pb-1.5">
+        {/* Domain 2: Factory Silicon & Calibration (0xf000) */}
+        <div className="p-3 rounded-lg bg-ha-card-subtle border border-ha-border/70 space-y-1.5">
+          <div className="flex items-center gap-1.5 font-semibold text-sky-400 border-b border-ha-border/60 pb-1.5 text-xs">
             <Cpu className="h-3.5 w-3.5" />
             <span>Factory Calibration & Silicon</span>
           </div>
-          <div className="space-y-1 text-[11px]">
-            <div className="flex justify-between">
-              <span className="text-slate-400">Identity Source:</span>
-              <span className="text-slate-200 truncate max-w-[150px]" title={telem.identity_source}>
-                {telem.identity_source || "Factory NVS"}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Hardware SKU:</span>
-              <span className="text-slate-200">{telem.hw_sku || "OH-ESP32-R10"}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Mfg Batch / CRC:</span>
-              <span className="text-slate-200">
-                {telem.mfg_batch || "2026-W46"} ({telem.identity_crc || "0x6732"})
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Vref Cal / Divider:</span>
-              <span className="text-slate-200">
-                {telem.cal_vref ?? 1100} mV / {telem.adc_divider ?? "2.000"}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Hardware Rev:</span>
-              <span className="text-slate-200">{node.board_rev || "1.0"}</span>
-            </div>
+          <div className="space-y-0.5">
+            <InspectorRow
+              label="Identity Source"
+              value={telem.identity_source || "Factory NVS"}
+              title={telem.identity_source}
+            />
+            <InspectorRow
+              label="Hardware SKU"
+              value={telem.hw_sku || "OH-ESP32-R10"}
+            />
+            <InspectorRow
+              label="Mfg Batch / CRC"
+              value={`${telem.mfg_batch || "2026-W46"} (${telem.identity_crc || "0x6732"})`}
+            />
+            <InspectorRow
+              label="Vref Cal / Divider"
+              value={`${telem.cal_vref ?? 1100} mV / ${telem.adc_divider ?? "2.000"}`}
+            />
+            <InspectorRow
+              label="Hardware Rev"
+              value={node.board_rev || "Rev 1.0"}
+            />
           </div>
         </div>
 
-        {/* Domain 3: Power Rails & Dip Analysis */}
-        <div className="p-3 rounded-lg bg-slate-900/90 border border-slate-800 space-y-2">
-          <div className="flex items-center gap-1.5 font-semibold text-emerald-400 border-b border-slate-800/80 pb-1.5">
+        {/* Domain 3: Power Rails & Transient Dips */}
+        <div className="p-3 rounded-lg bg-ha-card-subtle border border-ha-border/70 space-y-1.5">
+          <div className="flex items-center gap-1.5 font-semibold text-emerald-400 border-b border-ha-border/60 pb-1.5 text-xs">
             <Zap className="h-3.5 w-3.5" />
             <span>Power Rails & Transient Dips</span>
           </div>
-          <div className="space-y-1 text-[11px]">
-            <div className="flex justify-between">
-              <span className="text-slate-400">Supply Rail:</span>
-              <span className="font-bold text-slate-100">
-                {telem.supply_voltage !== undefined ? `${telem.supply_voltage} V` : "N/A"}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Cold Boot Voltage:</span>
-              <span className="text-slate-200">
-                {telem.cold_voltage !== undefined ? `${telem.cold_voltage} V` : `${telem.v_cold_mv ?? "N/A"} mV`}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Max RF Load Dip:</span>
-              <span className={Number(telem.voltage_dip_mv || 0) > 300 ? "text-amber-400 font-bold" : "text-slate-200"}>
-                {telem.voltage_dip_mv !== undefined ? `${telem.voltage_dip_mv} mV` : "N/A"}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Power Fault Flag:</span>
-              <span className={telem.power_fault ? "text-rose-400 font-bold" : "text-emerald-400"}>
-                {telem.power_fault ? "FAULT DETECTED" : "NOMINAL"}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Brownouts Counter:</span>
-              <span className={Number(telem.brownouts || 0) > 0 ? "text-rose-400" : "text-slate-300"}>
-                {telem.brownouts ?? 0}
-              </span>
-            </div>
+          <div className="space-y-0.5">
+            <InspectorRow
+              label="Supply Rail"
+              value={telem.supply_voltage !== undefined ? `${telem.supply_voltage} V` : "N/A"}
+              status={
+                telem.supply_voltage && Number(telem.supply_voltage) < 3.0
+                  ? "error"
+                  : "normal"
+              }
+            />
+            <InspectorRow
+              label="Cold Boot Voltage"
+              value={
+                telem.cold_voltage !== undefined
+                  ? `${telem.cold_voltage} V`
+                  : telem.v_cold_mv != null
+                  ? `${(telem.v_cold_mv / 1000).toFixed(2)} V`
+                  : "N/A"
+              }
+            />
+            <InspectorRow
+              label="Max RF Load Dip"
+              value={telem.voltage_dip_mv !== undefined ? `${telem.voltage_dip_mv} mV` : "N/A"}
+              status={Number(telem.voltage_dip_mv || 0) > 300 ? "warning" : "normal"}
+            />
+            <InspectorRow
+              label="Power Fault Flag"
+              value={telem.power_fault ? "FAULT DETECTED" : "NOMINAL"}
+              status={telem.power_fault ? "error" : "success"}
+            />
+            <InspectorRow
+              label="Brownouts Counter"
+              value={telem.brownouts ?? 0}
+              status={Number(telem.brownouts || 0) > 0 ? "error" : "normal"}
+            />
           </div>
         </div>
 
-        {/* Domain 4: ESP32 Memory & Watchdog */}
-        <div className="p-3 rounded-lg bg-slate-900/90 border border-slate-800 space-y-2">
-          <div className="flex items-center gap-1.5 font-semibold text-purple-400 border-b border-slate-800/80 pb-1.5">
+        {/* Domain 4: ESP32 Heap & Watchdog */}
+        <div className="p-3 rounded-lg bg-ha-card-subtle border border-ha-border/70 space-y-1.5">
+          <div className="flex items-center gap-1.5 font-semibold text-purple-400 border-b border-ha-border/60 pb-1.5 text-xs">
             <Layers className="h-3.5 w-3.5" />
             <span>ESP32 Heap & Watchdog</span>
           </div>
-          <div className="space-y-1 text-[11px]">
-            <div className="flex justify-between">
-              <span className="text-slate-400">Free / Min Heap:</span>
-              <span className="text-slate-200 font-semibold">
-                {telem.free_heap_kb ?? "N/A"} KB / {telem.min_heap_kb ?? "N/A"} KB
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Internal Die Temp:</span>
-              <span className="text-slate-200">
-                {telem.internal_temp_c !== undefined ? `${telem.internal_temp_c} °C` : "N/A"}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Active Partition:</span>
-              <span className="text-amber-300 font-semibold">{node.active_slot || telem.active_slot || "ota_0"}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Boot Count:</span>
-              <span className="text-slate-200">{telem.boot_count ?? 1}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Reset Reason:</span>
-              <span className="text-slate-300 truncate max-w-[140px]">{telem.reset_reason || "Power On"}</span>
-            </div>
+          <div className="space-y-0.5">
+            <InspectorRow
+              label="Free / Min Heap"
+              value={`${telem.free_heap_kb ?? "N/A"} KB / ${telem.min_heap_kb ?? "N/A"} KB`}
+            />
+            <InspectorRow
+              label="Internal Die Temp"
+              value={telem.internal_temp_c !== undefined ? `${telem.internal_temp_c} °C` : "N/A"}
+            />
+            <InspectorRow
+              label="Active Partition"
+              value={node.active_slot || telem.active_slot || "ota_0"}
+              status="warning"
+            />
+            <InspectorRow
+              label="Boot Count"
+              value={telem.boot_count ?? 1}
+            />
+            <InspectorRow
+              label="Reset Reason"
+              value={telem.reset_reason || "Power On"}
+            />
           </div>
         </div>
 
         {/* Domain 5: Physical HVAC Protocol Bus */}
-        <div className="p-3 rounded-lg bg-slate-900/90 border border-slate-800 space-y-2">
-          <div className="flex items-center gap-1.5 font-semibold text-rose-400 border-b border-slate-800/80 pb-1.5">
+        <div className="p-3 rounded-lg bg-ha-card-subtle border border-ha-border/70 space-y-1.5">
+          <div className="flex items-center gap-1.5 font-semibold text-rose-400 border-b border-ha-border/60 pb-1.5 text-xs">
             <Radio className="h-3.5 w-3.5" />
             <span>HVAC Protocol & Bus Health</span>
           </div>
-          <div className="space-y-1 text-[11px]">
-            <div className="flex justify-between">
-              <span className="text-slate-400">Cable Disconnected:</span>
-              <span className={telem.cable_disconnected ? "text-rose-400 font-bold" : "text-emerald-400"}>
-                {telem.cable_disconnected ? "DISCONNECTED" : "CONNECTED"}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Polarity Reversed:</span>
-              <span className={telem.polarity_reversed ? "text-rose-400 font-bold" : "text-emerald-400"}>
-                {telem.polarity_reversed ? "INVERTED" : "NORMAL"}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Framing / Parity Errs:</span>
-              <span className={Number(telem.framing_errors || 0) + Number(telem.parity_errors || 0) > 0 ? "text-amber-400 font-bold" : "text-slate-300"}>
-                {telem.framing_errors ?? 0} / {telem.parity_errors ?? 0}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Profile Mismatch:</span>
-              <span className={telem.profile_mismatch ? "text-rose-400 font-bold" : "text-slate-300"}>
-                {telem.profile_mismatch ? "MISMATCH" : "OK"}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Driver Lib:</span>
-              <span className="text-slate-300 truncate max-w-[130px]" title={telem.driver_lib}>
-                {telem.driver_lib || "MitsubishiCN105"}
-              </span>
-            </div>
+          <div className="space-y-0.5">
+            <InspectorRow
+              label="Cable Disconnected"
+              value={telem.cable_disconnected ? "DISCONNECTED" : "CONNECTED"}
+              status={telem.cable_disconnected ? "error" : "success"}
+            />
+            <InspectorRow
+              label="Polarity Reversed"
+              value={telem.polarity_reversed ? "INVERTED" : "NORMAL"}
+              status={telem.polarity_reversed ? "error" : "success"}
+            />
+            <InspectorRow
+              label="Framing / Parity Errs"
+              value={`${telem.framing_errors ?? 0} / ${telem.parity_errors ?? 0}`}
+              status={
+                Number(telem.framing_errors || 0) + Number(telem.parity_errors || 0) > 0
+                  ? "warning"
+                  : "normal"
+              }
+            />
+            <InspectorRow
+              label="Profile Mismatch"
+              value={telem.profile_mismatch ? "MISMATCH" : "OK"}
+              status={telem.profile_mismatch ? "error" : "normal"}
+            />
+            <InspectorRow
+              label="Driver Lib"
+              value={telem.driver_lib || "MitsubishiCN105"}
+              title={telem.driver_lib}
+            />
           </div>
         </div>
 
-        {/* Domain 6: Network & Home Assistant Core */}
-        <div className="p-3 rounded-lg bg-slate-900/90 border border-slate-800 space-y-2">
-          <div className="flex items-center gap-1.5 font-semibold text-teal-400 border-b border-slate-800/80 pb-1.5">
+        {/* Domain 6: Network & Home Assistant Bindings */}
+        <div className="p-3 rounded-lg bg-ha-card-subtle border border-ha-border/70 space-y-1.5">
+          <div className="flex items-center gap-1.5 font-semibold text-teal-400 border-b border-ha-border/60 pb-1.5 text-xs">
             <ShieldCheck className="h-3.5 w-3.5" />
             <span>Network & HA Bindings</span>
           </div>
-          <div className="space-y-1 text-[11px]">
-            <div className="flex justify-between">
-              <span className="text-slate-400">Host IP / Port:</span>
-              <span className="text-slate-200 font-semibold">{node.host}:6053</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">OTA Stream Port:</span>
-              <span className="text-slate-200">{node.ota_port || 3232}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Wi-Fi RSSI:</span>
-              <span className="text-slate-200">{telem.wifi_rssi ? `${telem.wifi_rssi} dBm` : "N/A"}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Config Entry ID:</span>
-              <span className="text-slate-400 truncate max-w-[120px]" title={node.entry_id}>
-                {node.entry_id}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Node ID:</span>
-              <span className="text-slate-400 truncate max-w-[120px]" title={node.node_id}>
-                {node.node_id}
-              </span>
-            </div>
+          <div className="space-y-0.5">
+            <InspectorRow
+              label="Host IP / Port"
+              value={`${node.host}:6053`}
+            />
+            <InspectorRow
+              label="OTA Stream Port"
+              value={node.ota_port || 3232}
+            />
+            <InspectorRow
+              label="Wi-Fi RSSI"
+              value={telem.wifi_rssi ? `${telem.wifi_rssi} dBm` : "N/A"}
+            />
+            <InspectorRow
+              label="Config Entry ID"
+              value={node.entry_id}
+              title={node.entry_id}
+              status="muted"
+            />
+            <InspectorRow
+              label="Node ID"
+              value={node.node_id}
+              title={node.node_id}
+              status="muted"
+            />
           </div>
         </div>
       </div>

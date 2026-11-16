@@ -19,7 +19,7 @@ import {
 import { FirmwareFlashControl } from "@/features/firmware";
 import { OpenCard, CardHeaderLockup } from "@/components/layout";
 import { LinkerLabsLogo } from "@/components/ui/LinkerLabsLogo";
-import { CheckCircle2, Bug } from "lucide-react";
+import { CheckCircle2, Activity } from "lucide-react";
 
 interface OpenHVACCardAppProps {
   hass?: HomeAssistant;
@@ -285,8 +285,8 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
 
   return (
     <OpenCard padding="default" className="space-y-4 select-none overflow-hidden">
-      {/* Dev Integration Debug Drawer (Spawns at the very top of container) */}
-      {__ENABLE_DEBUG_DRAWER__ && isDebugOpen && (
+      {/* Live Telemetry & Hardware Inspector Drawer */}
+      {isDebugOpen && (
         <IntegrationDebugDrawer
           node={cardFleetNode}
           onClose={() => setIsDebugOpen(false)}
@@ -305,20 +305,18 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
         actions={
           <>
             <HwRevisionBadge rev={hwRevision} />
-            {__ENABLE_DEBUG_DRAWER__ && (
-              <button
-                type="button"
-                onClick={() => setIsDebugOpen(!isDebugOpen)}
-                className={`p-1.5 rounded-lg border transition ${
-                  isDebugOpen
-                    ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
-                    : "bg-ha-card text-ha-muted border-ha-border hover:bg-ha-border/40 hover:text-ha-text"
-                }`}
-                title="Toggle Integration & Telemetry Debugger (Dev)"
-              >
-                <Bug className="h-4 w-4" />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setIsDebugOpen(!isDebugOpen)}
+              className={`p-1.5 rounded-lg border transition ${
+                isDebugOpen
+                  ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
+                  : "bg-ha-card text-ha-muted border-ha-border hover:bg-ha-border/40 hover:text-ha-text"
+              }`}
+              title="Toggle Live Hardware & Telemetry Inspector"
+            >
+              <Activity className="h-4 w-4" />
+            </button>
           </>
         }
       />

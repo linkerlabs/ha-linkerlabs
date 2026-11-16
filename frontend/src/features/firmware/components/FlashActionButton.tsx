@@ -43,18 +43,18 @@ export const FlashActionButton: React.FC<FlashActionButtonProps> = ({
     );
   }
 
-  const isPre = selectedVersion?.includes("-");
+  const cleanVersion = selectedVersion ? selectedVersion.split("/").pop() : "";
 
   const resolvedLabel =
     buttonLabel ||
     (isSubmitting
       ? "Initiating OTA..."
       : !hasReleases
-      ? "No Release on Git"
+      ? "No Release Available"
       : isIdentical
       ? "Re-flash Selected Firmware"
-      : isPre
-      ? `Flash ${selectedVersion ? selectedVersion.split("/").pop() : "Firmware"} (Pre-release)`
+      : cleanVersion
+      ? `Flash Firmware (${cleanVersion})`
       : "Flash Differential Firmware");
 
   return (
@@ -64,21 +64,11 @@ export const FlashActionButton: React.FC<FlashActionButtonProps> = ({
           size="sm"
           onClick={onFlash}
           disabled={!isOnline || isSubmitting || !hasReleases}
-          className={`h-10 px-4 text-sm font-medium flex items-center gap-2 shadow-sm ${
-            !hasReleases
-              ? "bg-slate-800 text-slate-500 border border-slate-700/50 cursor-not-allowed opacity-60"
-              : isPre
-              ? "bg-gradient-to-r from-fuchsia-700 to-sky-600 hover:from-fuchsia-600 hover:to-sky-500 text-white"
-              : "bg-sky-600 hover:bg-sky-500 text-white"
-          }`}
+          className="h-10 px-4 text-sm font-medium flex items-center gap-2 bg-sky-600 hover:bg-sky-500 text-white shadow-sm transition-all"
         >
           <UploadCloud className="h-4 w-4" />
           <span>{resolvedLabel}</span>
         </Button>
-
-        <span className="text-xs font-mono text-ha-muted hidden sm:inline">
-          Port 3232 Direct LAN Push
-        </span>
       </div>
 
       {!hasReleases && (

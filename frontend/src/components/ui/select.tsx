@@ -170,8 +170,8 @@ export const SelectItem = React.forwardRef<
         setOpen(false);
       }}
       className={cn(
-        "relative flex w-full cursor-pointer select-none items-center rounded-md py-2 pl-3 pr-8 text-sm outline-none hover:bg-slate-800 hover:text-white transition-colors",
-        isSelected && "bg-slate-800 text-sky-400 font-semibold",
+        "relative flex w-full cursor-pointer select-none items-center rounded-md py-2 pl-3 pr-8 text-sm outline-none hover:bg-ha-card-subtle hover:text-ha-text transition-colors",
+        isSelected && "bg-ha-card-subtle text-ha-primary font-semibold",
         className
       )}
       {...props}

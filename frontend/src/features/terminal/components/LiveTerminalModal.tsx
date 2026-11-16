@@ -147,22 +147,22 @@ export const LiveTerminalModal: React.FC = () => {
 
   return (
     <Dialog open={true} onOpenChange={handleClose}>
-      <DialogContent className="max-w-4xl max-h-[92vh] flex flex-col p-4 sm:p-6 bg-slate-950 border border-slate-800 text-slate-100 rounded-xl shadow-2xl">
+      <DialogContent className="max-w-4xl max-h-[92vh] flex flex-col p-4 sm:p-6 bg-ha-card border border-ha-border text-ha-text rounded-xl shadow-2xl">
         {/* Terminal Header */}
-        <DialogHeader className="border-b border-slate-800 pb-3">
+        <DialogHeader className="border-b border-ha-border pb-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <div className="h-9 w-9 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center">
                 <Terminal className="h-5 w-5" />
               </div>
               <div>
-                <DialogTitle className="text-base text-white font-semibold flex items-center gap-2">
+                <DialogTitle className="text-base text-ha-text font-semibold flex items-center gap-2">
                   <span>Diagnostic Stream</span>
-                  <span className="font-mono text-xs font-normal text-slate-400">
+                  <span className="font-mono text-xs font-normal text-ha-muted">
                     ({node.name || "OpenHVAC"} • {node.host}:8888)
                   </span>
                 </DialogTitle>
-                <DialogDescription className="text-xs text-slate-400 mt-0.5">
+                <DialogDescription className="text-xs text-ha-muted mt-0.5">
                   On-demand raw diagnostic TCP stream and RS-485/UART bus monitor
                 </DialogDescription>
               </div>
@@ -171,7 +171,7 @@ export const LiveTerminalModal: React.FC = () => {
             {/* Connection Indicator & Quick Action Toolbar */}
             <div className="flex items-center gap-2 pr-6">
               {/* Status Indicator */}
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono border border-slate-800 bg-slate-900">
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono border border-ha-border bg-ha-card-subtle">
                 {connectionState === "connected" && (
                   <>
                     <span className="relative flex h-2 w-2">
@@ -209,7 +209,7 @@ export const LiveTerminalModal: React.FC = () => {
                 size="sm"
                 onClick={handleCopyLogs}
                 disabled={lines.length === 0}
-                className="h-8 px-2.5 text-xs border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800 flex items-center gap-1.5"
+                className="h-8 px-2.5 text-xs border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center gap-1.5"
                 title="Copy console logs to clipboard"
               >
                 {copied ? (
@@ -231,7 +231,7 @@ export const LiveTerminalModal: React.FC = () => {
                 size="sm"
                 onClick={handleClear}
                 disabled={lines.length === 0}
-                className="h-8 px-2.5 text-xs border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800 flex items-center gap-1.5"
+                className="h-8 px-2.5 text-xs border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center gap-1.5"
                 title="Clear terminal buffer"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -243,10 +243,10 @@ export const LiveTerminalModal: React.FC = () => {
                 variant="outline"
                 size="sm"
                 onClick={() => setAutoScroll((prev) => !prev)}
-                className={`h-8 px-2.5 text-xs border-slate-800 flex items-center gap-1.5 ${
+                className={`h-8 px-2.5 text-xs border-ha-border flex items-center gap-1.5 ${
                   autoScroll
-                    ? "bg-slate-800 text-sky-400 border-sky-500/30"
-                    : "bg-slate-900 text-slate-400 hover:bg-slate-800"
+                    ? "bg-ha-card-subtle text-sky-400 border-sky-500/30"
+                    : "bg-ha-card text-ha-muted hover:bg-ha-card-subtle hover:text-ha-text"
                 }`}
                 title="Toggle sticky auto-scroll"
               >

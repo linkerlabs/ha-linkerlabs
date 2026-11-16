@@ -174,7 +174,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
                   e.stopPropagation();
                   setActiveModal("restart", node);
                 }}
-                className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-slate-800 flex items-center justify-center gap-2"
+                className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2"
               >
                 <RotateCcw className="h-4 w-4 text-amber-400 shrink-0" />
                 <span className="truncate">Restart</span>
@@ -187,7 +187,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
                   e.stopPropagation();
                   setActiveModal("rollback", node);
                 }}
-                className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-slate-800 flex items-center justify-center gap-2"
+                className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2"
               >
                 <History className="h-4 w-4 text-sky-400 shrink-0" />
                 <span className="truncate">Slot Rollback</span>
@@ -200,7 +200,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
                   e.stopPropagation();
                   setActiveModal("changelog", node, selectedVersion);
                 }}
-                className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-slate-800 flex items-center justify-center gap-2"
+                className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2"
               >
                 <FileText className="h-4 w-4 text-ha-muted shrink-0" />
                 <span className="truncate">Changelog</span>
@@ -213,7 +213,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
                   e.stopPropagation();
                   setActiveModal("terminal", node);
                 }}
-                className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-slate-800 flex items-center justify-center gap-2"
+                className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2"
                 title="Open live on-demand diagnostic stream and bus sniffer"
               >
                 <Terminal className="h-4 w-4 text-emerald-400 shrink-0" />

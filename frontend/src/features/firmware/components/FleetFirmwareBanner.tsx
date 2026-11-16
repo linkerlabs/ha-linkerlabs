@@ -182,7 +182,7 @@ export const FleetFirmwareBanner: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={handleOpenChangelog}
-            className="h-9 px-3 sm:px-3.5 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-slate-800 flex items-center justify-center gap-2"
+            className="h-9 px-3 sm:px-3.5 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2"
           >
             <FileText className="h-4 w-4 text-sky-400 shrink-0" />
             <span className="truncate">Changelog</span>
@@ -194,7 +194,7 @@ export const FleetFirmwareBanner: React.FC = () => {
             size="sm"
             disabled={isRefreshing}
             onClick={() => refreshFleet()}
-            className="h-9 px-3 sm:px-3.5 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-slate-800 flex items-center justify-center gap-2"
+            className="h-9 px-3 sm:px-3.5 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2"
           >
             <RefreshCw
               className={`h-4 w-4 text-sky-400 shrink-0 ${
@@ -209,7 +209,7 @@ export const FleetFirmwareBanner: React.FC = () => {
             <Button
               size="sm"
               onClick={() => batchFlash(cleanStableVersion)}
-              className="col-span-2 sm:col-span-1 h-9 px-4 text-xs sm:text-sm bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-white font-semibold flex items-center justify-center gap-2 shadow-sm"
+              className="col-span-2 sm:col-span-1 h-9 px-4 text-xs sm:text-sm bg-amber-600 hover:bg-amber-500 text-white font-medium flex items-center justify-center gap-2 shadow-sm transition-colors"
             >
               <Sparkles className="h-4 w-4 shrink-0" />
               <span>Update Fleet ({outdatedCount})</span>

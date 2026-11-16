@@ -36,6 +36,8 @@ from .helpers import (
     async_get_parent_device,
     clean_mac,
     format_mac_address,
+    format_openhvac_device_name,
+    format_openhvac_serial,
     mac_suffix,
 )
 from .models import LinkerLabsConfigData, NodeInventoryData
@@ -554,9 +556,8 @@ class OpenHVACNodeController:
         parent = async_get_parent_device(self.hass, self.mac)
         area_name = async_get_device_area_name(self.hass, parent) if parent else None
         suffix = mac_suffix(self.mac)
-        serial_number = f"LL-OH10-{suffix}"
-        clean_brand = self.brand.title() if self.brand else "Mitsubishi"
-        default_clean = f"{clean_brand} - OpenHVAC"
+        serial_number = format_openhvac_serial(self.mac)
+        default_clean = format_openhvac_device_name(self.brand)
 
         if parent:
             if getattr(parent, "name_by_user", None):

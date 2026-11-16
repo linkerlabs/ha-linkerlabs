@@ -27,6 +27,7 @@ from ...const import (
     GITHUB_TIMEOUT_RELEASES_SEC,
     MANIFEST_FILENAME,
 )
+from ...core.io import async_read_json_file, async_write_json_file
 from .models import normalize_brand, normalize_version, parse_release_tag
 
 _LOGGER = logging.getLogger(__name__)
@@ -111,9 +112,7 @@ class GitHubApiClient:
                     ]
                     _LOGGER.debug("Fetched %d releases from GitHub", len(self._cached_releases))
                     cache_file = self._cache_dir / CACHE_RELEASES_FILE
-                    await self.hass.async_add_executor_job(
-                        cache_file.write_text, json.dumps(self._cached_releases), "utf-8"
-                    )
+                    await async_write_json_file(self.hass, cache_file, self._cached_releases)
                     return self._cached_releases
 
                 if response.status == 404:
@@ -138,13 +137,10 @@ class GitHubApiClient:
 
         # 1. Fallback: check cached releases.json in .storage
         cached_file = self._cache_dir / CACHE_RELEASES_FILE
-        if cached_file.exists():
-            try:
-                content = await self.hass.async_add_executor_job(cached_file.read_text, "utf-8")
-                self._cached_releases = json.loads(content)
-                return self._cached_releases
-            except Exception as err:
-                _LOGGER.debug("Error reading cached releases.json: %s", err)
+        cached_releases = await async_read_json_file(self.hass, cached_file)
+        if cached_releases:
+            self._cached_releases = cached_releases
+            return self._cached_releases
 
         return []
 
@@ -182,10 +178,7 @@ class GitHubApiClient:
 
                         # Cache to disk (.storage/openhvac_cache/channels.json)
                         cache_file = self._cache_dir / CACHE_CHANNELS_FILE
-                        cache_file.parent.mkdir(parents=True, exist_ok=True)
-                        await self.hass.async_add_executor_job(
-                            cache_file.write_text, json.dumps(data), "utf-8"
-                        )
+                        await async_write_json_file(self.hass, cache_file, data)
                         return self._cached_channels
 
                     _LOGGER.debug(
@@ -196,14 +189,11 @@ class GitHubApiClient:
 
         # Runtime Fallback: check cached channels.json in .storage
         cached_file = self._cache_dir / CACHE_CHANNELS_FILE
-        if cached_file.exists():
-            try:
-                content = await self.hass.async_add_executor_job(cached_file.read_text, "utf-8")
-                self._cached_channels = json.loads(content)
-                _LOGGER.info("Using cached channels.json from %s", cached_file.name)
-                return self._cached_channels
-            except Exception as err:
-                _LOGGER.debug("Error reading cached channels.json: %s", err)
+        cached_channels = await async_read_json_file(self.hass, cached_file)
+        if cached_channels:
+            self._cached_channels = cached_channels
+            _LOGGER.info("Using cached channels.json from %s", cached_file.name)
+            return self._cached_channels
 
         return self._cached_channels
 

@@ -1,10 +1,9 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import { useOpenHVACStore, type FilterStatus } from "@/store/useOpenHVACStore";
-import { UnmanagedBanner, NodeAccordion, FilterPill } from "@/features/fleet";
+import { UnmanagedBanner, NodeAccordion, FilterPill, isNodeOutdated } from "@/features/fleet";
 import { FleetFirmwareBanner } from "@/features/firmware";
 import { ActionModals } from "@/features/node-actions";
 import { LiveTerminalModal } from "@/features/terminal";
-import { isVersionOutdated } from "@/core/utils/formatters";
 import { Button } from "@/components/ui/button";
 import { LinkerLabsLogo } from "@/components/ui/LinkerLabsLogo";
 import {
@@ -86,10 +85,7 @@ export const OpenHVACPanelApp: React.FC = () => {
       // 1. Status Filter
       if (filterStatus === "online" && node.is_online === false) return false;
       if (filterStatus === "offline" && node.is_online !== false) return false;
-      if (
-        filterStatus === "outdated" &&
-        !(Boolean(__ENABLE_DEBUG_DRAWER__ && mockAllUpdates) || isVersionOutdated(node.installed_version, node.latest_version))
-      ) {
+      if (filterStatus === "outdated" && !isNodeOutdated(node, undefined, mockAllUpdates)) {
         return false;
       }
 
@@ -119,10 +115,8 @@ export const OpenHVACPanelApp: React.FC = () => {
   const totalCount = fleetNodes.length;
   const onlineCount = fleetNodes.filter((n) => n.is_online !== false).length;
   const offlineCount = totalCount - onlineCount;
-  const outdatedCount = fleetNodes.filter(
-    (n) =>
-      Boolean(__ENABLE_DEBUG_DRAWER__ && mockAllUpdates) ||
-      isVersionOutdated(n.installed_version, n.latest_version)
+  const outdatedCount = fleetNodes.filter((n) =>
+    isNodeOutdated(n, undefined, mockAllUpdates)
   ).length;
 
   const allExpanded =

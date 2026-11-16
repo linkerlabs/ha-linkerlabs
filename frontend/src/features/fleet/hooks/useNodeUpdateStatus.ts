@@ -49,3 +49,26 @@ export function useNodeUpdateStatus(
     targetVersion,
   };
 }
+
+/**
+ * Pure helper function to determine if a node has a firmware update available.
+ */
+export function isNodeOutdated(
+  installedOrNode?: NodeVersionLike | string | null,
+  latestOrFallback?: string | null,
+  mockAll?: boolean
+): boolean {
+  if (__ENABLE_DEBUG_DRAWER__ && mockAll) return true;
+
+  const installed =
+    typeof installedOrNode === "object" && installedOrNode !== null
+      ? installedOrNode.installed_version
+      : installedOrNode;
+
+  const latest =
+    typeof installedOrNode === "object" && installedOrNode !== null
+      ? installedOrNode.latest_version
+      : latestOrFallback;
+
+  return isVersionOutdated(installed, latest);
+}

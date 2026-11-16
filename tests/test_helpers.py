@@ -513,6 +513,75 @@ def test_async_get_parent_device_strictly_requires_adopted_esphome():
         assert parent is adopted_dev
 
 
+def test_format_serial_and_device_name():
+    """Test SKU and default device name formatting helpers."""
+    from custom_components.linkerlabs.core.helpers import (
+        format_openhvac_device_name,
+        format_openhvac_serial,
+    )
+
+    assert format_openhvac_serial("A0:B1:C2:D3:E4:F5") == "LL-OH10-3E4F5"
+    assert format_openhvac_device_name("mitsubishi") == "Mitsubishi - OpenHVAC"
+    assert format_openhvac_device_name("daikin") == "Daikin - OpenHVAC"
+
+
+def test_async_get_entry_coordinator():
+    """Test resolving coordinator from runtime_data or hub fallback."""
+    from unittest.mock import MagicMock
+    from custom_components.linkerlabs.core.helpers import async_get_entry_coordinator
+    from custom_components.linkerlabs.const import DOMAIN
+
+    mock_hass = MagicMock()
+    mock_coord = MagicMock()
+
+    # Case 1: modern HA Core runtime_data
+    entry_with_runtime = MagicMock(runtime_data=MagicMock(coordinator=mock_coord))
+    assert async_get_entry_coordinator(mock_hass, entry_with_runtime) is mock_coord
+
+    # Case 2: hub fallback
+    mock_hub = MagicMock()
+    mock_hub.get_node.return_value = mock_coord
+    mock_hass.data = {DOMAIN: mock_hub}
+    entry_without_runtime = MagicMock(runtime_data=None, entry_id="entry_123")
+    assert async_get_entry_coordinator(mock_hass, entry_without_runtime) is mock_coord
+
+
+@pytest.mark.asyncio
+async def test_async_io_helpers(tmp_path: Path):
+    """Test non-blocking JSON and binary file I/O helpers."""
+    from unittest.mock import MagicMock
+    from custom_components.linkerlabs.core.helpers import (
+        async_read_json_file,
+        async_write_bytes_file,
+        async_write_json_file,
+    )
+
+    mock_hass = MagicMock()
+
+    async def _mock_exec(fn, *args, **kwargs):
+        return fn(*args, **kwargs)
+
+    mock_hass.async_add_executor_job = _mock_exec
+
+    test_json_path = tmp_path / "sub" / "data.json"
+    payload = {"brand": "mitsubishi", "version": "v1.0.0"}
+
+    # Write and read JSON
+    await async_write_json_file(mock_hass, test_json_path, payload)
+    read_data = await async_read_json_file(mock_hass, test_json_path)
+    assert read_data == payload
+
+    # Read non-existent
+    assert await async_read_json_file(mock_hass, tmp_path / "non_existent.json") is None
+
+    # Write binary
+    test_bin_path = tmp_path / "sub" / "firmware.bin"
+    bin_content = b"\x00\x01\x02\x03\x04"
+    await async_write_bytes_file(mock_hass, test_bin_path, bin_content)
+    assert test_bin_path.read_bytes() == bin_content
+
+
+
 
 
 

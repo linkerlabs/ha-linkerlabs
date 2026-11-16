@@ -31,6 +31,8 @@ from .mac import (
     KNOWN_BRANDS,
     clean_mac,
     format_mac_address,
+    format_openhvac_device_name,
+    format_openhvac_serial,
     infer_brand_from_text,
     mac_suffix,
 )
@@ -161,12 +163,12 @@ def async_reconcile_device_attachment(
         if not brand:
             brand = infer_brand_from_text(parent.name or "", default=DEFAULT_BRAND)
 
-        clean_name = f"{brand.title()} - OpenHVAC"
+        clean_name = format_openhvac_device_name(brand)
 
         if hasattr(dev_reg, "async_update_device"):
             update_kwargs: dict[str, Any] = {
                 "configuration_url": URL_PANEL_NAVIGATE,
-                "serial_number": f"{SKU_PREFIX}{suffix}",
+                "serial_number": format_openhvac_serial(mac),
             }
 
             # Update default name if unset, raw hostname, MAC suffix polluted, or corrupted MAC brand,

@@ -13,6 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
+from .core.helpers import async_get_entry_coordinator
 from .coordinator import OpenHVACCoordinator
 from .entity import OpenHVACEntity
 
@@ -53,12 +54,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up OpenHVAC Sensor entities via entity descriptions."""
-    if hasattr(entry, "runtime_data") and getattr(entry, "runtime_data", None) is not None:
-        coordinator: OpenHVACCoordinator = entry.runtime_data.coordinator
-    else:
-        hub = hass.data.get(DOMAIN)
-        coordinator = hub.get_node(entry.entry_id) if hub else None
-
+    coordinator: OpenHVACCoordinator | None = async_get_entry_coordinator(hass, entry)
     if not coordinator:
         return
 

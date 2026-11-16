@@ -11,9 +11,32 @@ export const createFirmwareSlice: StateCreator<RootStore, [], [], FirmwareSlice>
   changelogCache: {},
 
   setSelectedBrand: (key: string, brand: string) => {
-    set((state) => ({
-      selectedBrands: { ...state.selectedBrands, [key]: brand },
-    }));
+    set((state) => {
+      const selectedBrands = { ...state.selectedBrands, [key]: brand };
+      const updates: Partial<RootStore> = { selectedBrands };
+
+      const node = state.fleetNodes.find(
+        (n) => n.node_id === key || n.clean_mac === key || n.entry_id === key
+      );
+      if (node) {
+        const brandKey = brand.toLowerCase();
+        const brandVersions = node.brand_available_versions?.[brandKey];
+        const versions =
+          brandVersions && brandVersions.length > 0
+            ? brandVersions
+            : brandKey === node.brand.toLowerCase()
+            ? node.available_versions
+            : [];
+        if (versions.length > 0) {
+          updates.selectedVersions = {
+            ...state.selectedVersions,
+            [key]: versions[0],
+          };
+        }
+      }
+
+      return updates as any;
+    });
   },
 
   setSelectedVersion: (key: string, version: string) => {

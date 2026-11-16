@@ -12,6 +12,7 @@ from homeassistant.helpers.device_registry import DeviceEntry
 
 from .const import CONF_MAC, DOMAIN
 from .coordinator import OpenHVACCoordinator
+from .core.helpers import async_get_entry_coordinator
 
 TO_REDACT = {
     CONF_PASSWORD,
@@ -27,12 +28,7 @@ async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: ConfigEntry
 ) -> dict[str, Any]:
     """Return diagnostic snapshot for a LinkerLabs config entry."""
-    if hasattr(entry, "runtime_data") and getattr(entry, "runtime_data", None) is not None:
-        coordinator: OpenHVACCoordinator = entry.runtime_data.coordinator
-    else:
-        hub = hass.data.get(DOMAIN)
-        coordinator = hub.get_node(entry.entry_id) if hub else None
-
+    coordinator: OpenHVACCoordinator | None = async_get_entry_coordinator(hass, entry)
     if not coordinator:
         return {}
 

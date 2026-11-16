@@ -19,6 +19,11 @@ from ...const import (
     MANIFEST_FILENAME,
     MAX_OTA_BINARY_SIZE_BYTES,
 )
+from ...core.io import (
+    async_read_json_file,
+    async_write_bytes_file,
+    async_write_json_file,
+)
 from .api import GitHubApiClient
 from .models import (
     BrandDescriptor,
@@ -100,12 +105,10 @@ class FirmwareDownloader:
 
         # 1. Check .storage cache for this specific tag
         tag_cache = self._cache_dir / clean_tag / MANIFEST_FILENAME
-        if not force_refresh and tag_cache.exists():
-            try:
-                content = await self.hass.async_add_executor_job(tag_cache.read_text, "utf-8")
-                return json.loads(content)
-            except Exception as err:
-                _LOGGER.debug("Error reading cached tag manifest: %s", err)
+        if not force_refresh:
+            cached_manifest = await async_read_json_file(self.hass, tag_cache)
+            if cached_manifest:
+                return cached_manifest
 
         # 2. Check if remote download is possible from GitHub Releases
         releases = await self.api.async_get_releases(force_refresh=force_refresh)
@@ -153,11 +156,7 @@ class FirmwareDownloader:
                             if resp.status == 200:
                                 raw_bytes = await resp.read()
                                 data = json.loads(raw_bytes.decode("utf-8"))
-                                def _save_manifest() -> None:
-                                    tag_cache.parent.mkdir(parents=True, exist_ok=True)
-                                    tag_cache.write_text(json.dumps(data), "utf-8")
-
-                                await self.hass.async_add_executor_job(_save_manifest)
+                                await async_write_json_file(self.hass, tag_cache, data)
                                 return data
                             _LOGGER.warning(
                                 "Downloading manifest from %s returned HTTP %d",
@@ -452,11 +451,7 @@ class FirmwareDownloader:
                         # Gate 2: Pre-flight SHA-256 verification
                         computed_sha = hashlib.sha256(content).hexdigest()
                         if computed_sha == expected_sha256:
-                            def _save_binary() -> None:
-                                storage_file.parent.mkdir(parents=True, exist_ok=True)
-                                storage_file.write_bytes(content)
-
-                            await self.hass.async_add_executor_job(_save_binary)
+                            await async_write_bytes_file(self.hass, storage_file, content)
                             _LOGGER.info(
                                 "Successfully downloaded and verified %s (%d bytes)",
                                 target_filename,

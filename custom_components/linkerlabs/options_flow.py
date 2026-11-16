@@ -27,6 +27,7 @@ from .const import (
     TELEMETRY_MODE_ECO,
     TELEMETRY_MODE_RESPONSIVE,
 )
+from .core.helpers import async_get_entry_coordinator
 from .net.github_client import normalize_brand, normalize_version
 
 
@@ -37,12 +38,7 @@ class LinkerLabsOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         """Manage LinkerLabs supervisor options."""
-        if hasattr(self.config_entry, "runtime_data") and getattr(self.config_entry, "runtime_data", None) is not None:
-            coordinator = self.config_entry.runtime_data.coordinator
-        else:
-            hub = self.hass.data.get(DOMAIN)
-            coordinator = hub.get_node(self.config_entry.entry_id) if hub else None
-
+        coordinator = async_get_entry_coordinator(self.hass, self.config_entry)
         if not coordinator:
             return self.async_abort(reason="unknown")
 

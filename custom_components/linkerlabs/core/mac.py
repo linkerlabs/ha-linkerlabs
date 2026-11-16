@@ -2,9 +2,20 @@
 
 from __future__ import annotations
 
-from ..const import DEFAULT_BRAND, DEFAULT_MAC_SUFFIX_LEN
+from ..const import DEFAULT_BRAND, DEFAULT_MAC_SUFFIX_LEN, SKU_PREFIX
 
 KNOWN_BRANDS = ("daikin", "hisense", "midea", "panasonic", "mitsubishi")
+
+
+def format_openhvac_serial(mac: str) -> str:
+    """Return canonical hardware serial number (e.g. LL-OH10-A1B2C3)."""
+    return f"{SKU_PREFIX}{mac_suffix(mac)}"
+
+
+def format_openhvac_device_name(brand: str) -> str:
+    """Return canonical Home Assistant device name (e.g. Mitsubishi - OpenHVAC)."""
+    clean_brand = brand.title() if brand else "Mitsubishi"
+    return f"{clean_brand} - OpenHVAC"
 
 
 def clean_mac(raw: str) -> str:

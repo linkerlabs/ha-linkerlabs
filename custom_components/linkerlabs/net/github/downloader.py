@@ -13,6 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from ...const import (
+    GITHUB_FIRMWARE_REPO,
     GITHUB_TIMEOUT_BINARY_SEC,
     GITHUB_TIMEOUT_MANIFEST_SEC,
     MANIFEST_FILENAME,
@@ -61,6 +62,30 @@ class FirmwareDownloader:
         if not raw_data:
             return None
         return parse_channels_catalog(raw_data)
+
+    async def async_get_asset_api_url(self, tag: str, filename: str) -> str | None:
+        """Resolve the api.github.com asset download URL for a release asset."""
+        headers = self.api.get_api_headers()
+        clean_tag = tag.strip()
+        url = f"https://api.github.com/repos/{GITHUB_FIRMWARE_REPO}/releases/tags/{clean_tag}"
+        try:
+            async with self._session.get(
+                url, headers=headers, timeout=GITHUB_TIMEOUT_MANIFEST_SEC
+            ) as resp:
+                if resp.status == 200:
+                    data = await resp.json()
+                    for asset in data.get("assets", []):
+                        if asset.get("name") == filename:
+                            return asset.get("url")
+                else:
+                    _LOGGER.debug(
+                        "Release tag %s lookup returned HTTP %d", clean_tag, resp.status
+                    )
+        except Exception as err:
+            _LOGGER.debug(
+                "Could not resolve asset API URL for %s/%s: %s", clean_tag, filename, err
+            )
+        return None
 
     async def async_get_release_manifest(
         self,
@@ -227,19 +252,6 @@ class FirmwareDownloader:
         if descriptors:
             return list(descriptors.keys())
 
-        # Fallback: dynamic scan of bundled directory if manifest is absent
-        if self._releases_dir.exists():
-            clean_tag = normalize_version(release_tag)
-            tag_dir = self._releases_dir / clean_tag
-            search_dir = tag_dir if tag_dir.exists() else self._releases_dir
-            found_brands: set[str] = set()
-            for f in search_dir.rglob("openhvac-*.ota.bin"):
-                parts = f.name.replace(".ota.bin", "").split("-")
-                if len(parts) >= 2:
-                    found_brands.add(normalize_brand(parts[1]))
-            if found_brands:
-                return sorted(found_brands)
-
         return ["mitsubishi"]
 
     async def async_download_binary(
@@ -377,7 +389,26 @@ class FirmwareDownloader:
                 expected_sha256,
             )
 
-        # 3. Tier 3: Remote download
+        # 3. Remote download
+        target_tag = (
+            channel_rel.tag if channel_rel and channel_rel.tag else release_tag
+        ) or clean_tag
+
+        token = self.api.resolve_token()
+        # For private repositories (or when authenticated via token), browser download URLs
+        # (https://github.com/.../releases/download/...) return HTTP 404 because GitHub web downloads
+        # require browser session cookies. API token downloads must use the API asset endpoint:
+        # https://api.github.com/repos/{owner}/{repo}/releases/assets/{asset_id} with Accept: application/octet-stream
+        if token and download_url and "api.github.com" not in download_url:
+            api_asset_url = await self.async_get_asset_api_url(target_tag, target_filename)
+            if api_asset_url:
+                download_url = api_asset_url
+
+        if not download_url:
+            api_asset_url = await self.async_get_asset_api_url(target_tag, target_filename)
+            if api_asset_url:
+                download_url = api_asset_url
+
         if not download_url:
             releases = await self.api.async_get_releases()
             target_release = next((r for r in releases if r.get("tag_name") == release_tag), None)
@@ -398,7 +429,6 @@ class FirmwareDownloader:
                     None,
                 )
                 if asset:
-                    token = self.api.resolve_token()
                     if token and asset.get("url"):
                         download_url = asset["url"]
                     else:
@@ -418,8 +448,28 @@ class FirmwareDownloader:
                 async with self._session.get(
                     download_url, headers=headers, timeout=GITHUB_TIMEOUT_BINARY_SEC
                 ) as resp:
-                    if resp.status == 200:
+                    resp_status = resp.status
+                    content = None
+                    if resp_status == 404 and "api.github.com" not in download_url:
+                        # Fallback: retry via API asset endpoint in case repository is private
+                        api_asset_url = await self.async_get_asset_api_url(target_tag, target_filename)
+                        if api_asset_url:
+                            _LOGGER.info(
+                                "Retrying download of %s via API asset endpoint: %s",
+                                target_filename,
+                                api_asset_url,
+                            )
+                            api_headers = self.api.get_api_headers("application/octet-stream")
+                            async with self._session.get(
+                                api_asset_url, headers=api_headers, timeout=GITHUB_TIMEOUT_BINARY_SEC
+                            ) as retry_resp:
+                                resp_status = retry_resp.status
+                                if resp_status == 200:
+                                    content = await retry_resp.read()
+                    elif resp_status == 200:
                         content = await resp.read()
+
+                    if resp_status == 200 and content:
                         if content.startswith(b"<!DOCTYPE html>") or content.startswith(b"<html"):
                             _LOGGER.error(
                                 "GitHub returned HTML login page instead of binary for %s. A valid GitHub Token is required for private repositories.",
@@ -460,20 +510,10 @@ class FirmwareDownloader:
                         _LOGGER.error(
                             "Failed downloading binary %s: HTTP %d",
                             target_filename,
-                            resp.status,
+                            resp_status,
                         )
             except Exception as err:
                 _LOGGER.error("Error downloading binary from %s: %s", download_url, err)
-
-        # 4. Tier 4: Brand prefix scan in releases/ with strict checksum verification only
-        if self._releases_dir.exists():
-            for f in self._releases_dir.rglob(f"openhvac-{clean_brand}-*.ota.bin"):
-                computed = await self.hass.async_add_executor_job(
-                    self._compute_file_sha256, f
-                )
-                if computed == expected_sha256:
-                    _LOGGER.info("Resolved binary via brand scan: %s (SHA-256 valid)", f.name)
-                    return f, expected_sha256
 
         _LOGGER.error(
             "Could not resolve verified binary %s for brand %s (%s)",

@@ -10,6 +10,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import (
@@ -150,6 +151,11 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def available_brand_descriptors(self) -> list[dict[str, Any]]:
         """List of brand descriptor metadata."""
         return self.node.available_brand_descriptors
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Return canonical Home Assistant DeviceInfo from node."""
+        return self.node.device_info
 
     def __getattr__(self, item: str) -> Any:
         """Dynamically delegate attribute access to the underlying OpenHVACNodeController."""

@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 # Re-export Device Registry and reconciliation domain
 from .device_registry import (
     ar,
+    async_canonicalize_openhvac_device_name,
     async_get_device_area_name,
     async_get_parent_device,
     async_reconcile_device_attachment,

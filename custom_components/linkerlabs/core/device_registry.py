@@ -44,11 +44,16 @@ def get_device_config_entry_ids(device: DeviceEntry | Any) -> set[str]:
     """Extract set of config entry IDs associated with a device across HA Core versions."""
     if not device:
         return set()
+    cfg_id = getattr(device, "config_entry_id", None)
+    if isinstance(cfg_id, str):
+        return {cfg_id}
+    primary = getattr(device, "primary_config_entry", None)
+    if isinstance(primary, str):
+        return {primary}
     entries = getattr(device, "config_entries", None)
     if isinstance(entries, (set, list, tuple)):
         return set(entries)
-    primary = getattr(device, "primary_config_entry", None)
-    return {primary} if primary else set()
+    return set()
 
 
 def async_get_parent_device(hass: HomeAssistant, mac: str) -> DeviceEntry | None:
@@ -99,19 +104,14 @@ def async_reconcile_device_attachment(
     config_entry_id: str,
     mac: str,
 ) -> DeviceEntry | None:
-    """Ensure all entities for this config entry attach to the primary ESPHome device,
-    and purge any duplicate standalone devices created in the device registry.
-    """
+    """Ensure obsolete select/update entities are purged and link LinkerLabs device via via_device_id."""
     parent = async_get_parent_device(hass, mac)
-    if not parent:
-        return None
 
     try:
         ent_reg = er.async_get(hass)
         dev_reg = dr.async_get(hass)
 
-        # 1. Update all entities belonging to this config entry to point to parent,
-        # and purge any obsolete legacy select or update entities
+        # 1. Purge any obsolete legacy select or update entities belonging to LinkerLabs entry
         for entity_entry in er.async_entries_for_config_entry(ent_reg, config_entry_id):
             if entity_entry.domain in ("select", "update"):
                 if hasattr(ent_reg, "async_remove"):
@@ -119,99 +119,104 @@ def async_reconcile_device_attachment(
                 elif hasattr(ent_reg, "async_remove_entity"):
                     ent_reg.async_remove_entity(entity_entry.entity_id)
                 _LOGGER.info(
-                    "Purged obsolete %s entity %s from device card",
+                    "Purged obsolete %s entity %s from device registry",
                     entity_entry.domain,
                     entity_entry.entity_id,
                 )
-                continue
 
-            if entity_entry.device_id != parent.id:
-                ent_reg.async_update_entity(entity_entry.entity_id, device_id=parent.id)
-                _LOGGER.info(
-                    "Reconciled entity %s to primary OpenHVAC device %s",
-                    entity_entry.entity_id,
-                    parent.id,
-                )
+        # 2. Native Parent-Child linking: Link LinkerLabs device to parent ESPHome device via via_device_id
+        if parent:
+            for dev in dr.async_entries_for_config_entry(dev_reg, config_entry_id):
+                if dev.id != parent.id and dev.via_device_id != parent.id:
+                    dev_reg.async_update_device(dev.id, via_device_id=parent.id)
+                    _LOGGER.info(
+                        "Linked LinkerLabs companion device %s to parent ESPHome device %s via via_device_id",
+                        dev.id,
+                        parent.id,
+                    )
 
-        # 2. Purge any duplicate standalone device owned by this config entry
-        for dev in dr.async_entries_for_config_entry(dev_reg, config_entry_id):
-            if dev.id != parent.id:
-                dev_reg.async_remove_device(dev.id)
-                _LOGGER.info(
-                    "Purged duplicate LinkerLabs device %s in favor of unified OpenHVAC device %s",
-                    dev.id,
-                    parent.id,
-                )
+            # 3. Canonicalize friendly device branding on ESPHome parent (e.g. 'Mitsubishi - OpenHVAC')
+            async_canonicalize_openhvac_device_name(hass, parent, mac, config_entry_id)
+    except Exception as err:
+        _LOGGER.warning("Error during device attachment reconciliation: %s", err)
 
-        # 3. Resolve authoritative brand and canonicalize Device Name, configuration_url, and serial_number
-        suffix = mac_suffix(mac)
+    return parent
 
-        # 3a. Resolve brand authoritatively from config entry, node inventory, or metadata
-        brand: str | None = None
-        if ll_entry := hass.config_entries.async_get_entry(config_entry_id):
-            cfg_brand = ll_entry.data.get("brand") if isinstance(ll_entry.data, dict) else None
-            if cfg_brand and cfg_brand.lower() in KNOWN_BRANDS:
-                brand = cfg_brand.lower()
 
-        if not brand:
-            hub = hass.data.get(DOMAIN)
-            if hub and hasattr(hub, "get_node"):
-                node = hub.get_node(mac)
-                if node and getattr(node, "brand", None) and node.brand.lower() in KNOWN_BRANDS:
-                    brand = node.brand.lower()
+def async_canonicalize_openhvac_device_name(
+    hass: HomeAssistant,
+    parent: DeviceEntry,
+    mac: str,
+    config_entry_id: str | None = None,
+) -> str:
+    """Canonicalize raw ESPHome compiler hostname into professional product branding (e.g. 'Mitsubishi - OpenHVAC').
 
-        if not brand:
-            brand = infer_brand_from_text(parent.name or "", default=DEFAULT_BRAND)
+    Strictly preserves user-defined names (name_by_user). Only upgrades default compiler names
+    such as 'openhvac-974b30' or unbranded hostnames into authoritative commercial device names.
+    """
+    # 1. Resolve authoritative brand from config entry, node, or text inference
+    brand: str | None = None
+    if config_entry_id:
+        ll_entry = hass.config_entries.async_get_entry(config_entry_id)
+        if ll_entry and isinstance(ll_entry.data, dict):
+            cfg_brand = ll_entry.data.get("brand")
+            if cfg_brand and str(cfg_brand).lower() in KNOWN_BRANDS:
+                brand = str(cfg_brand).lower()
 
-        clean_name = format_openhvac_device_name(brand)
+    if not brand:
+        hub = hass.data.get(DOMAIN)
+        if hub and hasattr(hub, "get_node"):
+            node = hub.get_node(mac)
+            if node and getattr(node, "brand", None) and node.brand.lower() in KNOWN_BRANDS:
+                brand = node.brand.lower()
 
-        if hasattr(dev_reg, "async_update_device"):
+    if not brand:
+        brand = infer_brand_from_text(parent.name or "", default=DEFAULT_BRAND)
+
+    clean_name = format_openhvac_device_name(brand)
+    dev_reg = dr.async_get(hass)
+
+    # 2. Update default name if unset, raw hostname, MAC suffix polluted, or corrupted MAC brand,
+    # while strictly preserving user customizations (name_by_user)
+    if not getattr(parent, "name_by_user", None):
+        current_name = parent.name or ""
+        if (
+            not current_name
+            or current_name.lower().startswith("openhvac")
+            or re.search(r"[\s_-]+[0-9a-fA-F]{5,6}$", current_name)
+            or re.match(r"^[0-9a-fA-F]{5,6}\s*-\s*openhvac", current_name, re.I)
+        ):
             update_kwargs: dict[str, Any] = {
+                "name": clean_name,
                 "configuration_url": URL_PANEL_NAVIGATE,
                 "serial_number": format_openhvac_serial(mac),
             }
-
-            # Update default name if unset, raw hostname, MAC suffix polluted, or corrupted MAC brand,
-            # while strictly preserving user customizations (name_by_user)
-            if not getattr(parent, "name_by_user", None):
-                current_name = parent.name or ""
-                if (
-                    not current_name
-                    or current_name.lower().startswith("openhvac")
-                    or re.search(r"[\s_-]+[0-9a-fA-F]{5,6}$", current_name)
-                    or re.match(r"^[0-9a-fA-F]{5,6}\s*-\s*openhvac", current_name, re.I)
-                ):
-                    update_kwargs["name"] = clean_name
-
             try:
                 dev_reg.async_update_device(parent.id, **update_kwargs)
             except TypeError:
                 update_kwargs.pop("serial_number", None)
                 dev_reg.async_update_device(parent.id, **update_kwargs)
 
-            _LOGGER.debug(
-                "Set OpenHVAC configuration_url, name, and serial_number %s%s for device %s",
-                SKU_PREFIX,
-                suffix,
+            _LOGGER.info(
+                "Canonicalized OpenHVAC device name to '%s' for device %s",
+                clean_name,
                 parent.id,
             )
 
-        # 4. Synchronize companion ESPHome config entry title if needed
-        for entry_id in getattr(parent, "config_entries", ()):
-            if entry := hass.config_entries.async_get_entry(entry_id):
-                if entry.domain == ESPHOME_DOMAIN and not getattr(parent, "name_by_user", None):
-                    entry_title = entry.title or ""
-                    if (
-                        entry_title.lower().startswith("openhvac")
-                        or re.search(r"[\s_-]+[0-9a-fA-F]{5,6}$", entry_title)
-                        or re.match(r"^[0-9a-fA-F]{5,6}\s*-\s*openhvac", entry_title, re.I)
-                    ):
-                        hass.config_entries.async_update_entry(entry, title=clean_name)
-                        _LOGGER.info("Synchronized ESPHome companion entry title to %s", clean_name)
-    except Exception as err:
-        _LOGGER.warning("Error during device attachment reconciliation: %s", err)
+    # 3. Synchronize companion ESPHome config entry title if needed
+    for entry_id in get_device_config_entry_ids(parent):
+        if entry := hass.config_entries.async_get_entry(entry_id):
+            if entry.domain == ESPHOME_DOMAIN and not getattr(parent, "name_by_user", None):
+                entry_title = entry.title or ""
+                if (
+                    entry_title.lower().startswith("openhvac")
+                    or re.search(r"[\s_-]+[0-9a-fA-F]{5,6}$", entry_title)
+                    or re.match(r"^[0-9a-fA-F]{5,6}\s*-\s*openhvac", entry_title, re.I)
+                ):
+                    hass.config_entries.async_update_entry(entry, title=clean_name)
+                    _LOGGER.info("Synchronized ESPHome companion entry title to '%s'", clean_name)
 
-    return parent
+    return clean_name
 
 
 def async_get_device_area_name(hass: HomeAssistant, device: DeviceEntry | None) -> str | None:

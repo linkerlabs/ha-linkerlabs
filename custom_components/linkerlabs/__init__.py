@@ -20,7 +20,6 @@ from homeassistant.helpers import (
     entity_registry as er,
 )
 from homeassistant.helpers.device_registry import EVENT_DEVICE_REGISTRY_UPDATED
-from homeassistant.helpers.entity_registry import EVENT_ENTITY_REGISTRY_UPDATED
 
 from .const import (
     CONF_MAX_FOCUSED_NODES,
@@ -270,45 +269,31 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.async_create_task(async_register_panel(hass))
 
     async def _async_on_device_registry_change(event: Any) -> None:
-        """Dynamically attach if ESPHome OpenHVAC device is adopted later."""
+        """Link companion via_device if parent ESPHome device is adopted later."""
         event_data = getattr(event, "data", {}) or {}
         if event_data.get("action") not in ("create", "update"):
             return
 
-        parent = async_get_parent_device(hass, node.mac)
-        target_mac = format_mac_address(node.mac)
-
         dev_id = event_data.get("device_id")
-        ent_id = event_data.get("entity_id")
+        if not dev_id:
+            return
 
-        if dev_id:
-            if parent:
-                if dev_id != parent.id:
-                    return
-            else:
-                dev = dr.async_get(hass).async_get(dev_id)
-                if not dev or (dr.CONNECTION_NETWORK_MAC, target_mac) not in dev.connections:
-                    return
-        elif ent_id:
-            ent = er.async_get(hass).async_get(ent_id)
-            if not ent:
+        target_mac = format_mac_address(node.mac)
+        parent = async_get_parent_device(hass, node.mac)
+
+        if parent:
+            if dev_id != parent.id:
                 return
-            if parent:
-                if ent.device_id != parent.id:
-                    return
-            else:
-                dev = dr.async_get(hass).async_get(ent.device_id) if ent.device_id else None
-                if not dev or (dr.CONNECTION_NETWORK_MAC, target_mac) not in dev.connections:
-                    return
+        else:
+            dev = dr.async_get(hass).async_get(dev_id)
+            if not dev or (dr.CONNECTION_NETWORK_MAC, target_mac) not in dev.connections:
+                return
 
         async_reconcile_device_attachment(hass, entry.entry_id, node.mac)
         node.async_setup_state_tracking()
 
     entry.async_on_unload(
         hass.bus.async_listen(EVENT_DEVICE_REGISTRY_UPDATED, _async_on_device_registry_change)
-    )
-    entry.async_on_unload(
-        hass.bus.async_listen(EVENT_ENTITY_REGISTRY_UPDATED, _async_on_device_registry_change)
     )
 
     # Dynamic IP updates are handled live via PresenceSignal.DISCOVERY in config_flow without reloading.

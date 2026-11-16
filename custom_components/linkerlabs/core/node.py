@@ -554,25 +554,27 @@ class OpenHVACNodeController:
         return f"openhvac_{self.clean_mac}"
 
     @property
-    def device_info(self) -> DeviceInfo | None:
-        """Return canonical device registry info when running standalone without ESPHome."""
-        parent = async_get_parent_device(self.hass, self.mac)
-        if parent:
-            return None
-
+    def device_info(self) -> DeviceInfo:
+        """Return canonical Home Assistant DeviceInfo linked via parent ESPHome connection."""
         model_display = self.model.upper()
         suffix = mac_suffix(self.mac)
-        serial_number = f"LL-OH10-{suffix}"
+        serial_number = format_openhvac_serial(self.mac)
+        formatted_mac = format_mac_address(self.mac)
+
+        parent = async_get_parent_device(self.hass, self.mac)
+        via_id = parent.id if parent else None
 
         return DeviceInfo(
             identifiers={(DOMAIN, self.clean_mac)},
-            name=f"LinkerLabs {model_display} ({suffix})",
+            connections={(CONNECTION_NETWORK_MAC, formatted_mac)},
+            name=f"LinkerLabs OpenHVAC ({suffix})",
             manufacturer=MANUFACTURER,
             model=f"{model_display} Rev {self.board_rev}",
             serial_number=serial_number,
             sw_version=self.installed_version,
             hw_version=f"Rev {self.board_rev}",
             configuration_url="homeassistant://navigate/openhvac",
+            via_device_id=via_id,
         )
 
     def async_add_listener(self, cb: Callable[[], None]) -> Callable[[], None]:

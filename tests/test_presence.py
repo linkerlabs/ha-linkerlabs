@@ -172,14 +172,13 @@ def test_openhvac_entity_available_reflects_presence(mock_hass, mock_entry):
     coord.last_update_success = True
     coord.data = {"installed_version": "1.0.0"}
 
-    with patch("custom_components.linkerlabs.entity.async_get_parent_device", return_value=None):
-        entity = OpenHVACEntity(coord, "firmware")
+    entity = OpenHVACEntity(coord, "firmware")
 
-        coord.is_online = True
-        assert entity.available is True
+    coord.is_online = True
+    assert entity.available is True
 
-        coord.is_online = False
-        assert entity.available is False
+    coord.is_online = False
+    assert entity.available is False
 
 
 @pytest.mark.asyncio

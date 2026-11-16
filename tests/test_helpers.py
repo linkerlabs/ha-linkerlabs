@@ -107,21 +107,13 @@ async def test_entity_single_device_attachment():
     mock_parent = MagicMock()
     mock_parent.id = "esphome_device_id_123"
 
-    with pytest.MonkeyPatch.context() as mp:
-        mp.setattr("custom_components.linkerlabs.entity.async_get_parent_device", lambda hass, mac: mock_parent)
-        entity = OpenHVACEntity(mock_coordinator, "firmware_update")
-        assert entity._attr_device_info is None
-        assert entity.device_entry == mock_parent
-
-    # 2. Test fallback when no parent ESPHome device exists
-    with pytest.MonkeyPatch.context() as mp:
-        mp.setattr("custom_components.linkerlabs.entity.async_get_parent_device", lambda hass, mac: None)
-        entity_fallback = OpenHVACEntity(mock_coordinator, "firmware_update")
-        assert entity_fallback._attr_device_info == mock_coordinator.device_info
+    # 1. Test entity always binds to coordinator's device_info (with via_device pointing to parent)
+    entity = OpenHVACEntity(mock_coordinator, "firmware_update")
+    assert entity._attr_device_info == mock_coordinator.device_info
 
 
 def test_reconcile_device_attachment():
-    """Test that async_reconcile_device_attachment migrates entities and removes duplicate devices."""
+    """Test that async_reconcile_device_attachment links companion via_device_id to parent ESPHome device."""
     from unittest.mock import MagicMock
     from custom_components.linkerlabs.core.helpers import async_reconcile_device_attachment
 
@@ -129,24 +121,19 @@ def test_reconcile_device_attachment():
     mock_parent = MagicMock()
     mock_parent.id = "parent_esphome_id"
 
-    # Entities
-    mock_ent1 = MagicMock(entity_id="button.test_restart", domain="button", device_id="old_duplicate_id")
-    mock_ent2 = MagicMock(entity_id="sensor.test_sensor", domain="sensor", device_id="parent_esphome_id")
-    mock_ent_reg = MagicMock()
-    mock_ent_reg.async_entries_for_config_entry.return_value = [mock_ent1, mock_ent2]
-
-    # Duplicate device
-    mock_dev_duplicate = MagicMock(id="old_duplicate_id")
+    # Companion device
+    mock_dev_companion = MagicMock(id="linkerlabs_companion_id", via_device_id=None)
     mock_dev_reg = MagicMock()
-    mock_dev_reg.async_entries_for_config_entry.return_value = [mock_dev_duplicate]
+
+    mock_ent_reg = MagicMock()
+    mock_ent_reg.async_entries_for_config_entry.return_value = []
 
     mock_er_module = MagicMock()
     mock_er_module.async_get.return_value = mock_ent_reg
-    mock_er_module.async_entries_for_config_entry.return_value = [mock_ent1, mock_ent2]
 
     mock_dr_module = MagicMock()
     mock_dr_module.async_get.return_value = mock_dev_reg
-    mock_dr_module.async_entries_for_config_entry.return_value = [mock_dev_duplicate]
+    mock_dr_module.async_entries_for_config_entry.return_value = [mock_dev_companion]
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr("custom_components.linkerlabs.core.device_registry.async_get_parent_device", lambda hass, mac: mock_parent)
@@ -156,11 +143,8 @@ def test_reconcile_device_attachment():
         result = async_reconcile_device_attachment(mock_hass, "entry_123", "a0:a3:b3:97:4b:30")
         assert result == mock_parent
 
-        # Verify ent1 was updated to parent_esphome_id
-        mock_ent_reg.async_update_entity.assert_called_once_with("button.test_restart", device_id="parent_esphome_id")
-
-        # Verify duplicate device was purged
-        mock_dev_reg.async_remove_device.assert_called_once_with("old_duplicate_id")
+        # Verify companion device was linked via via_device_id
+        mock_dev_reg.async_update_device.assert_called_once_with("linkerlabs_companion_id", via_device_id="parent_esphome_id")
 
 
 def test_reconcile_device_attachment_purges_legacy_select_and_update():
@@ -386,10 +370,9 @@ def test_async_get_parent_device_lookup():
     mock_dev_reg.async_get_devices.assert_called_once()
 
 
-def test_async_reconcile_device_name_canonicalization():
-    """Test async_reconcile_device_attachment sanitizes device name and syncs ESPHome entry."""
+def test_async_reconcile_device_leaves_parent_untouched_and_links_via_device():
+    """Test async_reconcile_device_attachment leaves ESPHome parent pristine and links companion via_device."""
     from unittest.mock import MagicMock
-    from custom_components.linkerlabs.const import ESPHOME_DOMAIN
     from custom_components.linkerlabs.core.device_registry import async_reconcile_device_attachment
 
     mock_hass = MagicMock()
@@ -397,21 +380,20 @@ def test_async_reconcile_device_name_canonicalization():
     mock_ent_reg = MagicMock()
 
     mock_ent_reg.async_entries_for_config_entry.return_value = []
-    mock_dev_reg.async_entries_for_config_entry.return_value = []
 
-    # Parent device with polluted compiler MAC suffix
+    # Parent ESPHome device
     parent_dev = MagicMock(
         id="parent_dev_123",
-        name="Mitsubishi - OpenHVAC 974b30",
-        name_by_user=None,
+        name="Living Room AC",
         config_entries={"esphome_entry_1"},
     )
 
-    esphome_entry = MagicMock(
-        domain=ESPHOME_DOMAIN,
-        title="Mitsubishi - OpenHVAC 974b30",
+    # Companion device belonging to LinkerLabs config entry
+    companion_dev = MagicMock(
+        id="linkerlabs_companion_dev",
+        via_device_id=None,
     )
-    mock_hass.config_entries.async_get_entry.return_value = esphome_entry
+    mock_dev_reg.async_entries_for_config_entry.return_value = [companion_dev]
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(
@@ -419,52 +401,59 @@ def test_async_reconcile_device_name_canonicalization():
             lambda hass, mac: parent_dev,
         )
         mp.setattr("custom_components.linkerlabs.core.device_registry.dr.async_get", lambda hass: mock_dev_reg)
+        mp.setattr(
+            "custom_components.linkerlabs.core.device_registry.dr.async_entries_for_config_entry",
+            lambda dev_reg, cfg_id: [companion_dev],
+        )
         mp.setattr("custom_components.linkerlabs.core.device_registry.er.async_get", lambda hass: mock_ent_reg)
 
         result = async_reconcile_device_attachment(mock_hass, "linkerlabs_cfg", "a0:a3:b3:97:4b:30")
 
     assert result is parent_dev
-    # Verify async_update_device was called with clean name
+    # Verify async_update_device was called on the COMPANION device with via_device_id pointing to parent
+    mock_dev_reg.async_update_device.assert_called_once_with("linkerlabs_companion_dev", via_device_id="parent_dev_123")
+    # Verify parent ESPHome config entry was NOT modified because name was already customized
+    mock_hass.config_entries.async_update_entry.assert_not_called()
+
+
+def test_async_canonicalize_openhvac_device_name():
+    """Verify async_canonicalize_openhvac_device_name upgrades default compiler name into branded name."""
+    from unittest.mock import MagicMock
+    from custom_components.linkerlabs.const import ESPHOME_DOMAIN
+    from custom_components.linkerlabs.core.device_registry import async_canonicalize_openhvac_device_name
+
+    mock_hass = MagicMock()
+    mock_dev_reg = MagicMock()
+
+    # Raw compiler default name
+    parent_dev = MagicMock(
+        id="parent_dev_123",
+        name="openhvac-974b30",
+        name_by_user=None,
+        config_entry_id="esphome_entry_1",
+    )
+    esphome_entry = MagicMock(
+        domain=ESPHOME_DOMAIN,
+        title="openhvac-974b30",
+    )
+    mock_hass.config_entries.async_get_entry.return_value = esphome_entry
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("custom_components.linkerlabs.core.device_registry.dr.async_get", lambda hass: mock_dev_reg)
+
+        clean_name = async_canonicalize_openhvac_device_name(
+            mock_hass,
+            parent=parent_dev,
+            mac="a0:a3:b3:97:4b:30",
+        )
+
+    assert clean_name == "Mitsubishi - OpenHVAC"
     mock_dev_reg.async_update_device.assert_called_once()
     call_kwargs = mock_dev_reg.async_update_device.call_args[1]
     assert call_kwargs["name"] == "Mitsubishi - OpenHVAC"
     assert call_kwargs["serial_number"] == "LL-OH10-74B30"
-
-    # Verify ESPHome entry title was synchronized
     mock_hass.config_entries.async_update_entry.assert_called_once_with(
         esphome_entry, title="Mitsubishi - OpenHVAC"
-    )
-
-    # Test healing corrupted "974B30 - OpenHVAC"
-    parent_dev_corrupted = MagicMock(
-        id="parent_dev_456",
-        name="974B30 - OpenHVAC",
-        name_by_user=None,
-        config_entries={"esphome_entry_2"},
-    )
-    esphome_entry_corrupted = MagicMock(
-        domain=ESPHOME_DOMAIN,
-        title="974B30 - OpenHVAC",
-    )
-    mock_hass.config_entries.async_get_entry.return_value = esphome_entry_corrupted
-    mock_dev_reg.reset_mock()
-    mock_hass.config_entries.async_update_entry.reset_mock()
-
-    with pytest.MonkeyPatch.context() as mp:
-        mp.setattr(
-            "custom_components.linkerlabs.core.device_registry.async_get_parent_device",
-            lambda hass, mac: parent_dev_corrupted,
-        )
-        mp.setattr("custom_components.linkerlabs.core.device_registry.dr.async_get", lambda hass: mock_dev_reg)
-        mp.setattr("custom_components.linkerlabs.core.device_registry.er.async_get", lambda hass: mock_ent_reg)
-
-        result = async_reconcile_device_attachment(mock_hass, "linkerlabs_cfg", "a0:a3:b3:97:4b:30")
-
-    assert result is parent_dev_corrupted
-    call_kwargs_healed = mock_dev_reg.async_update_device.call_args[1]
-    assert call_kwargs_healed["name"] == "Mitsubishi - OpenHVAC"
-    mock_hass.config_entries.async_update_entry.assert_called_once_with(
-        esphome_entry_corrupted, title="Mitsubishi - OpenHVAC"
     )
 
 

@@ -32,13 +32,28 @@ class NodeReleaseManager:
         """Fetch available releases and brand metadata using channels.json catalog."""
         catalog = await self.node.github_manager.async_get_channels(force_refresh=force_refresh)
         if catalog and catalog.brands:
-            self.available_brands = list(catalog.brands.keys())
+            # Strict Catalog Ingestion: only surface brands that have compiled releases published on Git
+            valid_brands = [
+                b
+                for b in catalog.brands.values()
+                if b.stable is not None or b.prerelease is not None or len(b.history) > 0
+            ]
+            valid_keys = {b.brand for b in valid_brands}
+
+            # Ensure current node brand is represented so installed engine identity is never orphaned
+            if self.node.brand and self.node.brand not in valid_keys:
+                current_desc = catalog.brands.get(self.node.brand)
+                if current_desc:
+                    valid_brands.insert(0, current_desc)
+                    valid_keys.add(self.node.brand)
+
+            self.available_brands = [b.brand for b in valid_brands] if valid_brands else [self.node.brand]
             self.available_brand_descriptors = [
                 {"key": b.brand, "label": b.label, "port": b.protocol_port}
-                for b in catalog.brands.values()
+                for b in valid_brands
             ]
 
-            # Populate brand_available_versions mapping from history or fallback to stable/prerelease
+            # Populate brand_available_versions mapping strictly from history / releases (zero cross-brand leakage)
             brand_map: dict[str, list[str]] = {}
             for b_key, b_val in catalog.brands.items():
                 vers = [h.version for h in b_val.history]

@@ -65,18 +65,21 @@ export const DeviceFirmwareControl: React.FC<DeviceFirmwareControlProps> = ({
     return map;
   }, [availableBrandDescriptors]);
 
-  // Sourced strictly from Git for selected brand
+  // Sourced strictly from Git for selected brand - zero cross-brand fallback
   const versionOptions = React.useMemo(() => {
     const brandKey = selectedBrand.toLowerCase();
     if (
       brandAvailableVersions &&
-      Array.isArray(brandAvailableVersions[brandKey]) &&
-      brandAvailableVersions[brandKey].length > 0
+      Array.isArray(brandAvailableVersions[brandKey])
     ) {
       return brandAvailableVersions[brandKey];
     }
-    return availableVersions;
-  }, [brandAvailableVersions, selectedBrand, availableVersions]);
+    // Only use availableVersions if selected brand matches the current installed brand
+    if (brandKey === currentBrand.toLowerCase()) {
+      return availableVersions || [];
+    }
+    return [];
+  }, [brandAvailableVersions, selectedBrand, currentBrand, availableVersions]);
 
   const hasReleases = versionOptions.length > 0;
   const isSelectedPrerelease = selectedVersion ? selectedVersion.includes("-") : false;
@@ -86,6 +89,10 @@ export const DeviceFirmwareControl: React.FC<DeviceFirmwareControlProps> = ({
     if (hasReleases) {
       if (!selectedVersion || !versionOptions.includes(selectedVersion)) {
         onVersionChange(versionOptions[0]);
+      }
+    } else {
+      if (selectedVersion) {
+        onVersionChange("");
       }
     }
   }, [hasReleases, versionOptions, selectedVersion, onVersionChange]);

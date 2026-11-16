@@ -19,7 +19,7 @@ export interface NodeUpdateStatus {
  */
 export function useNodeUpdateStatus(
   installedOrNode?: NodeVersionLike | string | null,
-  latestOrFallback?: string | null
+  latestVersionParam?: string | null
 ): NodeUpdateStatus {
   const mockAllUpdates = useOpenHVACStore((s) => s.mockAllUpdatesAvailable);
 
@@ -31,7 +31,7 @@ export function useNodeUpdateStatus(
   const latest =
     typeof installedOrNode === "object" && installedOrNode !== null
       ? installedOrNode.latest_version
-      : latestOrFallback;
+      : latestVersionParam;
 
   const isRealUpdate = isVersionOutdated(installed, latest);
   const isMocked = Boolean(__ENABLE_DEBUG_DRAWER__ && mockAllUpdates);
@@ -55,7 +55,7 @@ export function useNodeUpdateStatus(
  */
 export function isNodeOutdated(
   installedOrNode?: NodeVersionLike | string | null,
-  latestOrFallback?: string | null,
+  latestVersionParam?: string | null,
   mockAll?: boolean
 ): boolean {
   if (__ENABLE_DEBUG_DRAWER__ && mockAll) return true;
@@ -68,7 +68,7 @@ export function isNodeOutdated(
   const latest =
     typeof installedOrNode === "object" && installedOrNode !== null
       ? installedOrNode.latest_version
-      : latestOrFallback;
+      : latestVersionParam;
 
   return isVersionOutdated(installed, latest);
 }

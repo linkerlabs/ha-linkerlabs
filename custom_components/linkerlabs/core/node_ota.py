@@ -149,15 +149,15 @@ class NodeOtaManager:
                 )
 
             brand_to_flash = normalize_brand(brand or self.node.target_brand or self.node.brand)
-            version_to_flash = normalize_version(
-                version
-                or self.node.target_firmware_version
-                or (
-                    self.node.available_releases[0]
-                    if self.node.available_releases
-                    else self.node.installed_version
-                )
-            )
+            raw_version = version or self.node.target_firmware_version
+            if not raw_version:
+                if self.node.available_releases:
+                    raw_version = self.node.available_releases[0]
+                else:
+                    raise UpdateFailed(
+                        f"No firmware releases published on Git for brand '{brand_to_flash}' on {self.node.host}"
+                    )
+            version_to_flash = normalize_version(raw_version)
 
             self._active_flash_task = asyncio.current_task()
             self._dispatch_progress(OtaState.DOWNLOADING, 0.0, f"Downloading {brand_to_flash} {version_to_flash}...")

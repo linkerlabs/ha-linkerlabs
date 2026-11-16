@@ -233,7 +233,7 @@ class FirmwareDownloader:
         if descriptors:
             return list(descriptors.keys())
 
-        return ["mitsubishi"]
+        return []
 
     async def async_download_binary(
         self,

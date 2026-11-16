@@ -85,10 +85,10 @@ async def test_github_release_manager_methods(tmp_path: Path) -> None:
     assert hasattr(manager, "async_download_binary")
     assert hasattr(manager, "async_get_release_notes")
 
-    # Verify fallback brands when no release exists
+    # Verify zero phantom brands when no release manifest exists (strict truth, zero fallback)
     brands = await manager.async_get_available_brands("v1.0.0")
     assert isinstance(brands, list)
-    assert "mitsubishi" in brands
+    assert brands == []
 
 
 def test_normalize_brand_handles_future_and_variant_brands() -> None:

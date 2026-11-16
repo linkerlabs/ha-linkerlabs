@@ -80,8 +80,8 @@ async def test_coordinator_handles_state_change_probe(mock_hass, mock_entry):
 
 def test_coordinator_evaluates_online_with_active_child_entities(mock_hass, mock_entry):
     """Test device is online when at least one adopted ESPHome entity has a valid state."""
-    with patch("custom_components.linkerlabs.coordinator.async_get_parent_device") as mock_get_parent, \
-         patch("custom_components.linkerlabs.coordinator.er.async_get") as mock_er_get:
+    with patch("custom_components.linkerlabs.core.node_presence._resolve_parent_device") as mock_get_parent, \
+         patch("custom_components.linkerlabs.core.node_presence.er.async_get") as mock_er_get:
 
         parent_dev = MagicMock()
         parent_dev.id = "parent_device_123"
@@ -99,20 +99,22 @@ def test_coordinator_evaluates_online_with_active_child_entities(mock_hass, mock
         mock_ent_reg.entities = {}
         mock_er_get.return_value = mock_ent_reg
 
-        with patch("custom_components.linkerlabs.coordinator.er.async_entries_for_device", return_value=[ent1, ent2]):
+        with patch("custom_components.linkerlabs.core.node_presence.er.async_entries_for_device", return_value=[ent1, ent2]):
             mock_hass.states = {
                 "climate.living_room_ac": MagicMock(state="cool"),
                 "sensor.living_room_wifi": MagicMock(state=STATE_UNAVAILABLE),
             }
 
             coord = OpenHVACCoordinator(mock_hass, mock_entry)
+            coord.node.presence._is_reachable = True
+            coord.node.presence.is_online = True
             assert coord.evaluate_is_online() is True
 
 
 def test_coordinator_evaluates_offline_when_all_child_entities_unavailable(mock_hass, mock_entry):
     """Test device transitions to offline when all adopted child entities are unavailable."""
-    with patch("custom_components.linkerlabs.coordinator.async_get_parent_device") as mock_get_parent, \
-         patch("custom_components.linkerlabs.coordinator.er.async_get") as mock_er_get:
+    with patch("custom_components.linkerlabs.core.node_presence._resolve_parent_device") as mock_get_parent, \
+         patch("custom_components.linkerlabs.core.node_presence.er.async_get") as mock_er_get:
 
         parent_dev = MagicMock()
         parent_dev.id = "parent_device_123"
@@ -130,13 +132,15 @@ def test_coordinator_evaluates_offline_when_all_child_entities_unavailable(mock_
         mock_ent_reg.entities = {}
         mock_er_get.return_value = mock_ent_reg
 
-        with patch("custom_components.linkerlabs.coordinator.er.async_entries_for_device", return_value=[ent1, ent2]):
+        with patch("custom_components.linkerlabs.core.node_presence.er.async_entries_for_device", return_value=[ent1, ent2]):
             mock_hass.states = {
                 "climate.living_room_ac": MagicMock(state=STATE_UNAVAILABLE),
                 "sensor.living_room_wifi": MagicMock(state=STATE_UNAVAILABLE),
             }
 
             coord = OpenHVACCoordinator(mock_hass, mock_entry)
+            coord.node.presence._is_reachable = True
+            coord.node.presence.is_online = True
             assert coord.evaluate_is_online() is False
 
 

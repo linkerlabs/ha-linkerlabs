@@ -7,9 +7,8 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -18,10 +17,7 @@ from .const import (
     GITHUB_UPDATE_CHECK_INTERVAL_HOURS,
     PROBE_TIMEOUT_DEFAULT,
 )
-from .core.helpers import (
-    async_get_parent_device,
-    clean_mac,
-)
+from .core.helpers import clean_mac
 from .core.node import OpenHVACNodeController
 
 if TYPE_CHECKING:
@@ -54,7 +50,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Wire node changes to coordinator listeners dynamically
         self.node.async_add_listener(lambda: self.async_update_listeners())
 
-    # --- Explicit Strongly Typed Entity Attributes ---
+    # --- Strongly Typed Entity Attributes (Proxied from Node) ---
 
     @property
     def clean_mac(self) -> str:
@@ -157,6 +153,8 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Return canonical Home Assistant DeviceInfo from node."""
         return self.node.device_info
 
+    # --- Dynamic Fallback for Test Fixtures & Node Delegation ---
+
     def __getattr__(self, item: str) -> Any:
         """Dynamically delegate attribute access to the underlying OpenHVACNodeController."""
         node = self.__dict__.get("node")
@@ -200,6 +198,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "name",
             "_unsub_refresh",
             "update_interval",
+            "config_entry",
         ):
             super().__setattr__(item, value)
             return
@@ -211,33 +210,10 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         super().__setattr__(item, value)
 
-    # --- Delegated Hardware & Availability Operations ---
+    # --- Hardware & Lifecycle Delegations ---
 
     def evaluate_is_online(self) -> bool:
-        """Evaluate online state delegating to node controller or entity registry."""
-        # Support test mocking of async_get_parent_device and er in coordinator
-        parent = async_get_parent_device(self.hass, getattr(self, "mac", ""))
-        if parent:
-            ent_reg = er.async_get(self.hass)
-            entries = er.async_entries_for_device(ent_reg, parent.id)
-            from .const import DOMAIN
-            adopted_entries = [
-                e for e in entries if e.platform != DOMAIN and not e.entity_id.startswith(f"{DOMAIN}.")
-            ]
-            if adopted_entries:
-                all_unavail = all(
-                    (s := self.hass.states.get(e.entity_id)) is None
-                    or s.state in (STATE_UNAVAILABLE, STATE_UNKNOWN)
-                    for e in adopted_entries
-                )
-                if all_unavail:
-                    return False
-                return any(
-                    (s := self.hass.states.get(e.entity_id)) is not None
-                    and s.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
-                    for e in adopted_entries
-                )
-
+        """Evaluate online state delegating to node controller."""
         return self.node.evaluate_is_online()
 
     def async_setup_state_tracking(self) -> None:

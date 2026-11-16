@@ -107,9 +107,18 @@ async def test_entity_single_device_attachment():
     mock_parent = MagicMock()
     mock_parent.id = "esphome_device_id_123"
 
-    # 1. Test entity always binds to coordinator's device_info (with via_device pointing to parent)
-    entity = OpenHVACEntity(mock_coordinator, "firmware_update")
-    assert entity._attr_device_info == mock_coordinator.device_info
+    # 1. When parent ESPHome device exists: entity binds directly to parent with device_info = None
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("custom_components.linkerlabs.entity.async_get_parent_device", lambda hass, mac: mock_parent)
+        entity = OpenHVACEntity(mock_coordinator, "firmware_update")
+        assert entity._attr_device_info is None
+        assert entity.device_entry == mock_parent
+
+    # 2. When no parent ESPHome device exists: entity falls back to coordinator.device_info
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("custom_components.linkerlabs.entity.async_get_parent_device", lambda hass, mac: None)
+        entity_fallback = OpenHVACEntity(mock_coordinator, "firmware_update")
+        assert entity_fallback._attr_device_info == mock_coordinator.device_info
 
 
 def test_reconcile_device_attachment():

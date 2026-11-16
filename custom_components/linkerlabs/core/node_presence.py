@@ -49,11 +49,6 @@ class PresenceSignal(StrEnum):
     PROBE_REQUEST = "probe_request"
 
 
-def _resolve_parent_device(hass: HomeAssistant, mac: str) -> Any:
-    """Resolve parent device via device registry."""
-    return async_get_parent_device(hass, mac)
-
-
 class NodePresenceManager:
     """Authoritative presence state machine, dynamic IP resolver, and reachability engine."""
 
@@ -121,7 +116,7 @@ class NodePresenceManager:
         if self._host_override:
             return self._host_override
 
-        parent = _resolve_parent_device(self.hass, self.mac)
+        parent = async_get_parent_device(self.hass, self.mac)
         if parent:
             entry_ids = get_device_config_entry_ids(parent)
             for entry_id in entry_ids:
@@ -226,7 +221,7 @@ class NodePresenceManager:
         if not self._is_reachable or self._state == PresenceState.OFFLINE:
             return False
 
-        parent = _resolve_parent_device(self.hass, self.mac)
+        parent = async_get_parent_device(self.hass, self.mac)
         if parent:
             ent_reg = er.async_get(self.hass)
             entries = er.async_entries_for_device(ent_reg, parent.id)
@@ -248,7 +243,7 @@ class NodePresenceManager:
 
     def async_setup_state_tracking(self) -> None:
         """Set up reactive event listeners on parent device entities."""
-        parent = _resolve_parent_device(self.hass, self.mac)
+        parent = async_get_parent_device(self.hass, self.mac)
         if not parent:
             return
 
@@ -294,7 +289,7 @@ class NodePresenceManager:
 
     async def _async_handle_state_change(self) -> None:
         """Handle state change event for adopted parent entities."""
-        parent = _resolve_parent_device(self.hass, self.mac)
+        parent = async_get_parent_device(self.hass, self.mac)
         if parent:
             ent_reg = er.async_get(self.hass)
             entries = er.async_entries_for_device(ent_reg, parent.id)
@@ -340,7 +335,7 @@ class NodePresenceManager:
 
         # 2. Passive check: If adopted entities are available AND active telemetry has not failed
         if self._consecutive_timeouts == 0:
-            parent = _resolve_parent_device(self.hass, self.mac)
+            parent = async_get_parent_device(self.hass, self.mac)
             if parent:
                 ent_reg = er.async_get(self.hass)
                 entries = er.async_entries_for_device(ent_reg, parent.id)

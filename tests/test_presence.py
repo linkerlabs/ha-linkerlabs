@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import contextmanager
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
@@ -40,6 +42,39 @@ def mock_entry():
     return entry
 
 
+@contextmanager
+def mock_adopted_parent(
+    hass,
+    parent_id: str = "parent_device_123",
+    entities: list[Any] | None = None,
+    host: str | None = None,
+):
+    """Fixture context setting up an adopted parent ESPHome device and child entities in registries."""
+    parent_dev = MagicMock()
+    parent_dev.id = parent_id
+    if host:
+        parent_dev.config_entries = {"esphome_entry_id"}
+        esphome_entry = MagicMock()
+        esphome_entry.domain = "esphome"
+        esphome_entry.data = {"host": host}
+        hass.config_entries.async_get_entry = MagicMock(return_value=esphome_entry)
+
+    mock_ent_reg = MagicMock()
+    mock_ent_reg.entities = {}
+
+    with patch(
+        "custom_components.linkerlabs.core.node_presence.async_get_parent_device",
+        return_value=parent_dev,
+    ), patch(
+        "custom_components.linkerlabs.core.node_presence.er.async_get",
+        return_value=mock_ent_reg,
+    ), patch(
+        "custom_components.linkerlabs.core.node_presence.er.async_entries_for_device",
+        return_value=entities or [],
+    ):
+        yield parent_dev
+
+
 @pytest.mark.asyncio
 async def test_coordinator_handles_state_change_probe(mock_hass, mock_entry):
     """Test that entity state change evaluates adopted entities and updates is_online."""
@@ -47,32 +82,17 @@ async def test_coordinator_handles_state_change_probe(mock_hass, mock_entry):
     coord.is_online = False
     coord.async_update_listeners = MagicMock()
 
-    parent_dev = MagicMock()
-    parent_dev.id = "parent_device_123"
+    ent1 = MagicMock(entity_id="climate.living_room_ac", platform="esphome")
 
-    ent1 = MagicMock()
-    ent1.entity_id = "climate.living_room_ac"
-    ent1.platform = "esphome"
-
-    with patch("custom_components.linkerlabs.core.node_presence._resolve_parent_device", return_value=parent_dev), \
-         patch("custom_components.linkerlabs.core.node_presence.er.async_get") as mock_er_get, \
-         patch("custom_components.linkerlabs.core.node_presence.er.async_entries_for_device", return_value=[ent1]):
-
-        mock_ent_reg = MagicMock()
-        mock_er_get.return_value = mock_ent_reg
-
+    with mock_adopted_parent(mock_hass, entities=[ent1]):
         # 1. Active entity -> online
-        mock_hass.states = {
-            "climate.living_room_ac": MagicMock(state="cool"),
-        }
+        mock_hass.states = {"climate.living_room_ac": MagicMock(state="cool")}
         await coord._async_handle_state_change()
         assert coord.is_online is True
         coord.async_update_listeners.assert_called_once()
 
         # 2. Unavailable entity -> offline
-        mock_hass.states = {
-            "climate.living_room_ac": MagicMock(state=STATE_UNAVAILABLE),
-        }
+        mock_hass.states = {"climate.living_room_ac": MagicMock(state=STATE_UNAVAILABLE)}
         await coord._async_handle_state_change()
         assert coord.is_online is False
         assert coord.async_update_listeners.call_count == 2
@@ -80,68 +100,36 @@ async def test_coordinator_handles_state_change_probe(mock_hass, mock_entry):
 
 def test_coordinator_evaluates_online_with_active_child_entities(mock_hass, mock_entry):
     """Test device is online when at least one adopted ESPHome entity has a valid state."""
-    with patch("custom_components.linkerlabs.core.node_presence._resolve_parent_device") as mock_get_parent, \
-         patch("custom_components.linkerlabs.core.node_presence.er.async_get") as mock_er_get:
+    ent1 = MagicMock(entity_id="climate.living_room_ac", platform="esphome")
+    ent2 = MagicMock(entity_id="sensor.living_room_wifi", platform="esphome")
 
-        parent_dev = MagicMock()
-        parent_dev.id = "parent_device_123"
-        mock_get_parent.return_value = parent_dev
+    with mock_adopted_parent(mock_hass, entities=[ent1, ent2]):
+        mock_hass.states = {
+            "climate.living_room_ac": MagicMock(state="cool"),
+            "sensor.living_room_wifi": MagicMock(state=STATE_UNAVAILABLE),
+        }
 
-        ent1 = MagicMock()
-        ent1.entity_id = "climate.living_room_ac"
-        ent1.platform = "esphome"
-
-        ent2 = MagicMock()
-        ent2.entity_id = "sensor.living_room_wifi"
-        ent2.platform = "esphome"
-
-        mock_ent_reg = MagicMock()
-        mock_ent_reg.entities = {}
-        mock_er_get.return_value = mock_ent_reg
-
-        with patch("custom_components.linkerlabs.core.node_presence.er.async_entries_for_device", return_value=[ent1, ent2]):
-            mock_hass.states = {
-                "climate.living_room_ac": MagicMock(state="cool"),
-                "sensor.living_room_wifi": MagicMock(state=STATE_UNAVAILABLE),
-            }
-
-            coord = OpenHVACCoordinator(mock_hass, mock_entry)
-            coord.node.presence._is_reachable = True
-            coord.node.presence.is_online = True
-            assert coord.evaluate_is_online() is True
+        coord = OpenHVACCoordinator(mock_hass, mock_entry)
+        coord.node.presence._is_reachable = True
+        coord.node.presence.is_online = True
+        assert coord.evaluate_is_online() is True
 
 
 def test_coordinator_evaluates_offline_when_all_child_entities_unavailable(mock_hass, mock_entry):
     """Test device transitions to offline when all adopted child entities are unavailable."""
-    with patch("custom_components.linkerlabs.core.node_presence._resolve_parent_device") as mock_get_parent, \
-         patch("custom_components.linkerlabs.core.node_presence.er.async_get") as mock_er_get:
+    ent1 = MagicMock(entity_id="climate.living_room_ac", platform="esphome")
+    ent2 = MagicMock(entity_id="sensor.living_room_wifi", platform="esphome")
 
-        parent_dev = MagicMock()
-        parent_dev.id = "parent_device_123"
-        mock_get_parent.return_value = parent_dev
+    with mock_adopted_parent(mock_hass, entities=[ent1, ent2]):
+        mock_hass.states = {
+            "climate.living_room_ac": MagicMock(state=STATE_UNAVAILABLE),
+            "sensor.living_room_wifi": MagicMock(state=STATE_UNAVAILABLE),
+        }
 
-        ent1 = MagicMock()
-        ent1.entity_id = "climate.living_room_ac"
-        ent1.platform = "esphome"
-
-        ent2 = MagicMock()
-        ent2.entity_id = "sensor.living_room_wifi"
-        ent2.platform = "esphome"
-
-        mock_ent_reg = MagicMock()
-        mock_ent_reg.entities = {}
-        mock_er_get.return_value = mock_ent_reg
-
-        with patch("custom_components.linkerlabs.core.node_presence.er.async_entries_for_device", return_value=[ent1, ent2]):
-            mock_hass.states = {
-                "climate.living_room_ac": MagicMock(state=STATE_UNAVAILABLE),
-                "sensor.living_room_wifi": MagicMock(state=STATE_UNAVAILABLE),
-            }
-
-            coord = OpenHVACCoordinator(mock_hass, mock_entry)
-            coord.node.presence._is_reachable = True
-            coord.node.presence.is_online = True
-            assert coord.evaluate_is_online() is False
+        coord = OpenHVACCoordinator(mock_hass, mock_entry)
+        coord.node.presence._is_reachable = True
+        coord.node.presence.is_online = True
+        assert coord.evaluate_is_online() is False
 
 
 @pytest.mark.asyncio
@@ -201,17 +189,7 @@ def test_node_dynamic_host_resolution_companion(mock_hass, mock_entry):
     """Test that OpenHVACNodeController dynamically resolves host from sibling ESPHome entry."""
     from custom_components.linkerlabs.core.node import OpenHVACNodeController
 
-    parent_dev = MagicMock()
-    parent_dev.id = "parent_123"
-    parent_dev.config_entries = {"test_entry_456", "esphome_entry_789"}
-
-    esphome_entry = MagicMock()
-    esphome_entry.entry_id = "esphome_entry_789"
-    esphome_entry.data = {"host": "192.168.3.33"}
-
-    mock_hass.config_entries.async_get_entry = MagicMock(return_value=esphome_entry)
-
-    with patch("custom_components.linkerlabs.core.node_presence._resolve_parent_device", return_value=parent_dev):
+    with mock_adopted_parent(mock_hass, host="192.168.3.33"):
         node = OpenHVACNodeController(mock_hass, mock_entry)
         # Sibling ESPHome entry changed to .33
         assert node.host == "192.168.3.33"
@@ -221,7 +199,7 @@ def test_node_dynamic_host_resolution_config_entry(mock_hass, mock_entry):
     """Test that OpenHVACNodeController dynamically resolves host from entry data when parent is None."""
     from custom_components.linkerlabs.core.node import OpenHVACNodeController
 
-    with patch("custom_components.linkerlabs.core.node_presence._resolve_parent_device", return_value=None):
+    with patch("custom_components.linkerlabs.core.node_presence.async_get_parent_device", return_value=None):
         node = OpenHVACNodeController(mock_hass, mock_entry)
         assert node.host == "192.168.3.214"
 
@@ -397,13 +375,7 @@ async def test_consecutive_timeouts_do_not_flip_flop_with_cached_entities(mock_h
         "climate.living_room_ac": MagicMock(state="cool"),
     }
 
-    with patch("custom_components.linkerlabs.core.node_presence._resolve_parent_device", return_value=parent_dev), \
-         patch("custom_components.linkerlabs.core.node_presence.er.async_get") as mock_er_get, \
-         patch("custom_components.linkerlabs.core.node_presence.er.async_entries_for_device", return_value=[ent]):
-
-        mock_ent_reg = MagicMock()
-        mock_er_get.return_value = mock_ent_reg
-
+    with mock_adopted_parent(mock_hass, entities=[ent]):
         mgr = NodePresenceManager(
             hass=mock_hass,
             mac="a0:a3:b3:97:4b:30",
@@ -452,20 +424,9 @@ async def test_offline_node_recovers_to_online_when_entity_reconnects(mock_hass,
         PresenceState,
     )
 
-    parent_dev = MagicMock()
-    parent_dev.id = "parent_rec_123"
+    ent = MagicMock(entity_id="sensor.wifi_signal", platform="esphome")
 
-    ent = MagicMock()
-    ent.entity_id = "sensor.wifi_signal"
-    ent.platform = "esphome"
-
-    with patch("custom_components.linkerlabs.core.node_presence._resolve_parent_device", return_value=parent_dev), \
-         patch("custom_components.linkerlabs.core.node_presence.er.async_get") as mock_er_get, \
-         patch("custom_components.linkerlabs.core.node_presence.er.async_entries_for_device", return_value=[ent]):
-
-        mock_ent_reg = MagicMock()
-        mock_er_get.return_value = mock_ent_reg
-
+    with mock_adopted_parent(mock_hass, entities=[ent]):
         transitions = []
         mgr = NodePresenceManager(
             hass=mock_hass,

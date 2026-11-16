@@ -78,7 +78,7 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
   };
 
   return (
-    <div className="rounded-t-xl bg-ha-card border-b-2 border-amber-500/50 text-ha-text text-xs p-3.5 sm:p-4 space-y-3.5 shadow-xl animate-in slide-in-from-top-2 duration-200 select-text">
+    <div className="rounded-xl bg-ha-card border border-ha-border text-ha-text text-xs p-3.5 sm:p-4 space-y-3.5 shadow-sm animate-in fade-in-50 duration-150 select-text">
       {/* Drawer Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-ha-border">
         <div className="flex items-center gap-2.5">

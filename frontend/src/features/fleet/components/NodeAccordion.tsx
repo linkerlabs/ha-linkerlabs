@@ -79,17 +79,9 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
     <OpenCard
       padding="none"
       className={`mb-4 transition-all ${
-        isExpanded || isDebugOpen ? "overflow-visible" : "overflow-hidden"
+        isExpanded ? "overflow-visible" : "overflow-hidden"
       }`}
     >
-      {/* Live Telemetry & Hardware Inspector Drawer */}
-      {isDebugOpen && (
-        <IntegrationDebugDrawer
-          node={node}
-          onClose={() => setIsDebugOpen(false)}
-        />
-      )}
-
       {/* Primary Header Bar */}
       <div
         onClick={() => onToggle(node.node_id)}
@@ -152,6 +144,9 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
+              if (!isDebugOpen && !isExpanded) {
+                onToggle(node.node_id);
+              }
               setIsDebugOpen(!isDebugOpen);
             }}
             className={`p-1.5 rounded-lg border transition ${
@@ -241,6 +236,14 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
               </Button>
             )}
           </div>
+
+          {/* Live Telemetry & Hardware Inspector (Integrated inside expanded accordion payload) */}
+          {isDebugOpen && (
+            <IntegrationDebugDrawer
+              node={node}
+              onClose={() => setIsDebugOpen(false)}
+            />
+          )}
 
           {/* Section 1: Hardware & Bus Diagnostics Grid */}
           <div>

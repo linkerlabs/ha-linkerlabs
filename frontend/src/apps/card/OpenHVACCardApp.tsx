@@ -285,14 +285,6 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
 
   return (
     <OpenCard padding="default" className="space-y-4 select-none overflow-hidden">
-      {/* Live Telemetry & Hardware Inspector Drawer */}
-      {isDebugOpen && (
-        <IntegrationDebugDrawer
-          node={cardFleetNode}
-          onClose={() => setIsDebugOpen(false)}
-        />
-      )}
-
       {/* Header */}
       <CardHeaderLockup
         icon={
@@ -349,6 +341,14 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
           <CheckCircle2 className="h-3 w-3" /> CRC-32 OK
         </span>
       </div>
+
+      {/* Live Telemetry & Hardware Inspector (Integrated inside card payload) */}
+      {isDebugOpen && (
+        <IntegrationDebugDrawer
+          node={cardFleetNode}
+          onClose={() => setIsDebugOpen(false)}
+        />
+      )}
 
       {/* Reusable Firmware Flashing Control */}
       <FirmwareFlashControl

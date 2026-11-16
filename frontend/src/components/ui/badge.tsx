@@ -25,7 +25,7 @@ const badgeVariants = cva(
         brand:
           "border-indigo-500/30 bg-indigo-500/10 text-indigo-300 font-semibold tracking-wider text-[11px]",
         version:
-          "border-slate-700 bg-slate-800/80 text-slate-300 font-mono text-[11px]",
+          "border-ha-border bg-ha-card-subtle text-ha-text font-mono text-[11px]",
       },
     },
     defaultVariants: {

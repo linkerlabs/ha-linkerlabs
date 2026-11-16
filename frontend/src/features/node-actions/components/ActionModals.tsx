@@ -134,7 +134,7 @@ export const ActionModals: React.FC = () => {
       {/* 3. Changelog / Release Notes Modal */}
       {activeModal.type === "changelog" && (
         <Dialog open={true} onOpenChange={handleClose}>
-          <DialogContent className="max-w-xl bg-ha-card border border-ha-border text-ha-text max-h-[80vh] flex flex-col rounded-xl shadow-2xl">
+          <DialogContent className="max-w-xl max-h-[80vh] flex flex-col">
             <DialogHeader>
               <div className="flex items-center gap-2">
                 <FileText className="h-5 w-5 text-sky-400" />
@@ -153,7 +153,7 @@ export const ActionModals: React.FC = () => {
               </DialogDescription>
             </DialogHeader>
 
-            <div className="flex-1 overflow-y-auto my-3 p-4 rounded-lg bg-ha-bg border border-ha-border text-xs text-ha-text leading-relaxed select-text shadow-inner [&_h1]:text-sm [&_h1]:font-bold [&_h1]:text-ha-text [&_h1]:mb-2.5 [&_h2]:text-xs [&_h2]:font-bold [&_h2]:text-sky-400 [&_h2]:mt-3.5 [&_h2]:mb-1.5 [&_h3]:text-xs [&_h3]:font-semibold [&_h3]:text-ha-text [&_h3]:mt-2.5 [&_p]:mb-2 [&_p]:text-ha-muted [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-2 [&_ul]:space-y-1 [&_li]:text-ha-muted [&_li]:text-xs [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:bg-ha-card [&_code]:text-amber-300 [&_code]:font-mono [&_code]:text-[11px] [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:bg-slate-900/80 [&_pre]:border [&_pre]:border-ha-border/60 [&_pre]:overflow-x-auto [&_pre]:my-2 [&_a]:text-sky-400 [&_a]:underline [&_strong]:text-ha-text [&_strong]:font-semibold">
+            <div className="prose-ha flex-1 overflow-y-auto my-3 p-4 rounded-lg bg-ha-bg border border-ha-border select-text shadow-inner">
               {isLoadingNotes ? (
                 <div className="flex items-center justify-center p-8 gap-2 text-ha-muted">
                   <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
@@ -171,7 +171,7 @@ export const ActionModals: React.FC = () => {
                 variant="outline"
                 size="sm"
                 onClick={handleClose}
-                className="text-xs border-ha-border bg-ha-bg text-ha-muted hover:text-ha-text"
+                className="text-xs border-ha-border bg-ha-card text-ha-muted hover:text-ha-text hover:bg-ha-card-subtle"
               >
                 Close
               </Button>

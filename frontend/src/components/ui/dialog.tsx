@@ -91,7 +91,7 @@ export const DialogContent = React.forwardRef<
         role="dialog"
         aria-modal="true"
         className={cn(
-          "relative z-50 grid w-full max-w-lg gap-4 border border-slate-800 bg-slate-900 p-6 shadow-2xl rounded-xl animate-in zoom-in-95 fade-in duration-150",
+          "relative z-50 grid w-full max-w-lg gap-4 border border-ha-border bg-ha-card text-ha-text p-6 shadow-2xl rounded-xl animate-in zoom-in-95 fade-in duration-150",
           className
         )}
         {...props}
@@ -99,7 +99,7 @@ export const DialogContent = React.forwardRef<
         {children}
         <button
           onClick={() => onOpenChange?.(false)}
-          className="absolute right-4 top-4 rounded-sm text-slate-400 hover:text-white transition-opacity focus:outline-none"
+          className="absolute right-4 top-4 rounded-lg p-1 text-ha-muted hover:text-ha-text hover:bg-ha-card-subtle transition-colors focus:outline-none"
         >
           <X className="h-4 w-4" />
           <span className="sr-only">Close</span>

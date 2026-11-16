@@ -316,7 +316,7 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
       {/* Badges Bar */}
       <div className="flex flex-wrap items-center gap-1.5">
         {attrs.mac_suffix && (
-          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800/80 text-slate-300 border border-slate-700/60">
+          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-ha-card-subtle text-ha-text border border-ha-border">
             SN: {attrs.mac_suffix}
           </span>
         )}

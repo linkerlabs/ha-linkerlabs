@@ -30,7 +30,7 @@ export const FilterPill: React.FC<FilterPillProps> = ({
         className={`text-xs px-2 py-0.5 rounded-full ${
           active
             ? "bg-white/20 text-white font-semibold"
-            : "bg-slate-800 text-slate-300"
+            : "bg-ha-card-subtle text-ha-text"
         }`}
       >
         {count}

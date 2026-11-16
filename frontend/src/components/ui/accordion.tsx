@@ -45,7 +45,7 @@ export const AccordionItem: React.FC<{
 }> = ({ className, children }) => (
   <div
     className={cn(
-      "rounded-xl border border-slate-800 bg-slate-900/90 shadow-sm transition-all overflow-hidden mb-3",
+      "rounded-xl border border-ha-border bg-ha-card text-ha-text shadow-sm transition-all overflow-hidden mb-3",
       className
     )}
   >
@@ -66,7 +66,7 @@ export const AccordionTrigger: React.FC<{
       type="button"
       onClick={() => toggle(value)}
       className={cn(
-        "flex flex-1 items-center justify-between p-4 font-medium transition-all hover:bg-slate-800/40 text-left w-full",
+        "flex flex-1 items-center justify-between p-4 font-medium transition-all hover:bg-ha-card-subtle text-left w-full",
         className
       )}
     >

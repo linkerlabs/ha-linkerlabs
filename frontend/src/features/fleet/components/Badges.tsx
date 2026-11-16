@@ -81,7 +81,7 @@ export const ConnectionStatusDot: React.FC<{
 
       {resolvedStatus === "offline" && (
         <span
-          className="inline-flex rounded-full h-2.5 w-2.5 bg-slate-500/80 border border-slate-400/40"
+          className="inline-flex rounded-full h-2.5 w-2.5 bg-ha-muted/80 border border-ha-muted/40"
           title="Offline"
         />
       )}
@@ -131,7 +131,7 @@ export const ConnectionStatusIndicator: React.FC<{
       label: "Online",
     },
     offline: {
-      border: "border-slate-500/20 bg-slate-500/10 text-slate-400",
+      border: "border-ha-border bg-ha-card-subtle text-ha-muted",
       label: "Offline",
     },
   }[resolvedStatus];
@@ -178,7 +178,7 @@ export const VersionBadge: React.FC<{
       className={`${
         hasUpdate
           ? "border-amber-500/40 text-amber-300 font-semibold"
-          : "border-slate-700/60 text-slate-300"
+          : "border-ha-border text-ha-text"
       } ${className}`}
     >
       {hasUpdate && <Sparkles className="h-2.5 w-2.5 mr-1 text-amber-400" />}
@@ -247,7 +247,7 @@ export const HwRevisionBadge: React.FC<{
   className?: string;
 }> = ({ rev, className = "" }) => (
   <span
-    className={`text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800/80 text-slate-300 border border-slate-700/60 ${className}`}
+    className={`text-[11px] font-mono px-2 py-0.5 rounded bg-ha-card-subtle text-ha-text border border-ha-border ${className}`}
   >
     {rev}
   </span>

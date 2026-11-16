@@ -100,7 +100,7 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
             >
               <span
                 className={`h-2 w-2 rounded-full mr-1.5 ${
-                  node.is_verbose_debug ? "bg-amber-400 animate-pulse" : "bg-slate-500"
+                  node.is_verbose_debug ? "bg-amber-400 animate-pulse" : "bg-ha-muted"
                 }`}
               />
               Verbose Debug {node.is_verbose_debug ? "ON" : "OFF"}

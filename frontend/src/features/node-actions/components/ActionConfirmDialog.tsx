@@ -61,7 +61,7 @@ export const ActionConfirmDialog: React.FC<ActionConfirmDialogProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-md bg-ha-card border border-ha-border text-ha-text rounded-xl shadow-2xl">
+      <DialogContent className="max-w-md">
         <DialogHeader>
           <div
             className={`h-10 w-10 rounded-xl flex items-center justify-center mb-2 ${iconContainerClass}`}

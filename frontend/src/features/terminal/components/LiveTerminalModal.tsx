@@ -147,7 +147,7 @@ export const LiveTerminalModal: React.FC = () => {
 
   return (
     <Dialog open={true} onOpenChange={handleClose}>
-      <DialogContent className="max-w-4xl max-h-[92vh] flex flex-col p-4 sm:p-6 bg-ha-card border border-ha-border text-ha-text rounded-xl shadow-2xl">
+      <DialogContent className="max-w-4xl max-h-[92vh] flex flex-col p-4 sm:p-6 rounded-xl shadow-2xl">
         {/* Terminal Header */}
         <DialogHeader className="border-b border-ha-border pb-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -189,8 +189,8 @@ export const LiveTerminalModal: React.FC = () => {
                 )}
                 {connectionState === "disconnected" && (
                   <>
-                    <Circle className="h-2 w-2 text-slate-500" />
-                    <span className="text-slate-400">Disconnected</span>
+                    <Circle className="h-2 w-2 text-ha-muted" />
+                    <span className="text-ha-muted">Disconnected</span>
                   </>
                 )}
                 {connectionState === "error" && (
@@ -261,21 +261,21 @@ export const LiveTerminalModal: React.FC = () => {
         <div
           ref={terminalScrollRef}
           onScroll={handleScroll}
-          className="my-3 flex-1 overflow-y-auto max-h-[58vh] min-h-[360px] bg-[#070a10] border border-slate-800/80 rounded-lg p-3 font-mono text-xs leading-relaxed select-text shadow-inner"
+          className="my-3 flex-1 overflow-y-auto max-h-[58vh] min-h-[360px] bg-ha-bg border border-ha-border text-ha-text rounded-lg p-3 font-mono text-xs leading-relaxed select-text shadow-inner"
         >
           {lines.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-slate-500 py-16">
+            <div className="h-full flex flex-col items-center justify-center text-ha-muted py-16">
               {connectionState === "connecting" ? (
                 <>
                   <Loader2 className="h-6 w-6 animate-spin text-amber-400 mb-2" />
                   <p>Connecting to {node.host}:8888...</p>
-                  <p className="text-[11px] text-slate-600 mt-1">
+                  <p className="text-[11px] text-ha-muted/70 mt-1">
                     Opening raw TCP diagnostic stream socket on demand
                   </p>
                 </>
               ) : (
                 <>
-                  <Terminal className="h-8 w-8 text-slate-600 mb-2" />
+                  <Terminal className="h-8 w-8 text-ha-muted/70 mb-2" />
                   <p>Stream connected. Awaiting HVAC frames or telemetry...</p>
                 </>
               )}
@@ -283,7 +283,7 @@ export const LiveTerminalModal: React.FC = () => {
           ) : (
             <div className="space-y-0.5">
               {lines.map((l, idx) => {
-                let colorClass = "text-slate-300";
+                let colorClass = "text-ha-text";
                 if (l.level === "rx") colorClass = "text-emerald-400";
                 else if (l.level === "tx") colorClass = "text-cyan-400";
                 else if (l.level === "error")
@@ -294,9 +294,9 @@ export const LiveTerminalModal: React.FC = () => {
                 return (
                   <div
                     key={idx}
-                    className="flex items-start gap-2 py-0.5 hover:bg-slate-900/50 rounded px-1"
+                    className="flex items-start gap-2 py-0.5 hover:bg-ha-card-subtle/50 rounded px-1"
                   >
-                    <span className="text-slate-600 select-none shrink-0 font-mono text-[11px]">
+                    <span className="text-ha-muted/70 select-none shrink-0 font-mono text-[11px]">
                       {l.timestamp}
                     </span>
                     <span className={`break-all ${colorClass}`}>
@@ -310,28 +310,28 @@ export const LiveTerminalModal: React.FC = () => {
         </div>
 
         {/* Command Bar & Quick Actions Footer */}
-        <div className="pt-2 border-t border-slate-800 space-y-2">
+        <div className="pt-2 border-t border-ha-border space-y-2">
           {/* Quick Action Chips */}
           <div className="flex items-center gap-2 text-xs">
-            <span className="text-slate-500 select-none">Quick commands:</span>
+            <span className="text-ha-muted select-none">Quick commands:</span>
             <button
               type="button"
               onClick={() => handleSendCommand("status")}
-              className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 font-mono text-[11px] transition-colors"
+              className="px-2 py-0.5 rounded bg-ha-card-subtle hover:bg-ha-border/40 text-ha-text border border-ha-border font-mono text-[11px] transition-colors"
             >
               status
             </button>
             <button
               type="button"
               onClick={() => handleSendCommand("reboot")}
-              className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 font-mono text-[11px] transition-colors"
+              className="px-2 py-0.5 rounded bg-ha-card-subtle hover:bg-ha-border/40 text-ha-text border border-ha-border font-mono text-[11px] transition-colors"
             >
               reboot
             </button>
             <button
               type="button"
               onClick={() => handleSendCommand("info")}
-              className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 font-mono text-[11px] transition-colors"
+              className="px-2 py-0.5 rounded bg-ha-card-subtle hover:bg-ha-border/40 text-ha-text border border-ha-border font-mono text-[11px] transition-colors"
             >
               info
             </button>
@@ -346,7 +346,7 @@ export const LiveTerminalModal: React.FC = () => {
             className="flex items-center gap-2"
           >
             <div className="relative flex-1">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-mono text-sm select-none">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ha-muted font-mono text-sm select-none">
                 &gt;
               </span>
               <input
@@ -355,7 +355,7 @@ export const LiveTerminalModal: React.FC = () => {
                 onChange={(e) => setCommandInput((e.target as HTMLInputElement).value)}
                 placeholder="Type command or packet bytes (e.g. status) and press Enter..."
                 disabled={connectionState !== "connected" || isSending}
-                className="w-full pl-7 pr-3 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs font-mono text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/30 disabled:opacity-50"
+                className="w-full pl-7 pr-3 py-2 bg-ha-bg border border-ha-border rounded-lg text-xs font-mono text-ha-text placeholder:text-ha-muted/60 focus:outline-none focus:border-ha-primary focus:ring-1 focus:ring-ha-primary/30 disabled:opacity-50"
               />
             </div>
             <Button

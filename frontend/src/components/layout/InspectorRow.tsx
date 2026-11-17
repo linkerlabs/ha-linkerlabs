@@ -1,10 +1,13 @@
 import * as React from "react";
 import { cn } from "@/core/utils";
+import { ProvenanceBadge, type DataProvenance } from "./ProvenanceBadge";
 
 export interface InspectorRowProps {
   label: string;
   value: React.ReactNode;
   status?: "normal" | "success" | "warning" | "error" | "info" | "muted";
+  source?: DataProvenance;
+  sourceTooltip?: string;
   title?: string;
   className?: string;
 }
@@ -13,6 +16,8 @@ export const InspectorRow: React.FC<InspectorRowProps> = ({
   label,
   value,
   status = "normal",
+  source = "telemetry",
+  sourceTooltip,
   title,
   className,
 }) => {
@@ -34,13 +39,16 @@ export const InspectorRow: React.FC<InspectorRowProps> = ({
       title={title}
     >
       <span className="text-ha-muted shrink-0 select-none">{label}</span>
-      <div
-        className={cn(
-          "font-mono text-right truncate max-w-[65%]",
-          statusColors[status]
-        )}
-      >
-        {value}
+      <div className="flex items-center justify-end gap-1.5 max-w-[70%]">
+        <div
+          className={cn(
+            "font-mono text-right truncate",
+            statusColors[status]
+          )}
+        >
+          {value}
+        </div>
+        <ProvenanceBadge source={source} tooltip={sourceTooltip} />
       </div>
     </div>
   );

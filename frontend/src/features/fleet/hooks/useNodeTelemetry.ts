@@ -15,6 +15,7 @@ export interface NodeTelemetry {
     raw: string;
     volts: number | null;
     isFault: boolean;
+    isFallback?: boolean;
     health: VoltageHealthInfo;
   };
   bus: {
@@ -40,6 +41,7 @@ export interface NodeTelemetry {
     uptime: string;
     host: string;
     port: number;
+    isWifiFallback?: boolean;
   };
   hasAlert: boolean;
   alertMessages: string[];
@@ -69,6 +71,7 @@ export function useNodeTelemetry(
 
     // 1. Power & Voltage Rail (Direct from Telemetry RPC)
     const telemVoltage = telem.supply_voltage != null ? Number(telem.supply_voltage) : null;
+    const isVoltageFallback = telemVoltage == null;
     const isPowerFault = isOnline && telem.power_fault === true;
     const health = getVoltageHealth(telemVoltage, isPowerFault);
     const validVoltage = telemVoltage != null
@@ -96,6 +99,7 @@ export function useNodeTelemetry(
     const validCompressor = compressorHz && !isNaN(parseFloat(compressorHz)) ? `${parseInt(compressorHz, 10)} Hz` : null;
 
     // 5. Network & System
+    const isWifiFallback = telem.wifi_rssi == null && telem.initial_rssi == null;
     const wifiDbm = telem.wifi_rssi ?? telem.initial_rssi ?? getLiveEntityState((d) => d.entity_id.includes("wifi_signal") || d.entity_id.includes("wifi"));
     const wifiSignal = formatWifiSignal(wifiDbm);
     const uptimeSecs = telem.uptime_s != null ? telem.uptime_s : getLiveEntityState((d) => d.entity_id.includes("uptime"));
@@ -112,6 +116,7 @@ export function useNodeTelemetry(
         raw: validVoltage,
         volts: health.volts,
         isFault: isPowerFault,
+        isFallback: isVoltageFallback,
         health,
       },
       bus: {
@@ -137,6 +142,7 @@ export function useNodeTelemetry(
         uptime,
         host: node.host,
         port: node.ota_port,
+        isWifiFallback,
       },
       hasAlert: alertMessages.length > 0,
       alertMessages,

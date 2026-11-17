@@ -3,7 +3,7 @@ import type { FleetNode } from "../types";
 import { useNodeTelemetry } from "../hooks/useNodeTelemetry";
 import { useNodeUpdateStatus } from "../hooks/useNodeUpdateStatus";
 import { getFriendlyBrand } from "@/core/utils/formatters";
-import { SectionHeader, MetricTile, BannerBox } from "@/components/layout";
+import { SectionHeader, MetricTile, BannerBox, ProvenanceBadge } from "@/components/layout";
 import {
   Activity,
   Zap,
@@ -201,6 +201,7 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
           <MetricTile
             icon={<Wifi className={`h-3.5 w-3.5 ${network.wifiSignal.color}`} />}
             label="Wi-Fi & LAN"
+            badge={network.isWifiFallback ? <ProvenanceBadge source="entity" /> : undefined}
             value={
               <span className={network.wifiSignal.color}>
                 {network.wifiSignal.label}

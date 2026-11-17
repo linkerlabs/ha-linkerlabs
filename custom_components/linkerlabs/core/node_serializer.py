@@ -88,22 +88,7 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
         node.last_seen = dt_util.utcnow().isoformat()
 
     diagnostics = collect_node_diagnostics(node.hass, parent, node.mac)
-    advanced_telemetry = dict(node.advanced_telemetry or node.last_telemetry_snapshot or {})
-    if "internal_temp_c" not in advanced_telemetry:
-        for diag in diagnostics.values():
-            eid = diag.get("entity_id", "")
-            name = diag.get("name", "").lower()
-            if (
-                "internal_temp" in eid
-                or "die_temp" in eid
-                or "internal temp" in name
-                or (diag.get("device_class") == "temperature" and "internal" in name)
-            ) and diag.get("state") not in (None, "unavailable", "unknown", "nan"):
-                try:
-                    advanced_telemetry["internal_temp_c"] = round(float(diag["state"]), 1)
-                    break
-                except (ValueError, TypeError):
-                    pass
+    advanced_telemetry = node.advanced_telemetry or node.last_telemetry_snapshot or {}
 
     return {
         "entry_id": node.entry_id,

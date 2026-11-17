@@ -4,4 +4,5 @@ export * from "./SectionHeader";
 export * from "./MetricTile";
 export * from "./BannerBox";
 export * from "./InspectorRow";
+export * from "./ProvenanceBadge";
 export * from "./OpenModal";

@@ -36,6 +36,10 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
       (d.device_class === "temperature" && d.name?.toLowerCase().includes("internal"))
   );
   const liveTempState = tempDiag?.state;
+  const isTempFallback =
+    telem.internal_temp_c === undefined &&
+    liveTempState !== undefined &&
+    liveTempState !== "nan";
   const internalTempDisplay =
     telem.internal_temp_c !== undefined
       ? `${Number(telem.internal_temp_c).toFixed(1)} °C`
@@ -47,6 +51,11 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
     (d) => d.entity_id.includes("wifi_signal") || d.entity_id.includes("wifi")
   );
   const liveWifiState = wifiDiag?.state;
+  const isWifiFallback =
+    telem.wifi_rssi === undefined &&
+    telem.initial_rssi === undefined &&
+    liveWifiState !== undefined &&
+    liveWifiState !== "nan";
   const wifiRssiDisplay =
     telem.wifi_rssi !== undefined
       ? `${telem.wifi_rssi} dBm`
@@ -311,6 +320,8 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
             <InspectorRow
               label="Internal Die Temp"
               value={internalTempDisplay}
+              source={isTempFallback ? "entity" : "telemetry"}
+              sourceTooltip={isTempFallback ? "Fallback: Sourced from Home Assistant 60s periodic entity (not live RPC telemetry)" : undefined}
             />
             <InspectorRow
               label="Active Partition"
@@ -389,6 +400,8 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
             <InspectorRow
               label="Wi-Fi RSSI"
               value={wifiRssiDisplay}
+              source={isWifiFallback ? "entity" : "telemetry"}
+              sourceTooltip={isWifiFallback ? "Fallback: Sourced from Home Assistant 60s periodic entity (not live RPC telemetry)" : undefined}
             />
             <InspectorRow
               label="Config Entry ID"

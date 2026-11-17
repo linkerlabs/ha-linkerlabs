@@ -38,9 +38,22 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
   const liveTempState = tempDiag?.state;
   const internalTempDisplay =
     telem.internal_temp_c !== undefined
-      ? `${telem.internal_temp_c} °C`
+      ? `${Number(telem.internal_temp_c).toFixed(1)} °C`
       : liveTempState && liveTempState !== "nan" && !isNaN(parseFloat(liveTempState))
       ? `${parseFloat(liveTempState).toFixed(1)} °C`
+      : "N/A";
+
+  const wifiDiag = diagEntries.find(
+    (d) => d.entity_id.includes("wifi_signal") || d.entity_id.includes("wifi")
+  );
+  const liveWifiState = wifiDiag?.state;
+  const wifiRssiDisplay =
+    telem.wifi_rssi !== undefined
+      ? `${telem.wifi_rssi} dBm`
+      : telem.initial_rssi !== undefined
+      ? `${telem.initial_rssi} dBm`
+      : liveWifiState && liveWifiState !== "nan" && !isNaN(parseInt(liveWifiState, 10))
+      ? `${liveWifiState} dBm`
       : "N/A";
 
   const handleCopyJson = () => {
@@ -249,18 +262,16 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
           <div className="space-y-0.5">
             <InspectorRow
               label="Supply Rail"
-              value={telem.supply_voltage !== undefined ? `${telem.supply_voltage} V` : "N/A"}
+              value={telem.supply_voltage !== undefined ? `${Number(telem.supply_voltage).toFixed(2)} V` : "N/A"}
               status={
-                telem.supply_voltage && Number(telem.supply_voltage) < 3.0
-                  ? "error"
-                  : "normal"
+                telem.power_fault ? "error" : "normal"
               }
             />
             <InspectorRow
               label="Cold Boot Voltage"
               value={
                 telem.cold_voltage !== undefined
-                  ? `${telem.cold_voltage} V`
+                  ? `${Number(telem.cold_voltage).toFixed(2)} V`
                   : telem.v_cold_mv != null
                   ? `${(telem.v_cold_mv / 1000).toFixed(2)} V`
                   : "N/A"
@@ -295,7 +306,7 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
           <div className="space-y-0.5">
             <InspectorRow
               label="Free / Min Heap"
-              value={`${telem.free_heap_kb ?? "N/A"} KB / ${telem.min_heap_kb ?? "N/A"} KB`}
+              value={`${telem.free_heap_kb != null ? Number(telem.free_heap_kb).toFixed(0) : "N/A"} KB / ${telem.min_heap_kb != null ? Number(telem.min_heap_kb).toFixed(0) : "N/A"} KB`}
             />
             <InspectorRow
               label="Internal Die Temp"
@@ -377,7 +388,7 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
             />
             <InspectorRow
               label="Wi-Fi RSSI"
-              value={telem.wifi_rssi ? `${telem.wifi_rssi} dBm` : "N/A"}
+              value={wifiRssiDisplay}
             />
             <InspectorRow
               label="Config Entry ID"

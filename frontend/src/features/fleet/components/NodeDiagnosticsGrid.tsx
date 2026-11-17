@@ -150,6 +150,12 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
             subValue={
               <span>
                 MAC: <span className="text-ha-text font-medium">{node.mac}</span>
+                {silicon.dieTemp && (
+                  <>
+                    {" • "}
+                    <span className="text-ha-text font-medium">{silicon.dieTemp}</span>
+                  </>
+                )}
               </span>
             }
           />

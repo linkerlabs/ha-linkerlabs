@@ -7,6 +7,7 @@ from collections.abc import Callable
 from enum import StrEnum
 import json
 import logging
+import random
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
@@ -246,6 +247,7 @@ class NodeTelemetryManager:
     async def _async_polling_loop(self) -> None:
         """Adaptive loop driven by explicit TelemetryState state machine."""
         _LOGGER.debug("Started adaptive telemetry poller for %s", self.mac)
+        first_cycle = True
         while True:
             try:
                 node = self.node
@@ -262,7 +264,15 @@ class NodeTelemetryManager:
                 if current_state == TelemetryState.OFF:
                     self._wake_event.clear()
                     await self._wake_event.wait()
+                    first_cycle = True
                     continue
+
+                # Anti-thundering herd: On initial wake, stagger fleet requests (0.0 to 1.5s based on MAC)
+                if first_cycle:
+                    first_cycle = False
+                    stagger_s = (abs(hash(self.mac)) % 15) * 0.1
+                    if stagger_s > 0:
+                        await asyncio.sleep(stagger_s)
 
                 # 3. Telemetry RPC execution (ECO or REAL)
                 try:
@@ -274,13 +284,15 @@ class NodeTelemetryManager:
                         poll_err,
                     )
 
-                # 4. Adaptive wait driven by single authoritative effective_interval_s
+                # 4. Adaptive wait driven by single authoritative effective_interval_s with small jitter (±0.25s)
                 poll_interval = self.effective_interval_s
                 if poll_interval <= 0:
                     poll_interval = 2.0
+                jitter = random.uniform(-0.25, 0.25)
+                actual_wait = max(0.5, poll_interval + jitter)
 
                 try:
-                    await asyncio.wait_for(self._wake_event.wait(), timeout=poll_interval)
+                    await asyncio.wait_for(self._wake_event.wait(), timeout=actual_wait)
                     self._wake_event.clear()
                 except asyncio.TimeoutError:
                     pass

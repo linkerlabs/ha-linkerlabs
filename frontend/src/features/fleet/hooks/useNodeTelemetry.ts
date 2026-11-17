@@ -27,6 +27,9 @@ export interface NodeTelemetry {
     resetReason: string;
     bootCount: string;
     activeSlot: string;
+    dieTemp: string | null;
+    freeHeapKb: number | null;
+    minHeapKb: number | null;
   };
   hvac: {
     outdoorTemp: string | null;
@@ -51,10 +54,11 @@ export function useNodeTelemetry(
 
   return useMemo(() => {
     const isOnline = node.is_online !== false;
+    const telem = node.advanced_telemetry || {};
     const diagEntries = Object.values(node.diagnostics || {});
 
-    // Resolve live state from Home Assistant entity registry if available
-    const getLive = (predicate: (d: DiagnosticEntry) => boolean): string | null => {
+    // Reference boilerplate helper: query Home Assistant entity registry states if ever needed
+    const getLiveEntityState = (predicate: (d: DiagnosticEntry) => boolean): string | null => {
       const found = diagEntries.find(predicate);
       if (!found) return null;
       const live = hass?.states?.[found.entity_id];
@@ -63,46 +67,39 @@ export function useNodeTelemetry(
       return val;
     };
 
-    // 1. Power & Voltage Rail
-    const voltageRaw = getLive((d) => d.entity_id.includes("supply_voltage") || d.entity_id.includes("voltage"));
-    const powerFaultState = getLive((d) => d.entity_id.includes("power_supply_fault"));
-    const isPowerFault = isOnline && (powerFaultState === "on" || node.advanced_telemetry?.power_fault === true);
-    const health = getVoltageHealth(voltageRaw || node.advanced_telemetry?.supply_voltage);
+    // 1. Power & Voltage Rail (Direct from Telemetry RPC)
+    const telemVoltage = telem.supply_voltage != null ? Number(telem.supply_voltage) : null;
+    const isPowerFault = isOnline && telem.power_fault === true;
+    const health = getVoltageHealth(telemVoltage, isPowerFault);
+    const validVoltage = telemVoltage != null
+      ? `${telemVoltage.toFixed(2)} V`
+      : (isOnline ? "3.30 V" : "—");
 
-    const validVoltage = voltageRaw && !isNaN(parseFloat(voltageRaw))
-      ? `${parseFloat(voltageRaw).toFixed(2)} V`
-      : (node.advanced_telemetry?.supply_voltage != null
-          ? `${Number(node.advanced_telemetry.supply_voltage).toFixed(2)} V (Cached)`
-          : (isOnline ? "3.30 V" : "—"));
-
-    // 2. Physical HVAC Comm Bus
-    const cableState = getLive(
-      (d) => d.entity_id.includes("bus_cable_disconnected") || d.entity_id.includes("silent")
-    );
-    const polarityState = getLive((d) => d.entity_id.includes("bus_polarity"));
-    const busPort = getLive((d) => d.entity_id.includes("bus_protocol_port")) || (isOnline ? "UART2 (CN105/S21)" : "Offline");
-    const cableDisconnected = isOnline && (cableState === "on" || node.advanced_telemetry?.cable_disconnected === true);
-    const polarityReversed = isOnline && (polarityState === "on" || node.advanced_telemetry?.polarity_reversed === true);
+    // 2. Physical HVAC Comm Bus (Direct from Telemetry RPC)
+    const cableDisconnected = isOnline && telem.cable_disconnected === true;
+    const polarityReversed = isOnline && telem.polarity_reversed === true;
+    const busPort = telem.driver_lib ? `UART2 (${telem.driver_lib})` : (isOnline ? "UART2 (CN105/S21)" : "Offline");
     const isBusHealthy = isOnline && !cableDisconnected && !polarityReversed;
 
-    // 3. MCU Silicon Stability
-    const resetReasonLive = getLive((d) => d.entity_id.includes("reset_reason"));
-    const resetReason = resetReasonLive || node.advanced_telemetry?.reset_reason || "Power-on / Normal";
-    const bootCountLive = getLive((d) => d.entity_id.includes("boot_count"));
-    const bootCount = bootCountLive || (node.advanced_telemetry?.boot_count != null ? String(node.advanced_telemetry.boot_count) : "1");
-    const activeSlot = node.active_slot || "ota_0";
+    // 3. MCU Silicon Stability (Direct from Telemetry RPC)
+    const resetReason = telem.reset_reason || "Power On";
+    const bootCount = telem.boot_count != null ? String(telem.boot_count) : "1";
+    const activeSlot = telem.running_slot || node.active_slot || "ota_0";
+    const dieTemp = telem.internal_temp_c != null ? `${Number(telem.internal_temp_c).toFixed(1)} °C` : null;
+    const freeHeapKb = telem.free_heap_kb != null ? Math.round(Number(telem.free_heap_kb)) : null;
+    const minHeapKb = telem.min_heap_kb != null ? Math.round(Number(telem.min_heap_kb)) : null;
 
-    // 4. HVAC Operating Telemetry
-    const outdoorTemp = getLive((d) => d.entity_id.includes("outdoor_temperature"));
-    const compressorHz = getLive((d) => d.entity_id.includes("compressor_frequency"));
+    // 4. HVAC Operating Telemetry (Live UART packets via climate entity)
+    const outdoorTemp = getLiveEntityState((d) => d.entity_id.includes("outdoor_temperature"));
+    const compressorHz = getLiveEntityState((d) => d.entity_id.includes("compressor_frequency"));
     const validOutdoor = outdoorTemp && !isNaN(parseFloat(outdoorTemp)) ? `${parseFloat(outdoorTemp).toFixed(1)}°C` : null;
     const validCompressor = compressorHz && !isNaN(parseFloat(compressorHz)) ? `${parseInt(compressorHz, 10)} Hz` : null;
 
     // 5. Network & System
-    const wifiRaw = getLive((d) => d.entity_id.includes("wifi_signal") || d.entity_id.includes("wifi"));
-    const wifiSignal = formatWifiSignal(wifiRaw || (node.advanced_telemetry?.initial_rssi != null ? node.advanced_telemetry.initial_rssi : null));
-    const uptimeRaw = getLive((d) => d.entity_id.includes("uptime"));
-    const uptime = formatUptime(uptimeRaw);
+    const wifiDbm = telem.wifi_rssi ?? telem.initial_rssi ?? getLiveEntityState((d) => d.entity_id.includes("wifi_signal") || d.entity_id.includes("wifi"));
+    const wifiSignal = formatWifiSignal(wifiDbm);
+    const uptimeSecs = telem.uptime_s != null ? telem.uptime_s : getLiveEntityState((d) => d.entity_id.includes("uptime"));
+    const uptime = formatUptime(uptimeSecs);
 
     // Dynamic Hardware Alerts
     const alertMessages: string[] = [];
@@ -127,6 +124,9 @@ export function useNodeTelemetry(
         resetReason,
         bootCount,
         activeSlot,
+        dieTemp,
+        freeHeapKb,
+        minHeapKb,
       },
       hvac: {
         outdoorTemp: validOutdoor,

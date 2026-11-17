@@ -131,7 +131,7 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 if updates_to_apply.get(CONF_FIRMWARE_VERSION):
                     node.installed_version = updates_to_apply[CONF_FIRMWARE_VERSION]
 
-        self._abort_if_unique_id_configured(updates=updates_to_apply)
+        self._abort_if_unique_id_configured(updates=updates_to_apply, reload_on_update=False)
 
         config_data = LinkerLabsConfigData(
             host=discovery_info.host,

@@ -62,46 +62,58 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
             }
 
             case "ota_progress": {
-              const { node_id, in_progress, progress, status, state: ota_state } = event.data;
+              const { node_id, entry_id, in_progress, progress, status, state: ota_state } = event.data;
+              const isFinished = in_progress === false || ota_state === "completed" || ota_state === "failed";
               set((state) => ({
-                fleetNodes: state.fleetNodes.map((n) =>
-                  n.node_id === node_id
-                    ? {
-                        ...n,
-                        ota_in_progress: in_progress,
-                        ota_state: ota_state || n.ota_state,
-                        ota_progress: progress,
-                        status_message: status,
-                      }
-                    : n
-                ),
+                fleetNodes: state.fleetNodes.map((n) => {
+                  const match =
+                    n.node_id === node_id ||
+                    (entry_id && n.entry_id === entry_id) ||
+                    (n.clean_mac && node_id && node_id.includes(n.clean_mac));
+                  if (!match) return n;
+                  return {
+                    ...n,
+                    ota_in_progress: !isFinished && Boolean(in_progress),
+                    ota_state: ota_state || n.ota_state,
+                    ota_progress: progress,
+                    status_message: status,
+                  };
+                }),
               }));
               break;
             }
 
             case "action_progress": {
-              const { node_id, in_progress, progress, status, state: action_state } = event.data;
+              const { node_id, entry_id, in_progress, progress, status, state: action_state } = event.data;
+              const isFinished = in_progress === false || action_state === "completed" || action_state === "failed";
               set((state) => ({
-                fleetNodes: state.fleetNodes.map((n) =>
-                  n.node_id === node_id
-                    ? {
-                        ...n,
-                        action_in_progress: in_progress,
-                        action_state: action_state || n.action_state,
-                        status_message: status,
-                      }
-                    : n
-                ),
+                fleetNodes: state.fleetNodes.map((n) => {
+                  const match =
+                    n.node_id === node_id ||
+                    (entry_id && n.entry_id === entry_id) ||
+                    (n.clean_mac && node_id && node_id.includes(n.clean_mac));
+                  if (!match) return n;
+                  return {
+                    ...n,
+                    action_in_progress: !isFinished && Boolean(in_progress),
+                    action_state: action_state || n.action_state,
+                    status_message: status,
+                  };
+                }),
               }));
               break;
             }
 
             case "node_status": {
-              const { node_id, is_online } = event.data;
+              const { node_id, entry_id, is_online } = event.data;
               set((state) => ({
-                fleetNodes: state.fleetNodes.map((n) =>
-                  n.node_id === node_id ? { ...n, is_online } : n
-                ),
+                fleetNodes: state.fleetNodes.map((n) => {
+                  const match =
+                    n.node_id === node_id ||
+                    (entry_id && n.entry_id === entry_id) ||
+                    (n.clean_mac && node_id && node_id.includes(n.clean_mac));
+                  return match ? { ...n, is_online } : n;
+                }),
               }));
               break;
             }

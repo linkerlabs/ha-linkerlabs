@@ -218,7 +218,7 @@ class NodeOtaManager:
                         OtaState.REBOOTING, 100.0, f"Awaiting board reboot ({elapsed}s)..."
                     )
 
-                    if await self.node.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED):
+                    if self.node.is_online or await self.node.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED):
                         reconnected = True
                         break
                     await asyncio.sleep(REBOOT_POLL_INTERVAL_SEC)
@@ -296,7 +296,8 @@ class NodeOtaManager:
                 final_state = OtaState.COMPLETED if is_success else OtaState.FAILED
                 self._dispatch_progress(final_state, 100.0, final_status)
                 if self.node.hub:
-                    self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
+                    active_node = self.node.hub.get_node(self.node.clean_mac) or self.node
+                    self.node.hub.async_dispatch("node_updated", {"node": active_node.to_dict()})
                 return is_success
 
             except Exception as err:

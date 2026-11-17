@@ -13,14 +13,12 @@ import {
 } from "lucide-react";
 
 export const FleetFirmwareBanner: React.FC = () => {
-  const {
-    fleetSummary,
-    fleetNodes,
-    isRefreshing,
-    refreshFleet,
-    setActiveModal,
-    batchFlash,
-  } = useOpenHVACStore();
+  const fleetSummary = useOpenHVACStore((s) => s.fleetSummary);
+  const fleetNodes = useOpenHVACStore((s) => s.fleetNodes);
+  const isRefreshing = useOpenHVACStore((s) => s.isRefreshing);
+  const refreshFleet = useOpenHVACStore((s) => s.refreshFleet);
+  const setActiveModal = useOpenHVACStore((s) => s.setActiveModal);
+  const batchFlash = useOpenHVACStore((s) => s.batchFlash);
 
   // Extract fleet brands and versions
   const brandVersions = fleetSummary?.brand_versions || {};

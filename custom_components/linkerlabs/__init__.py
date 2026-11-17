@@ -297,9 +297,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
 
     # Dynamic IP updates are handled live via PresenceSignal.DISCOVERY in config_flow without reloading.
-    # Only reload entry when user options are modified.
-    if entry.options:
-        entry.async_on_unload(entry.add_update_listener(async_reload_entry))
+    # Strictly reload entry only when entry.options (user configuration) changes, ignoring live entry.data updates.
+    cached_options = dict(entry.options)
+
+    async def _async_on_entry_update(hass_inst: HomeAssistant, updated_entry: ConfigEntry) -> None:
+        nonlocal cached_options
+        if updated_entry.options != cached_options:
+            _LOGGER.info("OpenHVAC entry options updated; reloading entry %s", updated_entry.entry_id)
+            cached_options = dict(updated_entry.options)
+            await hass_inst.config_entries.async_reload(updated_entry.entry_id)
+
+    entry.async_on_unload(entry.add_update_listener(_async_on_entry_update))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True

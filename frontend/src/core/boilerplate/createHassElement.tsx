@@ -89,8 +89,9 @@ export function createHassElement<TProps = any, TConfig = any>(
       this._syncTheme();
       if (onHassChange) {
         onHassChange(hass);
+      } else {
+        this._render();
       }
-      this._render();
     }
 
     public set narrow(narrow: boolean) {

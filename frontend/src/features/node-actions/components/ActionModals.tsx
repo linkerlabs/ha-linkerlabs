@@ -7,15 +7,13 @@ import { Button } from "@/components/ui/button";
 import { RotateCcw, AlertTriangle, FileText, Loader2 } from "lucide-react";
 
 export const ActionModals: React.FC = () => {
-  const {
-    activeModal,
-    setActiveModal,
-    restartNode,
-    rollbackNode,
-    getReleaseNotes,
-    selectedBrands,
-    selectedVersions,
-  } = useOpenHVACStore();
+  const activeModal = useOpenHVACStore((s) => s.activeModal);
+  const setActiveModal = useOpenHVACStore((s) => s.setActiveModal);
+  const restartNode = useOpenHVACStore((s) => s.restartNode);
+  const rollbackNode = useOpenHVACStore((s) => s.rollbackNode);
+  const getReleaseNotes = useOpenHVACStore((s) => s.getReleaseNotes);
+  const selectedBrands = useOpenHVACStore((s) => s.selectedBrands);
+  const selectedVersions = useOpenHVACStore((s) => s.selectedVersions);
 
   const [isLoadingNotes, setIsLoadingNotes] = useState(false);
   const [releaseNotes, setReleaseNotes] = useState<string | null>(null);

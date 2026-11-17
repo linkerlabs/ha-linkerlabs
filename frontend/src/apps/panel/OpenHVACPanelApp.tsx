@@ -18,33 +18,30 @@ import {
 } from "lucide-react";
 
 export const OpenHVACPanelApp: React.FC = () => {
-  const {
-    hass,
-    fleetNodes,
-    unmanagedCandidates,
-    isRefreshing,
-    expandedNodes,
-    searchQuery,
-    filterStatus,
-    selectedBrands,
-    selectedVersions,
-    submitting,
-    errors,
-    setSearchQuery,
-    setFilterStatus,
-    expandAll,
-    collapseAll,
-    subscribeFleet,
-    refreshFleet,
-    probeNode,
-    toggleAccordion,
-    setSelectedBrand,
-    setSelectedVersion,
-    flashNode,
-    batchFlash,
-    mockAllUpdatesAvailable: mockAllUpdates,
-    toggleMockAllUpdates,
-  } = useOpenHVACStore();
+  const fleetNodes = useOpenHVACStore((s) => s.fleetNodes);
+  const unmanagedCandidates = useOpenHVACStore((s) => s.unmanagedCandidates);
+  const isRefreshing = useOpenHVACStore((s) => s.isRefreshing);
+  const expandedNodes = useOpenHVACStore((s) => s.expandedNodes);
+  const searchQuery = useOpenHVACStore((s) => s.searchQuery);
+  const filterStatus = useOpenHVACStore((s) => s.filterStatus);
+  const selectedBrands = useOpenHVACStore((s) => s.selectedBrands);
+  const selectedVersions = useOpenHVACStore((s) => s.selectedVersions);
+  const submitting = useOpenHVACStore((s) => s.submitting);
+  const errors = useOpenHVACStore((s) => s.errors);
+  const setSearchQuery = useOpenHVACStore((s) => s.setSearchQuery);
+  const setFilterStatus = useOpenHVACStore((s) => s.setFilterStatus);
+  const expandAll = useOpenHVACStore((s) => s.expandAll);
+  const collapseAll = useOpenHVACStore((s) => s.collapseAll);
+  const subscribeFleet = useOpenHVACStore((s) => s.subscribeFleet);
+  const refreshFleet = useOpenHVACStore((s) => s.refreshFleet);
+  const probeNode = useOpenHVACStore((s) => s.probeNode);
+  const toggleAccordion = useOpenHVACStore((s) => s.toggleAccordion);
+  const setSelectedBrand = useOpenHVACStore((s) => s.setSelectedBrand);
+  const setSelectedVersion = useOpenHVACStore((s) => s.setSelectedVersion);
+  const flashNode = useOpenHVACStore((s) => s.flashNode);
+  const batchFlash = useOpenHVACStore((s) => s.batchFlash);
+  const mockAllUpdates = useOpenHVACStore((s) => s.mockAllUpdatesAvailable);
+  const toggleMockAllUpdates = useOpenHVACStore((s) => s.toggleMockAllUpdates);
 
   const menuButtonContainerRef = useRef<HTMLDivElement>(null);
 
@@ -73,10 +70,11 @@ export const OpenHVACPanelApp: React.FC = () => {
       menuBtn = document.createElement("ha-menu-button");
       container.appendChild(menuBtn);
     }
-    if (hass) {
-      menuBtn.hass = hass;
+    const currentHass = useOpenHVACStore.getState().hass;
+    if (currentHass) {
+      menuBtn.hass = currentHass;
     }
-  }, [hass]);
+  }, []);
 
   // Filter and search computation
   const filteredNodes = useMemo(() => {

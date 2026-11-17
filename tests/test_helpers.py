@@ -224,6 +224,7 @@ def test_node_inventory_data_model():
         "indoor_model": "MSZ-GL12NA",
         "outdoor_model": "MUZ-GL12NA",
         "location_tag": "Bldg 3 Floor 2",
+        "rollback_alert": {},
     }
     inv = NodeInventoryData.from_dict(raw)
     assert inv.custom_notes == "Main server room AC"

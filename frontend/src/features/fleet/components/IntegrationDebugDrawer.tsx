@@ -27,6 +27,22 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
   const [copied, setCopied] = useState(false);
   const telem = node.advanced_telemetry || {};
 
+  const diagEntries = Object.values(node.diagnostics || {});
+  const tempDiag = diagEntries.find(
+    (d) =>
+      d.entity_id.includes("internal_temp") ||
+      d.entity_id.includes("die_temp") ||
+      d.name?.toLowerCase().includes("internal temp") ||
+      (d.device_class === "temperature" && d.name?.toLowerCase().includes("internal"))
+  );
+  const liveTempState = tempDiag?.state;
+  const internalTempDisplay =
+    telem.internal_temp_c !== undefined
+      ? `${telem.internal_temp_c} °C`
+      : liveTempState && liveTempState !== "nan" && !isNaN(parseFloat(liveTempState))
+      ? `${parseFloat(liveTempState).toFixed(1)} °C`
+      : "N/A";
+
   const handleCopyJson = () => {
     const payload = {
       node_id: node.node_id,
@@ -42,7 +58,12 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
       active_slot: node.active_slot,
       model: node.model,
       board_rev: node.board_rev,
-      advanced_telemetry: telem,
+      advanced_telemetry: {
+        ...telem,
+        ...(telem.internal_temp_c === undefined && liveTempState && !isNaN(parseFloat(liveTempState))
+          ? { internal_temp_c: parseFloat(liveTempState) }
+          : {}),
+      },
       diagnostics_summary: node.diagnostics,
       timestamp: new Date().toISOString(),
     };
@@ -278,7 +299,7 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
             />
             <InspectorRow
               label="Internal Die Temp"
-              value={telem.internal_temp_c !== undefined ? `${telem.internal_temp_c} °C` : "N/A"}
+              value={internalTempDisplay}
             />
             <InspectorRow
               label="Active Partition"

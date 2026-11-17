@@ -78,16 +78,16 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
   };
 
   return (
-    <div className="rounded-xl bg-ha-card border border-ha-border text-ha-text text-xs p-3.5 sm:p-4 space-y-3.5 shadow-sm animate-in fade-in-50 duration-150 select-text">
+    <div className="rounded-2xl bg-ha-card/90 backdrop-blur-md border border-white/[0.06] text-ha-text text-xs p-4 sm:p-5 space-y-4 shadow-xl animate-in fade-in-50 duration-150 select-text">
       {/* Drawer Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-ha-border">
-        <div className="flex items-center gap-2.5">
-          <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/30 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.05]">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 shadow-xs shrink-0">
             <Activity className="h-4 w-4" />
           </div>
           <div>
-            <div className="font-bold text-sm text-ha-text flex items-center gap-2">
-              <span>Hardware & Fleet Telemetry Inspector</span>
+            <div className="font-semibold text-sm text-ha-text tracking-tight">
+              Hardware & Fleet Telemetry Inspector
             </div>
             <div className="text-[11px] text-ha-muted">
               Live hardware calibration, timing cadences & protocol state engine
@@ -100,12 +100,12 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
           {/* Telemetry State Pill */}
           <span
             className={cn(
-              "px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border font-mono",
+              "px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border font-mono",
               node.telemetry_state === "real"
                 ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30 animate-pulse"
                 : node.telemetry_state === "eco"
                 ? "bg-sky-500/15 text-sky-400 border-sky-500/30"
-                : "bg-ha-card-subtle text-ha-muted border-ha-border"
+                : "bg-ha-card-subtle text-ha-muted border-white/[0.06]"
             )}
           >
             STATE: {node.telemetry_state?.toUpperCase() || "OFF"}
@@ -116,7 +116,7 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
             variant="outline"
             size="sm"
             onClick={handleCopyJson}
-            className="h-7 px-2.5 text-xs bg-ha-card-subtle border-ha-border text-ha-text hover:bg-ha-border/40 gap-1.5"
+            className="h-7 px-2.5 text-xs bg-ha-card-subtle/80 border border-white/[0.08] text-ha-text hover:bg-white/[0.06] rounded-lg gap-1.5 transition"
             title="Copy full telemetry JSON payload for bug reporting and support"
           >
             {copied ? (
@@ -131,7 +131,7 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-ha-muted hover:text-ha-text hover:bg-ha-card-subtle transition border border-transparent hover:border-ha-border"
+            className="p-1.5 rounded-lg text-ha-muted hover:text-ha-text hover:bg-white/[0.06] transition"
             title="Close Inspector"
           >
             <X className="h-4 w-4" />
@@ -142,9 +142,11 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
       {/* Structured Diagnostic Grid: 6 Domains */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
         {/* Domain 1: Cadence & Poller Engine */}
-        <div className="p-3 rounded-lg bg-ha-card-subtle border border-ha-border/70 space-y-1.5">
-          <div className="flex items-center gap-1.5 font-semibold text-amber-400 border-b border-ha-border/60 pb-1.5 text-xs">
-            <Activity className="h-3.5 w-3.5" />
+        <div className="p-3.5 rounded-xl bg-ha-bg/60 border border-white/[0.04] hover:border-white/[0.08] transition-colors space-y-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-ha-text tracking-tight">
+            <span className="p-1 rounded-md bg-amber-500/10 text-amber-400 shrink-0">
+              <Activity className="h-3.5 w-3.5" />
+            </span>
             <span>Cadence & Poller Engine</span>
           </div>
           <div className="space-y-0.5">
@@ -183,9 +185,11 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
         </div>
 
         {/* Domain 2: Factory Silicon & Calibration (0xf000) */}
-        <div className="p-3 rounded-lg bg-ha-card-subtle border border-ha-border/70 space-y-1.5">
-          <div className="flex items-center gap-1.5 font-semibold text-sky-400 border-b border-ha-border/60 pb-1.5 text-xs">
-            <Cpu className="h-3.5 w-3.5" />
+        <div className="p-3.5 rounded-xl bg-ha-bg/60 border border-white/[0.04] hover:border-white/[0.08] transition-colors space-y-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-ha-text tracking-tight">
+            <span className="p-1 rounded-md bg-sky-500/10 text-sky-400 shrink-0">
+              <Cpu className="h-3.5 w-3.5" />
+            </span>
             <span>Factory Calibration & Silicon</span>
           </div>
           <div className="space-y-0.5">
@@ -214,9 +218,11 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
         </div>
 
         {/* Domain 3: Power Rails & Transient Dips */}
-        <div className="p-3 rounded-lg bg-ha-card-subtle border border-ha-border/70 space-y-1.5">
-          <div className="flex items-center gap-1.5 font-semibold text-emerald-400 border-b border-ha-border/60 pb-1.5 text-xs">
-            <Zap className="h-3.5 w-3.5" />
+        <div className="p-3.5 rounded-xl bg-ha-bg/60 border border-white/[0.04] hover:border-white/[0.08] transition-colors space-y-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-ha-text tracking-tight">
+            <span className="p-1 rounded-md bg-emerald-500/10 text-emerald-400 shrink-0">
+              <Zap className="h-3.5 w-3.5" />
+            </span>
             <span>Power Rails & Transient Dips</span>
           </div>
           <div className="space-y-0.5">
@@ -258,9 +264,11 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
         </div>
 
         {/* Domain 4: ESP32 Heap & Watchdog */}
-        <div className="p-3 rounded-lg bg-ha-card-subtle border border-ha-border/70 space-y-1.5">
-          <div className="flex items-center gap-1.5 font-semibold text-purple-400 border-b border-ha-border/60 pb-1.5 text-xs">
-            <Layers className="h-3.5 w-3.5" />
+        <div className="p-3.5 rounded-xl bg-ha-bg/60 border border-white/[0.04] hover:border-white/[0.08] transition-colors space-y-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-ha-text tracking-tight">
+            <span className="p-1 rounded-md bg-purple-500/10 text-purple-400 shrink-0">
+              <Layers className="h-3.5 w-3.5" />
+            </span>
             <span>ESP32 Heap & Watchdog</span>
           </div>
           <div className="space-y-0.5">
@@ -289,9 +297,11 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
         </div>
 
         {/* Domain 5: Physical HVAC Protocol Bus */}
-        <div className="p-3 rounded-lg bg-ha-card-subtle border border-ha-border/70 space-y-1.5">
-          <div className="flex items-center gap-1.5 font-semibold text-rose-400 border-b border-ha-border/60 pb-1.5 text-xs">
-            <Radio className="h-3.5 w-3.5" />
+        <div className="p-3.5 rounded-xl bg-ha-bg/60 border border-white/[0.04] hover:border-white/[0.08] transition-colors space-y-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-ha-text tracking-tight">
+            <span className="p-1 rounded-md bg-rose-500/10 text-rose-400 shrink-0">
+              <Radio className="h-3.5 w-3.5" />
+            </span>
             <span>HVAC Protocol & Bus Health</span>
           </div>
           <div className="space-y-0.5">
@@ -328,9 +338,11 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
         </div>
 
         {/* Domain 6: Network & Home Assistant Bindings */}
-        <div className="p-3 rounded-lg bg-ha-card-subtle border border-ha-border/70 space-y-1.5">
-          <div className="flex items-center gap-1.5 font-semibold text-teal-400 border-b border-ha-border/60 pb-1.5 text-xs">
-            <ShieldCheck className="h-3.5 w-3.5" />
+        <div className="p-3.5 rounded-xl bg-ha-bg/60 border border-white/[0.04] hover:border-white/[0.08] transition-colors space-y-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-ha-text tracking-tight">
+            <span className="p-1 rounded-md bg-teal-500/10 text-teal-400 shrink-0">
+              <ShieldCheck className="h-3.5 w-3.5" />
+            </span>
             <span>Network & HA Bindings</span>
           </div>
           <div className="space-y-0.5">

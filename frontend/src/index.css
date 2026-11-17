@@ -35,7 +35,8 @@
   --ha-bg: var(--primary-background-color, #0b0f19);
   --ha-card: var(--card-background-color, var(--ha-card-background, #111827));
   --ha-card-subtle: var(--secondary-background-color, #1a2234);
-  --ha-card-border: var(--divider-color, rgba(255, 255, 255, 0.12));
+  --ha-card-border: var(--ha-card-border-color, rgba(255, 255, 255, 0.08));
+  --ha-border-subtle: rgba(255, 255, 255, 0.04);
   --ha-primary: var(--primary-color, #0284c7);
   --ha-text-primary: var(--primary-text-color, #f3f4f6);
   --ha-text-secondary: var(--secondary-text-color, #9ca3af);

@@ -28,12 +28,12 @@ export const InspectorRow: React.FC<InspectorRowProps> = ({
   return (
     <div
       className={cn(
-        "flex items-center justify-between gap-2 text-[11px] leading-tight py-0.5",
+        "flex items-center justify-between gap-2 text-[11px] leading-relaxed py-0.5 px-1 rounded hover:bg-white/[0.02] transition-colors",
         className
       )}
       title={title}
     >
-      <span className="text-ha-muted shrink-0 select-none">{label}:</span>
+      <span className="text-ha-muted shrink-0 select-none">{label}</span>
       <div
         className={cn(
           "font-mono text-right truncate max-w-[65%]",

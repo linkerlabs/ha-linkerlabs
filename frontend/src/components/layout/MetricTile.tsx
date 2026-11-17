@@ -22,10 +22,10 @@ export const MetricTile: React.FC<MetricTileProps> = ({
 }) => (
   <div
     className={cn(
-      "rounded-lg border p-3 flex flex-col justify-between text-sm transition-colors",
+      "rounded-xl border p-3 flex flex-col justify-between text-sm transition-colors shadow-xs",
       variant === "default"
-        ? "bg-ha-card border-ha-border"
-        : "bg-ha-card-subtle border-ha-border/60",
+        ? "bg-ha-card border-white/[0.06] hover:border-white/[0.12]"
+        : "bg-ha-card-subtle/50 border-white/[0.04] hover:border-white/[0.08]",
       className
     )}
   >

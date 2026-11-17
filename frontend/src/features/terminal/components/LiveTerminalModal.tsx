@@ -1,13 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import type { TerminalLine, TerminalState } from "../types";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { OpenModal } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import {
   Terminal,
@@ -146,174 +140,113 @@ export const LiveTerminalModal: React.FC = () => {
   if (!isOpen || !node) return null;
 
   return (
-    <Dialog open={true} onOpenChange={handleClose}>
-      <DialogContent className="max-w-4xl max-h-[92vh] flex flex-col p-4 sm:p-6 rounded-xl shadow-2xl">
-        {/* Terminal Header */}
-        <DialogHeader className="border-b border-ha-border pb-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center">
-                <Terminal className="h-5 w-5" />
-              </div>
-              <div>
-                <DialogTitle className="text-base text-ha-text font-semibold flex items-center gap-2">
-                  <span>Diagnostic Stream</span>
-                  <span className="font-mono text-xs font-normal text-ha-muted">
-                    ({node.name || "OpenHVAC"} • {node.host}:8888)
-                  </span>
-                </DialogTitle>
-                <DialogDescription className="text-xs text-ha-muted mt-0.5">
-                  On-demand raw diagnostic TCP stream and RS-485/UART bus monitor
-                </DialogDescription>
-              </div>
-            </div>
-
-            {/* Connection Indicator & Quick Action Toolbar */}
-            <div className="flex items-center gap-2 pr-6">
-              {/* Status Indicator */}
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono border border-ha-border bg-ha-card-subtle">
-                {connectionState === "connected" && (
-                  <>
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                    </span>
-                    <span className="text-emerald-400">Online (8888)</span>
-                  </>
-                )}
-                {(connectionState === "connecting" || connectionState === "reconnecting") && (
-                  <>
-                    <Loader2 className="h-3 w-3 animate-spin text-amber-400" />
-                    <span className="text-amber-400 capitalize">{connectionState}...</span>
-                  </>
-                )}
-                {connectionState === "disconnected" && (
-                  <>
-                    <Circle className="h-2 w-2 text-ha-muted" />
-                    <span className="text-ha-muted">Disconnected</span>
-                  </>
-                )}
-                {connectionState === "error" && (
-                  <>
-                    <Circle className="h-2 w-2 text-rose-500" />
-                    <span className="text-rose-400" title={statusDetail}>
-                      Error
-                    </span>
-                  </>
-                )}
-              </div>
-
-              {/* Copy Button */}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleCopyLogs}
-                disabled={lines.length === 0}
-                className="h-8 px-2.5 text-xs border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center gap-1.5"
-                title="Copy console logs to clipboard"
-              >
-                {copied ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-emerald-400" />
-                    <span className="text-emerald-400">Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" />
-                    <span>Copy</span>
-                  </>
-                )}
-              </Button>
-
-              {/* Clear Button */}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleClear}
-                disabled={lines.length === 0}
-                className="h-8 px-2.5 text-xs border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center gap-1.5"
-                title="Clear terminal buffer"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                <span>Clear</span>
-              </Button>
-
-              {/* Auto Scroll Lock Toggle */}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setAutoScroll((prev) => !prev)}
-                className={`h-8 px-2.5 text-xs border-ha-border flex items-center gap-1.5 ${
-                  autoScroll
-                    ? "bg-ha-card-subtle text-sky-400 border-sky-500/30"
-                    : "bg-ha-card text-ha-muted hover:bg-ha-card-subtle hover:text-ha-text"
-                }`}
-                title="Toggle sticky auto-scroll"
-              >
-                <ArrowDown className="h-3.5 w-3.5" />
-                <span>{autoScroll ? "Follow ON" : "Follow OFF"}</span>
-              </Button>
-            </div>
-          </div>
-        </DialogHeader>
-
-        {/* Terminal Log Console Body */}
-        <div
-          ref={terminalScrollRef}
-          onScroll={handleScroll}
-          className="my-3 flex-1 overflow-y-auto max-h-[58vh] min-h-[360px] bg-ha-bg border border-ha-border text-ha-text rounded-lg p-3 font-mono text-xs leading-relaxed select-text shadow-inner"
-        >
-          {lines.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-ha-muted py-16">
-              {connectionState === "connecting" ? (
-                <>
-                  <Loader2 className="h-6 w-6 animate-spin text-amber-400 mb-2" />
-                  <p>Connecting to {node.host}:8888...</p>
-                  <p className="text-[11px] text-ha-muted/70 mt-1">
-                    Opening raw TCP diagnostic stream socket on demand
-                  </p>
-                </>
-              ) : (
-                <>
-                  <Terminal className="h-8 w-8 text-ha-muted/70 mb-2" />
-                  <p>Stream connected. Awaiting HVAC frames or telemetry...</p>
-                </>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-0.5">
-              {lines.map((l, idx) => {
-                let colorClass = "text-ha-text";
-                if (l.level === "rx") colorClass = "text-emerald-400";
-                else if (l.level === "tx") colorClass = "text-cyan-400";
-                else if (l.level === "error")
-                  colorClass = "text-rose-400 font-semibold";
-                else if (l.level === "warn") colorClass = "text-amber-400";
-                else if (l.level === "system") colorClass = "text-purple-400";
-
-                return (
-                  <div
-                    key={idx}
-                    className="flex items-start gap-2 py-0.5 hover:bg-ha-card-subtle/50 rounded px-1"
-                  >
-                    <span className="text-ha-muted/70 select-none shrink-0 font-mono text-[11px]">
-                      {l.timestamp}
-                    </span>
-                    <span className={`break-all ${colorClass}`}>
-                      {l.text}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+    <OpenModal
+      open={true}
+      onOpenChange={handleClose}
+      size="xl"
+      icon={<Terminal className="h-5 w-5" />}
+      iconClassName="bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+      title={
+        <div className="flex items-center gap-2">
+          <span>Diagnostic Stream</span>
+          <span className="font-mono text-xs font-normal text-ha-muted hidden sm:inline">
+            ({node.name || "OpenHVAC"} • {node.host}:8888)
+          </span>
         </div>
+      }
+      subtitle="On-demand raw diagnostic TCP stream and RS-485/UART bus monitor"
+      headerActions={
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          {/* Status Indicator */}
+          <div className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-mono border border-ha-border bg-ha-card-subtle">
+            {connectionState === "connected" && (
+              <>
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                </span>
+                <span className="text-emerald-400 text-[11px] sm:text-xs">Online</span>
+              </>
+            )}
+            {(connectionState === "connecting" || connectionState === "reconnecting") && (
+              <>
+                <Loader2 className="h-3 w-3 animate-spin text-amber-400" />
+                <span className="text-amber-400 capitalize text-[11px] sm:text-xs">{connectionState}...</span>
+              </>
+            )}
+            {connectionState === "disconnected" && (
+              <>
+                <Circle className="h-2 w-2 text-ha-muted" />
+                <span className="text-ha-muted text-[11px] sm:text-xs">Disconnected</span>
+              </>
+            )}
+            {connectionState === "error" && (
+              <>
+                <Circle className="h-2 w-2 text-rose-500" />
+                <span className="text-rose-400 text-[11px] sm:text-xs" title={statusDetail}>
+                  Error
+                </span>
+              </>
+            )}
+          </div>
 
-        {/* Command Bar & Quick Actions Footer */}
-        <div className="pt-2 border-t border-ha-border space-y-2">
+          {/* Copy Button */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleCopyLogs}
+            disabled={lines.length === 0}
+            className="h-7 sm:h-8 px-2 sm:px-2.5 text-xs border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center gap-1.5"
+            title="Copy console logs to clipboard"
+          >
+            {copied ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                <span className="text-emerald-400 hidden sm:inline">Copied</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Copy</span>
+              </>
+            )}
+          </Button>
+
+          {/* Clear Button */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleClear}
+            disabled={lines.length === 0}
+            className="h-7 sm:h-8 px-2 sm:px-2.5 text-xs border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center gap-1.5"
+            title="Clear terminal buffer"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Clear</span>
+          </Button>
+
+          {/* Auto Scroll Lock Toggle */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setAutoScroll((prev) => !prev)}
+            className={`h-7 sm:h-8 px-2 sm:px-2.5 text-xs border-ha-border flex items-center gap-1.5 ${
+              autoScroll
+                ? "bg-ha-card-subtle text-sky-400 border-sky-500/30"
+                : "bg-ha-card text-ha-muted hover:bg-ha-card-subtle hover:text-ha-text"
+            }`}
+            title="Toggle sticky auto-scroll"
+          >
+            <ArrowDown className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">{autoScroll ? "Follow ON" : "Follow OFF"}</span>
+          </Button>
+        </div>
+      }
+      footer={
+        <div className="w-full space-y-2">
           {/* Quick Action Chips */}
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-ha-muted select-none">Quick commands:</span>
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
+            <span className="text-ha-muted select-none text-[11px] sm:text-xs">Quick commands:</span>
             <button
               type="button"
               onClick={() => handleSendCommand("status")}
@@ -345,7 +278,7 @@ export const LiveTerminalModal: React.FC = () => {
             }}
             className="flex items-center gap-2"
           >
-            <div className="relative flex-1">
+            <div className="relative flex-1 min-w-0">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ha-muted font-mono text-sm select-none">
                 &gt;
               </span>
@@ -353,7 +286,7 @@ export const LiveTerminalModal: React.FC = () => {
                 type="text"
                 value={commandInput}
                 onChange={(e) => setCommandInput((e.target as HTMLInputElement).value)}
-                placeholder="Type command or packet bytes (e.g. status) and press Enter..."
+                placeholder="Type command (e.g. status) and press Enter..."
                 disabled={connectionState !== "connected" || isSending}
                 className="w-full pl-7 pr-3 py-2 bg-ha-bg border border-ha-border rounded-lg text-xs font-mono text-ha-text placeholder:text-ha-muted/60 focus:outline-none focus:border-ha-primary focus:ring-1 focus:ring-ha-primary/30 disabled:opacity-50"
               />
@@ -366,18 +299,70 @@ export const LiveTerminalModal: React.FC = () => {
                 !commandInput.trim() ||
                 isSending
               }
-              className="h-9 px-4 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium rounded-lg flex items-center gap-1.5"
+              className="h-9 px-3 sm:px-4 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium rounded-lg shrink-0 flex items-center gap-1.5"
             >
               {isSending ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 <Send className="h-3.5 w-3.5" />
               )}
-              <span>Send</span>
+              <span className="hidden sm:inline">Send</span>
             </Button>
           </form>
         </div>
-      </DialogContent>
-    </Dialog>
+      }
+    >
+      {/* Terminal Log Console Body */}
+      <div
+        ref={terminalScrollRef}
+        onScroll={handleScroll}
+        className="my-1 sm:my-2 flex-1 overflow-y-auto max-h-[50vh] sm:max-h-[58vh] min-h-[220px] sm:min-h-[340px] bg-ha-bg border border-ha-border text-ha-text rounded-lg p-2.5 sm:p-3 font-mono text-xs leading-relaxed select-text shadow-inner"
+      >
+        {lines.length === 0 ? (
+          <div className="h-full flex flex-col items-center justify-center text-ha-muted py-12 sm:py-16">
+            {connectionState === "connecting" ? (
+              <>
+                <Loader2 className="h-6 w-6 animate-spin text-amber-400 mb-2" />
+                <p>Connecting to {node.host}:8888...</p>
+                <p className="text-[11px] text-ha-muted/70 mt-1">
+                  Opening raw TCP diagnostic stream socket on demand
+                </p>
+              </>
+            ) : (
+              <>
+                <Terminal className="h-8 w-8 text-ha-muted/70 mb-2" />
+                <p>Stream connected. Awaiting HVAC frames or telemetry...</p>
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-0.5">
+            {lines.map((l, idx) => {
+              let colorClass = "text-ha-text";
+              if (l.level === "rx") colorClass = "text-emerald-400";
+              else if (l.level === "tx") colorClass = "text-cyan-400";
+              else if (l.level === "error")
+                colorClass = "text-rose-400 font-semibold";
+              else if (l.level === "warn") colorClass = "text-amber-400";
+              else if (l.level === "system") colorClass = "text-purple-400";
+
+              return (
+                <div
+                  key={idx}
+                  className="flex items-start gap-2 py-0.5 hover:bg-ha-card-subtle/50 rounded px-1"
+                >
+                  <span className="text-ha-muted/70 select-none shrink-0 font-mono text-[11px]">
+                    {l.timestamp}
+                  </span>
+                  <span className={`break-all ${colorClass}`}>
+                    {l.text}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </OpenModal>
   );
 };

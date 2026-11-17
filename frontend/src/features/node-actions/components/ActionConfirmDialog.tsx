@@ -1,12 +1,5 @@
 import React, { useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { OpenModal } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { Loader2, Check } from "lucide-react";
 
@@ -60,23 +53,16 @@ export const ActionConfirmDialog: React.FC<ActionConfirmDialogProps> = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <div
-            className={`h-10 w-10 rounded-xl flex items-center justify-center mb-2 ${iconContainerClass}`}
-          >
-            {icon}
-          </div>
-          <DialogTitle className="text-base font-semibold text-ha-text">
-            {title}
-          </DialogTitle>
-          <DialogDescription className="text-xs text-ha-muted pt-1 leading-relaxed">
-            {description}
-          </DialogDescription>
-        </DialogHeader>
-
-        <DialogFooter className="mt-4 gap-2">
+    <OpenModal
+      open={open}
+      onOpenChange={handleClose}
+      size="sm"
+      icon={icon}
+      iconClassName={iconContainerClass}
+      title={title}
+      subtitle={description}
+      footer={
+        <div className="flex items-center justify-end gap-2 w-full">
           <Button
             variant="outline"
             size="sm"
@@ -105,8 +91,8 @@ export const ActionConfirmDialog: React.FC<ActionConfirmDialogProps> = ({
                 : confirmLabel}
             </span>
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </div>
+      }
+    />
   );
 };

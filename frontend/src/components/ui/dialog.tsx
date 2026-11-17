@@ -60,10 +60,26 @@ export const DialogOverlay = React.forwardRef<
 });
 DialogOverlay.displayName = "DialogOverlay";
 
+export type DialogSize = "sm" | "md" | "lg" | "xl" | "full";
+
+const dialogSizeClasses: Record<DialogSize, string> = {
+  sm: "max-w-sm",
+  md: "max-w-lg",
+  lg: "max-w-2xl",
+  xl: "max-w-4xl",
+  full: "max-w-6xl",
+};
+
+export interface DialogContentProps
+  extends React.HTMLAttributes<HTMLDivElement> {
+  size?: DialogSize;
+  overlayClassName?: string;
+}
+
 export const DialogContent = React.forwardRef<
   HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, children, ...props }, ref) => {
+  DialogContentProps
+>(({ className, children, size = "md", overlayClassName, ...props }, ref) => {
   const { open, onOpenChange } = React.useContext(DialogContext);
   const portalContainer = usePortalContainer();
 
@@ -81,7 +97,12 @@ export const DialogContent = React.forwardRef<
   if (!open) return null;
 
   const content = (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div
+      className={cn(
+        "fixed inset-0 z-50 overflow-y-auto overscroll-contain p-2 sm:p-4 md:p-6 flex min-h-full items-center justify-center",
+        overlayClassName
+      )}
+    >
       {/* Click-outside backdrop */}
       <DialogOverlay />
 
@@ -91,15 +112,27 @@ export const DialogContent = React.forwardRef<
         role="dialog"
         aria-modal="true"
         className={cn(
-          "relative z-50 grid w-full max-w-lg gap-4 border border-ha-border bg-ha-card text-ha-text p-6 shadow-2xl rounded-xl animate-in zoom-in-95 fade-in duration-150",
+          "relative z-50 flex flex-col w-full my-auto min-h-0",
+          // Responsive max height preventing off-screen overflow on mobile
+          "max-h-[calc(100vh-1.5rem)] max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100vh-3rem)] sm:max-h-[calc(100dvh-3rem)]",
+          // Size tiers
+          dialogSizeClasses[size],
+          // Theme styling
+          "border border-ha-border bg-ha-card text-ha-text shadow-2xl rounded-2xl sm:rounded-xl",
+          // Internal spacing
+          "p-4 sm:p-6 gap-3 sm:gap-4",
+          // Entrance animation
+          "animate-in zoom-in-95 fade-in duration-150",
           className
         )}
         {...props}
       >
         {children}
         <button
+          type="button"
           onClick={() => onOpenChange?.(false)}
-          className="absolute right-4 top-4 rounded-lg p-1 text-ha-muted hover:text-ha-text hover:bg-ha-card-subtle transition-colors focus:outline-none"
+          aria-label="Close dialog"
+          className="absolute right-3 top-3 sm:right-4 sm:top-4 z-10 rounded-lg p-1.5 text-ha-muted hover:text-ha-text hover:bg-ha-card-subtle transition-colors focus:outline-none focus:ring-1 focus:ring-ha-primary"
         >
           <X className="h-4 w-4" />
           <span className="sr-only">Close</span>
@@ -111,6 +144,20 @@ export const DialogContent = React.forwardRef<
   return portalContainer ? createPortal(content, portalContainer) : content;
 });
 DialogContent.displayName = "DialogContent";
+
+export const DialogBody = ({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={cn(
+      "flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1 -mr-1",
+      className
+    )}
+    {...props}
+  />
+);
+DialogBody.displayName = "DialogBody";
 
 export const DialogHeader = ({
   className,

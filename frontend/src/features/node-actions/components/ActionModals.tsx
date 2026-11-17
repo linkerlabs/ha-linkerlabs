@@ -2,14 +2,7 @@ import React, { useEffect, useState, useMemo } from "react";
 import snarkdown from "snarkdown";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { ActionConfirmDialog } from "./ActionConfirmDialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { OpenModal } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { RotateCcw, AlertTriangle, FileText, Loader2 } from "lucide-react";
 
@@ -133,51 +126,44 @@ export const ActionModals: React.FC = () => {
 
       {/* 3. Changelog / Release Notes Modal */}
       {activeModal.type === "changelog" && (
-        <Dialog open={true} onOpenChange={handleClose}>
-          <DialogContent className="max-w-xl max-h-[80vh] flex flex-col">
-            <DialogHeader>
-              <div className="flex items-center gap-2">
-                <FileText className="h-5 w-5 text-sky-400" />
-                <DialogTitle className="text-base text-ha-text font-semibold flex items-center gap-2">
-                  <span>Firmware Changelog</span>
-                  {effectiveVersion && (
-                    <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30 font-medium">
-                      {effectiveVersion}
-                    </span>
-                  )}
-                </DialogTitle>
+        <OpenModal
+          open={true}
+          onOpenChange={handleClose}
+          size="lg"
+          icon={<FileText className="h-5 w-5 text-sky-400" />}
+          title="Firmware Changelog"
+          badge={
+            effectiveVersion ? (
+              <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30 font-medium">
+                {effectiveVersion}
+              </span>
+            ) : undefined
+          }
+          subtitle="Official release notes and differential update summary from GitHub Releases."
+          footer={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleClose}
+              className="text-xs border-ha-border bg-ha-card text-ha-muted hover:text-ha-text hover:bg-ha-card-subtle"
+            >
+              Close
+            </Button>
+          }
+        >
+          <div className="prose-ha p-3 sm:p-4 rounded-lg bg-ha-bg border border-ha-border select-text shadow-inner">
+            {isLoadingNotes ? (
+              <div className="flex items-center justify-center p-8 gap-2 text-ha-muted">
+                <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
+                <span>Loading release notes...</span>
               </div>
-              <DialogDescription className="text-xs text-ha-muted mt-1">
-                Official release notes and differential update summary from
-                GitHub Releases.
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="prose-ha flex-1 overflow-y-auto my-3 p-4 rounded-lg bg-ha-bg border border-ha-border select-text shadow-inner">
-              {isLoadingNotes ? (
-                <div className="flex items-center justify-center p-8 gap-2 text-ha-muted">
-                  <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
-                  <span>Loading release notes...</span>
-                </div>
-              ) : releaseNotes ? (
-                <div dangerouslySetInnerHTML={{ __html: renderedHtml }} />
-              ) : (
-                <span className="text-ha-muted italic">No release notes available for this version.</span>
-              )}
-            </div>
-
-            <DialogFooter>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleClose}
-                className="text-xs border-ha-border bg-ha-card text-ha-muted hover:text-ha-text hover:bg-ha-card-subtle"
-              >
-                Close
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            ) : releaseNotes ? (
+              <div dangerouslySetInnerHTML={{ __html: renderedHtml }} />
+            ) : (
+              <span className="text-ha-muted italic">No release notes available for this version.</span>
+            )}
+          </div>
+        </OpenModal>
       )}
     </>
   );

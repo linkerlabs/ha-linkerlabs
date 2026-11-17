@@ -86,6 +86,19 @@ The frontend (`frontend/src/`) powers both the **Lovelace Custom Card** (`OpenHV
 5. **Single Self-Contained Bundle & Cache Invalidation**:
    * Built via Vite library mode into a single file (`custom_components/linkerlabs/dist/openhvac-card.js`).
    * Dynamic SHA-256 content hashes (`?v=<hash>`) ensure instantaneous cache invalidation upon every release or rebuild.
+6. **Centralized Styling & Single-Point Edit Architecture (CSS & Theme Enforcements)**:
+   * **Single Source of Truth for Styles**: Every surface, card, background, border, text, and accent color must map directly to centralized design tokens defined in `frontend/src/index.css` (`--ha-card`, `--ha-card-subtle`, `--ha-border`, `--ha-bg`, `--ha-text-primary`, `--ha-text-secondary`, `--ha-primary`).
+   * **Single-Point Style Edits**: Changing visual styling (theme backgrounds, border contrast, typography) must be achievable by editing **one single point** (`index.css` or layout primitives in `src/components/layout/`), never by hunting and refactoring multiple `.tsx` component files.
+   * **Accent Colors & Theme Adaptation**:
+     - Interactive accents (e.g. primary actions, focus rings, selected filters) must use theme tokens (`bg-ha-primary`, `text-ha-primary`, `focus:border-ha-primary`) or established semantic status tokens (`emerald` for online/success, `amber` for warning/outdated, `rose` for fault/error).
+     - Accents must automatically follow Home Assistant's active theme and light/dark modes.
+   * **Zero Hardcoded Ad-Hoc Palettes**: Never hardcode arbitrary Tailwind slate or hex classes (e.g. `bg-slate-900`, `border-slate-800`, `bg-[#070a10]`, arbitrary gradients) in component templates.
+   * **Standard Layout Primitives (`src/components/layout/`)**:
+     - Always use standardized primitives (`OpenCard`, `CardHeaderLockup`, `SectionHeader`, `MetricTile`, `BannerBox`, `InspectorRow`) rather than creating ad-hoc nested `div` structures with manual padding, borders, or text styles.
+   * **Central Markdown & Prose Typography (`.prose-ha`)**:
+     - Rich text rendering (e.g. GitHub Releases changelog, markdown notes) MUST use the centralized `.prose-ha` utility class in `index.css` instead of sprawling 200-character inline arbitrary Tailwind selectors (`[&_h2]:...`).
+   * **Self-Styling UI Primitives**:
+     - Dialogs, buttons, selects, and badges must inherit theme borders, backgrounds, and typography directly from their primitives (`DialogContent`, `Button`, `Select`, `Badge`), ensuring consistent presentation with zero redundant styling boilerplate.
 
 ### 2.6 Strict Finite State Machine (FSM) & Domain Isolation Mandate (CRITICAL)
 All asynchronous subsystems must be governed by explicit, strictly-typed Finite State Machines (Python `StrEnum` matching TypeScript union types) rather than ad-hoc mutable boolean flags or freeform strings:
@@ -216,6 +229,9 @@ docker start ha-dev
 - [ ] Frontend builds cleanly via `@preact/preset-vite` without TypeScript or bundler errors (`cd frontend && npm run build`).
 - [ ] Bundle size remains lean (~170 kB / ~40 kB gzip) with zero extraneous `react` or `react-dom` packages.
 - [ ] UI components use scoped Tailwind styling and self-contained shadcn primitives.
+- [ ] All components use semantic Home Assistant design tokens (`ha-bg`, `ha-card`, `ha-border`, `ha-text`, `ha-muted`, `ha-primary`) with ZERO hardcoded slate/hex classes.
+- [ ] Global styling and theme adjustments are achievable via single-point edits in `index.css` and layout primitives (`src/components/layout/`).
+- [ ] Markdown and changelog rendering strictly use the centralized `.prose-ha` utility class.
 - [ ] High-frequency Home Assistant entity states update through the Zustand store without full-tree re-renders.
 - [ ] All stateful operations flow through formal `StrEnum` Finite State Machines (`PresenceState`, `TelemetryState`, `OtaState`, `ActionState`, `TerminalState`).
 - [ ] No standard update/select entities registered (Platform.UPDATE and Platform.SELECT eliminated; firmware management is 100% exclusive to LinkerLabs UI/WebSockets).

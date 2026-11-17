@@ -527,12 +527,14 @@ class OpenHVACNodeController:
 
     async def async_request_advanced_telemetry(
         self,
+        subpath: str = "all",
         timeout: float = TELEMETRY_RPC_TIMEOUT_SEC,
         force: bool = False,
         caller_is_probe: bool = False,
     ) -> dict[str, Any]:
         """Request telemetry via ESPHome Native API RPC protected by flight coordinator."""
         return await self._telemetry.async_request_advanced_telemetry(
+            subpath=subpath,
             timeout=timeout,
             force=force,
             is_flashing=self.ota_in_progress,

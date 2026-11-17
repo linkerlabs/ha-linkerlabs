@@ -93,8 +93,6 @@ DEFAULT_MAC_SUFFIX_LEN: Final = 5
 
 # Home Assistant Bus Events & Service Suffixes
 ESPHOME_DOMAIN: Final = "esphome"
-EVENT_OPENHVAC_TELEMETRY: Final = "openhvac_telemetry_event"
-EVENT_ESPHOME_TELEMETRY: Final = "esphome.openhvac_telemetry_event"
 SERVICE_SUFFIX_REQUEST_TELEMETRY: Final = "request_telemetry"
 SWITCH_SUFFIX_VERBOSE_DEBUG: Final = "verbose_debug"
 SWITCH_SUFFIX_VERBOSE_UART: Final = "verbose_uart_sniffer"

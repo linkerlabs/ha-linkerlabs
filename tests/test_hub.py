@@ -216,50 +216,17 @@ async def test_fleet_hub_focused_node_id_property(mock_hass):
 
 
 @pytest.mark.asyncio
-async def test_fleet_hub_telemetry_device_id_fallback(mock_hass):
-    """Test telemetry event routing fallback via device_id when mac is missing."""
-    from homeassistant.helpers import device_registry as dr
-
+async def test_fleet_hub_no_legacy_telemetry_event_listeners(mock_hass):
+    """Test that FleetHub does not register legacy event bus listeners for telemetry (direct api.respond architecture)."""
     hub = OpenHVACFleetHub(mock_hass)
 
-    node1 = MagicMock()
-    node1.entry_id = "entry_1"
-    node1.mac = "11:22:33:44:55:66"
-    node1.clean_mac = "112233445566"
-    node1.handle_telemetry_event = MagicMock()
-
-    node2 = MagicMock()
-    node2.entry_id = "entry_2"
-    node2.mac = "aa:bb:cc:dd:ee:ff"
-    node2.clean_mac = "aabbccddeeff"
-    node2.handle_telemetry_event = MagicMock()
-
-    hub["entry_1"] = node1
-    hub["entry_2"] = node2
-
     telemetry_callbacks = []
-    mock_hass.bus.async_listen.side_effect = lambda event_name, cb: telemetry_callbacks.append(cb)
+    mock_hass.bus.async_listen.side_effect = lambda event_name, cb: telemetry_callbacks.append((event_name, cb))
     await hub.async_setup()
 
-    assert len(telemetry_callbacks) >= 2
-    telemetry_cb = telemetry_callbacks[-1]
-
-    mock_dev_reg = MagicMock()
-    mock_device = MagicMock()
-    mock_device.connections = {(dr.CONNECTION_NETWORK_MAC, "aa:bb:cc:dd:ee:ff")}
-    mock_dev_reg.async_get.return_value = mock_device
-
-    with pytest.MonkeyPatch.context() as mp:
-        mp.setattr(
-            "custom_components.linkerlabs.core.hub.dr.async_get",
-            lambda hass: mock_dev_reg,
-        )
-        event = MagicMock()
-        event.data = {"device_id": "mock_ha_device_id_123", "free_heap_kb": 175.2}
-        telemetry_cb(event)
-
-    node2.handle_telemetry_event.assert_called_once_with(event.data)
-    node1.handle_telemetry_event.assert_not_called()
+    # Verify no telemetry event listeners are registered on the event bus
+    telemetry_events = [ev for ev, _ in telemetry_callbacks if "telemetry" in ev.lower()]
+    assert len(telemetry_events) == 0
 
 
 @pytest.mark.asyncio

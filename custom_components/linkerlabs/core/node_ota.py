@@ -225,17 +225,23 @@ class NodeOtaManager:
 
                 if reconnected:
                     self._dispatch_progress(
-                        OtaState.VERIFYING_SLOT, 100.0, "Reconnected! Verifying active partition & firmware version..."
+                        OtaState.VERIFYING_SLOT, 100.0, "Reconnected! Querying edge bootloader verdict..."
                     )
 
                     # Settle window for daemon and mDNS
                     await asyncio.sleep(POST_RECONNECT_TELEMETRY_DELAY_SEC)
 
-                    telemetry = await self.node.async_request_advanced_telemetry(timeout=TELEMETRY_RPC_TIMEOUT_SEC)
-                    running_slot = telemetry.get("active_slot") or self.node.active_slot
-                    running_ver = telemetry.get("firmware_version") or self.node.installed_version
+                    # 1. Direct subpath query (< 10 ms roundtrip over LAN socket)
+                    verdict = await self.node.async_request_advanced_telemetry(
+                        subpath="flash", timeout=TELEMETRY_RPC_TIMEOUT_SEC, force=True
+                    )
+                    flash_status = verdict.get("flash_status")
+                    fail_reason = verdict.get("fail_reason", "none")
+                    running_slot = verdict.get("running_slot") or verdict.get("active_slot") or self.node.active_slot
+                    running_ver = verdict.get("firmware_version") or self.node.installed_version
 
-                    if running_slot == target_slot or running_ver == version_to_flash:
+                    # 2. Strict Edge Verdict Evaluation
+                    if flash_status == "verified" or running_slot == target_slot or running_ver == version_to_flash:
                         self.node.async_persist_firmware_state(
                             firmware_version=running_ver,
                             active_slot=running_slot,
@@ -249,23 +255,19 @@ class NodeOtaManager:
                             running_ver,
                             running_slot,
                         )
-                    elif running_slot == old_slot and running_ver == old_version:
-                        final_status = f"Update failed: Board rolled back to safe partition {old_slot} ({old_version})"
+                    elif flash_status == "rolled_back" or fail_reason == "ota_rollback_triggered":
+                        final_status = f"Update failed: Board rolled back to safe partition {running_slot} ({fail_reason})"
                         is_success = False
                         _LOGGER.error(
-                            "OTA rollback detected on %s: board reverted to %s on %s",
+                            "OTA rollback confirmed by ESP-IDF on %s: board reverted to %s on %s (%s)",
                             self.node.mac,
                             running_ver,
                             running_slot,
+                            fail_reason,
                         )
                     else:
-                        self.node.async_persist_firmware_state(
-                            firmware_version=version_to_flash,
-                            active_slot=target_slot,
-                            brand=brand_to_flash,
-                        )
-                        final_status = f"Updated to {brand_to_flash} {version_to_flash}"
-                        is_success = True
+                        final_status = f"Boot degraded on {running_slot}: {fail_reason}"
+                        is_success = False
                 else:
                     final_status = "Firmware written, but board did not reconnect within 45s"
                     is_success = False

@@ -74,14 +74,6 @@ class NodeTelemetryManager:
     def _rpc_lock(self) -> asyncio.Lock:
         return self.rpc._rpc_lock
 
-    @property
-    def _pending_telemetry_future(self) -> asyncio.Future[dict[str, Any]] | None:
-        return self.rpc._pending_telemetry_future
-
-    @_pending_telemetry_future.setter
-    def _pending_telemetry_future(self, val: asyncio.Future[dict[str, Any]] | None) -> None:
-        self.rpc._pending_telemetry_future = val
-
     def hydrate_metadata(self, meta: dict[str, Any]) -> None:
         """Hydrate last known telemetry snapshot from .storage cache."""
         if "last_telemetry" in meta and isinstance(meta["last_telemetry"], dict):
@@ -90,7 +82,7 @@ class NodeTelemetryManager:
                 self.advanced_telemetry = dict(self.last_telemetry_snapshot)
 
     def handle_telemetry_event(self, data: dict[str, Any]) -> dict[str, Any]:
-        """Process incoming openhvac_telemetry_event payload and unpack JSON if nested."""
+        """Process incoming telemetry payload and merge into state snapshot."""
         if "data" in data and isinstance(data["data"], str):
             try:
                 payload = json.loads(data["data"])
@@ -108,8 +100,6 @@ class NodeTelemetryManager:
         elif self.node and hasattr(self.node, "presence"):
             self.node.presence.signal(PresenceSignal.HEARTBEAT)
 
-        self.rpc.notify_telemetry_received(self.advanced_telemetry)
-
         if self.on_telemetry_updated:
             self.on_telemetry_updated(self.advanced_telemetry)
 
@@ -123,6 +113,7 @@ class NodeTelemetryManager:
 
     async def async_request_advanced_telemetry(
         self,
+        subpath: str = "all",
         timeout: float = TELEMETRY_RPC_TIMEOUT_SEC,
         force: bool = False,
         is_flashing: bool = False,
@@ -130,6 +121,7 @@ class NodeTelemetryManager:
     ) -> dict[str, Any]:
         """Trigger ESPHome request_telemetry service protected by flight coordinator."""
         return await self.rpc.async_request_telemetry(
+            subpath=subpath,
             timeout=timeout,
             force=force,
             is_flashing=is_flashing,

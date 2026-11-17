@@ -92,7 +92,6 @@ class NodeRpcCoordinator:
 
         self.last_rpc_monotonic: float = 0.0
         self._rpc_lock = asyncio.Lock()
-        self._pending_telemetry_future: asyncio.Future[dict[str, Any]] | None = None
 
     def is_cached_fresh(self, max_age_sec: float | None = None) -> bool:
         """Return True if a successful telemetry payload was received within the freshness window."""
@@ -144,14 +143,9 @@ class NodeRpcCoordinator:
 
         return None
 
-    def notify_telemetry_received(self, data: dict[str, Any]) -> None:
-        """Called when a telemetry event arrives to resolve any pending future and record timestamp."""
-        self.last_rpc_monotonic = time.monotonic()
-        if self._pending_telemetry_future and not self._pending_telemetry_future.done():
-            self._pending_telemetry_future.set_result(data)
-
     async def async_request_telemetry(
         self,
+        subpath: str = "all",
         timeout: float = TELEMETRY_RPC_TIMEOUT_SEC,
         force: bool = False,
         is_flashing: bool = False,
@@ -167,8 +161,8 @@ class NodeRpcCoordinator:
             _LOGGER.debug("Skipping telemetry RPC for %s: OTA update in progress", self.mac)
             return dict(cached_data)
 
-        # 2. Freshness Gate (Cooldown): If data was fetched within cooldown_sec, reuse it immediately
-        if not force and self.is_cached_fresh():
+        # 2. Freshness Gate (Cooldown): If data was fetched within cooldown_sec and full snapshot requested, reuse it
+        if not force and subpath in ("all", "") and self.is_cached_fresh():
             _LOGGER.debug(
                 "Telemetry for %s is fresh (age: %.2fs < %.1fs). Returning cache without network hit.",
                 self.mac,
@@ -179,11 +173,12 @@ class NodeRpcCoordinator:
             cached_copy["_cached"] = True
             return cached_copy
 
-        # 3. SingleFlight Coalescing: All concurrent callers share one execution
-        flight_key = f"telemetry_{clean_mac(self.mac)}"
+        # 3. SingleFlight Coalescing: All concurrent callers share one execution per subpath
+        flight_key = f"telemetry_{clean_mac(self.mac)}_{subpath}"
         result = await self.singleflight.execute(
             flight_key,
             lambda: self._async_execute_telemetry_rpc(
+                subpath=subpath,
                 timeout=timeout,
                 caller_is_probe=caller_is_probe,
                 get_cached_fn=get_cached_fn,
@@ -196,12 +191,13 @@ class NodeRpcCoordinator:
 
     async def _async_execute_telemetry_rpc(
         self,
+        subpath: str,
         timeout: float,
         caller_is_probe: bool,
         get_cached_fn: Callable[[], dict[str, Any]] | None,
         on_data_fn: Callable[[dict[str, Any]], dict[str, Any]] | None,
     ) -> dict[str, Any]:
-        """Internal worker executing the actual ESPHome service call under RPC lock."""
+        """Internal worker executing direct api.respond request-response via Native API."""
         matched_service = self.resolve_telemetry_service_name()
         if not matched_service:
             cached = dict(get_cached_fn() if get_cached_fn else {})
@@ -210,64 +206,55 @@ class NodeRpcCoordinator:
             return cached
 
         async with self._rpc_lock:
-            loop = asyncio.get_running_loop()
-            self._pending_telemetry_future = loop.create_future()
             try:
-                # 1. Primary Modern RPC: Attempt direct request-response call (api.respond)
-                response = None
-                try:
-                    response = await self.hass.services.async_call(
+                service_data = {"subpath": subpath} if subpath else {}
+                response = await asyncio.wait_for(
+                    self.hass.services.async_call(
                         ESPHOME_DOMAIN,
                         matched_service,
+                        service_data=service_data,
                         blocking=True,
                         return_response=True,
-                    )
-                except Exception as call_err:
-                    if (
-                        "return_response=True" in str(call_err)
-                        or "does not return responses" in str(call_err)
-                    ):
-                        await self.hass.services.async_call(
-                            ESPHOME_DOMAIN,
-                            matched_service,
-                            blocking=True,
-                            return_response=False,
-                        )
-                    else:
-                        raise
+                    ),
+                    timeout=timeout,
+                )
 
                 if isinstance(response, dict) and response:
                     _LOGGER.debug(
-                        "Received direct api.respond telemetry from %s: %s keys",
+                        "Received direct api.respond telemetry (subpath=%s) from %s: %s keys",
+                        subpath,
                         self.mac,
                         len(response),
                     )
                     self.last_rpc_monotonic = time.monotonic()
                     return on_data_fn(response) if on_data_fn else response
 
-                # 2. Event fallback: Wait for openhvac_telemetry_event on the bus
-                res = await asyncio.wait_for(self._pending_telemetry_future, timeout)
-                self.last_rpc_monotonic = time.monotonic()
-                return res
+                # Empty or invalid response -> Treat as RPC timeout / no data received
+                _LOGGER.debug("Received empty direct api.respond response from %s (subpath=%s)", self.mac, subpath)
+                if not caller_is_probe and self.presence:
+                    self.presence.signal(PresenceSignal.RPC_TIMEOUT)
 
             except asyncio.TimeoutError:
                 _LOGGER.debug(
-                    "Timed out (%.1fs) waiting for telemetry response from %s (probe=%s)",
+                    "Timed out (%.1fs) waiting for direct api.respond from %s (subpath=%s, probe=%s)",
                     timeout,
                     self.mac,
+                    subpath,
                     caller_is_probe,
                 )
-                # Failure Decoupling: Opportunistic probes do NOT trigger RPC_TIMEOUT on presence!
                 if not caller_is_probe and self.presence:
                     self.presence.signal(PresenceSignal.RPC_TIMEOUT)
 
             except Exception as err:
-                _LOGGER.debug("Could not call telemetry service %s: %s (probe=%s)", matched_service, err, caller_is_probe)
+                _LOGGER.debug(
+                    "Could not call telemetry service %s (subpath=%s): %s (probe=%s)",
+                    matched_service,
+                    subpath,
+                    err,
+                    caller_is_probe,
+                )
                 if not caller_is_probe and self.presence:
                     self.presence.signal(PresenceSignal.RPC_ERROR, {"error": str(err)})
-
-            finally:
-                self._pending_telemetry_future = None
 
         cached = dict(get_cached_fn() if get_cached_fn else {})
         if cached:

@@ -19,8 +19,6 @@ from ..const import (
     DEFAULT_FLEET_PROBE_CONCURRENCY,
     DEFAULT_MAX_FOCUSED_NODES,
     DOMAIN,
-    EVENT_ESPHOME_TELEMETRY,
-    EVENT_OPENHVAC_TELEMETRY,
     PROBE_TIMEOUT_EXTENDED,
     STORAGE_METADATA_KEY,
     STORAGE_METADATA_VERSION,
@@ -532,48 +530,6 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
         )
         self._unsub_listeners.append(
             self.hass.bus.async_listen(EVENT_ENTITY_REGISTRY_UPDATED, _on_registry_change)
-        )
-
-        # 3. Global listener for on-demand & boot telemetry events from ESPHome
-        @callback
-        def _on_telemetry_event(event: Any) -> None:
-            data = getattr(event, "data", {})
-            _LOGGER.debug("FleetHub: received telemetry event on bus: %s", data)
-            mac = data.get("mac")
-            node = None
-            if mac:
-                node = self.get_node(mac)
-
-            # Fallback 1: Resolve node from device_id in DeviceRegistry via CONNECTION_NETWORK_MAC
-            if not node and "device_id" in data:
-                dev_reg = dr.async_get(self.hass)
-                device_entry = dev_reg.async_get(data["device_id"])
-                if device_entry:
-                    for conn_type, conn_val in device_entry.connections:
-                        if conn_type == dr.CONNECTION_NETWORK_MAC:
-                            node = self.get_node(conn_val)
-                            if node:
-                                mac = conn_val
-                                break
-
-            # Fallback 2: Single node environment fallback
-            if not node and len(self._nodes) == 1:
-                node = next(iter(self._nodes.values()))
-
-            if node:
-                clean = getattr(node, "clean_mac", None) or (clean_mac(mac) if mac else None)
-                if clean:
-                    node_meta = self._metadata.setdefault(clean, {})
-                    node_meta["last_telemetry"] = data
-
-                if hasattr(node, "handle_telemetry_event"):
-                    node.handle_telemetry_event(data)
-
-        self._unsub_listeners.append(
-            self.hass.bus.async_listen(EVENT_OPENHVAC_TELEMETRY, _on_telemetry_event)
-        )
-        self._unsub_listeners.append(
-            self.hass.bus.async_listen(EVENT_ESPHOME_TELEMETRY, _on_telemetry_event)
         )
 
     async def async_teardown(self) -> None:

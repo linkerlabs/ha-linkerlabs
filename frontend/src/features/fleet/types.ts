@@ -88,6 +88,11 @@ export interface FleetNode {
   action_in_progress?: boolean;
   action_state?: ActionState;
   status_message: string;
+  flash_status?: "verified" | "verifying" | "rolled_back" | "degraded";
+  fail_reason?: string;
+  bus_status?: "synced" | "cable_disconnected" | "polarity_healed" | "noisy";
+  power_status?: "nominal" | "rf_sag_warning" | "brownout_risk";
+  identity_status?: "genuine_calibrated" | "bench_prototype" | "profile_mismatch";
   is_verbose_debug?: boolean;
   diagnostics?: Record<string, DiagnosticEntry>;
   advanced_telemetry?: Record<string, any>;

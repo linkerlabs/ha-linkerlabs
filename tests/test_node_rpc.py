@@ -166,3 +166,39 @@ async def test_flashing_in_progress_skips_rpc():
         )
         assert res == {"cached_metric": 123}
         mock_exec.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_direct_api_respond_subpath_execution():
+    """Verify direct api.respond RPC executes with return_response=True and subpath payload."""
+    mock_hass = MagicMock()
+    mock_node = MagicMock()
+    coordinator = NodeRpcCoordinator(
+        hass=mock_hass,
+        mac="a0:a3:b3:97:4b:30",
+        node=mock_node,
+    )
+
+    flash_verdict = {
+        "flash_status": "verified",
+        "fail_reason": "none",
+        "running_slot": "ota_1",
+        "boot_count": 1,
+    }
+
+    mock_hass.services.async_services.return_value = {
+        "esphome": {"openhvac_974b30_request_telemetry": None}
+    }
+    mock_hass.services.async_call = AsyncMock(return_value=flash_verdict)
+
+    res = await coordinator.async_request_telemetry(subpath="flash", force=True)
+
+    mock_hass.services.async_call.assert_awaited_once_with(
+        "esphome",
+        "openhvac_974b30_request_telemetry",
+        service_data={"subpath": "flash"},
+        blocking=True,
+        return_response=True,
+    )
+    assert res == flash_verdict
+

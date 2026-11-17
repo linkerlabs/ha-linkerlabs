@@ -117,6 +117,7 @@ class NodeTelemetryManager:
         timeout: float = TELEMETRY_RPC_TIMEOUT_SEC,
         force: bool = False,
         is_flashing: bool = False,
+        is_verdict_query: bool = False,
         caller_is_probe: bool = False,
     ) -> dict[str, Any]:
         """Trigger ESPHome request_telemetry service protected by flight coordinator."""
@@ -125,6 +126,7 @@ class NodeTelemetryManager:
             timeout=timeout,
             force=force,
             is_flashing=is_flashing,
+            is_verdict_query=is_verdict_query,
             caller_is_probe=caller_is_probe,
             get_cached_fn=lambda: dict(self.advanced_telemetry or self.last_telemetry_snapshot),
             on_data_fn=self.handle_telemetry_event,

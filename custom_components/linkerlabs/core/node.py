@@ -230,6 +230,45 @@ class OpenHVACNodeController:
     def location_tag(self, val: str) -> None:
         self._inventory.location_tag = val
 
+    @property
+    def rollback_alert(self) -> dict[str, Any]:
+        """Return active rollback alert metadata if present."""
+        return self._inventory.rollback_alert
+
+    async def async_set_rollback_alert(
+        self,
+        *,
+        reverted_slot: str,
+        attempted_version: str,
+        reason: str = "ota_rollback_triggered",
+    ) -> None:
+        """Record an active hardware rollback alert and persist to store."""
+        alert_data = {
+            "active": True,
+            "reverted_slot": reverted_slot,
+            "attempted_version": attempted_version,
+            "reason": reason,
+            "timestamp": dt_util.utcnow().isoformat(),
+        }
+        self._inventory.rollback_alert = alert_data
+        if self.hub:
+            await self.hub.async_save_node_metadata(self.clean_mac, {"rollback_alert": alert_data})
+        else:
+            self.async_notify_listeners()
+
+    async def async_clear_rollback_alert(self) -> None:
+        """Dismiss/clear active rollback alert."""
+        if self._inventory.rollback_alert and self._inventory.rollback_alert.get("active"):
+            alert_data = {
+                "active": False,
+                "dismissed_at": dt_util.utcnow().isoformat(),
+            }
+            self._inventory.rollback_alert = alert_data
+            if self.hub:
+                await self.hub.async_save_node_metadata(self.clean_mac, {"rollback_alert": alert_data})
+            else:
+                self.async_notify_listeners()
+
     # --- 4. Presence & Reachability Properties ---
 
     @property
@@ -530,6 +569,7 @@ class OpenHVACNodeController:
         subpath: str = "all",
         timeout: float = TELEMETRY_RPC_TIMEOUT_SEC,
         force: bool = False,
+        is_verdict_query: bool = False,
         caller_is_probe: bool = False,
     ) -> dict[str, Any]:
         """Request telemetry via ESPHome Native API RPC protected by flight coordinator."""
@@ -537,7 +577,8 @@ class OpenHVACNodeController:
             subpath=subpath,
             timeout=timeout,
             force=force,
-            is_flashing=self.ota_in_progress,
+            is_flashing=(self.ota_state == OtaState.FLASHING),
+            is_verdict_query=is_verdict_query,
             caller_is_probe=caller_is_probe,
         )
 

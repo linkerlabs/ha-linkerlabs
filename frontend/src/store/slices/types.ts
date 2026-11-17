@@ -60,6 +60,7 @@ export interface FirmwareSlice {
   flashNode: (node: FleetNode) => Promise<void>;
   flashEntity: (entityId: string, targetBrand: string, targetVersion: string) => Promise<void>;
   rollbackNode: (nodeIdOrEntryId: string) => Promise<boolean>;
+  dismissRollbackAlert: (nodeIdOrEntryId: string) => Promise<boolean>;
   cancelFlash: (nodeIdOrEntryId: string) => Promise<boolean>;
   batchFlash: (targetVersion?: string, targetBrand?: string, nodeIds?: string[]) => Promise<void>;
   getReleaseNotes: (version?: string, brand?: string) => Promise<string | null>;

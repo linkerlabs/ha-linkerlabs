@@ -12,6 +12,7 @@ from .handlers.candidates import ws_adopt_node
 from .handlers.firmware import (
     ws_batch_flash,
     ws_cancel_flash,
+    ws_dismiss_rollback_alert,
     ws_flash_node,
     ws_get_release_notes,
     ws_restart_node,
@@ -49,6 +50,7 @@ ALL_WS_COMMANDS: Sequence[Any] = (
     # Firmware & maintenance actions
     ws_flash_node,
     ws_cancel_flash,
+    ws_dismiss_rollback_alert,
     ws_restart_node,
     ws_rollback_node,
     ws_batch_flash,

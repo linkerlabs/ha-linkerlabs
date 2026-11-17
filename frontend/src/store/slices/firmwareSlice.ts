@@ -124,6 +124,42 @@ export const createFirmwareSlice: StateCreator<RootStore, [], [], FirmwareSlice>
     return false;
   },
 
+  dismissRollbackAlert: async (nodeIdOrEntryId: string) => {
+    const { hass, fleetNodes, fetchFleet } = get();
+    const node = fleetNodes.find(
+      (n) => n.node_id === nodeIdOrEntryId || n.entry_id === nodeIdOrEntryId
+    );
+    if (!node || !hass) return false;
+
+    // Optimistically clear active rollback alert in local store
+    set((state) => ({
+      fleetNodes: state.fleetNodes.map((n) =>
+        n.node_id === node.node_id
+          ? {
+              ...n,
+              rollback_alert: {
+                ...(n.rollback_alert || { active: false }),
+                active: false,
+                dismissed_at: new Date().toISOString(),
+              },
+            }
+          : n
+      ),
+    }));
+
+    const res = await callRpc<{ success: boolean }>(hass, {
+      type: "linkerlabs/fleet/dismiss_rollback_alert",
+      entry_id: node.entry_id,
+      node_id: node.node_id,
+    });
+
+    if (res && res.success !== false) {
+      await fetchFleet(true);
+      return true;
+    }
+    return false;
+  },
+
   cancelFlash: async (nodeIdOrEntryId: string) => {
     const { hass, fleetNodes, fetchFleet } = get();
     const node = fleetNodes.find(

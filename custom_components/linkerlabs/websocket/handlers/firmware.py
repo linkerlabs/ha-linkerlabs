@@ -13,6 +13,7 @@ from ...core.helpers import clean_mac
 from .common import (
     WS_TYPE_BATCH_FLASH,
     WS_TYPE_CANCEL_FLASH,
+    WS_TYPE_DISMISS_ROLLBACK_ALERT,
     WS_TYPE_FLASH_NODE,
     WS_TYPE_GET_RELEASE_NOTES,
     WS_TYPE_RESTART_NODE,
@@ -185,3 +186,22 @@ async def ws_batch_flash(
         target_brand=msg.get("target_brand"),
     )
     connection.send_result(msg["id"], {"success": True, **res})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_DISMISS_ROLLBACK_ALERT,
+    vol.Required("entry_id"): str,
+})
+@websocket_api.async_response
+async def ws_dismiss_rollback_alert(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Dismiss a persistent hardware rollback alert for a node."""
+    _, target_node = resolve_target_node(hass, connection, msg)
+    if not target_node:
+        return
+
+    await target_node.async_clear_rollback_alert()
+    connection.send_result(msg["id"], {"success": True})

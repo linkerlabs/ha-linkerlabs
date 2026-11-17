@@ -1,6 +1,7 @@
 import React from "react";
 import type { FleetNode } from "../types";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { OpenCard, SectionHeader } from "@/components/layout";
 import { FirmwareFlashControl } from "@/features/firmware";
 import { NodeDiagnosticsGrid } from "./NodeDiagnosticsGrid";
@@ -18,6 +19,7 @@ import {
   Activity,
   Ban,
   Terminal,
+  AlertTriangle,
 } from "lucide-react";
 import { IntegrationDebugDrawer } from "./IntegrationDebugDrawer";
 import { useNodeUpdateStatus } from "../hooks/useNodeUpdateStatus";
@@ -50,6 +52,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
 }) => {
   const setActiveModal = useOpenHVACStore((s) => s.setActiveModal);
   const cancelFlash = useOpenHVACStore((s) => s.cancelFlash);
+  const dismissRollbackAlert = useOpenHVACStore((s) => s.dismissRollbackAlert);
   const focusNode = useOpenHVACStore((s) => s.focusNode);
   const probeNode = useOpenHVACStore((s) => s.probeNode);
   const [isDebugOpen, setIsDebugOpen] = React.useState(false);
@@ -138,6 +141,15 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
           {node.ota_in_progress && (
             <FlashingBadge progress={node.ota_progress} />
           )}
+          {node.flash_status === "verifying" && !node.ota_in_progress && (
+            <Badge
+              variant="outline"
+              className="bg-amber-500/10 text-amber-300 border-amber-500/30 text-[11px] font-medium animate-pulse hidden sm:inline-flex"
+              title="ESP-IDF 30-second trial qualification window in progress"
+            >
+              Trial Qualifying (~30s)
+            </Badge>
+          )}
           <AuthenticityBadge isAuthentic={true} />
 
           <button
@@ -164,6 +176,42 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
       {/* Expanded Control & Diagnostics Drawer (overflow-visible to prevent clipping popovers) */}
       {isExpanded && (
         <div className="p-3.5 sm:p-5 pt-3 border-t border-ha-border bg-ha-bg/60 space-y-4 sm:space-y-5 overflow-visible animate-in fade-in-50 duration-150">
+          {/* Permanent Dismissible Rollback Alert Banner */}
+          {node.rollback_alert?.active && (
+            <div className="rounded-lg bg-rose-500/10 border border-rose-500/30 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-rose-300 animate-in fade-in-50">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="h-5 w-5 text-rose-400 shrink-0 mt-0.5" />
+                <div className="text-xs sm:text-sm">
+                  <span className="font-semibold text-rose-200">OTA Firmware Rollback Triggered:</span>{" "}
+                  The update to{" "}
+                  <span className="font-mono font-medium text-rose-100">
+                    {node.rollback_alert.attempted_version || "target version"}
+                  </span>{" "}
+                  encountered a fault during edge trial qualification and automatically reverted to safe partition{" "}
+                  <span className="font-mono font-medium text-rose-100">
+                    {node.rollback_alert.reverted_slot || "ota_0"}
+                  </span>{" "}
+                  (Reason:{" "}
+                  <span className="font-mono text-rose-200">
+                    {node.rollback_alert.reason || "ota_rollback_triggered"}
+                  </span>
+                  ).
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  dismissRollbackAlert(node.node_id);
+                }}
+                className="border-rose-500/40 bg-rose-950/40 text-rose-200 hover:bg-rose-900/60 hover:text-white shrink-0 self-end sm:self-center h-8 px-3 text-xs"
+              >
+                Dismiss Alert
+              </Button>
+            </div>
+          )}
+
           {/* Quick Node Action Toolbar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-ha-border">
             <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-2.5 w-full sm:w-auto">

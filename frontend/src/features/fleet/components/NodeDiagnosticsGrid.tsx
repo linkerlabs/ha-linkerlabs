@@ -207,7 +207,16 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
           <MetricTile
             icon={<Layers className="h-3.5 w-3.5 text-sky-400" />}
             label="Boot Partition"
-            value={<span className="text-sky-400">{silicon.activeSlot}</span>}
+            value={
+              <div className="flex items-center gap-1.5">
+                <span className="text-sky-400">{silicon.activeSlot}</span>
+                {node.flash_status === "verifying" && (
+                  <span className="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/25 animate-pulse">
+                    TRIAL
+                  </span>
+                )}
+              </div>
+            }
             subValue={`Target: ${silicon.activeSlot === "ota_0" ? "ota_1" : "ota_0"}`}
           />
 

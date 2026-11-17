@@ -149,6 +149,7 @@ class NodeRpcCoordinator:
         timeout: float = TELEMETRY_RPC_TIMEOUT_SEC,
         force: bool = False,
         is_flashing: bool = False,
+        is_verdict_query: bool = False,
         caller_is_probe: bool = False,
         get_cached_fn: Callable[[], dict[str, Any]] | None = None,
         on_data_fn: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
@@ -156,9 +157,10 @@ class NodeRpcCoordinator:
         """Execute hardware telemetry RPC protected by SingleFlight and Freshness Cooldown."""
         cached_data = get_cached_fn() if get_cached_fn else {}
 
-        # 1. Flash protection: Never send telemetry RPC during active firmware flashing
-        if is_flashing:
-            _LOGGER.debug("Skipping telemetry RPC for %s: OTA update in progress", self.mac)
+        # 1. Flash protection: Never send routine telemetry during active LAN binary chunk streaming (port 3232)
+        # Edge bootloader verdict queries (subpath="flash" or is_verdict_query=True) are strictly exempt.
+        if is_flashing and subpath != "flash" and not is_verdict_query:
+            _LOGGER.debug("Skipping routine telemetry RPC for %s: LAN OTA streaming active", self.mac)
             return dict(cached_data)
 
         # 2. Freshness Gate (Cooldown): If data was fetched within cooldown_sec and full snapshot requested, reuse it
@@ -246,15 +248,27 @@ class NodeRpcCoordinator:
                     self.presence.signal(PresenceSignal.RPC_TIMEOUT)
 
             except Exception as err:
+                err_msg = str(err)
                 _LOGGER.debug(
                     "Could not call telemetry service %s (subpath=%s): %s (probe=%s)",
                     matched_service,
                     subpath,
-                    err,
+                    err_msg,
                     caller_is_probe,
                 )
                 if not caller_is_probe and self.presence:
-                    self.presence.signal(PresenceSignal.RPC_ERROR, {"error": str(err)})
+                    # Action validation errors (e.g. service does not support return_response on older/recovery firmware)
+                    # are software schema mismatches, NOT hardware transport drops.
+                    if "does not return responses" in err_msg or "ServiceValidationError" in type(err).__name__:
+                        _LOGGER.warning(
+                            "Device %s is running baseline/recovery firmware without api.respond support. Keeping device ONLINE.",
+                            self.mac,
+                        )
+                        # Do not mark OFFLINE! Keep current presence intact.
+                    elif any(s in type(err).__name__.lower() for s in ("connection", "socket", "timeout", "oserror", "brokenpipe")):
+                        self.presence.signal(PresenceSignal.RPC_ERROR, {"error": err_msg})
+                    else:
+                        self.presence.signal(PresenceSignal.RPC_TIMEOUT)
 
         cached = dict(get_cached_fn() if get_cached_fn else {})
         if cached:

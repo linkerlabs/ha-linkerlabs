@@ -96,6 +96,7 @@ export interface FleetNode {
   ota_progress: number;
   action_in_progress?: boolean;
   action_state?: ActionState;
+  action_progress?: number;
   status_message: string;
   flash_status?: "verified" | "verifying" | "rolled_back" | "degraded";
   fail_reason?: string;

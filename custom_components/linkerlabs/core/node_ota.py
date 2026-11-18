@@ -238,14 +238,18 @@ class NodeOtaManager:
                     )
                     flash_status = verdict.get("flash_status")
                     fail_reason = verdict.get("fail_reason", "none")
-                    running_slot = verdict.get("running_slot") or verdict.get("active_slot") or target_slot
-                    running_ver = verdict.get("firmware_version") or version_to_flash
+                    running_slot = verdict.get("running_slot") or verdict.get("active_slot")
+                    running_ver = verdict.get("firmware_version")
 
                     # 2. Strict Edge Verdict Evaluation
                     # If the board booted into target_slot, it is either "verifying" (30s trial) or "verified"
-                    if running_slot == target_slot and flash_status in ("verified", "verifying"):
+                    if not verdict or not running_slot or not flash_status:
+                        final_status = "Post-OTA verification failed: No flash verdict received from board"
+                        is_success = False
+                        _LOGGER.warning("OTA post-flight verdict missing from %s (verdict=%s)", self.node.mac, verdict)
+                    elif running_slot == target_slot and flash_status in ("verified", "verifying"):
                         self.node.async_persist_firmware_state(
-                            firmware_version=running_ver,
+                            firmware_version=running_ver or version_to_flash,
                             active_slot=running_slot,
                             brand=brand_to_flash,
                         )
@@ -256,7 +260,7 @@ class NodeOtaManager:
                         _LOGGER.info(
                             "OTA update confirmed successful on %s: running %s on %s (flash_status=%s)",
                             self.node.mac,
-                            running_ver,
+                            running_ver or version_to_flash,
                             running_slot,
                             flash_status,
                         )

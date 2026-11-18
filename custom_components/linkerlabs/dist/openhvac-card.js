@@ -972,6 +972,7 @@ const Je = /* @__PURE__ */ new Map(), Xa = (e, t) => ({
                     ...h,
                     action_in_progress: !b && !!c,
                     action_state: p || h.action_state,
+                    action_progress: typeof u == "number" ? u : h.action_progress,
                     status_message: d
                   } : h)
                 }));

@@ -111,7 +111,7 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if isinstance(raw_model, bytes):
                 raw_model = raw_model.decode("utf-8", errors="ignore")
             updates_to_apply[CONF_MODEL] = str(raw_model)
-        slot = props.get("slot") or props.get("active_slot")
+        slot = props.get("slot") or props.get("active_slot") or props.get("running_slot")
         if slot:
             if isinstance(slot, bytes):
                 slot = slot.decode("utf-8", errors="ignore")

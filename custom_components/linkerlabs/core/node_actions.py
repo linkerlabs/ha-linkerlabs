@@ -218,19 +218,17 @@ class NodeActionsManager:
                 self.dispatch_progress(ActionState.FAILED, 0.0, f"Rollback failed: {err}")
                 return False
         else:
-            _LOGGER.warning("Rollback button not found for %s; toggling slot locally", self.node.mac)
-            self.node.active_slot = target_slot
+            _LOGGER.warning("Rollback button not found on adopted device for %s", self.node.mac)
             self.dispatch_progress(
-                ActionState.COMPLETED,
-                100.0,
-                f"Partition slot toggled: {old_slot} -> {self.node.active_slot}",
+                ActionState.FAILED,
+                0.0,
+                "No rollback button found on device",
             )
-            if self.node.hub:
-                self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
-            return True
+            return False
 
         # Wait for board reboot and verify slot switch
         reconnected = False
+        is_verified = False
         final_status = "Rollback in progress..."
         try:
             await asyncio.sleep(REBOOT_INITIAL_SETTLE_SEC)
@@ -257,28 +255,39 @@ class NodeActionsManager:
                 await asyncio.sleep(POST_RECONNECT_TELEMETRY_DELAY_SEC)
 
                 telemetry = await self.node.async_request_advanced_telemetry(timeout=TELEMETRY_RPC_TIMEOUT_SEC)
-                running_slot = telemetry.get("active_slot") or self.node.active_slot
+                running_slot = telemetry.get("running_slot") or telemetry.get("active_slot") or self.node.active_slot
                 running_ver = telemetry.get("firmware_version") or self.node.installed_version
 
-                self.node.async_persist_firmware_state(
-                    firmware_version=running_ver,
-                    active_slot=running_slot,
-                )
-                final_status = f"Rollback complete: Running on partition {running_slot} ({running_ver})"
-                _LOGGER.info(
-                    "Rollback confirmed on %s: running %s on %s",
-                    self.node.mac,
-                    running_ver,
-                    running_slot,
-                )
+                if running_slot == target_slot:
+                    is_verified = True
+                    self.node.async_persist_firmware_state(
+                        firmware_version=running_ver,
+                        active_slot=running_slot,
+                    )
+                    final_status = f"Rollback complete: Running on partition {running_slot} ({running_ver})"
+                    _LOGGER.info(
+                        "Rollback confirmed on %s: running %s on %s",
+                        self.node.mac,
+                        running_ver,
+                        running_slot,
+                    )
+                else:
+                    is_verified = False
+                    final_status = f"Rollback slot swap failed: Board still running on {running_slot}"
+                    _LOGGER.warning(
+                        "Rollback verification failed on %s: expected %s, got %s",
+                        self.node.mac,
+                        target_slot,
+                        running_slot,
+                    )
             else:
                 final_status = "Board did not reconnect within 45s after rollback"
                 _LOGGER.warning("Rollback reachability timeout for %s", self.node.mac)
 
-            return reconnected
+            return reconnected and is_verified
         finally:
-            final_state = ActionState.COMPLETED if reconnected else ActionState.FAILED
-            self.dispatch_progress(final_state, 100.0 if reconnected else 0.0, final_status)
+            final_state = ActionState.COMPLETED if (reconnected and is_verified) else ActionState.FAILED
+            self.dispatch_progress(final_state, 100.0 if (reconnected and is_verified) else 0.0, final_status)
             if self.node.hub:
                 self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
 

@@ -97,6 +97,7 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
                     ...n,
                     action_in_progress: !isFinished && Boolean(in_progress),
                     action_state: action_state || n.action_state,
+                    action_progress: typeof progress === "number" ? progress : n.action_progress,
                     status_message: status,
                   };
                 }),

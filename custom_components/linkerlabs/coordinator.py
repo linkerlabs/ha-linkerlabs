@@ -129,6 +129,16 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return self.node.ota_progress_percentage
 
     @property
+    def action_in_progress(self) -> bool:
+        """True if a maintenance action is running."""
+        return self.node.action_in_progress
+
+    @property
+    def action_progress_percentage(self) -> float:
+        """Maintenance action progress (0-100%)."""
+        return self.node.action_progress_percentage
+
+    @property
     def status_message(self) -> str:
         """Human-readable status summary."""
         return self.node.status_message

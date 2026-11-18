@@ -430,8 +430,7 @@ class OpenHVACNodeController:
 
     @property
     def ota_progress_percentage(self) -> float:
-        if self._actions.action_in_progress:
-            return self._actions.action_progress_percentage
+        """Return live firmware OTA flashing progress percentage (0-100%)."""
         return self._ota.ota_progress_percentage
 
     @ota_progress_percentage.setter
@@ -439,10 +438,18 @@ class OpenHVACNodeController:
         self._ota.ota_progress_percentage = val
 
     @property
+    def action_progress_percentage(self) -> float:
+        """Return live hardware maintenance action progress percentage (0-100%)."""
+        return self._actions.action_progress_percentage
+
+    @property
     def status_message(self) -> str:
+        """Return contextual status message with domain priority."""
         if self._actions.action_in_progress:
             return self._actions.status_message
-        return self._ota.status_message
+        if self._ota.ota_in_progress:
+            return self._ota.status_message
+        return "Idle"
 
     @status_message.setter
     def status_message(self, val: str) -> None:
@@ -536,11 +543,10 @@ class OpenHVACNodeController:
         try:
             telemetry = await self.async_request_advanced_telemetry(
                 timeout=timeout,
+                force=True,
                 caller_is_probe=True,
             )
             if telemetry and not telemetry.get("_cached"):
-                return True
-            if telemetry and self.is_online:
                 return True
         except Exception:
             pass
@@ -590,15 +596,19 @@ class OpenHVACNodeController:
             fw_ver
             and str(fw_ver).strip()
             and str(fw_ver).strip() != "unknown"
-            and _is_esphome_framework_version(self.installed_version)
             and not _is_esphome_framework_version(str(fw_ver))
         ):
-            self.installed_version = normalize_version(str(fw_ver).strip())
-            self._persist_healed_version()
+            norm_fw = normalize_version(str(fw_ver).strip())
+            if norm_fw != self.installed_version:
+                self.installed_version = norm_fw
+                self._persist_healed_version()
 
-        slot = data.get("active_slot") or data.get("slot")
+        slot = data.get("running_slot") or data.get("active_slot") or data.get("slot")
         if slot and str(slot).strip():
-            self.active_slot = str(slot).strip()
+            norm_slot = str(slot).strip()
+            if norm_slot != self.active_slot:
+                self.active_slot = norm_slot
+                self.async_persist_firmware_state(active_slot=norm_slot)
 
         b_rev = data.get("board_rev") or data.get("hw_rev")
         if b_rev and str(b_rev).strip():

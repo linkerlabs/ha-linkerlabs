@@ -28,7 +28,8 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
           if (!event || !event.event) return;
 
           switch (event.event) {
-            case "snapshot": {
+            case "snapshot":
+            case "fleet_updated": {
               const snapshotData = event.data;
               const nodes =
                 snapshotData?.managed_nodes || event.managed_nodes || [];

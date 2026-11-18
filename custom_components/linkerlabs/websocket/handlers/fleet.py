@@ -57,10 +57,28 @@ def ws_subscribe_fleet(
 
     unsub_hub = hub.async_subscribe(_send_fleet_event)
 
+    unsubs_coord: list[Any] = []
+    for coord in list(hub.values()):
+        if hasattr(coord, "async_add_listener"):
+            @callback
+            def _send_compat_update() -> None:
+                payload = serialize_fleet_payload(hass)
+                connection.send_event(
+                    msg_id,
+                    {
+                        "event": "fleet_updated",
+                        **payload,
+                        "data": payload,
+                    },
+                )
+            unsubs_coord.append(coord.async_add_listener(_send_compat_update))
+
     @callback
     def _unsubscribe() -> None:
         """Clean up listeners when client disconnects or unmounts."""
         unsub_hub()
+        for unsub in unsubs_coord:
+            unsub()
 
     connection.subscriptions[msg_id] = _unsubscribe
     connection.send_result(msg_id)

@@ -935,7 +935,8 @@ const he = /* @__PURE__ */ new Map(), tn = (e, t) => ({
         (s) => {
           if (!(!s || !s.event))
             switch (s.event) {
-              case "snapshot": {
+              case "snapshot":
+              case "fleet_updated": {
                 const i = s.data, l = i?.managed_nodes || s.managed_nodes || [], c = i?.unmanaged_candidates || s.unmanaged_candidates || [], d = i?.summary || null;
                 e((m) => {
                   const p = { ...m.selectedBrands }, f = { ...m.selectedVersions };

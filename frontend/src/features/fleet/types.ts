@@ -153,7 +153,7 @@ export interface FleetResponse {
 
 export type FleetWebSocketEvent =
   | {
-      event: "snapshot";
+      event: "snapshot" | "fleet_updated";
       data: FleetResponse;
       managed_nodes?: FleetNode[];
       unmanaged_candidates?: UnmanagedCandidate[];

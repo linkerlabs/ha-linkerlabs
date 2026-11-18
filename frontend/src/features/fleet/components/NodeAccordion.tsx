@@ -20,6 +20,7 @@ import {
   Ban,
   Terminal,
   AlertTriangle,
+  AlertOctagon,
 } from "lucide-react";
 import { IntegrationDebugDrawer } from "./IntegrationDebugDrawer";
 import { useNodeUpdateStatus } from "../hooks/useNodeUpdateStatus";
@@ -134,6 +135,16 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
 
         {/* Right Status Badges & Quick Action Icons */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {(node.has_rollback_alert || node.rollback_alert?.active) && (
+            <Badge
+              variant="outline"
+              className="bg-rose-500/15 text-rose-300 border-rose-500/40 text-[11px] font-semibold animate-pulse flex items-center gap-1"
+              title={`Rollback detected: reverted to ${node.rollback_alert?.reverted_slot || "ota_0"}`}
+            >
+              <AlertOctagon className="h-3 w-3 text-rose-400" />
+              <span className="hidden xs:inline">Rollback</span>
+            </Badge>
+          )}
           {node.ota_in_progress && (
             <FlashingBadge progress={node.ota_progress} />
           )}
@@ -173,38 +184,47 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
       {isExpanded && (
         <div className="p-3.5 sm:p-5 pt-3 border-t border-ha-border bg-ha-bg/60 space-y-4 sm:space-y-5 overflow-visible animate-in fade-in-50 duration-150">
           {/* Permanent Dismissible Rollback Alert Banner */}
-          {node.rollback_alert?.active && (
+          {(node.has_rollback_alert || node.rollback_alert?.active) && (
             <div className="rounded-lg bg-rose-500/10 border border-rose-500/30 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-rose-300 animate-in fade-in-50">
               <div className="flex items-start gap-2.5">
-                <AlertTriangle className="h-5 w-5 text-rose-400 shrink-0 mt-0.5" />
+                <AlertOctagon className="h-5 w-5 text-rose-400 shrink-0 mt-0.5" />
                 <div className="text-xs sm:text-sm">
-                  <span className="font-semibold text-rose-200">OTA Firmware Rollback Triggered:</span>{" "}
-                  The update to{" "}
+                  <span className="font-semibold text-rose-200">Firmware Rollback Detected:</span>{" "}
+                  Version{" "}
                   <span className="font-mono font-medium text-rose-100">
-                    {node.rollback_alert.attempted_version || "target version"}
+                    {node.rollback_alert?.attempted_version || "target version"}
                   </span>{" "}
-                  encountered a fault during edge trial qualification and automatically reverted to safe partition{" "}
+                  failed to boot and rolled back to{" "}
                   <span className="font-mono font-medium text-rose-100">
-                    {node.rollback_alert.reverted_slot || "ota_0"}
+                    {node.rollback_alert?.reverted_slot || "ota_0"}
                   </span>{" "}
-                  (Reason:{" "}
-                  <span className="font-mono text-rose-200">
-                    {node.rollback_alert.reason || "ota_rollback_triggered"}
-                  </span>
-                  ).
+                  ({node.rollback_alert?.reason || "bootloop_detected"}).
                 </div>
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  dismissRollbackAlert(node.node_id);
-                }}
-                className="border-rose-500/40 bg-rose-950/40 text-rose-200 hover:bg-rose-900/60 hover:text-white shrink-0 self-end sm:self-center h-8 px-3 text-xs allow-offline"
-              >
-                Dismiss Alert
-              </Button>
+              <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsDebugOpen(true);
+                  }}
+                  className="border-rose-500/40 bg-rose-950/40 text-rose-200 hover:bg-rose-900/60 hover:text-white shrink-0 h-8 px-2.5 text-xs"
+                >
+                  Inspect Diagnostics
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    dismissRollbackAlert(node.node_id);
+                  }}
+                  className="border-rose-500/40 bg-rose-950/40 text-rose-200 hover:bg-rose-900/60 hover:text-white shrink-0 h-8 px-2.5 text-xs allow-offline"
+                >
+                  Dismiss
+                </Button>
+              </div>
             </div>
           )}
 

@@ -21,7 +21,11 @@ from custom_components.linkerlabs.websocket.commands import (
     ALL_WS_COMMANDS,
     async_register_websocket_commands,
 )
-from custom_components.linkerlabs.websocket.handlers.firmware import ws_flash_node
+from custom_components.linkerlabs.websocket.handlers.firmware import (
+    ws_acknowledge_rollback,
+    ws_dismiss_rollback_alert,
+    ws_flash_node,
+)
 from custom_components.linkerlabs.websocket.handlers.fleet import (
     ws_focus_node,
     ws_get_fleet,
@@ -402,3 +406,47 @@ async def test_ws_focus_node():
     mock_conn.send_result.assert_called_with(
         7, {"success": True, "focused_node_id": None}
     )
+
+
+@pytest.mark.asyncio
+async def test_ws_dismiss_and_acknowledge_rollback_alert():
+    """Test dismissing and acknowledging hardware rollback alert via WebSocket commands."""
+    mock_hass = MagicMock()
+    hub = OpenHVACFleetHub(mock_hass)
+    mock_hass.data = {DOMAIN: hub}
+
+    mock_node = MagicMock()
+    mock_node.entry_id = "entry_123"
+    mock_node.node_id = "openhvac_a0a3b3974b30"
+    mock_node.clean_mac = "a0a3b3974b30"
+    mock_node.async_clear_rollback_alert = AsyncMock()
+
+    hub._nodes = {
+        "entry_123": mock_node,
+        "a0a3b3974b30": mock_node,
+        "openhvac_a0a3b3974b30": mock_node,
+    }
+
+    mock_conn = MagicMock()
+
+    # 1. Test dismiss via entry_id
+    dismiss_msg = {
+        "id": 8,
+        "type": "linkerlabs/fleet/dismiss_rollback_alert",
+        "entry_id": "entry_123",
+    }
+    await ws_dismiss_rollback_alert(mock_hass, mock_conn, dismiss_msg)
+    mock_node.async_clear_rollback_alert.assert_awaited_once()
+    mock_conn.send_result.assert_called_with(8, {"success": True})
+
+    # 2. Test acknowledge alias via node_id
+    mock_node.async_clear_rollback_alert.reset_mock()
+    ack_msg = {
+        "id": 9,
+        "type": "linkerlabs/node/acknowledge_rollback",
+        "node_id": "openhvac_a0a3b3974b30",
+    }
+    await ws_acknowledge_rollback(mock_hass, mock_conn, ack_msg)
+    mock_node.async_clear_rollback_alert.assert_awaited_once()
+    mock_conn.send_result.assert_called_with(9, {"success": True})
+

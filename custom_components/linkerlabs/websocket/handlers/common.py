@@ -26,6 +26,7 @@ WS_TYPE_PROBE_NODE = f"{DOMAIN}/fleet/probe_node"
 WS_TYPE_RESTART_NODE = f"{DOMAIN}/fleet/restart_node"
 WS_TYPE_ROLLBACK_NODE = f"{DOMAIN}/fleet/rollback_node"
 WS_TYPE_DISMISS_ROLLBACK_ALERT = f"{DOMAIN}/fleet/dismiss_rollback_alert"
+WS_TYPE_ACKNOWLEDGE_ROLLBACK = f"{DOMAIN}/node/acknowledge_rollback"
 WS_TYPE_CANCEL_FLASH = f"{DOMAIN}/fleet/cancel_flash"
 WS_TYPE_GET_RELEASE_NOTES = f"{DOMAIN}/fleet/get_release_notes"
 WS_TYPE_ADOPT_NODE = f"{DOMAIN}/fleet/adopt_node"
@@ -58,14 +59,22 @@ def resolve_target_node(
     msg: dict[str, Any],
 ) -> tuple[OpenHVACFleetHub, Any] | tuple[None, None]:
     """Resolve hub and target node, sending standard error if node not found."""
-    entry_id = msg.get("entry_id", "")
+    target_id = msg.get("entry_id") or msg.get("node_id") or ""
+    if not target_id:
+        connection.send_error(
+            msg["id"],
+            "invalid_format",
+            "Missing required entry_id or node_id parameter",
+        )
+        return None, None
+
     hub = get_hub(hass)
-    node = hub.get_node(entry_id)
+    node = hub.get_node(target_id)
     if not node:
         connection.send_error(
             msg["id"],
             "node_not_found",
-            f"No active LinkerLabs node found for ID '{entry_id}'",
+            f"No active LinkerLabs node found for ID '{target_id}'",
         )
         return None, None
     return hub, node

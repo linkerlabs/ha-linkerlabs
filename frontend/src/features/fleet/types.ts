@@ -113,6 +113,7 @@ export interface FleetNode {
   outdoor_model?: string;
   location_tag?: string;
   rollback_alert?: RollbackAlert;
+  has_rollback_alert?: boolean;
 }
 
 export interface UnmanagedCandidate {

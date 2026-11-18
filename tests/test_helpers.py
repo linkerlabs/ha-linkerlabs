@@ -208,6 +208,95 @@ def test_reconcile_device_attachment_purges_legacy_select_and_update():
         mock_ent_reg.async_remove.assert_any_call("update.openhvac_firmware")
 
 
+def test_reconcile_device_attachment_purges_legacy_diagnostic_sensors():
+    """Test that async_reconcile_device_attachment purges legacy orphaned diagnostic sensors.
+
+    Per strict 3-tier plane separation, template diagnostic entities
+    (*_firmware_version, *_ip_address, *_mac_address, *_connected_ssid)
+    from previous firmware must be unlinked from the registry to avoid database recorder bloat.
+    """
+    from unittest.mock import MagicMock
+    from custom_components.linkerlabs.core.helpers import async_reconcile_device_attachment
+
+    mock_hass = MagicMock()
+    mock_parent = MagicMock()
+    mock_parent.id = "parent_esphome_id"
+
+    # Legacy diagnostic sensors
+    mock_fw_sensor = MagicMock(
+        domain="sensor",
+        entity_id="sensor.openhvac_firmware_version",
+        unique_id="openhvac_a0a3b3974b30_firmware_version",
+    )
+    mock_ip_sensor = MagicMock(
+        domain="sensor",
+        entity_id="sensor.openhvac_ip_address",
+        unique_id="openhvac_a0a3b3974b30_ip_address",
+    )
+    mock_mac_sensor = MagicMock(
+        domain="sensor",
+        entity_id="sensor.openhvac_mac_address",
+        unique_id="openhvac_a0a3b3974b30_mac_address",
+    )
+    mock_ssid_sensor = MagicMock(
+        domain="sensor",
+        entity_id="sensor.openhvac_connected_ssid",
+        unique_id="openhvac_a0a3b3974b30_connected_ssid",
+    )
+    # Legitimate non-legacy sensor (should NOT be purged)
+    mock_valid_sensor = MagicMock(
+        domain="sensor",
+        entity_id="sensor.openhvac_active_slot",
+        unique_id="openhvac_a0a3b3974b30_active_slot",
+    )
+
+    mock_ent_reg = MagicMock()
+    mock_ent_reg.async_entries_for_config_entry.return_value = [
+        mock_fw_sensor,
+        mock_ip_sensor,
+        mock_mac_sensor,
+        mock_ssid_sensor,
+        mock_valid_sensor,
+    ]
+
+    mock_dev_reg = MagicMock()
+    mock_dev_reg.async_entries_for_config_entry.return_value = []
+
+    mock_er_module = MagicMock()
+    mock_er_module.async_get.return_value = mock_ent_reg
+    mock_er_module.async_entries_for_config_entry.return_value = [
+        mock_fw_sensor,
+        mock_ip_sensor,
+        mock_mac_sensor,
+        mock_ssid_sensor,
+        mock_valid_sensor,
+    ]
+    mock_er_module.async_entries_for_device.return_value = []
+
+    mock_dr_module = MagicMock()
+    mock_dr_module.async_get.return_value = mock_dev_reg
+    mock_dr_module.async_entries_for_config_entry.return_value = []
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("custom_components.linkerlabs.core.device_registry.async_get_parent_device", lambda hass, mac: mock_parent)
+        mp.setattr("custom_components.linkerlabs.core.device_registry.er", mock_er_module)
+        mp.setattr("custom_components.linkerlabs.core.device_registry.dr", mock_dr_module)
+
+        result = async_reconcile_device_attachment(mock_hass, "entry_123", "a0:a3:b3:97:4b:30")
+        assert result == mock_parent
+
+        # Verify all 4 legacy diagnostic sensors were permanently purged
+        mock_ent_reg.async_remove.assert_any_call("sensor.openhvac_firmware_version")
+        mock_ent_reg.async_remove.assert_any_call("sensor.openhvac_ip_address")
+        mock_ent_reg.async_remove.assert_any_call("sensor.openhvac_mac_address")
+        mock_ent_reg.async_remove.assert_any_call("sensor.openhvac_connected_ssid")
+
+        # Verify valid sensors were NOT purged
+        removed_ids = [call.args[0] for call in mock_ent_reg.async_remove.call_args_list]
+        assert "sensor.openhvac_active_slot" not in removed_ids
+
+
+
 
 def test_frontend_cache_key():
     """Test that frontend cache key is derived from content SHA-256."""

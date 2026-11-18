@@ -19,7 +19,8 @@ import {
 import { FirmwareFlashControl } from "@/features/firmware";
 import { OpenCard, CardHeaderLockup, OfflineShield } from "@/components/layout";
 import { LinkerLabsLogo } from "@/components/ui/LinkerLabsLogo";
-import { CheckCircle2, Activity } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CheckCircle2, Activity, AlertOctagon } from "lucide-react";
 
 interface OpenHVACCardAppProps {
   hass?: HomeAssistant;
@@ -44,6 +45,7 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
   const flashEntity = useOpenHVACStore((s) => s.flashEntity);
   const focusNode = useOpenHVACStore((s) => s.focusNode);
   const probeNode = useOpenHVACStore((s) => s.probeNode);
+  const dismissRollbackAlert = useOpenHVACStore((s) => s.dismissRollbackAlert);
 
   const [isDebugOpen, setIsDebugOpen] = React.useState(false);
 
@@ -263,6 +265,8 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
         advanced_telemetry: attrs.advanced_telemetry || {},
         ota_state: "idle" as any,
         action_state: "idle" as any,
+        rollback_alert: (attrs.rollback_alert as any) || {},
+        has_rollback_alert: attrs.has_rollback_alert || Boolean((attrs.rollback_alert as any)?.active),
       }
     );
   }, [
@@ -284,6 +288,14 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
     progress,
     statusMessage,
   ]);
+
+  const hasRollbackAlert = Boolean(
+    cardFleetNode?.has_rollback_alert ||
+    cardFleetNode?.rollback_alert?.active ||
+    attrs.has_rollback_alert ||
+    (attrs.rollback_alert as any)?.active
+  );
+  const rollbackAlertData = cardFleetNode?.rollback_alert || (attrs.rollback_alert as any) || {};
 
   return (
     <OpenCard padding="default" className="space-y-4 select-none overflow-hidden">
@@ -314,6 +326,48 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
           </>
         }
       />
+
+      {/* High-Priority Firmware Rollback Alert Banner */}
+      {hasRollbackAlert && (
+        <div className="rounded-lg bg-rose-500/10 border border-rose-500/30 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-rose-300 animate-in fade-in-50">
+          <div className="flex items-start gap-2.5">
+            <AlertOctagon className="h-5 w-5 text-rose-400 shrink-0 mt-0.5" />
+            <div className="text-xs sm:text-sm">
+              <span className="font-semibold text-rose-200">Firmware Rollback Detected:</span>{" "}
+              Version{" "}
+              <span className="font-mono font-medium text-rose-100">
+                {rollbackAlertData.attempted_version || "target version"}
+              </span>{" "}
+              failed to boot and rolled back to{" "}
+              <span className="font-mono font-medium text-rose-100">
+                {rollbackAlertData.reverted_slot || "ota_0"}
+              </span>{" "}
+              ({rollbackAlertData.reason || "bootloop_detected"}).
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsDebugOpen(true)}
+              className="border-rose-500/40 bg-rose-950/40 text-rose-200 hover:bg-rose-900/60 hover:text-white h-8 px-2.5 text-xs"
+            >
+              Inspect Diagnostics
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const targetId = matchedNode?.entry_id || matchedNode?.node_id || nodeKey;
+                dismissRollbackAlert(targetId);
+              }}
+              className="border-rose-500/40 bg-rose-950/40 text-rose-200 hover:bg-rose-900/60 hover:text-white h-8 px-2.5 text-xs allow-offline"
+            >
+              Dismiss
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Badges Bar */}
       <div className="flex flex-wrap items-center gap-1.5">

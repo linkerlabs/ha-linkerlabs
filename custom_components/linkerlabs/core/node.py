@@ -236,6 +236,12 @@ class OpenHVACNodeController:
         """Return active rollback alert metadata if present."""
         return self._inventory.rollback_alert
 
+    @property
+    def has_rollback_alert(self) -> bool:
+        """Return True if an unacknowledged hardware rollback alert is active."""
+        alert = self._inventory.rollback_alert
+        return bool(alert and alert.get("active"))
+
     async def async_set_rollback_alert(
         self,
         *,
@@ -486,6 +492,36 @@ class OpenHVACNodeController:
         """Initial setup: attach presence tracking, start adaptive poller, and offload releases/probe."""
         self.async_setup_state_tracking()
         self._telemetry.async_start_polling()
+
+        @callback
+        def _handle_openhvac_event(event: Any) -> None:
+            data = getattr(event, "data", {})
+            event_mac = data.get("mac") or data.get("device_id")
+            if event_mac:
+                if clean_mac(str(event_mac)) != self.clean_mac:
+                    return
+            elif data.get("node_id"):
+                if str(data.get("node_id")) != self.node_id:
+                    return
+            else:
+                # Untargeted events without MAC or node_id cannot be attributed in multi-node fleet
+                return
+
+            evt_type = data.get("event") or data.get("event_type")
+            if evt_type == "ota_rollback":
+                self.hass.async_create_task(
+                    self.async_set_rollback_alert(
+                        reverted_slot=data.get("reverted_slot") or data.get("running_slot") or "ota_0",
+                        attempted_version=data.get("failed_ver") or data.get("failed_version") or "unknown",
+                        reason=data.get("reason") or data.get("fail_reason") or "bootloop_detected",
+                    )
+                )
+            elif evt_type == "flash_stability_sealed":
+                self.hass.async_create_task(self.async_clear_rollback_alert())
+
+        self._unsub_event = self.hass.bus.async_listen("esphome.openhvac_event", _handle_openhvac_event)
+        self._unsub_event_direct = self.hass.bus.async_listen("openhvac_event", _handle_openhvac_event)
+
         if hasattr(self.hass, "async_create_task"):
             self.hass.async_create_task(self.async_refresh_releases())
             self.hass.async_create_task(self.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED))
@@ -497,6 +533,12 @@ class OpenHVACNodeController:
 
     async def async_teardown(self) -> None:
         """Clean teardown on unload."""
+        if hasattr(self, "_unsub_event") and self._unsub_event:
+            self._unsub_event()
+            self._unsub_event = None
+        if hasattr(self, "_unsub_event_direct") and self._unsub_event_direct:
+            self._unsub_event_direct()
+            self._unsub_event_direct = None
         self._telemetry.async_stop_polling()
         self._presence.async_teardown()
         self._listeners.clear()
@@ -617,6 +659,18 @@ class OpenHVACNodeController:
         b_rev = data.get("board_rev") or data.get("hw_rev")
         if b_rev and str(b_rev).strip():
             self.board_rev = str(b_rev).replace("Rev ", "").strip()
+
+        flash_status = data.get("flash_status")
+        if flash_status == "rolled_back":
+            # Only record alert if not already tracked (prevents resurrecting user-dismissed alerts on telemetry refresh)
+            if not self.rollback_alert:
+                self.hass.async_create_task(
+                    self.async_set_rollback_alert(
+                        reverted_slot=data.get("running_slot", "ota_0"),
+                        attempted_version=data.get("failed_ver", "unknown"),
+                        reason=data.get("fail_reason", "ota_rollback_triggered"),
+                    )
+                )
 
     def handle_telemetry_event(self, data: dict[str, Any]) -> None:
         """Process incoming telemetry event and sync slot/board rev."""

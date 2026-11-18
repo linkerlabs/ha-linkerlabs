@@ -138,3 +138,12 @@ PLATFORMS: Final = [
     Platform.BUTTON,
     Platform.SENSOR,
 ]
+
+# Legacy Diagnostic Entities to Purge on Startup (Non-Backward-Compatibility Mandate)
+LEGACY_DIAGNOSTIC_ENTITY_SUFFIXES: Final = (
+    "_firmware_version",
+    "_ip_address",
+    "_mac_address",
+    "_connected_ssid",
+)
+

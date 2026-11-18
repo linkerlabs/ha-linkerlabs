@@ -26,7 +26,14 @@ from homeassistant.helpers.device_registry import (
     DeviceEntry,
 )
 
-from ..const import DEFAULT_BRAND, DOMAIN, ESPHOME_DOMAIN, SKU_PREFIX, URL_PANEL_NAVIGATE
+from ..const import (
+    DEFAULT_BRAND,
+    DOMAIN,
+    ESPHOME_DOMAIN,
+    LEGACY_DIAGNOSTIC_ENTITY_SUFFIXES,
+    SKU_PREFIX,
+    URL_PANEL_NAVIGATE,
+)
 from .mac import (
     KNOWN_BRANDS,
     clean_mac,
@@ -124,7 +131,44 @@ def async_reconcile_device_attachment(
                     entity_entry.entity_id,
                 )
 
-        # 2. Native Parent-Child linking: Link LinkerLabs device to parent ESPHome device via via_device_id
+        # 2. Strict 3-Tier separation: Purge legacy orphaned diagnostic sensors
+        # (firmware_version, ip_address, mac_address, connected_ssid) from both
+        # LinkerLabs entry and parent ESPHome device to prevent entity pollution
+        target_device_ids: set[str] = set()
+        if parent:
+            target_device_ids.add(parent.id)
+        for dev in dr.async_entries_for_config_entry(dev_reg, config_entry_id):
+            target_device_ids.add(dev.id)
+
+        candidate_entries: list[Any] = list(er.async_entries_for_config_entry(ent_reg, config_entry_id))
+        for dev_id in target_device_ids:
+            if hasattr(er, "async_entries_for_device"):
+                candidate_entries.extend(er.async_entries_for_device(ent_reg, dev_id))
+
+        seen_entity_ids: set[str] = set()
+        for entity_entry in candidate_entries:
+            if entity_entry.entity_id in seen_entity_ids:
+                continue
+            seen_entity_ids.add(entity_entry.entity_id)
+
+            uid = str(getattr(entity_entry, "unique_id", "") or "").lower()
+            eid = str(entity_entry.entity_id or "").lower()
+            dom = getattr(entity_entry, "domain", "")
+
+            if dom in ("sensor", "text") and any(
+                uid.endswith(sfx) or eid.endswith(sfx) for sfx in LEGACY_DIAGNOSTIC_ENTITY_SUFFIXES
+            ):
+                if hasattr(ent_reg, "async_remove"):
+                    ent_reg.async_remove(entity_entry.entity_id)
+                elif hasattr(ent_reg, "async_remove_entity"):
+                    ent_reg.async_remove_entity(entity_entry.entity_id)
+                _LOGGER.info(
+                    "Purged legacy orphaned diagnostic entity %s (%s) from entity registry",
+                    entity_entry.entity_id,
+                    uid,
+                )
+
+        # 3. Native Parent-Child linking: Link LinkerLabs device to parent ESPHome device via via_device_id
         if parent:
             for dev in dr.async_entries_for_config_entry(dev_reg, config_entry_id):
                 if dev.id != parent.id and dev.via_device_id != parent.id:

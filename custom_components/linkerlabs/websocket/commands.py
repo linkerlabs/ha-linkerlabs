@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 
 from .handlers.candidates import ws_adopt_device, ws_adopt_node
 from .handlers.firmware import (
+    ws_acknowledge_rollback,
     ws_batch_flash,
     ws_cancel_flash,
     ws_dismiss_rollback_alert,
@@ -51,6 +52,7 @@ ALL_WS_COMMANDS: Sequence[Any] = (
     ws_flash_node,
     ws_cancel_flash,
     ws_dismiss_rollback_alert,
+    ws_acknowledge_rollback,
     ws_restart_node,
     ws_rollback_node,
     ws_batch_flash,

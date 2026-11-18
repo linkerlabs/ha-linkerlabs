@@ -73,6 +73,8 @@ export interface OpenHVACAttributes {
   presence_state?: string;
   last_seen?: string | null;
   advanced_telemetry?: Record<string, any>;
+  rollback_alert?: Record<string, any>;
+  has_rollback_alert?: boolean;
 }
 
 export interface OpenHVACCardConfig {

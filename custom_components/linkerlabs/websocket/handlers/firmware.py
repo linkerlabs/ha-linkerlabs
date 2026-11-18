@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant
 
 from ...core.helpers import clean_mac
 from .common import (
+    WS_TYPE_ACKNOWLEDGE_ROLLBACK,
     WS_TYPE_BATCH_FLASH,
     WS_TYPE_CANCEL_FLASH,
     WS_TYPE_DISMISS_ROLLBACK_ALERT,
@@ -190,7 +191,8 @@ async def ws_batch_flash(
 
 @websocket_api.websocket_command({
     vol.Required("type"): WS_TYPE_DISMISS_ROLLBACK_ALERT,
-    vol.Required("entry_id"): str,
+    vol.Optional("entry_id"): str,
+    vol.Optional("node_id"): str,
 })
 @websocket_api.async_response
 async def ws_dismiss_rollback_alert(
@@ -205,3 +207,18 @@ async def ws_dismiss_rollback_alert(
 
     await target_node.async_clear_rollback_alert()
     connection.send_result(msg["id"], {"success": True})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_ACKNOWLEDGE_ROLLBACK,
+    vol.Optional("entry_id"): str,
+    vol.Optional("node_id"): str,
+})
+@websocket_api.async_response
+async def ws_acknowledge_rollback(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Acknowledge and dismiss a hardware rollback alert (node-level alias)."""
+    await ws_dismiss_rollback_alert(hass, connection, msg)

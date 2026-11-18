@@ -166,4 +166,5 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
         "outdoor_model": node.outdoor_model,
         "location_tag": node.location_tag,
         "rollback_alert": getattr(node, "rollback_alert", {}),
+        "has_rollback_alert": getattr(node, "has_rollback_alert", False),
     }

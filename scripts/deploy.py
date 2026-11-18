@@ -91,6 +91,36 @@ def build_frontend() -> bool:
         return True
 
 
+def run_tests(scenario_only: bool = True) -> bool:
+    """Run pytest suite locally to prevent deploying broken code to the test rig."""
+    test_scope = "fast scenario tests" if scenario_only else "full test suite"
+    print(f"\n[Tests] Running pre-flight {test_scope}...")
+
+    clean_env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
+    
+    # Resolve the python executable with pytest installed
+    py_cmd = sys.executable
+    for candidate in [Path("C:/Python313/python.exe"), Path("C:/Python312/python.exe")]:
+        if candidate.exists():
+            py_cmd = str(candidate)
+            break
+
+    test_args = [py_cmd, "-m", "pytest", "-q"]
+    if scenario_only:
+        test_args.extend(["tests/test_scenario_presence.py", "tests/test_scenario_ota.py"])
+
+    try:
+        res = subprocess.run(test_args, cwd=REPO_ROOT, env=clean_env, check=False)
+        if res.returncode != 0:
+            print("\n[ERROR] Pre-flight tests failed! Aborting deployment to protect test rig.", file=sys.stderr)
+            return False
+        print("[Tests] All pre-flight tests passed successfully.")
+        return True
+    except FileNotFoundError:
+        print("[WARN] Python/pytest runner not found. Skipping tests.", file=sys.stderr)
+        return True
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Deploy LinkerLabs integration to remote Home Assistant"
@@ -109,6 +139,16 @@ def main() -> int:
         "--skip-build",
         action="store_true",
         help="Skip compiling the Preact frontend card before deploying",
+    )
+    parser.add_argument(
+        "--skip-tests",
+        action="store_true",
+        help="Skip running pre-flight tests before deploying",
+    )
+    parser.add_argument(
+        "--full-tests",
+        action="store_true",
+        help="Run the entire test suite before deploying (default: fast scenario tests)",
     )
     parser.add_argument(
         "--no-logs",
@@ -132,6 +172,11 @@ def main() -> int:
     # 1. Compile frontend card
     if not args.skip_build:
         if not build_frontend():
+            return 1
+
+    # 2. Run pre-flight scenario tests
+    if not args.skip_tests:
+        if not run_tests(scenario_only=not args.full_tests):
             return 1
 
     # 2. Clean local bytecode

@@ -2,7 +2,7 @@ import React from "react";
 import type { FleetNode } from "../types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { OpenCard, SectionHeader } from "@/components/layout";
+import { OpenCard, SectionHeader, OfflineShield } from "@/components/layout";
 import { FirmwareFlashControl } from "@/features/firmware";
 import { NodeDiagnosticsGrid } from "./NodeDiagnosticsGrid";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
@@ -205,131 +205,137 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
                   e.stopPropagation();
                   dismissRollbackAlert(node.node_id);
                 }}
-                className="border-rose-500/40 bg-rose-950/40 text-rose-200 hover:bg-rose-900/60 hover:text-white shrink-0 self-end sm:self-center h-8 px-3 text-xs"
+                className="border-rose-500/40 bg-rose-950/40 text-rose-200 hover:bg-rose-900/60 hover:text-white shrink-0 self-end sm:self-center h-8 px-3 text-xs allow-offline"
               >
                 Dismiss Alert
               </Button>
             </div>
           )}
 
-          {/* Quick Node Action Toolbar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-ha-border">
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-2.5 w-full sm:w-auto">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setActiveModal("restart", node);
-                }}
-                className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2"
-              >
-                <RotateCcw className="h-4 w-4 text-amber-400 shrink-0" />
-                <span className="truncate">Restart</span>
-              </Button>
+          <OfflineShield
+            isOnline={isOnline}
+            lastSeen={node.last_seen}
+            lastSeenFormatted={node.last_seen_formatted}
+          >
+            {/* Quick Node Action Toolbar */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-ha-border">
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-2.5 w-full sm:w-auto">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveModal("restart", node);
+                  }}
+                  className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2"
+                >
+                  <RotateCcw className="h-4 w-4 text-amber-400 shrink-0" />
+                  <span className="truncate">Restart</span>
+                </Button>
 
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setActiveModal("rollback", node);
-                }}
-                className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2"
-              >
-                <History className="h-4 w-4 text-sky-400 shrink-0" />
-                <span className="truncate">Slot Rollback</span>
-              </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveModal("rollback", node);
+                  }}
+                  className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2"
+                >
+                  <History className="h-4 w-4 text-sky-400 shrink-0" />
+                  <span className="truncate">Slot Rollback</span>
+                </Button>
 
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setActiveModal("changelog", node, selectedVersion);
-                }}
-                className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2"
-              >
-                <FileText className="h-4 w-4 text-ha-muted shrink-0" />
-                <span className="truncate">Changelog</span>
-              </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveModal("changelog", node, selectedVersion);
+                  }}
+                  className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2 allow-offline"
+                >
+                  <FileText className="h-4 w-4 text-ha-muted shrink-0" />
+                  <span className="truncate">Changelog</span>
+                </Button>
 
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setActiveModal("terminal", node);
-                }}
-                className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2"
-                title="Open live on-demand diagnostic stream and bus sniffer"
-              >
-                <Terminal className="h-4 w-4 text-emerald-400 shrink-0" />
-                <span className="truncate">Live Terminal</span>
-              </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveModal("terminal", node);
+                  }}
+                  className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2"
+                  title="Open live on-demand diagnostic stream and bus sniffer"
+                >
+                  <Terminal className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span className="truncate">Live Terminal</span>
+                </Button>
+              </div>
+
+              {node.ota_in_progress && (
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    cancelFlash(node.entry_id);
+                  }}
+                  className="h-10 sm:h-9 px-3 text-xs sm:text-sm bg-rose-600/20 text-rose-300 border border-rose-500/30 hover:bg-rose-600/40 flex items-center justify-center gap-1.5 w-full sm:w-auto"
+                >
+                  <Ban className="h-4 w-4" />
+                  <span>Cancel OTA</span>
+                </Button>
+              )}
             </div>
 
-            {node.ota_in_progress && (
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  cancelFlash(node.entry_id);
-                }}
-                className="h-10 sm:h-9 px-3 text-xs sm:text-sm bg-rose-600/20 text-rose-300 border border-rose-500/30 hover:bg-rose-600/40 flex items-center justify-center gap-1.5 w-full sm:w-auto"
-              >
-                <Ban className="h-4 w-4" />
-                <span>Cancel OTA</span>
-              </Button>
+            {/* Live Telemetry & Hardware Inspector (Integrated inside expanded accordion payload) */}
+            {isDebugOpen && (
+              <IntegrationDebugDrawer
+                node={node}
+                onClose={() => setIsDebugOpen(false)}
+              />
             )}
-          </div>
 
-          {/* Live Telemetry & Hardware Inspector (Integrated inside expanded accordion payload) */}
-          {isDebugOpen && (
-            <IntegrationDebugDrawer
-              node={node}
-              onClose={() => setIsDebugOpen(false)}
-            />
-          )}
+            {/* Section 1: Hardware & Bus Diagnostics Grid */}
+            <div>
+              <SectionHeader
+                icon={<Activity className="h-4 w-4 text-sky-400" />}
+                title="Hardware & Bus Diagnostics"
+                className="mb-3"
+              />
+              <NodeDiagnosticsGrid node={node} />
+            </div>
 
-          {/* Section 1: Hardware & Bus Diagnostics Grid */}
-          <div>
-            <SectionHeader
-              icon={<Activity className="h-4 w-4 text-sky-400" />}
-              title="Hardware & Bus Diagnostics"
-              className="mb-3"
-            />
-            <NodeDiagnosticsGrid node={node} />
-          </div>
-
-          {/* Section 2: Reusable Firmware Flashing Control */}
-          <div className="pt-3 border-t border-ha-border overflow-visible">
-            <FirmwareFlashControl
-              id={node.node_id}
-              currentBrand={node.brand}
-              currentVersion={node.installed_version}
-              latestVersion={node.latest_version}
-              availableBrands={node.available_brands || [node.brand]}
-              availableBrandDescriptors={node.available_brand_descriptors}
-              availableVersions={
-                node.available_versions || [node.installed_version]
-              }
-              brandAvailableVersions={node.brand_available_versions}
-              isOnline={isOnline}
-              isFlashing={node.ota_in_progress}
-              progress={node.ota_progress}
-              statusMessage={node.status_message}
-              selectedBrand={selectedBrand}
-              selectedVersion={selectedVersion}
-              isSubmitting={isSubmitting}
-              errorMessage={errorMessage}
-              onBrandChange={(val) => onBrandChange(node.node_id, val)}
-              onVersionChange={(val) => onVersionChange(node.node_id, val)}
-              onFlash={() => onFlash(node)}
-              onViewChangelog={(ver) => setActiveModal("changelog", node, ver)}
-            />
-          </div>
+            {/* Section 2: Reusable Firmware Flashing Control */}
+            <div className="pt-3 border-t border-ha-border overflow-visible">
+              <FirmwareFlashControl
+                id={node.node_id}
+                currentBrand={node.brand}
+                currentVersion={node.installed_version}
+                latestVersion={node.latest_version}
+                availableBrands={node.available_brands || [node.brand]}
+                availableBrandDescriptors={node.available_brand_descriptors}
+                availableVersions={
+                  node.available_versions || [node.installed_version]
+                }
+                brandAvailableVersions={node.brand_available_versions}
+                isOnline={isOnline}
+                isFlashing={node.ota_in_progress}
+                progress={node.ota_progress}
+                statusMessage={node.status_message}
+                selectedBrand={selectedBrand}
+                selectedVersion={selectedVersion}
+                isSubmitting={isSubmitting}
+                errorMessage={errorMessage}
+                onBrandChange={(val) => onBrandChange(node.node_id, val)}
+                onVersionChange={(val) => onVersionChange(node.node_id, val)}
+                onFlash={() => onFlash(node)}
+                onViewChangelog={(ver) => setActiveModal("changelog", node, ver)}
+              />
+            </div>
+          </OfflineShield>
         </div>
       )}
     </OpenCard>

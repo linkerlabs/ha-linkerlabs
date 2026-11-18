@@ -24,7 +24,7 @@ export const createUISlice: StateCreator<RootStore, [], [], UISlice> = (set, get
     } else {
       next.add(nodeId);
       const targetNode = fleetNodes.find((n) => n.node_id === nodeId);
-      if (targetNode) {
+      if (targetNode && targetNode.is_online) {
         probeNode(targetNode.entry_id);
       }
     }

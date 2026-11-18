@@ -1,3 +1,10 @@
+export interface FrontendLocaleData {
+  language?: string;
+  time_format?: "12" | "24" | "language" | "system" | string;
+  date_format?: string;
+  time_zone?: string;
+}
+
 export interface HomeAssistant {
   connection: {
     sendMessagePromise: <T = unknown>(message: Record<string, unknown>) => Promise<T>;
@@ -15,6 +22,11 @@ export interface HomeAssistant {
   themes?: {
     darkMode?: boolean;
     theme?: string;
+  };
+  locale?: FrontendLocaleData;
+  config?: {
+    time_zone?: string;
+    version?: string;
   };
 }
 

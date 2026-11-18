@@ -207,6 +207,18 @@ class NodeRpcCoordinator:
                 cached["_cached"] = True
             return cached
 
+        # Parent ESPHome connection gate: Never fire service calls if parent device is known disconnected
+        if self.presence and hasattr(self.presence, "is_parent_available"):
+            if self.presence.is_parent_available() is False:
+                _LOGGER.debug(
+                    "Skipping telemetry RPC for %s: parent ESPHome connection is offline/unavailable",
+                    self.mac,
+                )
+                cached = dict(get_cached_fn() if get_cached_fn else {})
+                if cached:
+                    cached["_cached"] = True
+                return cached
+
         async with self._rpc_lock:
             try:
                 service_data = {"subpath": subpath} if subpath else {}

@@ -540,3 +540,112 @@ async def test_coordinator_target_selection_persistence(mock_hass, mock_entry):
     # 2. Select Version
     coord.target_firmware_version = "v1.2.3"
     assert coord.target_firmware_version == "v1.2.3"
+
+
+@pytest.mark.asyncio
+async def test_offline_device_silences_active_probe_when_parent_unavailable(mock_hass, mock_entry):
+    """Test that when parent ESPHome entities are all unavailable, reachability check skips active RPC probe."""
+    from custom_components.linkerlabs.core.node_presence import NodePresenceManager, PresenceState
+
+    ent = MagicMock(entity_id="climate.living_room_ac", platform="esphome")
+    mock_probe = AsyncMock(return_value=True)
+
+    with mock_adopted_parent(mock_hass, entities=[ent]):
+        mock_hass.states = {
+            "climate.living_room_ac": MagicMock(state=STATE_UNAVAILABLE),
+        }
+        mgr = NodePresenceManager(
+            hass=mock_hass,
+            mac="a0:a3:b3:97:4b:30",
+            entry=mock_entry,
+            probe_fn=mock_probe,
+        )
+
+        # Reachability check should detect parent is unavailable and immediately return False
+        reachable = await mgr.async_check_reachability()
+        assert reachable is False
+        assert mgr.state == PresenceState.OFFLINE
+        assert mgr.is_online is False
+        # probe_fn must NEVER have been called!
+        mock_probe.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_offline_device_probe_cooldown_backoff(mock_hass, mock_entry):
+    """Test that repeated probe calls to an offline device are silenced within the cooldown window."""
+    from custom_components.linkerlabs.core.node_presence import NodePresenceManager, PresenceState
+
+    mock_probe = AsyncMock(return_value=False)
+
+    with patch("custom_components.linkerlabs.core.node_presence.async_get_parent_device", return_value=None):
+        mgr = NodePresenceManager(
+            hass=mock_hass,
+            mac="a0:a3:b3:97:4b:30",
+            entry=mock_entry,
+            probe_fn=mock_probe,
+        )
+
+        # 1st probe fails -> transitions to OFFLINE
+        reachable1 = await mgr.async_check_reachability()
+        assert reachable1 is False
+        assert mgr.state == PresenceState.OFFLINE
+        assert mock_probe.call_count == 1
+
+        # 2nd probe immediately after -> silenced by cooldown, returns False without network hit
+        reachable2 = await mgr.async_check_reachability()
+        assert reachable2 is False
+        assert mock_probe.call_count == 1
+
+        # 3rd probe with force=True -> bypasses cooldown
+        reachable3 = await mgr.async_check_reachability(force=True)
+        assert reachable3 is False
+        assert mock_probe.call_count == 2
+
+
+@pytest.mark.asyncio
+async def test_offline_device_bypasses_cooldown_and_immediately_shows_online_when_reconnected(mock_hass, mock_entry):
+    """Test that when an offline device comes back online, the 60s cooldown is completely bypassed and presence recovers immediately."""
+    from custom_components.linkerlabs.core.node_presence import NodePresenceManager, PresenceSignal, PresenceState
+
+    ent = MagicMock(entity_id="climate.living_room_ac", platform="esphome")
+    transitions: list[bool] = []
+
+    with mock_adopted_parent(mock_hass, entities=[ent]):
+        mock_hass.states = {
+            "climate.living_room_ac": MagicMock(state=STATE_UNAVAILABLE),
+        }
+        mgr = NodePresenceManager(
+            hass=mock_hass,
+            mac="a0:a3:b3:97:4b:30",
+            entry=mock_entry,
+            on_presence_change=lambda online: transitions.append(online),
+        )
+
+        # 1. Device is offline
+        reachable = await mgr.async_check_reachability()
+        assert reachable is False
+        assert mgr.state == PresenceState.OFFLINE
+        assert mgr.is_online is False
+
+        # Set a recent probe timestamp simulating active cooldown
+        import time
+        mgr._last_probe_time = time.monotonic()
+
+        # 2. ESPHome reconnects -> entity state becomes valid ("cool")
+        mock_hass.states = {
+            "climate.living_room_ac": MagicMock(state="cool"),
+        }
+        await mgr._async_handle_state_change()
+
+        # 3. Presence immediately transitions to ONLINE (0s wait, zero cooldown delay)
+        assert mgr.state == PresenceState.ONLINE
+        assert mgr.is_online is True
+        assert mgr._consecutive_timeouts == 0
+        assert mgr._last_probe_time == 0.0
+        assert True in transitions
+
+        # 4. Any subsequent probe call immediately resolves ONLINE without hitting cooldown
+        probe_res = await mgr.async_check_reachability()
+        assert probe_res is True
+
+

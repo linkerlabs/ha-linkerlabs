@@ -534,9 +534,13 @@ class OpenHVACNodeController:
         """Handle state change event delegating to presence manager."""
         await self._presence._async_handle_state_change()
 
-    async def async_check_reachability(self, timeout: float = PROBE_TIMEOUT_DEFAULT) -> bool:
+    async def async_check_reachability(
+        self,
+        timeout: float = PROBE_TIMEOUT_DEFAULT,
+        force: bool = False,
+    ) -> bool:
         """Check TCP reachability over LAN (ports 3232 / 80)."""
-        return await self._presence.async_check_reachability(timeout=timeout)
+        return await self._presence.async_check_reachability(timeout=timeout, force=force)
 
     async def _probe_active_telemetry(self, timeout: float) -> bool:
         """Active telemetry probe callback for presence manager."""

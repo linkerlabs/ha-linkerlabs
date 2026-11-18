@@ -91,6 +91,8 @@ export interface FleetNode {
   is_focused?: boolean;
   effective_interval_s?: number;
   last_seen?: string | null;
+  last_seen_formatted?: string | null;
+  last_seen_time?: string | null;
   ota_in_progress: boolean;
   ota_state?: OtaState;
   ota_progress: number;

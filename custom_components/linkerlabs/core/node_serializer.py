@@ -25,6 +25,26 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 
+def format_ha_timestamp(iso_str: str | None) -> str | None:
+    """Format an ISO timestamp into a human-friendly string in Home Assistant's local timezone."""
+    if not iso_str:
+        return None
+    try:
+        dt = dt_util.parse_datetime(iso_str)
+        if not dt:
+            return iso_str
+        local_dt = dt_util.as_local(dt)
+        now_local = dt_util.now()
+        time_part = local_dt.strftime("%H:%M:%S")
+        if local_dt.date() == now_local.date():
+            return f"Today at {time_part}"
+        if (now_local.date() - local_dt.date()).days == 1:
+            return f"Yesterday at {time_part}"
+        return local_dt.strftime("%b %d, %H:%M")
+    except Exception:
+        return iso_str
+
+
 def extract_device_friendly_name(parent: Any, default_clean: str) -> str:
     """Extract a clean, user-friendly name from the parent device entry."""
     if not parent:
@@ -120,6 +140,12 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
         "is_focused": node.is_focused,
         "effective_interval_s": node.effective_interval_s,
         "last_seen": node.last_seen,
+        "last_seen_formatted": format_ha_timestamp(node.last_seen),
+        "last_seen_time": (
+            dt_util.as_local(dt_util.parse_datetime(node.last_seen)).strftime("%H:%M:%S")
+            if node.last_seen and dt_util.parse_datetime(node.last_seen)
+            else None
+        ),
         "ota_in_progress": node.ota_in_progress,
         "ota_state": node.ota_state.value,
         "ota_progress": node.ota_progress_percentage,

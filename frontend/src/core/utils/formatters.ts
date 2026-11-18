@@ -111,3 +111,111 @@ export function getVoltageHealth(
   }
   return { status: "critical", label: `${v.toFixed(2)}V (Fault)`, volts: v, badgeClass: "text-rose-400 font-bold" };
 }
+
+export interface FormatTimestampOptions {
+  withRelative?: boolean;
+  withDatePrefix?: boolean;
+  fallback?: string | null;
+}
+
+/**
+ * Format ISO telemetry timestamp according to Home Assistant's configured timezone and user profile locale.
+ * Strictly respects hass.locale.time_format ("12" with AM/PM vs "24" hour clock).
+ */
+export function formatTelemetryTimestamp(
+  isoStr?: string | null,
+  hass?: any,
+  options: FormatTimestampOptions = {}
+): string {
+  const { withRelative = false, withDatePrefix = false, fallback = null } = options;
+  if (!isoStr) return fallback || "N/A";
+
+  try {
+    const date = new Date(isoStr);
+    if (isNaN(date.getTime())) return fallback || isoStr;
+
+    const locale = hass?.locale;
+    const timeZone = locale?.time_zone || hass?.config?.time_zone || undefined;
+    const language = locale?.language || undefined;
+
+    // Resolve 12h vs 24h clock based on Home Assistant User Profile setting
+    const timeFormatSetting = locale?.time_format;
+    let hour12: boolean | undefined = undefined;
+    let hourCycle: "h12" | "h23" | undefined = undefined;
+
+    if (timeFormatSetting === "12") {
+      hour12 = true;
+    } else if (timeFormatSetting === "24") {
+      hour12 = false;
+      hourCycle = "h23";
+    }
+
+    const timeOptions: Intl.DateTimeFormatOptions = {
+      timeZone,
+      hour: timeFormatSetting === "12" ? "numeric" : "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    };
+    if (hour12 !== undefined) {
+      timeOptions.hour12 = hour12;
+    }
+    if (hourCycle !== undefined) {
+      timeOptions.hourCycle = hourCycle;
+    }
+
+    const timeFormatter = new Intl.DateTimeFormat(language, timeOptions);
+    const timeStr = timeFormatter.format(date);
+
+    const diffMs = Date.now() - date.getTime();
+    const diffSecs = Math.max(0, Math.floor(diffMs / 1000));
+    let relativeStr = "";
+    if (diffSecs < 60) {
+      relativeStr = "just now";
+    } else if (diffSecs < 3600) {
+      relativeStr = `${Math.floor(diffSecs / 60)}m ago`;
+    } else if (diffSecs < 86400) {
+      relativeStr = `${Math.floor(diffSecs / 3600)}h ago`;
+    } else {
+      relativeStr = `${Math.floor(diffSecs / 86400)}d ago`;
+    }
+
+    let prefix = "";
+    if (withDatePrefix) {
+      // Evaluate calendar day in Home Assistant's target timezone
+      const dateFormatter = new Intl.DateTimeFormat(language, {
+        timeZone,
+        year: "numeric",
+        month: "numeric",
+        day: "numeric",
+      });
+      const dateParts = dateFormatter.format(date);
+      const nowParts = dateFormatter.format(new Date());
+
+      if (dateParts === nowParts) {
+        prefix = "Today at ";
+      } else {
+        const yesterday = new Date(Date.now() - 86400000);
+        const yesterdayParts = dateFormatter.format(yesterday);
+        if (dateParts === yesterdayParts) {
+          prefix = "Yesterday at ";
+        } else {
+          const shortDateFormatter = new Intl.DateTimeFormat(language, {
+            timeZone,
+            month: "short",
+            day: "numeric",
+          });
+          prefix = `${shortDateFormatter.format(date)}, `;
+        }
+      }
+    }
+
+    const baseFormatted = `${prefix}${timeStr}`;
+    if (withRelative) {
+      return `${baseFormatted} (${relativeStr})`;
+    }
+    return baseFormatted;
+  } catch {
+    return fallback || isoStr;
+  }
+}
+

@@ -161,3 +161,21 @@ main {
   color: var(--ha-text-primary);
   font-weight: 600;
 }
+
+/* Central Declarative Offline State (Non-Spready) */
+[data-device-offline="true"] {
+  opacity: 0.52;
+  filter: grayscale(65%);
+  pointer-events: none;
+  user-select: none;
+  cursor: not-allowed;
+  transition: opacity 0.2s ease, filter 0.2s ease;
+}
+
+/* Allow whitelisted elements inside offline containers (e.g. changelog, dismiss alert) */
+[data-device-offline="true"] .allow-offline {
+  pointer-events: auto;
+  filter: none;
+  opacity: 1;
+  cursor: pointer;
+}

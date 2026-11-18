@@ -6,6 +6,7 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from enum import StrEnum
 import logging
+import time
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -19,6 +20,8 @@ from ..const import (
     CONF_HOST,
     DEFAULT_OTA_PORT,
     DOMAIN,
+    ESPHOME_DOMAIN,
+    OFFLINE_PROBE_COOLDOWN_SEC,
     PORT_ESPHOME_API,
     PORT_HTTP_PROBE,
     PROBE_TIMEOUT_DEFAULT,
@@ -88,6 +91,7 @@ class NodePresenceManager:
         self.last_seen: str | None = None
         self._is_reachable: bool = True
         self._consecutive_timeouts: int = 0
+        self._last_probe_time: float = 0.0
         self._probe_lock = asyncio.Lock()
 
         self._tracked_entity_ids: set[str] = set()
@@ -182,6 +186,9 @@ class NodePresenceManager:
         self._state = target_state
         new_online = self.is_online
 
+        if target_state == PresenceState.ONLINE:
+            self._last_probe_time = 0.0
+
         if target_state != old_state:
             _LOGGER.debug(
                 "OpenHVAC device %s presence: %s -> %s (is_online=%s)",
@@ -200,10 +207,67 @@ class NodePresenceManager:
             if self.on_presence_change:
                 self.on_presence_change(new_online)
 
-    async def _async_verify_reachability(self, timeout: float = PROBE_TIMEOUT_DEFAULT) -> bool:
+    def is_parent_available(self) -> bool | None:
+        """Evaluate if the parent ESPHome device is connected in Home Assistant.
+
+        Returns:
+            True  - ESPHome is actively connected and adopted entities are available.
+            False - ESPHome is disconnected / unavailable (do not attempt service calls).
+            None  - Parent status cannot be determined (no parent device or no adopted entities).
+        """
+        parent = async_get_parent_device(self.hass, self.mac)
+        if not parent:
+            return None
+
+        # 1. Inspect adopted entities on parent device
+        ent_reg = er.async_get(self.hass)
+        entries = er.async_entries_for_device(ent_reg, parent.id)
+        adopted_entries = [
+            e
+            for e in entries
+            if e.platform != DOMAIN and not e.entity_id.startswith(f"{DOMAIN}.")
+        ]
+        if adopted_entries:
+            all_unavailable = all(
+                (st := self.hass.states.get(e.entity_id)) is None
+                or st.state in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+                for e in adopted_entries
+            )
+            if all_unavailable:
+                return False
+
+            return True
+
+        # 2. Inspect ESPHome config entry runtime_data if available
+        for entry_id in get_device_config_entry_ids(parent):
+            if entry := self.hass.config_entries.async_get_entry(entry_id):
+                if entry.domain == ESPHOME_DOMAIN:
+                    runtime_data = getattr(entry, "runtime_data", None)
+                    if runtime_data is not None:
+                        if hasattr(runtime_data, "available"):
+                            return bool(runtime_data.available)
+                        client = getattr(runtime_data, "client", None)
+                        if client is not None and hasattr(client, "is_connected"):
+                            return bool(client.is_connected)
+                    domain_data = self.hass.data.get(ESPHOME_DOMAIN, {})
+                    if isinstance(domain_data, dict) and entry_id in domain_data:
+                        ed = domain_data[entry_id]
+                        if hasattr(ed, "available"):
+                            return bool(ed.available)
+                        client = getattr(ed, "client", None)
+                        if client is not None and hasattr(client, "is_connected"):
+                            return bool(client.is_connected)
+
+        return None
+
+    async def _async_verify_reachability(
+        self,
+        timeout: float = PROBE_TIMEOUT_DEFAULT,
+        force: bool = False,
+    ) -> bool:
         """Active socket probe to verify reachability and update presence state."""
         async with self._probe_lock:
-            reachable = await self.async_check_reachability(timeout=timeout)
+            reachable = await self.async_check_reachability(timeout=timeout, force=force)
             self._is_reachable = reachable
             if reachable:
                 self._consecutive_timeouts = 0
@@ -221,23 +285,9 @@ class NodePresenceManager:
         if not self._is_reachable or self._state == PresenceState.OFFLINE:
             return False
 
-        parent = async_get_parent_device(self.hass, self.mac)
-        if parent:
-            ent_reg = er.async_get(self.hass)
-            entries = er.async_entries_for_device(ent_reg, parent.id)
-            adopted_entries = [
-                e
-                for e in entries
-                if e.platform != DOMAIN and not e.entity_id.startswith(f"{DOMAIN}.")
-            ]
-            if adopted_entries:
-                all_unavailable = all(
-                    (state_obj := self.hass.states.get(e.entity_id)) is None
-                    or state_obj.state in (STATE_UNAVAILABLE, STATE_UNKNOWN)
-                    for e in adopted_entries
-                )
-                if all_unavailable:
-                    return False
+        parent_avail = self.is_parent_available()
+        if parent_avail is False:
+            return False
 
         return self.is_online
 
@@ -319,9 +369,49 @@ class NodePresenceManager:
         # If no adopted entities exist, perform active check
         await self._async_verify_reachability()
 
-    async def async_check_reachability(self, timeout: float = PROBE_TIMEOUT_DEFAULT) -> bool:
-        """Check reachability of the device using active probe fn or adopted entities."""
-        # 1. Active check: Request advanced telemetry over native ESPHome connection (Port 6053) via probe_fn
+    async def async_check_reachability(
+        self,
+        timeout: float = PROBE_TIMEOUT_DEFAULT,
+        force: bool = False,
+    ) -> bool:
+        """Check reachability of the device using passive adopted entities or active probe."""
+        # 1. Passive check: If parent ESPHome device status is known disconnected, respect it immediately
+        parent_available = self.is_parent_available()
+        if parent_available is False:
+            self._is_reachable = False
+            self._transition_to(PresenceState.OFFLINE)
+            _LOGGER.debug(
+                "Device %s reachability check: Parent ESPHome connection is offline/unavailable; skipping active probe",
+                self.mac,
+            )
+            return False
+
+        # 2. Fast passive online resolution:
+        # If parent is connected, entities are valid, and there are NO active timeouts,
+        # we can immediately resolve as ONLINE without any network round-trip.
+        if parent_available is True and self._consecutive_timeouts == 0 and not force:
+            self._is_reachable = True
+            self.last_seen = dt_util.utcnow().isoformat()
+            self._transition_to(PresenceState.ONLINE)
+            return True
+
+        # 3. Backoff / Cooldown Gate for Offline Devices:
+        # If the device is currently OFFLINE and parent is NOT confirmed connected,
+        # enforce backoff cooldown to prevent spamming probes.
+        # NOTE: If parent_available is True, ESPHome has reconnected, so probe is NEVER silenced!
+        now = time.monotonic()
+        if not force and self._state == PresenceState.OFFLINE and parent_available is not True:
+            if (now - self._last_probe_time) < OFFLINE_PROBE_COOLDOWN_SEC:
+                _LOGGER.debug(
+                    "Device %s is offline; reachability probe silenced by backoff cooldown (%.1fs remaining)",
+                    self.mac,
+                    OFFLINE_PROBE_COOLDOWN_SEC - (now - self._last_probe_time),
+                )
+                return False
+
+        self._last_probe_time = now
+
+        # 4. Active check: Request advanced telemetry over native ESPHome connection (Port 6053) via probe_fn
         if self._probe_fn:
             try:
                 if await self._probe_fn(timeout):
@@ -332,29 +422,6 @@ class NodePresenceManager:
                     return True
             except Exception:
                 pass
-
-        # 2. Passive check: If adopted entities are available AND active telemetry has not failed
-        if self._consecutive_timeouts == 0:
-            parent = async_get_parent_device(self.hass, self.mac)
-            if parent:
-                ent_reg = er.async_get(self.hass)
-                entries = er.async_entries_for_device(ent_reg, parent.id)
-                adopted_entries = [
-                    e
-                    for e in entries
-                    if e.platform != DOMAIN and not e.entity_id.startswith(f"{DOMAIN}.")
-                ]
-                if adopted_entries:
-                    any_available = any(
-                        (state_obj := self.hass.states.get(e.entity_id)) is not None
-                        and state_obj.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
-                        for e in adopted_entries
-                    )
-                    if any_available:
-                        self._is_reachable = True
-                        self.last_seen = dt_util.utcnow().isoformat()
-                        self._transition_to(PresenceState.ONLINE)
-                        return True
 
         self._is_reachable = False
         self._transition_to(PresenceState.OFFLINE)

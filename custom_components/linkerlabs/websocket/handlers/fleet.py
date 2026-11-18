@@ -105,6 +105,7 @@ async def ws_refresh_fleet(
 @websocket_api.websocket_command({
     vol.Required("type"): WS_TYPE_PROBE_NODE,
     vol.Optional("entry_id"): str,
+    vol.Optional("force"): bool,
 })
 @websocket_api.async_response
 async def ws_probe_node(
@@ -114,6 +115,7 @@ async def ws_probe_node(
 ) -> None:
     """Perform fast, non-blocking on-demand TCP presence probe."""
     entry_id: str | None = msg.get("entry_id")
+    force: bool = bool(msg.get("force", False))
     hub = get_hub(hass)
 
     if entry_id and not hub.get_node(entry_id):
@@ -124,7 +126,7 @@ async def ws_probe_node(
         )
         return
 
-    results = await hub.async_probe_nodes(entry_id)
+    results = await hub.async_probe_nodes(entry_id, force=force)
     connection.send_result(
         msg["id"],
         {

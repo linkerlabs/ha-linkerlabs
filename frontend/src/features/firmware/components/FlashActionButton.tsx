@@ -47,7 +47,9 @@ export const FlashActionButton: React.FC<FlashActionButtonProps> = ({
 
   const resolvedLabel =
     buttonLabel ||
-    (isSubmitting
+    (!isOnline
+      ? "Device Offline"
+      : isSubmitting
       ? "Initiating OTA..."
       : !hasReleases
       ? "No Release Available"

@@ -13,7 +13,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InspectorRow } from "@/components/layout";
-import { cn } from "@/core/utils";
+import { cn, formatTelemetryTimestamp } from "@/core/utils";
+import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 
 interface IntegrationDebugDrawerProps {
   node: FleetNode;
@@ -112,13 +113,11 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
     return "Unknown";
   };
 
-  const formatLastSeen = (raw?: string | null) => {
-    if (!raw) return "N/A";
-    if (raw.includes("T")) {
-      return raw.split("T")[1]?.slice(0, 8) || raw;
-    }
-    return raw.slice(-8);
-  };
+  const hass = useOpenHVACStore((s) => s.hass);
+  const formattedLastSeen = formatTelemetryTimestamp(node.last_seen, hass, {
+    withDatePrefix: false,
+    fallback: node.last_seen_time || node.last_seen_formatted,
+  });
 
   return (
     <div className="rounded-2xl bg-ha-card/90 backdrop-blur-md border border-white/[0.06] text-ha-text text-xs p-4 sm:p-5 space-y-4 shadow-xl animate-in fade-in-50 duration-150 select-text">
@@ -221,7 +220,7 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
             />
             <InspectorRow
               label="Last Telemetry Seen"
-              value={formatLastSeen(node.last_seen)}
+              value={formattedLastSeen}
               status="muted"
             />
           </div>

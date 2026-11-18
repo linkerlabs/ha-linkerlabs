@@ -371,7 +371,7 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
             for c in async_get_unmanaged_openhvac_candidates(self.hass)
         ]
 
-    async def async_probe_nodes(self, entry_id: str | None = None) -> list[dict[str, Any]]:
+    async def async_probe_nodes(self, entry_id: str | None = None, force: bool = False) -> list[dict[str, Any]]:
         """Probe targeted node or all nodes concurrently over TCP."""
         if entry_id:
             node = self.get_node(entry_id)
@@ -384,7 +384,10 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
 
         async def _probe_single(target: Any) -> dict[str, Any]:
             start_time = loop.time()
-            is_online = await target.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED)
+            try:
+                is_online = await target.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED, force=force)
+            except TypeError:
+                is_online = await target.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED)
             elapsed_ms = round((loop.time() - start_time) * 1000, 1)
 
             entry_id_val = getattr(target, "entry_id", None) or (
@@ -428,7 +431,7 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
             if hasattr(node, "async_refresh_releases"):
                 await node.async_refresh_releases(force_refresh=True)
 
-        await self.async_probe_nodes()
+        await self.async_probe_nodes(force=True)
         self.async_dispatch("candidates_updated", {"candidates": self.get_unmanaged_candidates()})
         for node in list(self._nodes.values()):
             if hasattr(node, "to_dict"):

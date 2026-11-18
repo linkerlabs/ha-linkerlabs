@@ -17,7 +17,7 @@ import {
   useNodeUpdateStatus,
 } from "@/features/fleet";
 import { FirmwareFlashControl } from "@/features/firmware";
-import { OpenCard, CardHeaderLockup } from "@/components/layout";
+import { OpenCard, CardHeaderLockup, OfflineShield } from "@/components/layout";
 import { LinkerLabsLogo } from "@/components/ui/LinkerLabsLogo";
 import { CheckCircle2, Activity } from "lucide-react";
 
@@ -258,6 +258,8 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
         telemetry_state: (attrs.telemetry_state as any) || (isOnline ? "eco" : "off"),
         presence_state: (attrs.presence_state as any) || (isOnline ? "online" : "offline"),
         last_seen: attrs.last_seen || null,
+        last_seen_formatted: (attrs as any).last_seen_formatted || null,
+        last_seen_time: (attrs as any).last_seen_time || null,
         advanced_telemetry: attrs.advanced_telemetry || {},
         ota_state: "idle" as any,
         action_state: "idle" as any,
@@ -351,29 +353,35 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
       )}
 
       {/* Reusable Firmware Flashing Control */}
-      <FirmwareFlashControl
-        id={nodeKey}
-        currentBrand={currentBrand}
-        currentVersion={currentVersion}
-        latestVersion={latestVersion}
-        availableBrands={availableBrands}
-        availableBrandDescriptors={matchedNode?.available_brand_descriptors || attrs.available_brand_descriptors}
-        availableVersions={availableVersions}
-        brandAvailableVersions={matchedNode?.brand_available_versions || attrs.brand_available_versions}
+      <OfflineShield
         isOnline={isOnline}
-        isFlashing={isFlashing}
-        progress={progress}
-        statusMessage={statusMessage}
-        selectedBrand={selectedBrand}
-        selectedVersion={selectedVersion}
-        isSubmitting={isSubmitting}
-        errorMessage={errorMessage}
-        onBrandChange={(brand) => setSelectedBrand(nodeKey, brand)}
-        onVersionChange={(ver) => setSelectedVersion(nodeKey, ver)}
-        onFlash={handleFlash}
-        buttonLabel="Flash Engine via LAN"
-        compact
-      />
+        lastSeen={cardFleetNode?.last_seen || attrs.last_seen}
+        lastSeenFormatted={cardFleetNode?.last_seen_formatted}
+      >
+        <FirmwareFlashControl
+          id={nodeKey}
+          currentBrand={currentBrand}
+          currentVersion={currentVersion}
+          latestVersion={latestVersion}
+          availableBrands={availableBrands}
+          availableBrandDescriptors={matchedNode?.available_brand_descriptors || attrs.available_brand_descriptors}
+          availableVersions={availableVersions}
+          brandAvailableVersions={matchedNode?.brand_available_versions || attrs.brand_available_versions}
+          isOnline={isOnline}
+          isFlashing={isFlashing}
+          progress={progress}
+          statusMessage={statusMessage}
+          selectedBrand={selectedBrand}
+          selectedVersion={selectedVersion}
+          isSubmitting={isSubmitting}
+          errorMessage={errorMessage}
+          onBrandChange={(brand) => setSelectedBrand(nodeKey, brand)}
+          onVersionChange={(ver) => setSelectedVersion(nodeKey, ver)}
+          onFlash={handleFlash}
+          buttonLabel="Flash Engine via LAN"
+          compact
+        />
+      </OfflineShield>
     </OpenCard>
   );
 };

@@ -202,3 +202,35 @@ async def test_direct_api_respond_subpath_execution():
     )
     assert res == flash_verdict
 
+
+@pytest.mark.asyncio
+async def test_rpc_skips_service_call_when_parent_is_offline():
+    """Verify that telemetry RPC skips calling ESPHome service when parent device is disconnected."""
+    mock_hass = MagicMock()
+    mock_node = MagicMock()
+    mock_presence = MagicMock()
+    mock_presence.is_parent_available.return_value = False
+    mock_node.presence = mock_presence
+
+    coordinator = NodeRpcCoordinator(
+        hass=mock_hass,
+        mac="a0:a3:b3:97:4b:30",
+        node=mock_node,
+    )
+
+    with patch.object(coordinator, "resolve_telemetry_service_name", return_value="openhvac_974b30_request_telemetry"), \
+         patch.object(mock_hass.services, "async_call", new_callable=AsyncMock) as mock_call:
+
+        cached_data = {"firmware_version": "0.1.0"}
+        res = await coordinator.async_request_telemetry(
+            force=True,
+            get_cached_fn=lambda: cached_data,
+        )
+
+        # Returns cached data with _cached=True
+        assert res["firmware_version"] == "0.1.0"
+        assert res.get("_cached") is True
+        # async_call must NEVER be called!
+        mock_call.assert_not_called()
+
+

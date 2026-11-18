@@ -325,9 +325,10 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
         <ConnectionStatusIndicator
           isOnline={isOnline}
           hasUpdate={hasUpdate}
-          hasError={Boolean(
-            cardFleetNode?.ota_state === "failed" ||
-            cardFleetNode?.action_state === "failed"
+          hasError={isOnline && Boolean(
+            cardFleetNode?.advanced_telemetry?.power_fault ||
+            cardFleetNode?.advanced_telemetry?.cable_disconnected ||
+            cardFleetNode?.advanced_telemetry?.polarity_reversed
           )}
         />
         <BrandBadge brand={currentBrand} />

@@ -72,11 +72,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
   const telemetry = useNodeTelemetry(node);
   const isOnline = node.is_online !== false;
   const { hasUpdate } = useNodeUpdateStatus(node);
-  const hasError = Boolean(
-    telemetry.hasAlert ||
-    node.ota_state === "failed" ||
-    node.action_state === "failed"
-  );
+  const hasError = isOnline && Boolean(telemetry.hasAlert);
 
   return (
     <OpenCard

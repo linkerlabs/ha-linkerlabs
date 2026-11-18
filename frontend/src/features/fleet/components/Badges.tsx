@@ -30,8 +30,31 @@ export const AuthenticityBadge: React.FC<{
 export type DeviceStatus = "online" | "update" | "offline" | "error";
 
 /**
+ * Authoritative connection status resolver enforcing strict domain boundaries:
+ * 1. If explicitStatus is provided, honor it.
+ * 2. If !isOnline, device is OFFLINE (gray dot). Live errors cannot exist when disconnected.
+ * 3. If online and hasError, status is ERROR / FAULT (pulsating red dot).
+ * 4. If online and hasUpdate, status is UPDATE (pulsating amber dot).
+ * 5. If online and healthy, status is ONLINE (pulsating emerald dot).
+ */
+export function resolveDeviceConnectionStatus(
+  isOnline: boolean,
+  options: {
+    hasError?: boolean;
+    hasUpdate?: boolean;
+    explicitStatus?: DeviceStatus;
+  } = {}
+): DeviceStatus {
+  if (options.explicitStatus) return options.explicitStatus;
+  if (!isOnline) return "offline";
+  if (options.hasError) return "error";
+  if (options.hasUpdate) return "update";
+  return "online";
+}
+
+/**
  * Pulsating emerald dot when online, pulsating amber dot when update available,
- * non-pulsating gray dot when offline, red dot strictly reserved for error/fault.
+ * non-pulsating gray dot when offline, red dot strictly reserved for error/fault while online.
  */
 export const ConnectionStatusDot: React.FC<{
   isOnline: boolean;
@@ -46,15 +69,11 @@ export const ConnectionStatusDot: React.FC<{
   status: explicitStatus,
   className = "",
 }) => {
-  const resolvedStatus: DeviceStatus =
-    explicitStatus ||
-    (hasError
-      ? "error"
-      : !isOnline
-      ? "offline"
-      : hasUpdate
-      ? "update"
-      : "online");
+  const resolvedStatus: DeviceStatus = resolveDeviceConnectionStatus(isOnline, {
+    hasError,
+    hasUpdate,
+    explicitStatus,
+  });
 
   return (
     <div className={`relative flex items-center justify-center shrink-0 ${className}`}>
@@ -107,15 +126,11 @@ export const ConnectionStatusIndicator: React.FC<{
   showLabel = true,
   className = "",
 }) => {
-  const resolvedStatus: DeviceStatus =
-    explicitStatus ||
-    (hasError
-      ? "error"
-      : !isOnline
-      ? "offline"
-      : hasUpdate
-      ? "update"
-      : "online");
+  const resolvedStatus: DeviceStatus = resolveDeviceConnectionStatus(isOnline, {
+    hasError,
+    hasUpdate,
+    explicitStatus,
+  });
 
   const config = {
     error: {

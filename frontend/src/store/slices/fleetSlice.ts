@@ -264,7 +264,8 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
     if (!candidate || !hass) return false;
 
     const res = await callRpc<{ success: boolean }>(hass, {
-      type: "linkerlabs/fleet/adopt_device",
+      type: "linkerlabs/fleet/adopt_node",
+      candidate_id: candidate.entry_id,
       entry_id: candidate.entry_id,
       mac: candidate.mac,
       host: candidate.host,
@@ -280,27 +281,33 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
   requestDiagnostics: async (entryId: string, options?: { minIntervalMs?: number; timeout?: number }) => {
     const { minIntervalMs = 0, timeout = 4.0 } = options || {};
     const state = get();
+    const existingNode = state.fleetNodes.find(
+      (n) => n.entry_id === entryId || n.node_id === entryId
+    );
+    const nodeId = existingNode?.node_id || entryId;
+    const resolvedEntryId = existingNode?.entry_id || entryId;
 
     // 1. Stale-While-Revalidate TTL gate: If cached and fresh, return immediately without network
-    const lastFetch = state.telemetryTimestamps[entryId] || 0;
+    const lastFetch = state.telemetryTimestamps[resolvedEntryId] || state.telemetryTimestamps[nodeId] || 0;
     if (minIntervalMs > 0 && Date.now() - lastFetch < minIntervalMs) {
-      const existingNode = state.fleetNodes.find(
-        (n) => n.entry_id === entryId || n.node_id === entryId
-      );
       if (existingNode?.advanced_telemetry && Object.keys(existingNode.advanced_telemetry).length > 0) {
         return existingNode.advanced_telemetry;
       }
     }
 
     // 2. Coalesce in-flight requests: Share pending promise across concurrent mounts
-    const activePromise = inFlightFetches.get(entryId);
+    const activePromise = inFlightFetches.get(resolvedEntryId) || inFlightFetches.get(nodeId);
     if (activePromise) {
       return activePromise;
     }
 
-    // 3. Mark fetching in store for this node
+    // 3. Mark fetching in store for this node (indexed under both keys for seamless UI access)
     set((s) => ({
-      isFetchingTelemetry: { ...s.isFetchingTelemetry, [entryId]: true },
+      isFetchingTelemetry: {
+        ...s.isFetchingTelemetry,
+        [resolvedEntryId]: true,
+        [nodeId]: true,
+      },
     }));
 
     const fetchPromise = (async () => {
@@ -313,7 +320,7 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
 
         const rpcPromise = callRpc<{ diagnostics: Record<string, any> }>(hass, {
           type: "linkerlabs/node/request_diagnostics",
-          entry_id: entryId,
+          entry_id: resolvedEntryId,
           timeout,
         });
 
@@ -321,9 +328,13 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
         if (res?.diagnostics) {
           const now = Date.now();
           set((s) => ({
-            telemetryTimestamps: { ...s.telemetryTimestamps, [entryId]: now },
+            telemetryTimestamps: {
+              ...s.telemetryTimestamps,
+              [resolvedEntryId]: now,
+              [nodeId]: now,
+            },
             fleetNodes: s.fleetNodes.map((n) =>
-              n.entry_id === entryId || n.node_id === entryId
+              n.entry_id === resolvedEntryId || n.node_id === nodeId
                 ? { ...n, advanced_telemetry: res.diagnostics }
                 : n
             ),
@@ -334,24 +345,40 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
       } catch (err) {
         return null;
       } finally {
-        inFlightFetches.delete(entryId);
+        inFlightFetches.delete(resolvedEntryId);
+        inFlightFetches.delete(nodeId);
         set((s) => ({
-          isFetchingTelemetry: { ...s.isFetchingTelemetry, [entryId]: false },
+          isFetchingTelemetry: {
+            ...s.isFetchingTelemetry,
+            [resolvedEntryId]: false,
+            [nodeId]: false,
+          },
         }));
       }
     })();
 
-    inFlightFetches.set(entryId, fetchPromise);
+    inFlightFetches.set(resolvedEntryId, fetchPromise);
+    inFlightFetches.set(nodeId, fetchPromise);
     return fetchPromise;
   },
 
   setVerboseDebug: async (entryId: string, enabled: boolean) => {
-    const { hass } = get();
-    // Track in-flight state and perform optimistic store update
+    const { hass, fleetNodes } = get();
+    const existingNode = fleetNodes.find(
+      (n) => n.entry_id === entryId || n.node_id === entryId
+    );
+    const nodeId = existingNode?.node_id || entryId;
+    const resolvedEntryId = existingNode?.entry_id || entryId;
+
+    // Track in-flight state and perform optimistic store update under both keys
     set((state) => ({
-      isTogglingVerboseDebug: { ...state.isTogglingVerboseDebug, [entryId]: true },
+      isTogglingVerboseDebug: {
+        ...state.isTogglingVerboseDebug,
+        [resolvedEntryId]: true,
+        [nodeId]: true,
+      },
       fleetNodes: state.fleetNodes.map((n) =>
-        n.entry_id === entryId || n.node_id === entryId
+        n.entry_id === resolvedEntryId || n.node_id === nodeId
           ? { ...n, is_verbose_debug: enabled }
           : n
       ),
@@ -360,14 +387,14 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
     try {
       const res = await callRpc<{ success: boolean; is_verbose_debug: boolean }>(hass, {
         type: "linkerlabs/node/set_verbose_debug",
-        entry_id: entryId,
+        entry_id: resolvedEntryId,
         enabled,
       });
 
       if (res && res.success !== undefined) {
         set((state) => ({
           fleetNodes: state.fleetNodes.map((n) =>
-            n.entry_id === entryId || n.node_id === entryId
+            n.entry_id === resolvedEntryId || n.node_id === nodeId
               ? { ...n, is_verbose_debug: res.is_verbose_debug }
               : n
           ),
@@ -377,7 +404,11 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
       return false;
     } finally {
       set((state) => ({
-        isTogglingVerboseDebug: { ...state.isTogglingVerboseDebug, [entryId]: false },
+        isTogglingVerboseDebug: {
+          ...state.isTogglingVerboseDebug,
+          [resolvedEntryId]: false,
+          [nodeId]: false,
+        },
       }));
     }
   },

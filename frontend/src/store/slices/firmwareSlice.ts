@@ -53,7 +53,11 @@ export const createFirmwareSlice: StateCreator<RootStore, [], [], FirmwareSlice>
     const targetVersion = selectedVersions[node.node_id] || node.latest_version;
 
     set((state) => ({
-      submitting: { ...state.submitting, [node.node_id]: true },
+      submitting: {
+        ...state.submitting,
+        [node.node_id]: true,
+        [node.entry_id]: true,
+      },
       errors: { ...state.errors, [node.node_id]: "" },
     }));
 
@@ -72,7 +76,11 @@ export const createFirmwareSlice: StateCreator<RootStore, [], [], FirmwareSlice>
       }));
     } finally {
       set((state) => ({
-        submitting: { ...state.submitting, [node.node_id]: false },
+        submitting: {
+          ...state.submitting,
+          [node.node_id]: false,
+          [node.entry_id]: false,
+        },
       }));
     }
   },
@@ -181,38 +189,51 @@ export const createFirmwareSlice: StateCreator<RootStore, [], [], FirmwareSlice>
   },
 
   batchFlash: async (targetVersion?: string, targetBrand?: string, nodeIds?: string[]) => {
-    const { hass, fleetNodes, selectedBrands, selectedVersions, fetchFleet } = get();
+    const { hass, fleetNodes, fetchFleet } = get();
     if (!hass) return;
 
     const targetNodes = nodeIds
       ? fleetNodes.filter((n) => nodeIds.includes(n.node_id))
       : fleetNodes.filter((n) => n.is_online !== false);
 
-    for (const node of targetNodes) {
-      const brand = targetBrand || selectedBrands[node.node_id] || node.brand;
-      const ver = targetVersion || selectedVersions[node.node_id] || node.latest_version;
+    if (targetNodes.length === 0) return;
 
-      set((state) => ({
-        submitting: { ...state.submitting, [node.node_id]: true },
-      }));
+    const targetNodeIds = targetNodes.map((n) => n.node_id);
 
-      try {
-        await hass.connection.sendMessagePromise({
-          type: "linkerlabs/fleet/flash_node",
-          entry_id: node.entry_id,
-          target_brand: brand,
-          target_version: ver,
-        });
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : String(err);
-        set((state) => ({
-          errors: { ...state.errors, [node.node_id]: msg },
-        }));
-      } finally {
-        set((state) => ({
-          submitting: { ...state.submitting, [node.node_id]: false },
-        }));
+    set((state) => {
+      const updatedSubmitting = { ...state.submitting };
+      for (const node of targetNodes) {
+        updatedSubmitting[node.node_id] = true;
+        updatedSubmitting[node.entry_id] = true;
       }
+      return { submitting: updatedSubmitting };
+    });
+
+    try {
+      await callRpc<{ success: boolean; queued: number; target_nodes: string[] }>(hass, {
+        type: "linkerlabs/fleet/batch_flash",
+        node_ids: targetNodeIds,
+        target_version: targetVersion,
+        target_brand: targetBrand,
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      set((state) => {
+        const updatedErrors = { ...state.errors };
+        for (const node of targetNodes) {
+          updatedErrors[node.node_id] = msg;
+        }
+        return { errors: updatedErrors };
+      });
+    } finally {
+      set((state) => {
+        const updatedSubmitting = { ...state.submitting };
+        for (const node of targetNodes) {
+          updatedSubmitting[node.node_id] = false;
+          updatedSubmitting[node.entry_id] = false;
+        }
+        return { submitting: updatedSubmitting };
+      });
     }
 
     await fetchFleet(true);

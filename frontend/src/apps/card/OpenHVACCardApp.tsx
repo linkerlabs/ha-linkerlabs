@@ -94,7 +94,7 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
   );
   const isFlashing = Boolean(
     matchedNode
-      ? matchedNode.ota_in_progress || submitting[nodeKey]
+      ? matchedNode.ota_in_progress || submitting[nodeKey] || submitting[matchedNode.entry_id]
       : attrs.in_progress || (targetEntity && submitting[targetEntity])
   );
 

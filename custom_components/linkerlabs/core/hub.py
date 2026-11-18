@@ -136,6 +136,7 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
     @focused_node_id.setter
     def focused_node_id(self, val: str | None) -> None:
         """Set or update focused node with bounded LRU eviction."""
+        prev_focused = set(self._focused_node_ids)
         if val is None or not str(val).strip():
             self._focused_node_ids.clear()
         else:
@@ -153,7 +154,9 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
                     self._max_focused_nodes,
                 )
 
-        self._notify_focus_change()
+        new_focused = set(self._focused_node_ids)
+        changed_ids = prev_focused ^ new_focused
+        self._notify_focus_change(changed_ids)
 
     def set_node_focus(self, val: str | None, max_limit: int | None = None) -> None:
         """Set focused node with optional dynamic limit override."""
@@ -161,16 +164,28 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
             self._max_focused_nodes = max(1, int(max_limit))
         self.focused_node_id = val
 
-    def _notify_focus_change(self) -> None:
-        """Wake up all telemetry pollers so they adapt to new focus states and broadcast updated telemetry state."""
-        for node in self._nodes.values():
+    def _notify_focus_change(self, changed_node_ids: set[str] | None = None) -> None:
+        """Wake up telemetry pollers so they adapt to new focus states and broadcast only modified nodes."""
+        for node_id, node in self._nodes.items():
+            state_changed = False
             if hasattr(node, "telemetry"):
                 if hasattr(node.telemetry, "evaluate_state"):
+                    old_state = getattr(node.telemetry, "state", None)
                     new_state = node.telemetry.evaluate_state()
-                    node.telemetry._transition_to(new_state)
+                    if old_state != new_state:
+                        node.telemetry._transition_to(new_state)
+                        state_changed = True
                 if hasattr(node.telemetry, "trigger_wake"):
                     node.telemetry.trigger_wake()
-            self.async_dispatch("node_updated", {"node": node.to_dict()})
+
+            is_affected = (
+                changed_node_ids is None
+                or node_id in changed_node_ids
+                or getattr(node, "entry_id", None) in changed_node_ids
+                or getattr(node, "node_id", None) in changed_node_ids
+            )
+            if state_changed or is_affected:
+                self.async_dispatch("node_updated", {"node": node.to_dict()})
 
     @property
     def has_active_subscribers(self) -> bool:

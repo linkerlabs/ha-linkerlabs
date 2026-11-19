@@ -528,7 +528,7 @@ class OpenHVACNodeController:
                 # Untargeted events without MAC or node_id cannot be attributed in multi-node fleet
                 return
 
-            evt_type = data.get("event") or data.get("event_type")
+            evt_type = (data.get("event") or data.get("event_type") or "").lower()
             if evt_type == "ota_rollback":
                 self.hass.async_create_task(
                     self.async_set_rollback_alert(
@@ -539,6 +539,27 @@ class OpenHVACNodeController:
                 )
             elif evt_type == "flash_stability_sealed":
                 self.hass.async_create_task(self.async_clear_rollback_alert())
+            elif evt_type in ("profile_mismatch", "hardware_profile_mismatch"):
+                async_raise_node_issue(
+                    self.hass,
+                    self,
+                    OpenHVACIssue.HARDWARE_PROFILE_MISMATCH,
+                    placeholders={
+                        "device_name": f"{self.brand.title()} OpenHVAC ({mac_suffix(self.mac)})",
+                        "flashed_profile": data.get("profile") or self.brand,
+                    },
+                )
+            elif evt_type == "profile_matched":
+                async_clear_node_issue(self.hass, self, OpenHVACIssue.HARDWARE_PROFILE_MISMATCH)
+            elif evt_type in ("bus_connected", "bus_link"):
+                if (
+                    str(data.get("polarity_inverted", "")).lower() in ("true", "1")
+                    or data.get("reason") == "polarity_inverted"
+                ):
+                    if self._telemetry.advanced_telemetry is None:
+                        self._telemetry.advanced_telemetry = {}
+                    self._telemetry.advanced_telemetry["bus_status"] = "polarity_inverted"
+                    self.async_notify_listeners()
 
         self._unsub_event = self.hass.bus.async_listen("esphome.openhvac_event", _handle_openhvac_event)
         self._unsub_event_direct = self.hass.bus.async_listen("openhvac_event", _handle_openhvac_event)
@@ -812,6 +833,14 @@ class OpenHVACNodeController:
     async def async_rollback(self) -> bool:
         """Trigger slot rollback via btn_rollback_slot and verify reboot."""
         return await self._actions.async_rollback()
+
+    async def async_reset_hvac_config(self) -> bool:
+        """Reset HVAC configuration to defaults via native service or legacy button."""
+        return await self._actions.async_reset_hvac_config()
+
+    async def async_set_hvac_polarity(self, inv_rx: bool, inv_tx: bool) -> bool:
+        """Set HVAC UART polarity via native service or legacy button."""
+        return await self._actions.async_set_hvac_polarity(inv_rx, inv_tx)
 
     async def async_refresh_releases(self, force_refresh: bool = False) -> None:
         """Fetch available releases and brand metadata using channels.json catalog."""

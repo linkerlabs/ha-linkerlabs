@@ -25,6 +25,8 @@ from custom_components.linkerlabs.websocket.handlers.firmware import (
     ws_acknowledge_rollback,
     ws_dismiss_rollback_alert,
     ws_flash_node,
+    ws_reset_hvac_config,
+    ws_set_hvac_polarity,
 )
 from custom_components.linkerlabs.websocket.handlers.fleet import (
     ws_focus_node,
@@ -449,4 +451,49 @@ async def test_ws_dismiss_and_acknowledge_rollback_alert():
     await ws_acknowledge_rollback(mock_hass, mock_conn, ack_msg)
     mock_node.async_clear_rollback_alert.assert_awaited_once()
     mock_conn.send_result.assert_called_with(9, {"success": True})
+
+
+@pytest.mark.asyncio
+async def test_ws_reset_hvac_config_and_polarity():
+    """Test resetting HVAC config and setting polarity via WebSocket commands."""
+    mock_hass = MagicMock()
+    hub = OpenHVACFleetHub(mock_hass)
+    mock_hass.data = {DOMAIN: hub}
+
+    mock_node = MagicMock()
+    mock_node.entry_id = "entry_123"
+    mock_node.node_id = "openhvac_a0a3b3974b30"
+    mock_node.clean_mac = "a0a3b3974b30"
+    mock_node.async_reset_hvac_config = AsyncMock(return_value=True)
+    mock_node.async_set_hvac_polarity = AsyncMock(return_value=True)
+
+    hub._nodes = {
+        "entry_123": mock_node,
+        "a0a3b3974b30": mock_node,
+        "openhvac_a0a3b3974b30": mock_node,
+    }
+
+    mock_conn = MagicMock()
+
+    # 1. Reset HVAC config
+    reset_msg = {
+        "id": 10,
+        "type": "linkerlabs/node/reset_hvac_config",
+        "node_id": "openhvac_a0a3b3974b30",
+    }
+    await ws_reset_hvac_config(mock_hass, mock_conn, reset_msg)
+    mock_node.async_reset_hvac_config.assert_awaited_once()
+    mock_conn.send_result.assert_called_with(10, {"success": True})
+
+    # 2. Set HVAC polarity
+    polarity_msg = {
+        "id": 11,
+        "type": "linkerlabs/node/set_hvac_polarity",
+        "node_id": "openhvac_a0a3b3974b30",
+        "inv_rx": True,
+        "inv_tx": False,
+    }
+    await ws_set_hvac_polarity(mock_hass, mock_conn, polarity_msg)
+    mock_node.async_set_hvac_polarity.assert_awaited_once_with(True, False)
+    mock_conn.send_result.assert_called_with(11, {"success": True})
 

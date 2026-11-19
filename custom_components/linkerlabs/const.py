@@ -95,6 +95,10 @@ DEFAULT_MAC_SUFFIX_LEN: Final = 5
 # Home Assistant Bus Events & Service Suffixes
 ESPHOME_DOMAIN: Final = "esphome"
 SERVICE_SUFFIX_REQUEST_TELEMETRY: Final = "request_telemetry"
+SERVICE_SUFFIX_ROLLBACK_BOOT_SLOT: Final = "rollback_boot_slot"
+SERVICE_SUFFIX_SET_VERBOSE_DEBUG: Final = "set_verbose_debug"
+SERVICE_SUFFIX_RESET_HVAC_CONFIG: Final = "reset_hvac_config"
+SERVICE_SUFFIX_SET_HVAC_POLARITY: Final = "set_hvac_polarity"
 SWITCH_SUFFIX_VERBOSE_DEBUG: Final = "verbose_debug"
 SWITCH_SUFFIX_VERBOSE_UART: Final = "verbose_uart_sniffer"
 

@@ -17,8 +17,10 @@ from .common import (
     WS_TYPE_DISMISS_ROLLBACK_ALERT,
     WS_TYPE_FLASH_NODE,
     WS_TYPE_GET_RELEASE_NOTES,
+    WS_TYPE_RESET_HVAC_CONFIG,
     WS_TYPE_RESTART_NODE,
     WS_TYPE_ROLLBACK_NODE,
+    WS_TYPE_SET_HVAC_POLARITY,
     get_hub,
     resolve_target_node,
 )
@@ -222,3 +224,45 @@ async def ws_acknowledge_rollback(
 ) -> None:
     """Acknowledge and dismiss a hardware rollback alert (node-level alias)."""
     await ws_dismiss_rollback_alert(hass, connection, msg)
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_RESET_HVAC_CONFIG,
+    vol.Optional("entry_id"): str,
+    vol.Optional("node_id"): str,
+})
+@websocket_api.async_response
+async def ws_reset_hvac_config(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Reset HVAC configuration to defaults on node."""
+    _, target_node = resolve_target_node(hass, connection, msg)
+    if not target_node:
+        return
+    success = await target_node.async_reset_hvac_config()
+    connection.send_result(msg["id"], {"success": success})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_SET_HVAC_POLARITY,
+    vol.Optional("entry_id"): str,
+    vol.Optional("node_id"): str,
+    vol.Required("inv_rx"): bool,
+    vol.Required("inv_tx"): bool,
+})
+@websocket_api.async_response
+async def ws_set_hvac_polarity(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Set HVAC UART polarity on node."""
+    _, target_node = resolve_target_node(hass, connection, msg)
+    if not target_node:
+        return
+    inv_rx = bool(msg.get("inv_rx", False))
+    inv_tx = bool(msg.get("inv_tx", False))
+    success = await target_node.async_set_hvac_polarity(inv_rx, inv_tx)
+    connection.send_result(msg["id"], {"success": success})

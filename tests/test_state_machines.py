@@ -1,7 +1,7 @@
 """Unit tests for strict Finite State Machines and domain isolation."""
 
 import asyncio
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from custom_components.linkerlabs.core.node_actions import ActionState, NodeActionsManager
@@ -288,3 +288,107 @@ def test_terminal_state_machine():
         "state": "error",
         "detail": "Connection refused",
     }
+
+
+@pytest.mark.asyncio
+async def test_actions_manager_async_rollback_via_native_service():
+    """Verify async_rollback invokes the native ESPHome rollback_boot_slot service first."""
+    mock_hass = MagicMock()
+    mock_hass.services.async_call = AsyncMock()
+    mock_node = MagicMock()
+    mock_node.mac = "AA:BB:CC:DD:EE:FF"
+    mock_node.active_slot = "ota_0"
+    mock_node.installed_version = "v1.0.0"
+    mock_node.async_check_reachability = AsyncMock(return_value=True)
+    mock_node.async_request_advanced_telemetry = AsyncMock(return_value={"running_slot": "ota_1", "firmware_version": "v1.0.0"})
+
+    mock_rpc = MagicMock()
+    mock_rpc.resolve_esphome_service_name.return_value = "openhvac_rollback_boot_slot"
+    mock_node.telemetry.rpc = mock_rpc
+
+    manager = NodeActionsManager(hass=mock_hass, node=mock_node)
+
+    with patch("asyncio.sleep", new=AsyncMock()):
+        result = await manager.async_rollback()
+
+    assert result is True
+    mock_hass.services.async_call.assert_called_once_with(
+        "esphome",
+        "openhvac_rollback_boot_slot",
+        blocking=True,
+    )
+    assert manager.state == ActionState.COMPLETED
+
+
+@pytest.mark.asyncio
+async def test_actions_manager_async_set_verbose_debug_via_native_service():
+    """Verify async_set_verbose_debug invokes native ESPHome set_verbose_debug service."""
+    mock_hass = MagicMock()
+    mock_hass.services.async_call = AsyncMock()
+    mock_node = MagicMock()
+    mock_node.mac = "AA:BB:CC:DD:EE:FF"
+
+    mock_rpc = MagicMock()
+    mock_rpc.resolve_esphome_service_name.return_value = "openhvac_set_verbose_debug"
+    mock_node.telemetry.rpc = mock_rpc
+
+    manager = NodeActionsManager(hass=mock_hass, node=mock_node)
+
+    assert manager.is_verbose_debug is False
+    res = await manager.async_set_verbose_debug(True)
+    assert res is True
+    assert manager.is_verbose_debug is True
+
+    mock_hass.services.async_call.assert_called_once_with(
+        "esphome",
+        "openhvac_set_verbose_debug",
+        {"enable": True},
+        blocking=True,
+    )
+
+
+@pytest.mark.asyncio
+async def test_actions_manager_async_reset_hvac_config_via_native_service():
+    """Verify async_reset_hvac_config invokes native ESPHome reset_hvac_config service."""
+    mock_hass = MagicMock()
+    mock_hass.services.async_call = AsyncMock()
+    mock_node = MagicMock()
+    mock_node.mac = "AA:BB:CC:DD:EE:FF"
+
+    mock_rpc = MagicMock()
+    mock_rpc.resolve_esphome_service_name.return_value = "openhvac_reset_hvac_config"
+    mock_node.telemetry.rpc = mock_rpc
+
+    manager = NodeActionsManager(hass=mock_hass, node=mock_node)
+    res = await manager.async_reset_hvac_config()
+    assert res is True
+
+    mock_hass.services.async_call.assert_called_once_with(
+        "esphome",
+        "openhvac_reset_hvac_config",
+        blocking=True,
+    )
+
+
+@pytest.mark.asyncio
+async def test_actions_manager_async_set_hvac_polarity_via_native_service():
+    """Verify async_set_hvac_polarity invokes native ESPHome set_hvac_polarity service."""
+    mock_hass = MagicMock()
+    mock_hass.services.async_call = AsyncMock()
+    mock_node = MagicMock()
+    mock_node.mac = "AA:BB:CC:DD:EE:FF"
+
+    mock_rpc = MagicMock()
+    mock_rpc.resolve_esphome_service_name.return_value = "openhvac_set_hvac_polarity"
+    mock_node.telemetry.rpc = mock_rpc
+
+    manager = NodeActionsManager(hass=mock_hass, node=mock_node)
+    res = await manager.async_set_hvac_polarity(inv_rx=True, inv_tx=False)
+    assert res is True
+
+    mock_hass.services.async_call.assert_called_once_with(
+        "esphome",
+        "openhvac_set_hvac_polarity",
+        {"inv_rx": True, "inv_tx": False},
+        blocking=True,
+    )

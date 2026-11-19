@@ -249,3 +249,63 @@ async def test_event_driven_teardown_unsubscribes_cleanly(mock_hass: Any, node: 
     await node.async_teardown()
     assert len(event_bus._listeners.get("openhvac_event", [])) == 0
     assert len(event_bus._listeners.get("esphome.openhvac_event", [])) == 0
+
+
+@pytest.mark.asyncio
+async def test_event_driven_bus_connected_polarity_inverted(mock_hass: Any, node: OpenHVACNodeController):
+    """Verify bus_connected event with polarity_inverted updates telemetry bus_status."""
+    await node.async_setup()
+    node.telemetry.advanced_telemetry = {"bus_status": "silent"}
+
+    await mock_hass.bus.async_fire(
+        "openhvac_event",
+        {
+            "mac": "A0:A3:B3:97:4B:30",
+            "event": "bus_connected",
+            "polarity_inverted": "true",
+            "reason": "polarity_inverted",
+        },
+    )
+    await asyncio.sleep(0.01)
+
+    assert node.advanced_telemetry.get("bus_status") == "polarity_inverted"
+
+
+@pytest.mark.asyncio
+async def test_event_driven_profile_mismatch_and_matched(mock_hass: Any, node: OpenHVACNodeController):
+    """Verify profile_mismatch event raises repair issue and profile_matched clears it."""
+    from custom_components.linkerlabs.core.repairs import OpenHVACIssue
+    from unittest.mock import patch
+
+    await node.async_setup()
+
+    with patch("custom_components.linkerlabs.core.node.async_raise_node_issue") as mock_raise:
+        await mock_hass.bus.async_fire(
+            "openhvac_event",
+            {
+                "mac": "A0:A3:B3:97:4B:30",
+                "event": "profile_mismatch",
+                "profile": "daikin",
+            },
+        )
+        await asyncio.sleep(0.01)
+        mock_raise.assert_called_once()
+        args, kwargs = mock_raise.call_args
+        assert args[1] == node
+        assert args[2] == OpenHVACIssue.HARDWARE_PROFILE_MISMATCH
+        assert kwargs["placeholders"]["flashed_profile"] == "daikin"
+
+    with patch("custom_components.linkerlabs.core.node.async_clear_node_issue") as mock_clear:
+        await mock_hass.bus.async_fire(
+            "openhvac_event",
+            {
+                "mac": "A0:A3:B3:97:4B:30",
+                "event": "profile_matched",
+            },
+        )
+        await asyncio.sleep(0.01)
+        mock_clear.assert_called_once_with(
+            mock_hass,
+            node,
+            OpenHVACIssue.HARDWARE_PROFILE_MISMATCH,
+        )

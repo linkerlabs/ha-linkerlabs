@@ -111,10 +111,10 @@ class NodeRpcCoordinator:
 
         return (time.monotonic() - self.last_rpc_monotonic) < max_age
 
-    def resolve_telemetry_service_name(
-        self, esphome_services: dict[str, Any] | None = None
+    def resolve_esphome_service_name(
+        self, action_suffix: str, esphome_services: dict[str, Any] | None = None
     ) -> str | None:
-        """Resolve the exact ESPHome service name for this device."""
+        """Resolve the exact ESPHome service name for this device by action suffix."""
         if esphome_services is None:
             esphome_services = self.hass.services.async_services().get(ESPHOME_DOMAIN, {})
 
@@ -123,7 +123,7 @@ class NodeRpcCoordinator:
         parent = async_get_parent_device(self.hass, self.mac)
 
         for s_name in esphome_services:
-            if s_name.endswith(SERVICE_SUFFIX_REQUEST_TELEMETRY):
+            if s_name.endswith(action_suffix):
                 s_lower = s_name.lower()
                 if clean in s_lower or suffix in s_lower:
                     return s_name
@@ -131,17 +131,23 @@ class NodeRpcCoordinator:
         if parent and parent.name:
             parent_slug = parent.name.lower().replace(" ", "_").replace("-", "_")
             for s_name in esphome_services:
-                if s_name.endswith(SERVICE_SUFFIX_REQUEST_TELEMETRY):
+                if s_name.endswith(action_suffix):
                     if parent_slug in s_name.lower():
                         return s_name
 
-        telemetry_candidates = [
-            s for s in esphome_services if s.endswith(SERVICE_SUFFIX_REQUEST_TELEMETRY)
+        candidates = [
+            s for s in esphome_services if s.endswith(action_suffix)
         ]
-        if len(telemetry_candidates) == 1:
-            return telemetry_candidates[0]
+        if len(candidates) == 1:
+            return candidates[0]
 
         return None
+
+    def resolve_telemetry_service_name(
+        self, esphome_services: dict[str, Any] | None = None
+    ) -> str | None:
+        """Resolve the exact ESPHome request_telemetry service name for this device."""
+        return self.resolve_esphome_service_name(SERVICE_SUFFIX_REQUEST_TELEMETRY, esphome_services)
 
     async def async_request_telemetry(
         self,

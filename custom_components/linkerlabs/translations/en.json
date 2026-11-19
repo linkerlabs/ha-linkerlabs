@@ -48,5 +48,27 @@
         }
       }
     }
+  },
+  "issues": {
+    "ota_rollback": {
+      "title": "Firmware update rolled back on {device_name}",
+      "description": "The controller attempted to boot firmware version {attempted_version}, but crashed or watchdogged during startup. The hardware safety system safely reverted to partition {reverted_slot}.\n\nReason: {reason}.\n\nInspect diagnostics and re-flash from the LinkerLabs Fleet Hub."
+    },
+    "hardware_profile_mismatch": {
+      "title": "Hardware profile mismatch on {device_name}",
+      "description": "The flashed firmware profile ({flashed_profile}) does not match the physical board hardware revision. Please flash the matching firmware image."
+    },
+    "power_supply_fault": {
+      "title": "Power supply rail fault on {device_name}",
+      "description": "The 5V DC power rail is out of safe operating limits ({voltage}V). Check wiring and power supply stability."
+    },
+    "bus_disconnected": {
+      "title": "HVAC serial bus disconnected on {device_name}",
+      "description": "No communication frames detected on the HVAC CN105/S21 interface cable. Check the physical connector."
+    },
+    "firmware_floor_violation": {
+      "title": "Firmware version unsupported on {device_name}",
+      "description": "The controller is running {firmware_version}, which does not meet the minimum supported firmware floor ({min_version}). Please update firmware via LinkerLabs Fleet Hub."
+    }
   }
 }

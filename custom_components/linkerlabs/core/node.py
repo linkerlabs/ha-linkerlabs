@@ -44,6 +44,11 @@ from .node_ota import NodeOtaManager, OtaState
 from .node_releases import NodeReleaseManager
 from .node_serializer import serialize_fleet_node
 from .node_telemetry import NodeTelemetryManager, TelemetryState
+from .repairs import (
+    OpenHVACIssue,
+    async_clear_node_issue,
+    async_raise_node_issue,
+)
 
 if TYPE_CHECKING:
     from .hub import OpenHVACFleetHub
@@ -263,6 +268,19 @@ class OpenHVACNodeController:
         else:
             self.async_notify_listeners()
 
+        # Raise global Home Assistant Repairs issue
+        async_raise_node_issue(
+            self.hass,
+            self,
+            OpenHVACIssue.OTA_ROLLBACK,
+            placeholders={
+                "device_name": f"{self.brand.title()} OpenHVAC ({mac_suffix(self.mac)})",
+                "attempted_version": attempted_version,
+                "reverted_slot": reverted_slot,
+                "reason": reason,
+            },
+        )
+
     async def async_clear_rollback_alert(self) -> None:
         """Dismiss/clear active rollback alert."""
         if self._inventory.rollback_alert and self._inventory.rollback_alert.get("active"):
@@ -275,6 +293,9 @@ class OpenHVACNodeController:
                 await self.hub.async_save_node_metadata(self.clean_mac, {"rollback_alert": alert_data})
             else:
                 self.async_notify_listeners()
+
+        # Clear global Home Assistant Repairs issue
+        async_clear_node_issue(self.hass, self, OpenHVACIssue.OTA_ROLLBACK)
 
     # --- 4. Presence & Reachability Properties ---
 
@@ -701,6 +722,21 @@ class OpenHVACNodeController:
         last_telem = meta.get("last_telemetry") or {}
         if isinstance(last_telem, dict):
             self._sync_hardware_from_telemetry(last_telem)
+
+        # Restore active Repairs issue if node was persisted in rolled back state
+        if self.has_rollback_alert:
+            alert = self.rollback_alert
+            async_raise_node_issue(
+                self.hass,
+                self,
+                OpenHVACIssue.OTA_ROLLBACK,
+                placeholders={
+                    "device_name": f"{self.brand.title()} OpenHVAC ({mac_suffix(self.mac)})",
+                    "attempted_version": alert.get("attempted_version", "unknown"),
+                    "reverted_slot": alert.get("reverted_slot", "ota_0"),
+                    "reason": alert.get("reason", "ota_rollback_triggered"),
+                },
+            )
 
     def async_persist_firmware_state(
         self,

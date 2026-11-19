@@ -27,6 +27,7 @@ from ..net.github_client import GitHubReleaseManager
 from ..net.terminal import OpenHVACTerminalManager
 from .helpers import async_get_unmanaged_openhvac_candidates, clean_mac
 from .models import LinkerLabsConfigData
+from .repairs import async_clear_all_node_issues
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -369,6 +370,7 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
             _LOGGER.info("FleetHub: unregistered node %s", node_id)
             if hasattr(node, "async_teardown"):
                 await node.async_teardown()
+            async_clear_all_node_issues(self.hass, clean_mac)
             self.async_dispatch("node_unregistered", {"entry_id": entry_id, "node_id": node_id})
             self.async_dispatch("candidates_updated", {"candidates": self.get_unmanaged_candidates()})
 

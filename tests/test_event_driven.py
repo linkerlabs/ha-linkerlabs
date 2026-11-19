@@ -1,0 +1,251 @@
+"""Tests for OpenHVAC Tier-2 Event-Driven Architecture (openhvac_event)."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock
+
+import pytest
+
+from custom_components.linkerlabs.const import DOMAIN
+from custom_components.linkerlabs.core.node import OpenHVACNodeController
+
+
+class MockEventBus:
+    """Authentic minimal Home Assistant EventBus mock supporting async_listen and async_fire."""
+
+    def __init__(self) -> None:
+        self._listeners: dict[str, list[Any]] = {}
+
+    def async_listen(self, event_type: str, listener: Any) -> Any:
+        if event_type not in self._listeners:
+            self._listeners[event_type] = []
+        self._listeners[event_type].append(listener)
+
+        def _remove() -> None:
+            if listener in self._listeners.get(event_type, []):
+                self._listeners[event_type].remove(listener)
+
+        return _remove
+
+    async def async_fire(self, event_type: str, event_data: dict[str, Any]) -> None:
+        listeners = list(self._listeners.get(event_type, []))
+        event = MagicMock(data=event_data, event_type=event_type)
+        for listener in listeners:
+            res = listener(event)
+            if asyncio.iscoroutine(res):
+                await res
+
+
+@pytest.fixture
+def event_bus() -> MockEventBus:
+    return MockEventBus()
+
+
+@pytest.fixture
+def mock_hass(event_bus: MockEventBus) -> Any:
+    hass = MagicMock()
+    hass.bus = event_bus
+    hass.states = {}
+    hass.data = {}
+    hass.services = MagicMock()
+    hass.config_entries = MagicMock()
+
+    # Track async_create_task invocations
+    created_tasks: list[Any] = []
+
+    def _create_task(coro: Any, name: str | None = None) -> Any:
+        created_tasks.append(coro)
+        task = asyncio.create_task(coro)
+        return task
+
+    hass.async_create_task = _create_task
+    return hass
+
+
+@pytest.fixture
+def node(mock_hass: Any) -> OpenHVACNodeController:
+    entry = MagicMock()
+    entry.entry_id = "test_entry_event_001"
+    entry.data = {
+        "host": "192.168.1.100",
+        "mac": "a0:a3:b3:97:4b:30",
+        "model": "openhvac",
+        "board_rev": "1.0",
+        "brand": "mitsubishi",
+        "ota_port": 3232,
+        "firmware_version": "v1.0.0",
+        "active_slot": "ota_0",
+    }
+    entry.options = {}
+
+    ctrl = OpenHVACNodeController(mock_hass, entry)
+    ctrl.installed_version = "v1.0.0"
+    ctrl.active_slot = "ota_0"
+    ctrl.brand = "mitsubishi"
+    ctrl.is_online = True
+    return ctrl
+
+
+@pytest.mark.asyncio
+async def test_event_driven_ota_rollback_reception(mock_hass: Any, node: OpenHVACNodeController):
+    """Verify openhvac_event triggers rollback alert with accurate payload."""
+    await node.async_setup()
+
+    assert node.has_rollback_alert is False
+    assert node.rollback_alert == {}
+
+    # Simulate firmware emitting openhvac_event upon detecting rollback
+    await mock_hass.bus.async_fire(
+        "openhvac_event",
+        {
+            "mac": "A0:A3:B3:97:4B:30",
+            "event": "ota_rollback",
+            "failed_slot": "ota_1",
+            "failed_ver": "v0.1.0-alpha.3",
+            "reverted_slot": "ota_0",
+            "reason": "bootloop_detected",
+        },
+    )
+
+    # Let scheduled async_create_task settle
+    await asyncio.sleep(0.01)
+
+    assert node.has_rollback_alert is True
+    alert = node.rollback_alert
+    assert alert.get("active") is True
+    assert alert.get("reverted_slot") == "ota_0"
+    assert alert.get("attempted_version") == "v0.1.0-alpha.3"
+    assert alert.get("reason") == "bootloop_detected"
+    assert "timestamp" in alert
+
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_event_driven_esphome_prefixed_event(mock_hass: Any, node: OpenHVACNodeController):
+    """Verify esphome.openhvac_event works identically to direct openhvac_event."""
+    await node.async_setup()
+
+    await mock_hass.bus.async_fire(
+        "esphome.openhvac_event",
+        {
+            "device_id": "AA:BB:CC:DD:EE:FF",  # Should be ignored (mismatched MAC)
+            "event": "ota_rollback",
+            "failed_slot": "ota_1",
+            "failed_ver": "v0.2.0",
+            "reverted_slot": "ota_0",
+            "reason": "watchdog_panic",
+        },
+    )
+    await asyncio.sleep(0.01)
+    assert node.has_rollback_alert is False
+
+    # Now fire for matching device_id
+    await mock_hass.bus.async_fire(
+        "esphome.openhvac_event",
+        {
+            "device_id": "A0:A3:B3:97:4B:30",
+            "event_type": "ota_rollback",
+            "failed_slot": "ota_1",
+            "failed_version": "v0.1.0-alpha.3",
+            "running_slot": "ota_0",
+            "reason": "watchdog_panic",
+        },
+    )
+    await asyncio.sleep(0.01)
+
+    assert node.has_rollback_alert is True
+    assert node.rollback_alert.get("attempted_version") == "v0.1.0-alpha.3"
+    assert node.rollback_alert.get("reason") == "watchdog_panic"
+
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_event_driven_flash_stability_sealed_clears_alert(mock_hass: Any, node: OpenHVACNodeController):
+    """Verify flash_stability_sealed event cancels active rollback alert."""
+    await node.async_setup()
+
+    # 1. Trigger rollback alert
+    await mock_hass.bus.async_fire(
+        "openhvac_event",
+        {
+            "mac": "A0:A3:B3:97:4B:30",
+            "event": "ota_rollback",
+            "failed_slot": "ota_1",
+            "failed_ver": "v0.1.0-alpha.3",
+            "reverted_slot": "ota_0",
+            "reason": "bootloop_detected",
+        },
+    )
+    await asyncio.sleep(0.01)
+    assert node.has_rollback_alert is True
+
+    # 2. Firmware qualifies stability after 30s and dispatches flash_stability_sealed
+    await mock_hass.bus.async_fire(
+        "openhvac_event",
+        {
+            "mac": "A0:A3:B3:97:4B:30",
+            "event": "flash_stability_sealed",
+            "slot": "ota_0",
+            "uptime_s": "30",
+        },
+    )
+    await asyncio.sleep(0.01)
+
+    assert node.has_rollback_alert is False
+    assert node.rollback_alert.get("active") is False
+    assert "dismissed_at" in node.rollback_alert
+
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_event_driven_fleet_isolation(mock_hass: Any, node: OpenHVACNodeController):
+    """Verify events targeting other nodes or lacking identity are dropped without side-effects."""
+    await node.async_setup()
+
+    # 1. Foreign node MAC
+    await mock_hass.bus.async_fire(
+        "openhvac_event",
+        {
+            "mac": "11:22:33:44:55:66",
+            "event": "ota_rollback",
+            "failed_slot": "ota_1",
+            "failed_ver": "v9.9.9",
+            "reverted_slot": "ota_0",
+            "reason": "foreign_node_event",
+        },
+    )
+    await asyncio.sleep(0.01)
+    assert node.has_rollback_alert is False
+
+    # 2. Untargeted event without MAC or node_id
+    await mock_hass.bus.async_fire(
+        "openhvac_event",
+        {
+            "event": "ota_rollback",
+            "failed_slot": "ota_1",
+            "failed_ver": "v9.9.9",
+            "reverted_slot": "ota_0",
+            "reason": "anonymous_event",
+        },
+    )
+    await asyncio.sleep(0.01)
+    assert node.has_rollback_alert is False
+
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_event_driven_teardown_unsubscribes_cleanly(mock_hass: Any, node: OpenHVACNodeController, event_bus: MockEventBus):
+    """Verify async_teardown detaches all bus listeners so dead nodes don't leak callbacks."""
+    await node.async_setup()
+    assert len(event_bus._listeners.get("openhvac_event", [])) == 1
+    assert len(event_bus._listeners.get("esphome.openhvac_event", [])) == 1
+
+    await node.async_teardown()
+    assert len(event_bus._listeners.get("openhvac_event", [])) == 0
+    assert len(event_bus._listeners.get("esphome.openhvac_event", [])) == 0

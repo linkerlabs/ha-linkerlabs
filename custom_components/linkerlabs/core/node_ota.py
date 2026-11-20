@@ -20,7 +20,9 @@ from ..const import (
     REBOOT_INITIAL_SETTLE_SEC,
     REBOOT_MAX_TIMEOUT_SEC,
     REBOOT_POLL_INTERVAL_SEC,
+    SILICON_CRASH_REASONS,
     TELEMETRY_RPC_TIMEOUT_SEC,
+    format_rollback_reason,
 )
 from ..net.github_client import GitHubReleaseManager, normalize_brand, normalize_version
 from ..net.ota_client import OpenHVACOTAClient
@@ -67,6 +69,20 @@ class NodeOtaManager:
 
         self._flash_lock = asyncio.Lock()
         self._active_flash_task: asyncio.Task[Any] | None = None
+        self._trial_event = asyncio.Event()
+        self._trial_sealed: bool = False
+        self._trial_rollback_reason: str | None = None
+
+    def handle_lifecycle_event(self, event_type: str, data: dict[str, Any]) -> None:
+        """Fast-track handle firmware lifecycle events emitted from the board."""
+        if event_type == "flash_stability_sealed":
+            self._trial_sealed = True
+            self._trial_event.set()
+        elif event_type == "ota_rollback":
+            self._trial_rollback_reason = (
+                data.get("reason") or data.get("fail_reason") or "ota_rollback_triggered"
+            )
+            self._trial_event.set()
 
     @property
     def state(self) -> OtaState:
@@ -200,6 +216,10 @@ class NodeOtaManager:
                 target_slot = "ota_1" if old_slot == "ota_0" else "ota_0"
                 old_version = self.node.installed_version
 
+                self._trial_event.clear()
+                self._trial_sealed = False
+                self._trial_rollback_reason = None
+
                 self._dispatch_progress(OtaState.REBOOTING, 100.0, "Binary streamed. Board rebooting...")
 
                 _LOGGER.info(
@@ -247,7 +267,7 @@ class NodeOtaManager:
                         final_status = "Post-OTA verification failed: No flash verdict received from board"
                         is_success = False
                         _LOGGER.warning("OTA post-flight verdict missing from %s (verdict=%s)", self.node.mac, verdict)
-                    elif running_slot == target_slot and flash_status in ("verified", "verifying"):
+                    elif running_slot == target_slot and flash_status == "verifying":
                         self.node.async_persist_firmware_state(
                             firmware_version=running_ver or version_to_flash,
                             active_slot=running_slot,
@@ -255,7 +275,31 @@ class NodeOtaManager:
                         )
                         # Clear any previous rollback alert on this node since a new flash succeeded
                         await self.node.async_clear_rollback_alert()
-                        final_status = f"Updated successfully to {brand_to_flash} {version_to_flash} ({running_slot})"
+                        _LOGGER.info(
+                            "OTA update confirmed booting on %s in trial mode (%s on %s). Entering probation qualification...",
+                            self.node.mac,
+                            running_ver or version_to_flash,
+                            running_slot,
+                        )
+                        # Wait for probation trial qualification (30s window with countdown)
+                        is_success = await self.async_watch_trial_qualification(
+                            target_slot=target_slot,
+                            expected_version=version_to_flash,
+                            brand=brand_to_flash,
+                            initial_verdict=verdict,
+                        )
+                        if is_success:
+                            final_status = f"Updated successfully to {brand_to_flash} {version_to_flash} ({running_slot}) [Sealed]"
+                        else:
+                            final_status = self.status_message
+                    elif running_slot == target_slot and flash_status == "verified":
+                        self.node.async_persist_firmware_state(
+                            firmware_version=running_ver or version_to_flash,
+                            active_slot=running_slot,
+                            brand=brand_to_flash,
+                        )
+                        await self.node.async_clear_rollback_alert()
+                        final_status = f"Updated successfully to {brand_to_flash} {version_to_flash} ({running_slot}) [Sealed]"
                         is_success = True
                         _LOGGER.info(
                             "OTA update confirmed successful on %s: running %s on %s (flash_status=%s)",
@@ -264,18 +308,9 @@ class NodeOtaManager:
                             running_slot,
                             flash_status,
                         )
-                        # Launch non-blocking background trial watcher if currently qualifying in trial mode
-                        if flash_status == "verifying" and hasattr(self.hass, "async_create_task"):
-                            self.hass.async_create_task(
-                                self.async_watch_trial_qualification(
-                                    target_slot=target_slot,
-                                    expected_version=version_to_flash,
-                                    brand=brand_to_flash,
-                                ),
-                                name=f"openhvac_trial_watch_{self.node.clean_mac}",
-                            )
                     elif flash_status == "rolled_back" or fail_reason == "ota_rollback_triggered":
-                        final_status = f"Update failed: Board rolled back to safe partition {running_slot} ({fail_reason})"
+                        formatted_reason = format_rollback_reason(fail_reason)
+                        final_status = f"Update failed: Board rolled back to safe partition {running_slot} ({formatted_reason})"
                         is_success = False
                         await self.node.async_set_rollback_alert(
                             reverted_slot=running_slot,
@@ -290,7 +325,8 @@ class NodeOtaManager:
                             fail_reason,
                         )
                     else:
-                        final_status = f"Boot degraded on {running_slot}: {fail_reason}"
+                        formatted_reason = format_rollback_reason(fail_reason)
+                        final_status = f"Boot degraded on {running_slot}: {formatted_reason}"
                         is_success = False
                 else:
                     final_status = "Firmware written, but board did not reconnect within 45s"
@@ -328,20 +364,72 @@ class NodeOtaManager:
         return True
 
     async def async_watch_trial_qualification(
-        self, target_slot: str, expected_version: str, brand: str
-    ) -> None:
-        """Non-blocking background observer that watches the 30s ESP-IDF qualification window."""
+        self,
+        target_slot: str,
+        expected_version: str,
+        brand: str,
+        initial_verdict: dict[str, Any] | None = None,
+    ) -> bool:
+        """Observe the 30s ESP-IDF qualification window with live countdown progress."""
         _LOGGER.info(
-            "Starting non-blocking OTA trial qualification watcher for %s on %s (target: %s %s)",
+            "Starting OTA trial qualification watcher for %s on %s (target: %s %s)",
             self.node.mac,
             target_slot,
             brand,
             expected_version,
         )
+
+        if initial_verdict and initial_verdict.get("flash_status") == "verifying":
+            rem = initial_verdict.get("trial_remaining_s")
+            msg = (
+                f"Probation: Qualifying stability ({rem}s remaining)..."
+                if rem is not None and rem > 0
+                else "Probation: Qualifying stability..."
+            )
+            self._dispatch_progress(OtaState.VERIFYING_SLOT, 100.0, msg)
+
         watch_start = time.monotonic()
-        # Watch up to 45 seconds (30s trial + 15s grace margin)
-        while time.monotonic() - watch_start < 45.0:
-            await asyncio.sleep(5.0)
+        # Watch up to 60 seconds (extended probation window)
+        while time.monotonic() - watch_start < 60.0:
+            if self._trial_sealed:
+                _LOGGER.info("Trial stability sealed via fast-track event for %s", self.node.mac)
+                await self.node.async_clear_rollback_alert()
+                if self.node.hub:
+                    self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
+                return True
+
+            if self._trial_rollback_reason is not None:
+                fail_reason = self._trial_rollback_reason
+                formatted_reason = format_rollback_reason(fail_reason)
+                self._dispatch_progress(
+                    OtaState.FAILED,
+                    100.0,
+                    f"Update rolled back: {formatted_reason}. Reverted to safe partition",
+                )
+                return False
+
+            try:
+                await asyncio.wait_for(self._trial_event.wait(), timeout=2.0)
+                self._trial_event.clear()
+            except asyncio.TimeoutError:
+                pass
+
+            if self._trial_sealed:
+                await self.node.async_clear_rollback_alert()
+                if self.node.hub:
+                    self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
+                return True
+
+            if self._trial_rollback_reason is not None:
+                fail_reason = self._trial_rollback_reason
+                formatted_reason = format_rollback_reason(fail_reason)
+                self._dispatch_progress(
+                    OtaState.FAILED,
+                    100.0,
+                    f"Update rolled back: {formatted_reason}. Reverted to safe partition",
+                )
+                return False
+
             try:
                 verdict = await self.node.async_request_advanced_telemetry(
                     subpath="flash", timeout=TELEMETRY_RPC_TIMEOUT_SEC, force=True, is_verdict_query=True
@@ -349,6 +437,7 @@ class NodeOtaManager:
                 flash_status = verdict.get("flash_status")
                 fail_reason = verdict.get("fail_reason", "none")
                 running_slot = verdict.get("running_slot")
+                trial_remaining_s = verdict.get("trial_remaining_s")
 
                 if flash_status == "verified" and running_slot == target_slot:
                     _LOGGER.info(
@@ -359,7 +448,7 @@ class NodeOtaManager:
                     await self.node.async_clear_rollback_alert()
                     if self.node.hub:
                         self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
-                    return
+                    return True
 
                 if flash_status == "rolled_back" or (running_slot and running_slot != target_slot):
                     _LOGGER.error(
@@ -369,17 +458,31 @@ class NodeOtaManager:
                         running_slot,
                         fail_reason,
                     )
-                    self.node.async_persist_firmware_state(
-                        active_slot=running_slot,
-                    )
+                    reverted_slot = running_slot or "ota_0"
+                    self.node.async_persist_firmware_state(active_slot=reverted_slot)
                     await self.node.async_set_rollback_alert(
-                        reverted_slot=running_slot or "ota_0",
+                        reverted_slot=reverted_slot,
                         attempted_version=expected_version,
                         reason=fail_reason if fail_reason != "none" else "ota_rollback_triggered",
                     )
+                    formatted_reason = format_rollback_reason(fail_reason)
+                    self._dispatch_progress(
+                        OtaState.FAILED,
+                        100.0,
+                        f"Update rolled back: {formatted_reason}. Reverted to {reverted_slot}",
+                    )
                     if self.node.hub:
                         self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
-                    return
+                    return False
+
+                if flash_status == "verifying" and running_slot == target_slot:
+                    rem = trial_remaining_s
+                    msg = (
+                        f"Probation: Qualifying stability ({rem}s remaining)..."
+                        if rem is not None and rem > 0
+                        else "Probation: Qualifying stability..."
+                    )
+                    self._dispatch_progress(OtaState.VERIFYING_SLOT, 100.0, msg)
 
             except Exception as err:
                 _LOGGER.debug(
@@ -392,3 +495,4 @@ class NodeOtaManager:
             "Trial qualification watch for %s reached deadline without explicit rollback or verification",
             self.node.mac,
         )
+        return False

@@ -23,6 +23,7 @@ from ..const import (
     PROBE_TIMEOUT_EXTENDED,
     PROBE_TIMEOUT_HYDRATION,
     TELEMETRY_RPC_TIMEOUT_SEC,
+    format_rollback_reason,
 )
 from ..net.github_client import (
     GitHubReleaseManager,
@@ -529,6 +530,7 @@ class OpenHVACNodeController:
                 return
 
             evt_type = (data.get("event") or data.get("event_type") or "").lower()
+            self.ota.handle_lifecycle_event(evt_type, data)
             if evt_type == "ota_rollback":
                 self.hass.async_create_task(
                     self.async_set_rollback_alert(
@@ -755,7 +757,7 @@ class OpenHVACNodeController:
                     "device_name": f"{self.brand.title()} OpenHVAC ({mac_suffix(self.mac)})",
                     "attempted_version": alert.get("attempted_version", "unknown"),
                     "reverted_slot": alert.get("reverted_slot", "ota_0"),
-                    "reason": alert.get("reason", "ota_rollback_triggered"),
+                    "reason": format_rollback_reason(alert.get("reason", "ota_rollback_triggered")),
                 },
             )
 

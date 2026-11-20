@@ -151,3 +151,25 @@ LEGACY_DIAGNOSTIC_ENTITY_SUFFIXES: Final = (
     "_connected_ssid",
 )
 
+# Silicon Crash Reasons & Diagnostic Formatting Engine
+SILICON_CRASH_REASONS: Final[dict[str, str]] = {
+    "panic_crash": "Software Crash (Panic / Exception)",
+    "interrupt_watchdog": "Interrupt Watchdog Timeout (ISR hang)",
+    "task_watchdog": "Task Watchdog Timeout (FreeRTOS lockup)",
+    "other_watchdog": "Hardware Watchdog Reset",
+    "supply_brownout": "Power Supply Voltage Dip (Brownout)",
+    "wifi_timeout": "Wi-Fi Reachability Timeout",
+    "bootloop_detected": "Consecutive Crash Threshold Exceeded",
+    "manual_rollback": "User-Requested Rollback",
+    "ota_rollback_triggered": "Trial Qualification Rollback",
+}
+
+
+def format_rollback_reason(reason: str | None) -> str:
+    """Format canonical firmware rollback cause into user-friendly diagnostic text."""
+    if not reason or str(reason).lower() in ("none", "unknown", ""):
+        return "Unknown Fault"
+    clean = str(reason).lower().strip()
+    return SILICON_CRASH_REASONS.get(clean, clean.replace("_", " ").title())
+
+

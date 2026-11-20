@@ -33,10 +33,26 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
 
   const friendlyBrand = getFriendlyBrand(node.brand);
 
-  // Sourced strictly from live telemetry snapshot (openhvac_core driver_lib) - zero hardcoded fallback guesses
+  const brandDescriptor = React.useMemo(() => {
+    return node.available_brand_descriptors?.find(
+      (d) => d.key.toLowerCase() === node.brand?.toLowerCase()
+    );
+  }, [node.available_brand_descriptors, node.brand]);
+
+  const defaultDriverMap: Record<string, string> = {
+    mitsubishi: "MitsubishiCN105 (UART2)",
+    daikin: "DaikinS21 (UART2)",
+    midea: "MideaUART (UART2)",
+    panasonic: "PanasonicCZ (UART2)",
+    hisense: "HisenseUART (UART2)",
+  };
+
   const hvacDriver =
     node.advanced_telemetry?.driver_lib ||
-    (node.is_online !== false ? "Awaiting Telemetry..." : "Offline");
+    node.advanced_telemetry?.driver ||
+    node.advanced_telemetry?.recipe ||
+    defaultDriverMap[node.brand?.toLowerCase() || ""] ||
+    (brandDescriptor?.port ? `${brandDescriptor.port} (UART2)` : (node.is_online !== false ? "UART2 Driver" : "Offline"));
 
   const commitTag = React.useMemo(() => {
     if (
@@ -169,25 +185,29 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
           title="Pre-Flight System & Safety Readiness"
         />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {/* Tile 1: 3V3 Supply Rail */}
+          {/* Tile 1: MCU Rail Voltage */}
           <MetricTile
             icon={
               <Zap
                 className={`h-3.5 w-3.5 ${
-                  voltage.isFault ? "text-rose-400" : "text-emerald-400"
+                  voltage.isFault || voltage.health.status === "critical"
+                    ? "text-rose-400"
+                    : "text-emerald-400"
                 }`}
               />
             }
-            label="3V3 Rail Voltage"
+            label="MCU Rail Voltage"
             value={
               <div className="flex items-center gap-2">
                 <span>{voltage.raw}</span>
                 {node.is_online !== false && voltage.health.label !== "Offline" && (
                   <span
-                    className={`text-[11px] px-1.5 py-0.5 rounded font-sans font-medium ${
-                      voltage.isFault
-                        ? "bg-rose-500/20 text-rose-300"
-                        : "bg-emerald-500/10 text-emerald-400"
+                    className={`text-[11px] px-1.5 py-0.5 rounded font-sans font-semibold border ${
+                      voltage.isFault || voltage.health.status === "critical"
+                        ? "bg-rose-500/20 text-rose-300 border-rose-500/30"
+                        : voltage.health.status === "warning" && voltage.health.label !== "OK"
+                        ? "bg-amber-500/20 text-amber-300 border-amber-500/30"
+                        : "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
                     }`}
                   >
                     {voltage.health.label}

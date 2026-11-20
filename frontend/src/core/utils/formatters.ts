@@ -87,7 +87,7 @@ export interface VoltageHealthInfo {
 }
 
 /**
- * Audit 3.3V power supply rail for hardware stability.
+ * Audit MCU power supply rail (3.3V) for hardware stability.
  */
 export function getVoltageHealth(
   voltsInput: string | number | null | undefined,
@@ -100,16 +100,19 @@ export function getVoltageHealth(
   if (isNaN(v)) {
     return { status: "normal", label: "Offline", volts: null, badgeClass: "text-ha-muted" };
   }
+  if (isFault) {
+    return { status: "critical", label: "Fault", volts: v, badgeClass: "text-rose-400 font-bold" };
+  }
   if (v >= 3.15 && v <= 3.45) {
-    return { status: "normal", label: `${v.toFixed(2)}V`, volts: v, badgeClass: "text-emerald-400" };
+    return { status: "normal", label: "OK", volts: v, badgeClass: "text-emerald-400 font-semibold" };
   }
   if (v >= 3.0 && v <= 3.6) {
-    return { status: "warning", label: `${v.toFixed(2)}V (Marginal)`, volts: v, badgeClass: "text-amber-400" };
+    return { status: "warning", label: "Fault", volts: v, badgeClass: "text-rose-400 font-bold" };
   }
-  if (isFault === false && v < 1.0) {
-    return { status: "warning", label: `${v.toFixed(2)}V (Bench)`, volts: v, badgeClass: "text-amber-400" };
+  if (v < 1.0) {
+    return { status: "warning", label: "Bench", volts: v, badgeClass: "text-amber-400" };
   }
-  return { status: "critical", label: `${v.toFixed(2)}V (Fault)`, volts: v, badgeClass: "text-rose-400 font-bold" };
+  return { status: "critical", label: "Fault", volts: v, badgeClass: "text-rose-400 font-bold" };
 }
 
 export interface FormatTimestampOptions {

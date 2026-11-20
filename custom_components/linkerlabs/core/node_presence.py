@@ -80,7 +80,9 @@ class NodePresenceManager:
         if self._probe_fn is None and node is not None and hasattr(node, "async_request_advanced_telemetry"):
             async def _adapted_probe(timeout: float) -> bool:
                 try:
-                    res = await node.async_request_advanced_telemetry(timeout=timeout, force=True, caller_is_probe=True)
+                    res = await node.async_request_advanced_telemetry(
+                        subpath="system", timeout=timeout, force=True, caller_is_probe=True
+                    )
                     return bool(res and not res.get("_cached"))
                 except Exception:
                     return False

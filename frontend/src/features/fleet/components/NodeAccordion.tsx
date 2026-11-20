@@ -315,14 +315,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
             )}
 
             {/* Section 1: Hardware & Bus Diagnostics Grid */}
-            <div>
-              <SectionHeader
-                icon={<Activity className="h-4 w-4 text-sky-400" />}
-                title="Hardware & Bus Diagnostics"
-                className="mb-3"
-              />
-              <NodeDiagnosticsGrid node={node} />
-            </div>
+            <NodeDiagnosticsGrid node={node} />
 
             {/* Section 2: Reusable Firmware Flashing Control */}
             <div className="pt-3 border-t border-ha-border overflow-visible">

@@ -76,18 +76,21 @@ export function useNodeTelemetry(
     const health = getVoltageHealth(telemVoltage, isPowerFault);
     const validVoltage = telemVoltage != null
       ? `${telemVoltage.toFixed(2)} V`
-      : (isOnline ? "3.30 V" : "—");
+      : "—";
 
     // 2. Physical HVAC Comm Bus (Direct from Telemetry RPC)
     const cableDisconnected = isOnline && telem.cable_disconnected === true;
     const polarityReversed = isOnline && telem.polarity_reversed === true;
-    const busPort = telem.driver_lib ? `UART2 (${telem.driver_lib})` : (isOnline ? "UART2 (CN105/S21)" : "Offline");
+    const hvacLibVersion = telem.hvac_lib_version || telem.driver_lib;
+    const busPort = hvacLibVersion
+      ? `UART2 (v${hvacLibVersion})`
+      : (isOnline ? "UART2" : "—");
     const isBusHealthy = isOnline && !cableDisconnected && !polarityReversed;
 
     // 3. MCU Silicon Stability (Direct from Telemetry RPC)
-    const resetReason = telem.reset_reason || "Power On";
-    const bootCount = telem.boot_count != null ? String(telem.boot_count) : "1";
-    const activeSlot = telem.running_slot || node.active_slot || "ota_0";
+    const resetReason = telem.reset_reason || "—";
+    const bootCount = telem.boot_count != null ? String(telem.boot_count) : "—";
+    const activeSlot = telem.running_slot || node.active_slot || "—";
     const dieTemp = telem.internal_temp_c != null ? `${Number(telem.internal_temp_c).toFixed(1)} °C` : null;
     const freeHeapKb = telem.free_heap_kb != null ? Math.round(Number(telem.free_heap_kb)) : null;
     const minHeapKb = telem.min_heap_kb != null ? Math.round(Number(telem.min_heap_kb)) : null;

@@ -29,30 +29,14 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
   const { hasUpdate, targetVersion } = useNodeUpdateStatus(node);
   const displayVersion = node.installed_version
     ? (node.installed_version.startsWith("v") ? node.installed_version : `v${node.installed_version}`)
-    : "v1.0.0";
+    : "—";
 
-  const friendlyBrand = getFriendlyBrand(node.brand);
+  const friendlyBrand = node.brand ? getFriendlyBrand(node.brand) : "—";
 
-  const brandDescriptor = React.useMemo(() => {
-    return node.available_brand_descriptors?.find(
-      (d) => d.key.toLowerCase() === node.brand?.toLowerCase()
-    );
-  }, [node.available_brand_descriptors, node.brand]);
-
-  const defaultDriverMap: Record<string, string> = {
-    mitsubishi: "MitsubishiCN105 (UART2)",
-    daikin: "DaikinS21 (UART2)",
-    midea: "MideaUART (UART2)",
-    panasonic: "PanasonicCZ (UART2)",
-    hisense: "HisenseUART (UART2)",
-  };
-
-  const hvacDriver =
-    node.advanced_telemetry?.driver_lib ||
-    node.advanced_telemetry?.driver ||
-    node.advanced_telemetry?.recipe ||
-    defaultDriverMap[node.brand?.toLowerCase() || ""] ||
-    (brandDescriptor?.port ? `${brandDescriptor.port} (UART2)` : (node.is_online !== false ? "UART2 Driver" : "Offline"));
+  const hvacLibVersion =
+    node.advanced_telemetry?.hvac_lib_version ||
+    node.advanced_telemetry?.driver_lib;
+  const hvacDriverDisplay = hvacLibVersion ? `v${hvacLibVersion}` : "—";
 
   const commitTag = React.useMemo(() => {
     if (
@@ -66,12 +50,6 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
       node.advanced_telemetry.git_commit !== "unknown"
     ) {
       return String(node.advanced_telemetry.git_commit).slice(0, 7);
-    }
-    if (node.latest_release_info?.tag) {
-      return node.latest_release_info.tag;
-    }
-    if (node.mac_suffix) {
-      return `#${node.mac_suffix}`;
     }
     return "—";
   }, [node]);
@@ -106,9 +84,11 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
             icon={<Cpu className="h-3.5 w-3.5 text-sky-400" />}
             label="HVAC Firmware Engine"
             badge={
-              <span className="font-mono text-[11px] uppercase font-semibold px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/25">
-                {node.brand}
-              </span>
+              node.brand ? (
+                <span className="font-mono text-[11px] uppercase font-semibold px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/25">
+                  {node.brand}
+                </span>
+              ) : undefined
             }
             value={<span className="font-bold">{friendlyBrand}</span>}
             subValue={
@@ -116,12 +96,12 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
                 Driver:{" "}
                 <span
                   className={
-                    node.advanced_telemetry?.driver_lib
+                    hvacLibVersion
                       ? "text-sky-300 font-medium"
                       : "text-ha-muted"
                   }
                 >
-                  {hvacDriver}
+                  {hvacDriverDisplay}
                 </span>
               </span>
             }
@@ -159,13 +139,13 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
             label="PCB Revision"
             badge={
               <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-ha-card-subtle text-ha-text border border-ha-border font-medium">
-                {node.board_rev || "Rev 1.0"}
+                {node.board_rev || "—"}
               </span>
             }
-            value={node.model || "OpenHVAC Controller"}
+            value={node.model || "—"}
             subValue={
               <span>
-                MAC: <span className="text-ha-text font-medium">{node.mac}</span>
+                MAC: <span className="text-ha-text font-medium">{node.mac || "—"}</span>
                 {silicon.dieTemp && (
                   <>
                     {" • "}
@@ -244,7 +224,13 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
                 )}
               </div>
             }
-            subValue={`Target: ${silicon.activeSlot === "ota_0" ? "ota_1" : "ota_0"}`}
+            subValue={
+              silicon.activeSlot === "ota_0"
+                ? "Target: ota_1"
+                : silicon.activeSlot === "ota_1"
+                ? "Target: ota_0"
+                : undefined
+            }
           />
 
           {/* Tile 4: HVAC Bus Cable */}

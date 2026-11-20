@@ -180,11 +180,21 @@ export const BrandBadge: React.FC<{
 );
 
 export const VersionBadge: React.FC<{
-  version: string;
+  version?: string | null;
   hasUpdate?: boolean;
   className?: string;
 }> = ({ version, hasUpdate = false, className = "" }) => {
-  const raw = version || "1.0.0";
+  if (!version) {
+    return (
+      <Badge
+        variant="outline"
+        className={`border-ha-border text-ha-muted ${className}`}
+      >
+        —
+      </Badge>
+    );
+  }
+  const raw = version;
   const withoutPrefix = raw.includes("/") ? raw.split("/").pop()! : raw;
   const clean = withoutPrefix.replace(/^v/, "");
   return (

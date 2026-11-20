@@ -139,7 +139,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
             <Badge
               variant="outline"
               className="bg-rose-500/15 text-rose-300 border-rose-500/40 text-[11px] font-semibold animate-pulse flex items-center gap-1"
-              title={`Rollback detected: reverted to ${node.rollback_alert?.reverted_slot || "ota_0"}`}
+              title={`Rollback detected: reverted to ${node.rollback_alert?.reverted_slot || "—"}`}
             >
               <AlertOctagon className="h-3 w-3 text-rose-400" />
               <span className="hidden xs:inline">Rollback</span>
@@ -192,13 +192,13 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
                   <span className="font-semibold text-rose-200">Firmware Rollback Detected:</span>{" "}
                   Version{" "}
                   <span className="font-mono font-medium text-rose-100">
-                    {node.rollback_alert?.attempted_version || "target version"}
+                    {node.rollback_alert?.attempted_version || "—"}
                   </span>{" "}
                   failed to boot and rolled back to{" "}
                   <span className="font-mono font-medium text-rose-100">
-                    {node.rollback_alert?.reverted_slot || "ota_0"}
+                    {node.rollback_alert?.reverted_slot || "—"}
                   </span>{" "}
-                  ({node.rollback_alert?.reason || "bootloop_detected"}).
+                  ({node.rollback_alert?.reason || "unknown"}).
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">

@@ -553,15 +553,34 @@ class OpenHVACNodeController:
                 )
             elif evt_type == "profile_matched":
                 async_clear_node_issue(self.hass, self, OpenHVACIssue.HARDWARE_PROFILE_MISMATCH)
+            elif evt_type == "bus_disconnected":
+                if self._telemetry.advanced_telemetry is None:
+                    self._telemetry.advanced_telemetry = {}
+                bus_status = data.get("bus_status") or data.get("reason") or "cable_disconnected"
+                self._telemetry.advanced_telemetry["bus_status"] = bus_status
+                self._telemetry.cable_disconnected = True
+                async_raise_node_issue(
+                    self.hass,
+                    self,
+                    OpenHVACIssue.BUS_DISCONNECTED,
+                    placeholders={
+                        "device_name": f"{self.brand.title()} OpenHVAC ({mac_suffix(self.mac)})",
+                    },
+                )
+                self.async_notify_listeners()
             elif evt_type in ("bus_connected", "bus_link"):
+                async_clear_node_issue(self.hass, self, OpenHVACIssue.BUS_DISCONNECTED)
+                if self._telemetry.advanced_telemetry is None:
+                    self._telemetry.advanced_telemetry = {}
+                self._telemetry.cable_disconnected = False
                 if (
                     str(data.get("polarity_inverted", "")).lower() in ("true", "1")
                     or data.get("reason") == "polarity_inverted"
                 ):
-                    if self._telemetry.advanced_telemetry is None:
-                        self._telemetry.advanced_telemetry = {}
                     self._telemetry.advanced_telemetry["bus_status"] = "polarity_inverted"
-                    self.async_notify_listeners()
+                else:
+                    self._telemetry.advanced_telemetry["bus_status"] = data.get("bus_status") or "synced"
+                self.async_notify_listeners()
 
         self._unsub_event = self.hass.bus.async_listen("esphome.openhvac_event", _handle_openhvac_event)
         self._unsub_event_direct = self.hass.bus.async_listen("openhvac_event", _handle_openhvac_event)

@@ -114,6 +114,12 @@ All asynchronous subsystems must be governed by explicit, strictly-typed Finite 
 3. **1:1 WebSocket Contract Synchronization**:
    * Any state broadcasted over WebSockets must be strictly typed in both backend Python (`StrEnum`) and frontend TypeScript (`types.ts`). Divergent states (e.g. backend emitting `"reconnecting"` without frontend schema representation) are strictly prohibited.
 
+### 2.7 Zero Synthetic Fallbacks & Authoritative Hardware Telemetry (STRICT MANDATE)
+* **Zero Client-Side Speculation or Guessing**: Under no circumstances should frontend components, UI formatters, or backend adapters invent, fabricate, or hardcode synthetic fallback values when telemetry or hardware attributes are missing, uncalibrated, offline, or awaiting initial fetch.
+* **Strict Missing Indicator (`—`)**: If a hardware metric, version, voltage, driver identity, MAC, commit, or partition slot is not provided by the physical node or its authoritative release manifest, the UI must strictly render a neutral em-dash placeholder (`"—"`) rather than speculating.
+* **Zero Fallback Dictionaries**: Never create or use hardcoded client-side dictionaries or speculative fallback strings (e.g. `defaultDriverMap`, hardcoded `"3.30 V"`, fabricated `"v1.0.0"`, fake `"Power On"` reset reasons, or speculative driver strings like `"MitsubishiCN105 (UART2)"`).
+* **Telemetry Integrity & Hardware Trust**: The UI is a transparent window into authentic ESP32 hardware telemetry. Fabricating fallbacks masks firmware serialization bugs and violates zero-trust hardware diagnostics.
+
 ---
 
 ## 3. Codebase Structure Standards
@@ -237,5 +243,6 @@ docker start ha-dev
 - [ ] No standard update/select entities registered (Platform.UPDATE and Platform.SELECT eliminated; firmware management is 100% exclusive to LinkerLabs UI/WebSockets).
 - [ ] Maintenance actions (restart, rollback) are isolated from OTA firmware flashing and never inflate `ota_in_progress`.
 - [ ] WebSocket event schemas and state names match 1:1 between Python StrEnums and frontend TypeScript types.
+- [ ] Zero synthetic fallbacks: missing telemetry/version fields strictly render "—" rather than hardcoded mock strings or fallback dictionaries.
 - [ ] Any Preact compatibility issues or pattern conflicts are immediately announced to the user.
 - [ ] **NO autonomous git commits or git pushes performed.**

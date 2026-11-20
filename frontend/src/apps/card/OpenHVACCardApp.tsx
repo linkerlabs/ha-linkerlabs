@@ -100,14 +100,16 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
       : attrs.in_progress || (targetEntity && submitting[targetEntity])
   );
 
-  const currentBrand = (matchedNode ? matchedNode.brand : attrs.current_brand || "mitsubishi").toLowerCase();
+  const currentBrand = (matchedNode ? matchedNode.brand : attrs.current_brand || "").toLowerCase();
   const currentVersion =
-    (matchedNode ? matchedNode.installed_version : attrs.installed_version) || "v1.0.0";
+    (matchedNode ? matchedNode.installed_version : attrs.installed_version) || "—";
   const latestVersion =
     (matchedNode ? matchedNode.latest_version : attrs.latest_version) || currentVersion;
 
-  const hwRevision = matchedNode ? `Rev ${matchedNode.board_rev}` : attrs.hw_revision || "Rev 1.0";
-  const activeSlot = matchedNode ? matchedNode.active_slot : attrs.active_partition || "ota_0";
+  const hwRevision = matchedNode
+    ? (matchedNode.board_rev ? `Rev ${matchedNode.board_rev}` : "—")
+    : (attrs.hw_revision ? `Rev ${attrs.hw_revision}` : "—");
+  const activeSlot = matchedNode ? (matchedNode.active_slot || "—") : (attrs.active_partition || "—");
   const statusMessage =
     (matchedNode ? matchedNode.status_message : attrs.status_message) ||
     (isFlashing ? `Flashing target partition (${progress}%)...` : "Idle");
@@ -117,7 +119,7 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
       ? matchedNode.available_brands
       : attrs.available_brands && attrs.available_brands.length > 0
       ? attrs.available_brands
-      : [currentBrand];
+      : currentBrand ? [currentBrand] : [];
 
   const availableVersions =
     (matchedNode && matchedNode.available_versions && matchedNode.available_versions.length > 0)

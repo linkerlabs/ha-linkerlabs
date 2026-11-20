@@ -309,3 +309,51 @@ async def test_event_driven_profile_mismatch_and_matched(mock_hass: Any, node: O
             node,
             OpenHVACIssue.HARDWARE_PROFILE_MISMATCH,
         )
+
+
+@pytest.mark.asyncio
+async def test_event_driven_bus_disconnected_and_connected(mock_hass: Any, node: OpenHVACNodeController):
+    """Verify bus_disconnected raises repair issue and bus_connected clears it."""
+    from custom_components.linkerlabs.core.repairs import OpenHVACIssue
+    from unittest.mock import patch
+
+    await node.async_setup()
+
+    # 1. Bus disconnected (timeout)
+    with patch("custom_components.linkerlabs.core.node.async_raise_node_issue") as mock_raise:
+        await mock_hass.bus.async_fire(
+            "openhvac_event",
+            {
+                "mac": "A0:A3:B3:97:4B:30",
+                "event": "bus_disconnected",
+                "reason": "timeout",
+                "bus_status": "timeout",
+            },
+        )
+        await asyncio.sleep(0.01)
+        mock_raise.assert_called_once()
+        args, kwargs = mock_raise.call_args
+        assert args[1] == node
+        assert args[2] == OpenHVACIssue.BUS_DISCONNECTED
+        assert node.telemetry.cable_disconnected is True
+        assert node.advanced_telemetry.get("bus_status") == "timeout"
+
+    # 2. Bus reconnected
+    with patch("custom_components.linkerlabs.core.node.async_clear_node_issue") as mock_clear:
+        await mock_hass.bus.async_fire(
+            "openhvac_event",
+            {
+                "mac": "A0:A3:B3:97:4B:30",
+                "event": "bus_connected",
+                "reason": "active",
+                "bus_status": "synced",
+            },
+        )
+        await asyncio.sleep(0.01)
+        mock_clear.assert_called_once_with(
+            mock_hass,
+            node,
+            OpenHVACIssue.BUS_DISCONNECTED,
+        )
+        assert node.telemetry.cable_disconnected is False
+        assert node.advanced_telemetry.get("bus_status") == "synced"

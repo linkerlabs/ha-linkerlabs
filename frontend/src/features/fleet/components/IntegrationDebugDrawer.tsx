@@ -237,24 +237,24 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
           <div className="space-y-0.5">
             <InspectorRow
               label="Identity Source"
-              value={telem.identity_source || "Factory NVS"}
+              value={telem.identity_source || "—"}
               title={telem.identity_source}
             />
             <InspectorRow
               label="Hardware SKU"
-              value={telem.hw_sku || "OH-ESP32-R10"}
+              value={telem.hw_sku || "—"}
             />
             <InspectorRow
               label="Mfg Batch / CRC"
-              value={`${telem.mfg_batch || "2026-W46"} (${telem.identity_crc || "0x6732"})`}
+              value={telem.mfg_batch || telem.identity_crc ? `${telem.mfg_batch || "—"} (${telem.identity_crc || "—"})` : "—"}
             />
             <InspectorRow
               label="Vref Cal / Divider"
-              value={`${telem.cal_vref ?? 1100} mV / ${telem.adc_divider ?? "2.000"}`}
+              value={telem.cal_vref != null || telem.adc_divider != null ? `${telem.cal_vref ?? "—"} mV / ${telem.adc_divider ?? "—"}` : "—"}
             />
             <InspectorRow
               label="Hardware Rev"
-              value={node.board_rev || "Rev 1.0"}
+              value={node.board_rev || "—"}
             />
           </div>
         </div>
@@ -324,16 +324,16 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
             />
             <InspectorRow
               label="Active Partition"
-              value={node.active_slot || telem.active_slot || "ota_0"}
+              value={node.active_slot || telem.active_slot || "—"}
               status="warning"
             />
             <InspectorRow
               label="Boot Count"
-              value={telem.boot_count ?? 1}
+              value={telem.boot_count != null ? telem.boot_count : "—"}
             />
             <InspectorRow
               label="Reset Reason"
-              value={telem.reset_reason || "Power On"}
+              value={telem.reset_reason || "—"}
             />
           </div>
         </div>
@@ -372,9 +372,9 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
               status={telem.profile_mismatch ? "error" : "normal"}
             />
             <InspectorRow
-              label="Driver Lib"
-              value={telem.driver_lib || "MitsubishiCN105"}
-              title={telem.driver_lib}
+              label="HVAC Lib Version"
+              value={telem.hvac_lib_version || telem.driver_lib || "—"}
+              title={telem.hvac_lib_version || telem.driver_lib}
             />
           </div>
         </div>

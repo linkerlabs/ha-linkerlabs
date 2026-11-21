@@ -9,7 +9,6 @@ export interface ManualOtaUploadState {
   inspection: InspectedBinary | null;
   isInspecting: boolean;
   isUploading: boolean;
-  isFlashing: boolean;
   uploadProgress: number;
   error: string | null;
   successMessage: string | null;
@@ -23,7 +22,6 @@ export function useManualOtaUpload(node: FleetNode | null, onCompleted?: () => v
   const [inspection, setInspection] = useState<InspectedBinary | null>(null);
   const [isInspecting, setIsInspecting] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  const [isFlashing, setIsFlashing] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -56,7 +54,6 @@ export function useManualOtaUpload(node: FleetNode | null, onCompleted?: () => v
     setSuccessMessage(null);
     setUploadProgress(0);
     setIsUploading(false);
-    setIsFlashing(false);
   }, []);
 
   const handleUploadAndFlash = useCallback(async () => {
@@ -125,10 +122,6 @@ export function useManualOtaUpload(node: FleetNode | null, onCompleted?: () => v
         xhr.send(formData);
       });
 
-      setIsUploading(false);
-      setIsFlashing(true);
-      setSuccessMessage("Binary staged on Home Assistant. Triggering LAN OTA update...");
-
       // 3. Trigger manual flash via WebSocket RPC
       const rpcResult = await callRpc<{ success: boolean; status?: string }>(hass, {
         type: "linkerlabs/fleet/flash_manual",
@@ -140,17 +133,17 @@ export function useManualOtaUpload(node: FleetNode | null, onCompleted?: () => v
         throw new Error("Failed to initiate OTA flashing task on node");
       }
 
-      setSuccessMessage("Flashing started. Monitoring live stream over LAN port 3232...");
       await fetchFleet(true);
 
+      // Hand off to the card's existing live flashing flow
       if (onCompleted) {
         onCompleted();
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       setError(msg);
+    } finally {
       setIsUploading(false);
-      setIsFlashing(false);
     }
   }, [file, inspection, node, hass, fetchFleet, onCompleted]);
 
@@ -159,7 +152,6 @@ export function useManualOtaUpload(node: FleetNode | null, onCompleted?: () => v
     inspection,
     isInspecting,
     isUploading,
-    isFlashing,
     uploadProgress,
     error,
     successMessage,

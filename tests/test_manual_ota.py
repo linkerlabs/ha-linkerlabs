@@ -67,12 +67,22 @@ def make_dummy_esp32_bin(
 def test_validate_valid_linkerlabs_binary():
     """Verify that a legitimate linkerlabs.openhvac binary passes validation."""
     data = make_dummy_esp32_bin(project_name="linkerlabs.openhvac", version="2.0.1", brand="mitsubishi")
-    meta = validate_esp32_binary(data)
+    meta = validate_esp32_binary(data, filename="openhvac-mitsubishi-v2.0.1.ota.bin")
     assert meta["project_name"] == "linkerlabs.openhvac"
     assert meta["version"] == "2.0.1"
     assert meta["brand"] == "mitsubishi"
     assert "Nov 21 2026" in meta["build_timestamp"]
     assert len(meta["file_sha256"]) == 64
+
+
+def test_validate_rejects_non_ota_extension():
+    """Verify that non-.ota.bin files are rejected."""
+    data = make_dummy_esp32_bin(project_name="linkerlabs.openhvac", version="2.0.1")
+    with pytest.raises(ValueError, match="Invalid file extension"):
+        validate_esp32_binary(data, filename="firmware.bin")
+
+    with pytest.raises(ValueError, match="Invalid file extension"):
+        validate_esp32_binary(data, filename="firmware.factory.bin")
 
 
 def test_validate_valid_openhvac_canonical_name():

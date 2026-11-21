@@ -39,6 +39,21 @@ function cleanNullTermString(view: DataView, offset: number, maxLen: number): st
 export async function inspectBinary(file: File): Promise<InspectedBinary> {
   const fileSize = file.size;
 
+  // 0. Strict File Extension Gate (Enforce .ota.bin only)
+  if (!file.name.toLowerCase().endsWith(".ota.bin")) {
+    return {
+      isValid: false,
+      projectName: "unknown",
+      version: "unknown",
+      brand: "unknown",
+      buildTimestamp: "unknown",
+      idfVersion: "unknown",
+      elfSha256: "—",
+      fileSize,
+      rejectionReason: `Invalid file extension ('${file.name}'). Only differential OTA images ending strictly in '.ota.bin' are permitted (e.g. 'openhvac-mitsubishi-0.1.0.ota.bin'). Factory binaries (.bin) cannot be flashed over LAN.`,
+    };
+  }
+
   // 1. Size Constraints Gate
   if (fileSize < 256) {
     return {

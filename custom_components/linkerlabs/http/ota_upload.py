@@ -38,6 +38,7 @@ class OpenHVACManualOtaUploadView(HomeAssistantView):
 
         binary_data = bytearray()
         content_type = request.content_type.lower()
+        filename: str | None = None
 
         try:
             if "multipart" in content_type:
@@ -47,6 +48,7 @@ class OpenHVACManualOtaUploadView(HomeAssistantView):
                     if field is None:
                         break
                     if field.name == "file":
+                        filename = getattr(field, "filename", None)
                         while True:
                             chunk = await field.read_chunk(size=65536)
                             if not chunk:
@@ -58,6 +60,7 @@ class OpenHVACManualOtaUploadView(HomeAssistantView):
                                 )
             else:
                 # Direct octet-stream upload
+                filename = request.query.get("filename")
                 async for chunk in request.content.iter_chunked(65536):
                     binary_data.extend(chunk)
                     if len(binary_data) > MAX_OTA_BINARY_SIZE_BYTES:
@@ -73,7 +76,7 @@ class OpenHVACManualOtaUploadView(HomeAssistantView):
                 )
 
             # Stage and validate via ManualOtaManager
-            staged_info = await self.hub.manual_ota.async_stage_binary(bytes(binary_data))
+            staged_info = await self.hub.manual_ota.async_stage_binary(bytes(binary_data), filename=filename)
 
             return self.json(
                 {

@@ -1,5 +1,6 @@
 import React, { useRef, useState, DragEvent } from "react";
 import type { FleetNode } from "@/features/fleet";
+import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { OpenModal } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -40,13 +41,14 @@ export const ManualOtaModal: React.FC<ManualOtaModalProps> = ({
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const expandedNodes = useOpenHVACStore((s) => s.expandedNodes);
+  const toggleAccordion = useOpenHVACStore((s) => s.toggleAccordion);
 
   const {
     file,
     inspection,
     isInspecting,
     isUploading,
-    isFlashing,
     uploadProgress,
     error,
     successMessage,
@@ -54,7 +56,13 @@ export const ManualOtaModal: React.FC<ManualOtaModalProps> = ({
     handleClear,
     handleUploadAndFlash,
   } = useManualOtaUpload(node, () => {
-    // Keep modal open momentarily to show success or let user dismiss
+    // 1. Ensure node accordion is open so user sees live in-card progress
+    if (node && !expandedNodes.has(node.node_id)) {
+      toggleAccordion(node.node_id);
+    }
+    // 2. Seamless handoff: close modal immediately
+    handleClear();
+    onClose();
   });
 
   if (!node) return null;
@@ -95,14 +103,13 @@ export const ManualOtaModal: React.FC<ManualOtaModalProps> = ({
     !inspection.isValid ||
     isInspecting ||
     isUploading ||
-    isFlashing ||
     node.is_online === false;
 
   return (
     <OpenModal
       open={open}
       onOpenChange={(isOpen) => {
-        if (!isOpen && !isUploading && !isFlashing) {
+        if (!isOpen && !isUploading) {
           handleClear();
           onClose();
         }
@@ -136,7 +143,7 @@ export const ManualOtaModal: React.FC<ManualOtaModalProps> = ({
               handleClear();
               onClose();
             }}
-            disabled={isUploading || isFlashing}
+            disabled={isUploading}
             className="text-ha-muted hover:text-ha-text"
           >
             Cancel
@@ -152,12 +159,7 @@ export const ManualOtaModal: React.FC<ManualOtaModalProps> = ({
             {isUploading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin shrink-0" />
-                <span>Uploading ({uploadProgress}%)...</span>
-              </>
-            ) : isFlashing ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin shrink-0" />
-                <span>Flashing Node via LAN...</span>
+                <span>Uploading to Hub ({uploadProgress}%)...</span>
               </>
             ) : (
               <>
@@ -182,7 +184,7 @@ export const ManualOtaModal: React.FC<ManualOtaModalProps> = ({
         <input
           ref={fileInputRef}
           type="file"
-          accept=".bin,.ota.bin"
+          accept=".ota.bin"
           onChange={handleInputChange as any}
           className="hidden"
         />
@@ -210,7 +212,7 @@ export const ManualOtaModal: React.FC<ManualOtaModalProps> = ({
             </div>
 
             <div className="text-xs text-ha-muted mt-1.5 max-w-sm">
-              Supports ESP32 differential <span className="font-mono text-ha-text">.ota.bin</span> or <span className="font-mono text-ha-text">.bin</span> (maximum 1.98 MB).
+              Supports ESP32 differential <span className="font-mono text-ha-text font-semibold">.ota.bin</span> images only (maximum 1.98 MB).
             </div>
 
             <div className="mt-4 flex items-center gap-1.5 text-[11px] font-medium text-ha-muted bg-ha-card px-2.5 py-1 rounded-md border border-ha-border">
@@ -280,7 +282,7 @@ export const ManualOtaModal: React.FC<ManualOtaModalProps> = ({
                 </div>
               </div>
 
-              {!isUploading && !isFlashing && (
+              {!isUploading && (
                 <button
                   type="button"
                   onClick={handleClear}
@@ -349,18 +351,14 @@ export const ManualOtaModal: React.FC<ManualOtaModalProps> = ({
           </div>
         )}
 
-        {/* Upload & Flashing Progress */}
-        {(isUploading || isFlashing) && (
+        {/* Upload Progress */}
+        {isUploading && (
           <div className="space-y-2 pt-1 animate-in fade-in-50">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-ha-muted">
-                {isUploading ? "Uploading binary to Home Assistant..." : "Pushing to Port 3232..."}
-              </span>
-              <span className="font-mono font-semibold text-ha-primary">
-                {isUploading ? `${uploadProgress}%` : "Streaming"}
-              </span>
+              <span className="text-ha-muted">Uploading binary to Home Assistant hub...</span>
+              <span className="font-mono font-semibold text-ha-primary">{uploadProgress}%</span>
             </div>
-            <Progress value={isUploading ? uploadProgress : 100} className="h-2" />
+            <Progress value={uploadProgress} className="h-2" />
           </div>
         )}
 

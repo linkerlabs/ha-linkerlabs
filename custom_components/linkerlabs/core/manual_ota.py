@@ -58,7 +58,7 @@ def _clean_null_term_string(b: bytes) -> str:
     return b.split(b"\x00")[0].decode("utf-8", "replace").strip()
 
 
-def validate_esp32_binary(data: bytes) -> dict[str, Any]:
+def validate_esp32_binary(data: bytes, filename: str | None = None) -> dict[str, Any]:
     """
     Synchronously validate the low-level ESP-IDF application descriptor
     and OpenHVAC metadata in an ESP32 binary image.
@@ -66,6 +66,12 @@ def validate_esp32_binary(data: bytes) -> dict[str, Any]:
     Raises ValueError with a clear, user-facing error message if the binary is invalid,
     corrupt, oversized, or belongs to a foreign project.
     """
+    # 0. Strict Extension Check
+    if filename and not filename.lower().endswith(".ota.bin"):
+        raise ValueError(
+            f"Invalid file extension ('{filename}'). Only differential OTA images ending strictly in '.ota.bin' are accepted."
+        )
+
     file_size = len(data)
 
     # 1. Size Constraints Gate
@@ -170,9 +176,9 @@ class ManualOtaManager:
         self._staging_dir.mkdir(parents=True, exist_ok=True)
         return self._staging_dir
 
-    def _sync_stage_binary(self, data: bytes) -> StagedBinaryInfo:
+    def _sync_stage_binary(self, data: bytes, filename: str | None = None) -> StagedBinaryInfo:
         """Validate and write binary to disk inside executor thread."""
-        validated = validate_esp32_binary(data)
+        validated = validate_esp32_binary(data, filename=filename)
         staging_id = str(uuid.uuid4())
         staging_dir = self._ensure_staging_dir()
         target_path = staging_dir / f"{staging_id}.bin"
@@ -194,10 +200,10 @@ class ManualOtaManager:
         )
         return info
 
-    async def async_stage_binary(self, data: bytes) -> StagedBinaryInfo:
+    async def async_stage_binary(self, data: bytes, filename: str | None = None) -> StagedBinaryInfo:
         """Validate binary in executor and stage it to local cache."""
         self.prune_expired()
-        info = await self.hass.async_add_executor_job(self._sync_stage_binary, data)
+        info = await self.hass.async_add_executor_job(self._sync_stage_binary, data, filename)
         self._staged[info.staging_id] = info
         _LOGGER.info(
             "Staged manual OTA binary %s (%s, %s, %d bytes) to %s",

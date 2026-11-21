@@ -39,6 +39,7 @@ from .core.helpers import (
 from .core.hub import OpenHVACFleetHub
 from .core.models import LinkerLabsConfigData
 from .core.node import OpenHVACNodeController
+from .http.ota_upload import OpenHVACManualOtaUploadView
 from .websocket import async_setup_websocket
 
 _LOGGER = logging.getLogger(__name__)
@@ -152,7 +153,10 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     # 2. Register WebSocket API commands for fleet management
     async_setup_websocket(hass)
 
-    # 3. Register static path hosting for compiled Preact frontend cards and panel
+    # 3. Register HTTP upload view for manual OTA binaries
+    hass.http.register_view(OpenHVACManualOtaUploadView(hub))
+
+    # 4. Register static path hosting for compiled Preact frontend cards and panel
     dist_dir = Path(__file__).parent / "dist"
     if dist_dir.exists():
         await hass.http.async_register_static_paths(

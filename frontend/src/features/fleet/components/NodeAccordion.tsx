@@ -21,6 +21,7 @@ import {
   Terminal,
   AlertTriangle,
   AlertOctagon,
+  FileUp,
 } from "lucide-react";
 import { IntegrationDebugDrawer } from "./IntegrationDebugDrawer";
 import { useNodeUpdateStatus } from "../hooks/useNodeUpdateStatus";
@@ -287,6 +288,20 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
                 >
                   <Terminal className="h-4 w-4 text-emerald-400 shrink-0" />
                   <span className="truncate">Live Terminal</span>
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveModal("manual_ota", node);
+                  }}
+                  className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2"
+                  title="Upload and flash a custom or local .bin / .ota.bin image directly over LAN"
+                >
+                  <FileUp className="h-4 w-4 text-purple-400 shrink-0" />
+                  <span className="truncate">Manual Flash</span>
                 </Button>
               </div>
 

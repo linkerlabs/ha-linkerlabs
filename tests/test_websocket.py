@@ -24,6 +24,7 @@ from custom_components.linkerlabs.websocket.commands import (
 from custom_components.linkerlabs.websocket.handlers.firmware import (
     ws_acknowledge_rollback,
     ws_dismiss_rollback_alert,
+    ws_flash_manual,
     ws_flash_node,
     ws_reset_hvac_config,
     ws_set_hvac_polarity,
@@ -152,6 +153,36 @@ async def test_ws_flash_node_not_found():
     mock_connection.send_error.assert_called_once_with(
         4, "node_not_found", "No active LinkerLabs node found for ID 'unknown_node'"
     )
+
+
+@pytest.mark.asyncio
+async def test_ws_flash_manual_success():
+    """Test triggering manual firmware flash via websocket command."""
+    mock_hass = MagicMock()
+    mock_coord = MagicMock()
+    mock_coord.clean_mac = "974b30"
+    mock_coord.mac = "a0:a3:b3:97:4b:30"
+    mock_coord.async_flash_manual_binary = AsyncMock()
+
+    mock_hass.data = {DOMAIN: {"entry_123": mock_coord}}
+    mock_connection = MagicMock()
+
+    msg = {
+        "id": 5,
+        "type": "linkerlabs/fleet/flash_manual",
+        "entry_id": "entry_123",
+        "staging_id": "stage-uuid-456",
+    }
+
+    await ws_flash_manual(mock_hass, mock_connection, msg)
+
+    mock_connection.send_result.assert_called_once()
+    res = mock_connection.send_result.call_args[0][1]
+    assert res["success"] is True
+    assert res["status"] == "flashing_started"
+    mock_hass.async_create_task.assert_called_once()
+    coro = mock_hass.async_create_task.call_args[0][0]
+    coro.close()
 
 
 @pytest.mark.asyncio

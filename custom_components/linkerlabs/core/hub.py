@@ -26,6 +26,7 @@ from ..const import (
 from ..net.github_client import GitHubReleaseManager
 from ..net.terminal import OpenHVACTerminalManager
 from .helpers import async_get_unmanaged_openhvac_candidates, clean_mac
+from .manual_ota import ManualOtaManager
 from .models import LinkerLabsConfigData
 from .repairs import async_clear_all_node_issues
 
@@ -47,6 +48,7 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
         self.hass = hass
         self.github_manager = GitHubReleaseManager(hass)
         self.terminal_manager = OpenHVACTerminalManager(hass)
+        self.manual_ota = ManualOtaManager(hass)
         self._store = Store[dict[str, Any]](hass, STORAGE_METADATA_VERSION, STORAGE_METADATA_KEY)
         self._metadata: dict[str, dict[str, Any]] = {}
         self._nodes: dict[str, Any] = {}

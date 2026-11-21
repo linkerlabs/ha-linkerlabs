@@ -15,6 +15,7 @@ from .common import (
     WS_TYPE_BATCH_FLASH,
     WS_TYPE_CANCEL_FLASH,
     WS_TYPE_DISMISS_ROLLBACK_ALERT,
+    WS_TYPE_FLASH_MANUAL,
     WS_TYPE_FLASH_NODE,
     WS_TYPE_GET_RELEASE_NOTES,
     WS_TYPE_RESET_HVAC_CONFIG,
@@ -74,6 +75,59 @@ async def ws_flash_node(
         hass.async_create_task(
             _run_flash(),
             name=f"openhvac_flash_{clean_mac_val}",
+        )
+        connection.send_result(
+            msg["id"],
+            {
+                "success": True,
+                "node_id": f"openhvac_{clean_mac_val}",
+                "status": "flashing_started",
+            },
+        )
+    except Exception as err:
+        connection.send_error(msg["id"], "flash_failed", str(err))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_FLASH_MANUAL,
+    vol.Required("entry_id"): str,
+    vol.Required("staging_id"): str,
+})
+@websocket_api.async_response
+async def ws_flash_manual(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Trigger manual OTA flashing of a pre-staged binary on a specific OpenHVAC node."""
+    entry_id = msg["entry_id"]
+    staging_id = msg["staging_id"]
+    _, target_node = resolve_target_node(hass, connection, msg)
+    if not target_node:
+        return
+
+    _LOGGER.info(
+        "WebSocket manual flash requested for node %s with staging_id %s",
+        getattr(target_node, "mac", entry_id),
+        staging_id,
+    )
+
+    try:
+        clean_mac_val = getattr(target_node, "clean_mac", clean_mac(entry_id))
+
+        async def _run_manual_flash() -> None:
+            try:
+                await target_node.async_flash_manual_binary(staging_id=staging_id)
+            except Exception as err:
+                _LOGGER.error(
+                    "Background manual OTA flash task failed for %s: %s",
+                    getattr(target_node, "mac", entry_id),
+                    err,
+                )
+
+        hass.async_create_task(
+            _run_manual_flash(),
+            name=f"openhvac_manual_flash_{clean_mac_val}",
         )
         connection.send_result(
             msg["id"],

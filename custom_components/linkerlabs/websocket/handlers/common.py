@@ -21,6 +21,7 @@ _LOGGER = logging.getLogger(__name__)
 WS_TYPE_GET_FLEET = f"{DOMAIN}/fleet/get_devices"
 WS_TYPE_SUBSCRIBE_FLEET = f"{DOMAIN}/fleet/subscribe"
 WS_TYPE_FLASH_NODE = f"{DOMAIN}/fleet/flash_node"
+WS_TYPE_FLASH_MANUAL = f"{DOMAIN}/fleet/flash_manual"
 WS_TYPE_REFRESH_FLEET = f"{DOMAIN}/fleet/refresh"
 WS_TYPE_PROBE_NODE = f"{DOMAIN}/fleet/probe_node"
 WS_TYPE_RESTART_NODE = f"{DOMAIN}/fleet/restart_node"

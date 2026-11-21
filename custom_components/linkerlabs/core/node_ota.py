@@ -178,9 +178,6 @@ class NodeOtaManager:
             self._active_flash_task = asyncio.current_task()
             self._dispatch_progress(OtaState.DOWNLOADING, 0.0, f"Downloading {brand_to_flash} {version_to_flash}...")
 
-            def _on_progress(pct: float) -> None:
-                self._dispatch_progress(OtaState.FLASHING, pct, f"Writing partition ({int(pct)}%)...")
-
             try:
                 # 1. Download & verify SHA-256 against release manifest
                 binary_path, _ = await self.github_manager.async_download_binary(
@@ -197,159 +194,255 @@ class NodeOtaManager:
                         f"Failed to resolve and download firmware for brand '{brand_to_flash}' from release '{version_to_flash}'{token_hint}"
                     )
 
-                self._dispatch_progress(
-                    OtaState.VERIFYING,
-                    self.ota_progress_percentage,
-                    "Connecting to ESPHome OTA socket (port 3232)...",
+                return await self._async_stream_and_verify(
+                    binary_path, brand=brand_to_flash, version=version_to_flash
                 )
-
-                # 2. Stream binary using ESPHome native OTA Protocol v2
-                self.ota_client.host = self.node.host
-                self.ota_client.port = self.node.ota_port
-                self.ota_client.password = self.node.password
-                session = async_get_clientsession(self.hass)
-                await self.ota_client.async_flash_binary_resilient(
-                    binary_path, session=session, progress_callback=_on_progress
-                )
-
-                old_slot = self.node.active_slot
-                target_slot = "ota_1" if old_slot == "ota_0" else "ota_0"
-                old_version = self.node.installed_version
-
-                self._trial_event.clear()
-                self._trial_sealed = False
-                self._trial_rollback_reason = None
-
-                self._dispatch_progress(OtaState.REBOOTING, 100.0, "Binary streamed. Board rebooting...")
-
-                _LOGGER.info(
-                    "OTA binary streamed for %s (%s). Entering post-OTA verification loop...",
-                    brand_to_flash,
-                    version_to_flash,
-                )
-
-                # 3. Await reboot & reconnection
-                await asyncio.sleep(REBOOT_INITIAL_SETTLE_SEC)
-                reconnected = False
-                reboot_start = time.monotonic()
-                while time.monotonic() - reboot_start < REBOOT_MAX_TIMEOUT_SEC:
-                    elapsed = int(time.monotonic() - reboot_start)
-                    self._dispatch_progress(
-                        OtaState.REBOOTING, 100.0, f"Awaiting board reboot ({elapsed}s)..."
-                    )
-
-                    if self.node.is_online or await self.node.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED):
-                        reconnected = True
-                        break
-                    await asyncio.sleep(REBOOT_POLL_INTERVAL_SEC)
-
-                if reconnected:
-                    self._dispatch_progress(
-                        OtaState.VERIFYING_SLOT, 100.0, "Reconnected! Querying edge bootloader verdict..."
-                    )
-
-                    # Settle window for daemon and mDNS
-                    await asyncio.sleep(POST_RECONNECT_TELEMETRY_DELAY_SEC)
-
-                    # 1. Direct subpath query (< 10 ms roundtrip over LAN socket)
-                    # is_verdict_query=True bypasses the flash shield completely
-                    verdict = await self.node.async_request_advanced_telemetry(
-                        subpath="flash", timeout=TELEMETRY_RPC_TIMEOUT_SEC, force=True, is_verdict_query=True
-                    )
-                    flash_status = verdict.get("flash_status")
-                    fail_reason = verdict.get("fail_reason", "none")
-                    running_slot = verdict.get("running_slot") or verdict.get("active_slot")
-                    running_ver = verdict.get("firmware_version")
-
-                    # 2. Strict Edge Verdict Evaluation
-                    # If the board booted into target_slot, it is either "verifying" (30s trial) or "verified"
-                    if not verdict or not running_slot or not flash_status:
-                        final_status = "Post-OTA verification failed: No flash verdict received from board"
-                        is_success = False
-                        _LOGGER.warning("OTA post-flight verdict missing from %s (verdict=%s)", self.node.mac, verdict)
-                    elif running_slot == target_slot and flash_status == "verifying":
-                        self.node.async_persist_firmware_state(
-                            firmware_version=running_ver or version_to_flash,
-                            active_slot=running_slot,
-                            brand=brand_to_flash,
-                        )
-                        # Clear any previous rollback alert on this node since a new flash succeeded
-                        await self.node.async_clear_rollback_alert()
-                        _LOGGER.info(
-                            "OTA update confirmed booting on %s in trial mode (%s on %s). Entering probation qualification...",
-                            self.node.mac,
-                            running_ver or version_to_flash,
-                            running_slot,
-                        )
-                        # Wait for probation trial qualification (30s window with countdown)
-                        is_success = await self.async_watch_trial_qualification(
-                            target_slot=target_slot,
-                            expected_version=version_to_flash,
-                            brand=brand_to_flash,
-                            initial_verdict=verdict,
-                        )
-                        if is_success:
-                            final_status = f"Updated successfully to {brand_to_flash} {version_to_flash} ({running_slot}) [Sealed]"
-                        else:
-                            final_status = self.status_message
-                    elif running_slot == target_slot and flash_status == "verified":
-                        self.node.async_persist_firmware_state(
-                            firmware_version=running_ver or version_to_flash,
-                            active_slot=running_slot,
-                            brand=brand_to_flash,
-                        )
-                        await self.node.async_clear_rollback_alert()
-                        final_status = f"Updated successfully to {brand_to_flash} {version_to_flash} ({running_slot}) [Sealed]"
-                        is_success = True
-                        _LOGGER.info(
-                            "OTA update confirmed successful on %s: running %s on %s (flash_status=%s)",
-                            self.node.mac,
-                            running_ver or version_to_flash,
-                            running_slot,
-                            flash_status,
-                        )
-                    elif flash_status == "rolled_back" or fail_reason == "ota_rollback_triggered":
-                        formatted_reason = format_rollback_reason(fail_reason)
-                        final_status = f"Update failed: Board rolled back to safe partition {running_slot} ({formatted_reason})"
-                        is_success = False
-                        await self.node.async_set_rollback_alert(
-                            reverted_slot=running_slot,
-                            attempted_version=version_to_flash,
-                            reason=fail_reason,
-                        )
-                        _LOGGER.error(
-                            "OTA rollback confirmed by ESP-IDF on %s: board reverted to %s on %s (%s)",
-                            self.node.mac,
-                            running_ver,
-                            running_slot,
-                            fail_reason,
-                        )
-                    else:
-                        formatted_reason = format_rollback_reason(fail_reason)
-                        final_status = f"Boot degraded on {running_slot}: {formatted_reason}"
-                        is_success = False
-                else:
-                    final_status = "Firmware written, but board did not reconnect within 45s"
-                    is_success = False
-                    _LOGGER.warning("OTA post-flight reachability timeout for %s", self.node.mac)
-
-                final_state = OtaState.COMPLETED if is_success else OtaState.FAILED
-                self._dispatch_progress(final_state, 100.0, final_status)
-                if self.node.hub:
-                    active_node = self.node.hub.get_node(self.node.clean_mac) or self.node
-                    self.node.hub.async_dispatch("node_updated", {"node": active_node.to_dict()})
-                return is_success
-
             except Exception as err:
                 _LOGGER.error("OTA update failed for %s: %s", self.node.host, err, exc_info=True)
                 self._dispatch_progress(OtaState.FAILED, self.ota_progress_percentage, f"Error: {err}")
                 raise UpdateFailed(f"OTA update failed: {err}") from err
-
             finally:
                 self._active_flash_task = None
                 if self._state not in (OtaState.COMPLETED, OtaState.FAILED):
                     self._state = OtaState.IDLE
                 self.node.async_notify_listeners()
+
+    async def async_flash_manual_binary(self, staging_id: str) -> bool:
+        """Stream a staged manual OTA binary image over port 3232, monitor reboot, and verify edge slot."""
+        if self._flash_lock.locked() or self.ota_in_progress:
+            _LOGGER.warning(
+                "OTA update is already running on %s; ignoring duplicate trigger",
+                self.node.host,
+            )
+            return False
+
+        if not self.node.hub or not hasattr(self.node.hub, "manual_ota"):
+            raise UpdateFailed("Manual OTA manager not available on fleet hub")
+
+        staged_info = self.node.hub.manual_ota.get_staged_binary(staging_id)
+        if not staged_info or not staged_info.file_path.is_file():
+            raise UpdateFailed(f"Staged firmware binary '{staging_id}' has expired or was not found on disk")
+
+        _LOGGER.info(
+            "Initiating manual OTA flash for %s with staged image %s (brand=%s, ver=%s)",
+            self.node.mac,
+            staging_id,
+            staged_info.brand,
+            staged_info.version,
+        )
+
+        async with self._flash_lock:
+            if not self.node.evaluate_is_online():
+                raise UpdateFailed(
+                    f"Device at {self.node.host} is offline / unreachable. Please check power and Wi-Fi."
+                )
+
+            self._active_flash_task = asyncio.current_task()
+            try:
+                return await self._async_stream_and_verify(
+                    staged_info.file_path,
+                    brand=staged_info.brand,
+                    version=staged_info.version,
+                )
+            except Exception as err:
+                _LOGGER.error("Manual OTA update failed for %s: %s", self.node.host, err, exc_info=True)
+                self._dispatch_progress(OtaState.FAILED, self.ota_progress_percentage, f"Error: {err}")
+                raise UpdateFailed(f"Manual OTA update failed: {err}") from err
+            finally:
+                self._active_flash_task = None
+                if self._state not in (OtaState.COMPLETED, OtaState.FAILED):
+                    self._state = OtaState.IDLE
+                self.node.async_notify_listeners()
+                await self.node.hub.manual_ota.async_remove_staged(staging_id)
+
+    async def async_flash_binary_image(
+        self,
+        binary_path: Path | str,
+        brand: str = "custom",
+        version: str = "custom",
+    ) -> bool:
+        """Public entry point to flash any arbitrary validated binary image directly."""
+        if self._flash_lock.locked() or self.ota_in_progress:
+            _LOGGER.warning(
+                "OTA update is already running on %s; ignoring duplicate trigger",
+                self.node.host,
+            )
+            return False
+
+        async with self._flash_lock:
+            if not self.node.evaluate_is_online():
+                raise UpdateFailed(
+                    f"Device at {self.node.host} is offline / unreachable. Please check power and Wi-Fi."
+                )
+
+            self._active_flash_task = asyncio.current_task()
+            try:
+                return await self._async_stream_and_verify(binary_path, brand=brand, version=version)
+            except Exception as err:
+                _LOGGER.error("Binary flash failed for %s: %s", self.node.host, err, exc_info=True)
+                self._dispatch_progress(OtaState.FAILED, self.ota_progress_percentage, f"Error: {err}")
+                raise UpdateFailed(f"OTA flash failed: {err}") from err
+            finally:
+                self._active_flash_task = None
+                if self._state not in (OtaState.COMPLETED, OtaState.FAILED):
+                    self._state = OtaState.IDLE
+                self.node.async_notify_listeners()
+
+    async def _async_stream_and_verify(
+        self,
+        binary_path: Path | str,
+        brand: str,
+        version: str,
+    ) -> bool:
+        """Internal worker executing TCP port 3232 push, reboot polling, and edge qualification."""
+        brand_to_flash = normalize_brand(brand)
+        version_to_flash = normalize_version(version)
+
+        self._dispatch_progress(
+            OtaState.VERIFYING,
+            self.ota_progress_percentage,
+            "Connecting to ESPHome OTA socket (port 3232)...",
+        )
+
+        def _on_progress(pct: float) -> None:
+            self._dispatch_progress(OtaState.FLASHING, pct, f"Writing partition ({int(pct)}%)...")
+
+        # Stream binary using ESPHome native OTA Protocol v2
+        self.ota_client.host = self.node.host
+        self.ota_client.port = self.node.ota_port
+        self.ota_client.password = self.node.password
+        session = async_get_clientsession(self.hass)
+        await self.ota_client.async_flash_binary_resilient(
+            binary_path, session=session, progress_callback=_on_progress
+        )
+
+        old_slot = self.node.active_slot
+        target_slot = "ota_1" if old_slot == "ota_0" else "ota_0"
+        old_version = self.node.installed_version
+
+        self._trial_event.clear()
+        self._trial_sealed = False
+        self._trial_rollback_reason = None
+
+        self._dispatch_progress(OtaState.REBOOTING, 100.0, "Binary streamed. Board rebooting...")
+
+        _LOGGER.info(
+            "OTA binary streamed for %s (%s). Entering post-OTA verification loop...",
+            brand_to_flash,
+            version_to_flash,
+        )
+
+        # 3. Await reboot & reconnection
+        await asyncio.sleep(REBOOT_INITIAL_SETTLE_SEC)
+        reconnected = False
+        reboot_start = time.monotonic()
+        while time.monotonic() - reboot_start < REBOOT_MAX_TIMEOUT_SEC:
+            elapsed = int(time.monotonic() - reboot_start)
+            self._dispatch_progress(
+                OtaState.REBOOTING, 100.0, f"Awaiting board reboot ({elapsed}s)..."
+            )
+
+            if self.node.is_online or await self.node.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED):
+                reconnected = True
+                break
+            await asyncio.sleep(REBOOT_POLL_INTERVAL_SEC)
+
+        if reconnected:
+            self._dispatch_progress(
+                OtaState.VERIFYING_SLOT, 100.0, "Reconnected! Querying edge bootloader verdict..."
+            )
+
+            # Settle window for daemon and mDNS
+            await asyncio.sleep(POST_RECONNECT_TELEMETRY_DELAY_SEC)
+
+            # 1. Direct subpath query (< 10 ms roundtrip over LAN socket)
+            # is_verdict_query=True bypasses the flash shield completely
+            verdict = await self.node.async_request_advanced_telemetry(
+                subpath="flash", timeout=TELEMETRY_RPC_TIMEOUT_SEC, force=True, is_verdict_query=True
+            )
+            flash_status = verdict.get("flash_status")
+            fail_reason = verdict.get("fail_reason", "none")
+            running_slot = verdict.get("running_slot") or verdict.get("active_slot")
+            running_ver = verdict.get("firmware_version")
+
+            # 2. Strict Edge Verdict Evaluation
+            # If the board booted into target_slot, it is either "verifying" (30s trial) or "verified"
+            if not verdict or not running_slot or not flash_status:
+                final_status = "Post-OTA verification failed: No flash verdict received from board"
+                is_success = False
+                _LOGGER.warning("OTA post-flight verdict missing from %s (verdict=%s)", self.node.mac, verdict)
+            elif running_slot == target_slot and flash_status == "verifying":
+                self.node.async_persist_firmware_state(
+                    firmware_version=running_ver or version_to_flash,
+                    active_slot=running_slot,
+                    brand=brand_to_flash,
+                )
+                # Clear any previous rollback alert on this node since a new flash succeeded
+                await self.node.async_clear_rollback_alert()
+                _LOGGER.info(
+                    "OTA update confirmed booting on %s in trial mode (%s on %s). Entering probation qualification...",
+                    self.node.mac,
+                    running_ver or version_to_flash,
+                    running_slot,
+                )
+                # Wait for probation trial qualification (30s window with countdown)
+                is_success = await self.async_watch_trial_qualification(
+                    target_slot=target_slot,
+                    expected_version=version_to_flash,
+                    brand=brand_to_flash,
+                    initial_verdict=verdict,
+                )
+                if is_success:
+                    final_status = f"Updated successfully to {brand_to_flash} {version_to_flash} ({running_slot}) [Sealed]"
+                else:
+                    final_status = self.status_message
+            elif running_slot == target_slot and flash_status == "verified":
+                self.node.async_persist_firmware_state(
+                    firmware_version=running_ver or version_to_flash,
+                    active_slot=running_slot,
+                    brand=brand_to_flash,
+                )
+                await self.node.async_clear_rollback_alert()
+                final_status = f"Updated successfully to {brand_to_flash} {version_to_flash} ({running_slot}) [Sealed]"
+                is_success = True
+                _LOGGER.info(
+                    "OTA update confirmed successful on %s: running %s on %s (flash_status=%s)",
+                    self.node.mac,
+                    running_ver or version_to_flash,
+                    running_slot,
+                    flash_status,
+                )
+            elif flash_status == "rolled_back" or fail_reason == "ota_rollback_triggered":
+                formatted_reason = format_rollback_reason(fail_reason)
+                final_status = f"Update failed: Board rolled back to safe partition {running_slot} ({formatted_reason})"
+                is_success = False
+                await self.node.async_set_rollback_alert(
+                    reverted_slot=running_slot,
+                    attempted_version=version_to_flash,
+                    reason=fail_reason,
+                )
+                _LOGGER.error(
+                    "OTA rollback confirmed by ESP-IDF on %s: board reverted to %s on %s (%s)",
+                    self.node.mac,
+                    running_ver,
+                    running_slot,
+                    fail_reason,
+                )
+            else:
+                formatted_reason = format_rollback_reason(fail_reason)
+                final_status = f"Boot degraded on {running_slot}: {formatted_reason}"
+                is_success = False
+        else:
+            final_status = "Firmware written, but board did not reconnect within 45s"
+            is_success = False
+            _LOGGER.warning("OTA post-flight reachability timeout for %s", self.node.mac)
+
+        final_state = OtaState.COMPLETED if is_success else OtaState.FAILED
+        self._dispatch_progress(final_state, 100.0, final_status)
+        if self.node.hub:
+            active_node = self.node.hub.get_node(self.node.clean_mac) or self.node
+            self.node.hub.async_dispatch("node_updated", {"node": active_node.to_dict()})
+        return is_success
 
     async def async_cancel_flash(self) -> bool:
         """Cancel an in-flight OTA streaming operation if running."""

@@ -357,3 +357,37 @@ async def test_event_driven_bus_disconnected_and_connected(mock_hass: Any, node:
         )
         assert node.telemetry.cable_disconnected is False
         assert node.advanced_telemetry.get("bus_status") == "synced"
+
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_event_driven_throttles_high_frequency_flood(mock_hass: Any, node: OpenHVACNodeController):
+    """Verify that a storm of high-frequency events is throttled to prevent event loop exhaustion."""
+    await node.async_setup()
+
+    call_count = 0
+
+    def listener() -> None:
+        nonlocal call_count
+        call_count += 1
+
+    node.async_add_listener(listener)
+
+    # Fire 10 events within milliseconds
+    for i in range(10):
+        await mock_hass.bus.async_fire(
+            "openhvac_event",
+            {
+                "mac": "A0:A3:B3:97:4B:30",
+                "event": "bus_disconnected" if i % 2 == 0 else "bus_connected",
+                "bus_status": "cable_disconnected" if i % 2 == 0 else "synced",
+            },
+        )
+    await asyncio.sleep(0.01)
+
+    # Out of 10 events, 6 are throttled and only first 3-4 pass through
+    assert call_count <= 8
+
+    await node.async_teardown()
+

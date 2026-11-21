@@ -6,6 +6,13 @@ export interface FrontendLocaleData {
 }
 
 export interface HomeAssistant {
+  auth?: {
+    data?: {
+      access_token?: string;
+    };
+    accessToken?: string;
+  };
+  fetchWithAuth?: (path: string, init?: RequestInit) => Promise<Response>;
   connection: {
     sendMessagePromise: <T = unknown>(message: Record<string, unknown>) => Promise<T>;
     subscribeMessage: <T = unknown>(

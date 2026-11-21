@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 import logging
 import re
+import time
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -515,6 +516,8 @@ class OpenHVACNodeController:
         self.async_setup_state_tracking()
         self._telemetry.async_start_polling()
 
+        event_timestamps: list[float] = []
+
         @callback
         def _handle_openhvac_event(event: Any) -> None:
             data = getattr(event, "data", {})
@@ -528,6 +531,17 @@ class OpenHVACNodeController:
             else:
                 # Untargeted events without MAC or node_id cannot be attributed in multi-node fleet
                 return
+
+            now = time.monotonic()
+            event_timestamps[:] = [t for t in event_timestamps if now - t < 1.0]
+            if len(event_timestamps) >= 4:
+                _LOGGER.warning(
+                    "Throttling event flood from OpenHVAC node %s (%s events/sec)",
+                    self.clean_mac,
+                    len(event_timestamps),
+                )
+                return
+            event_timestamps.append(now)
 
             evt_type = (data.get("event") or data.get("event_type") or "").lower()
             self.ota.handle_lifecycle_event(evt_type, data)
@@ -838,6 +852,10 @@ class OpenHVACNodeController:
     ) -> bool:
         """Stream target firmware over port 3232 and coordinate post-OTA verification."""
         return await self._ota.async_flash_target_firmware(brand=brand, version=version)
+
+    async def async_flash_manual_binary(self, staging_id: str) -> bool:
+        """Stream staged manual firmware binary over port 3232 and coordinate post-OTA verification."""
+        return await self._ota.async_flash_manual_binary(staging_id=staging_id)
 
     async def async_cancel_flash(self) -> bool:
         """Cancel an in-flight OTA streaming operation."""

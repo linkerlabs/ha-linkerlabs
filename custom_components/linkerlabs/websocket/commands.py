@@ -14,6 +14,7 @@ from .handlers.firmware import (
     ws_batch_flash,
     ws_cancel_flash,
     ws_dismiss_rollback_alert,
+    ws_flash_manual,
     ws_flash_node,
     ws_get_release_notes,
     ws_reset_hvac_config,
@@ -52,6 +53,7 @@ ALL_WS_COMMANDS: Sequence[Any] = (
     ws_focus_node,
     # Firmware & maintenance actions
     ws_flash_node,
+    ws_flash_manual,
     ws_cancel_flash,
     ws_dismiss_rollback_alert,
     ws_acknowledge_rollback,

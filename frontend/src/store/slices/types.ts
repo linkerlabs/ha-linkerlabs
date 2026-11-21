@@ -7,7 +7,7 @@ import type {
 import type { TerminalLine, TerminalState } from "@/features/terminal";
 
 export type FilterStatus = "all" | "outdated" | "online" | "offline";
-export type ModalType = "restart" | "rollback" | "changelog" | "terminal" | null;
+export type ModalType = "restart" | "rollback" | "changelog" | "terminal" | "manual_ota" | null;
 
 export interface ActiveModalState {
   type: ModalType;

@@ -1,10 +1,10 @@
 /**
  * Format uptime seconds into human-readable compact duration (e.g. "3d 4h" or "2h 15m").
  */
-export function formatUptime(secondsStr: string | number | null | undefined): string {
-  if (secondsStr === null || secondsStr === undefined || secondsStr === "" || secondsStr === "unavailable" || secondsStr === "unknown") return "—";
+export function formatUptime(secondsStr: string | number | null | undefined): string | null {
+  if (secondsStr === null || secondsStr === undefined || secondsStr === "" || secondsStr === "unavailable" || secondsStr === "unknown") return null;
   const totalSecs = typeof secondsStr === "number" ? secondsStr : parseInt(String(secondsStr), 10);
-  if (isNaN(totalSecs)) return "—";
+  if (isNaN(totalSecs)) return null;
   const hrs = Math.floor(totalSecs / 3600);
   const mins = Math.floor((totalSecs % 3600) / 60);
   if (hrs > 24) {
@@ -57,7 +57,7 @@ export function getFriendlyBrand(brand: string): string {
 export interface WifiSignalInfo {
   bars: number;
   label: string;
-  raw: string;
+  raw: string | null;
   color: string;
 }
 
@@ -66,12 +66,12 @@ export interface WifiSignalInfo {
  */
 export function formatWifiSignal(signalDbm: string | number | null | undefined): WifiSignalInfo {
   if (signalDbm === null || signalDbm === undefined || signalDbm === "" || signalDbm === "unavailable" || signalDbm === "unknown") {
-    return { bars: 0, label: "Offline", raw: "—", color: "text-ha-muted" };
+    return { bars: 0, label: "Offline", raw: null, color: "text-ha-muted" };
   }
   const rawStr = String(signalDbm);
   const dbm = typeof signalDbm === "number" ? signalDbm : parseInt(rawStr, 10);
   if (isNaN(dbm)) {
-    return { bars: 0, label: "Offline", raw: "—", color: "text-ha-muted" };
+    return { bars: 0, label: "Offline", raw: null, color: "text-ha-muted" };
   }
   if (dbm >= -60) return { bars: 4, label: `${dbm} dBm (Excellent)`, raw: `${dbm} dBm`, color: "text-emerald-400" };
   if (dbm >= -70) return { bars: 3, label: `${dbm} dBm (Good)`, raw: `${dbm} dBm`, color: "text-emerald-400" };
@@ -129,9 +129,9 @@ export function formatTelemetryTimestamp(
   isoStr?: string | null,
   hass?: any,
   options: FormatTimestampOptions = {}
-): string {
+): string | null {
   const { withRelative = false, withDatePrefix = false, fallback = null } = options;
-  if (!isoStr) return fallback || "N/A";
+  if (!isoStr) return fallback;
 
   try {
     const date = new Date(isoStr);

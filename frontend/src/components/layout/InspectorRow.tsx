@@ -1,10 +1,16 @@
 import * as React from "react";
 import { cn } from "@/core/utils";
 import { ProvenanceBadge, type DataProvenance } from "./ProvenanceBadge";
+import { TelemetrySlot } from "./TelemetrySlot";
 
 export interface InspectorRowProps {
   label: string;
   value: React.ReactNode;
+  format?: (val: any) => React.ReactNode;
+  unit?: string;
+  isMismatch?: boolean;
+  mismatchReason?: string;
+  placeholder?: string;
   status?: "normal" | "success" | "warning" | "error" | "info" | "muted";
   source?: DataProvenance;
   sourceTooltip?: string;
@@ -15,6 +21,11 @@ export interface InspectorRowProps {
 export const InspectorRow: React.FC<InspectorRowProps> = ({
   label,
   value,
+  format,
+  unit,
+  isMismatch,
+  mismatchReason,
+  placeholder = "—",
   status = "normal",
   source = "telemetry",
   sourceTooltip,
@@ -46,7 +57,18 @@ export const InspectorRow: React.FC<InspectorRowProps> = ({
             statusColors[status]
           )}
         >
-          {value}
+          {React.isValidElement(value) && !unit && !format ? (
+            value
+          ) : (
+            <TelemetrySlot
+              value={value}
+              format={format}
+              unit={unit}
+              placeholder={placeholder}
+              isMismatch={isMismatch}
+              mismatchReason={mismatchReason}
+            />
+          )}
         </div>
         <ProvenanceBadge source={source} tooltip={sourceTooltip} />
       </div>

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import type { FleetNode } from "../types";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { Button } from "@/components/ui/button";
-import { SectionHeader, MetricTile } from "@/components/layout";
+import { SectionHeader, MetricTile, TelemetrySlot } from "@/components/layout";
 import {
   Cpu,
   Zap,
@@ -135,20 +135,17 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
           <MetricTile
             icon={<Zap className="h-3 w-3 text-sky-400" />}
             label="Cold Voltage"
-            value={
-              adv.cold_voltage != null
-                ? `${Number(adv.cold_voltage).toFixed(2)} V`
-                : adv.v_cold_mv != null
-                ? `${(adv.v_cold_mv / 1000).toFixed(2)} V`
-                : "—"
-            }
+            value={node.telemetry?.live.coldVoltage}
+            unit="V"
+            format={(v) => Number(v).toFixed(2)}
           />
 
           {/* Voltage Dip (mV) */}
           <MetricTile
             icon={<Zap className="h-3 w-3 text-amber-400" />}
             label="Max RF Dip"
-            value={adv.voltage_dip_mv != null ? `${adv.voltage_dip_mv} mV` : "—"}
+            value={node.telemetry?.live.voltageDipMv}
+            unit="mV"
           />
 
           {/* Framing Errors */}
@@ -156,9 +153,11 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
             icon={<Activity className="h-3 w-3 text-purple-400" />}
             label="Framing Errs"
             value={
-              <span className={adv.framing_errors > 0 ? "text-amber-400" : "text-emerald-400"}>
-                {adv.framing_errors ?? 0}
-              </span>
+              node.telemetry?.live.framingErrors !== undefined ? (
+                <span className={node.telemetry.live.framingErrors > 0 ? "text-amber-400" : "text-emerald-400"}>
+                  {node.telemetry.live.framingErrors}
+                </span>
+              ) : undefined
             }
           />
 
@@ -167,9 +166,11 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
             icon={<Activity className="h-3 w-3 text-purple-400" />}
             label="Parity Errs"
             value={
-              <span className={adv.parity_errors > 0 ? "text-amber-400" : "text-emerald-400"}>
-                {adv.parity_errors ?? 0}
-              </span>
+              node.telemetry?.live.parityErrors !== undefined ? (
+                <span className={node.telemetry.live.parityErrors > 0 ? "text-amber-400" : "text-emerald-400"}>
+                  {node.telemetry.live.parityErrors}
+                </span>
+              ) : undefined
             }
           />
 
@@ -177,14 +178,18 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
           <MetricTile
             icon={<Cpu className="h-3 w-3 text-sky-400" />}
             label="Free Heap"
-            value={adv.free_heap_kb != null ? `${Number(adv.free_heap_kb).toFixed(0)} KB` : "—"}
+            value={node.telemetry?.live.freeHeapKb}
+            unit="KB"
+            format={(v) => Number(v).toFixed(0)}
           />
 
           {/* Min Heap */}
           <MetricTile
             icon={<HardDrive className="h-3 w-3 text-ha-muted" />}
             label="Min Heap"
-            value={adv.min_heap_kb != null ? `${Number(adv.min_heap_kb).toFixed(0)} KB` : "—"}
+            value={node.telemetry?.live.minHeapKb}
+            unit="KB"
+            format={(v) => Number(v).toFixed(0)}
           />
         </div>
       ) : (
@@ -274,15 +279,15 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-ha-text pt-1">
             <div className="bg-ha-card-subtle border border-ha-border/60 p-2.5 rounded-lg">
               <span className="text-[11px] text-ha-muted block">Indoor Model:</span>
-              <span className="font-medium">{node.indoor_model || "—"}</span>
+              <span className="font-medium"><TelemetrySlot value={node.indoor_model} /></span>
             </div>
             <div className="bg-ha-card-subtle border border-ha-border/60 p-2.5 rounded-lg">
               <span className="text-[11px] text-ha-muted block">Outdoor Model:</span>
-              <span className="font-medium">{node.outdoor_model || "—"}</span>
+              <span className="font-medium"><TelemetrySlot value={node.outdoor_model} /></span>
             </div>
             <div className="bg-ha-card-subtle border border-ha-border/60 p-2.5 rounded-lg">
               <span className="text-[11px] text-ha-muted block">Location / Circuit:</span>
-              <span className="font-medium">{node.location_tag || "—"}</span>
+              <span className="font-medium"><TelemetrySlot value={node.location_tag} /></span>
             </div>
             {node.custom_notes && (
               <div className="sm:col-span-3 bg-ha-card-subtle border border-ha-border/60 p-2.5 rounded-lg">

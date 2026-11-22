@@ -3,6 +3,7 @@ import { cn } from "@/core/utils";
 
 export interface TelemetrySlotProps {
   value: React.ReactNode;
+  format?: (val: any) => React.ReactNode;
   unit?: string;
   placeholder?: string;
   isMismatch?: boolean;
@@ -12,8 +13,22 @@ export interface TelemetrySlotProps {
   title?: string;
 }
 
+export function isMissingValue(value: unknown): boolean {
+  return (
+    value === null ||
+    value === undefined ||
+    value === "" ||
+    value === "unknown" ||
+    value === "None" ||
+    value === "—" ||
+    value === "N/A" ||
+    (typeof value === "number" && isNaN(value))
+  );
+}
+
 export const TelemetrySlot: React.FC<TelemetrySlotProps> = ({
   value,
+  format,
   unit,
   placeholder = "—",
   isMismatch = false,
@@ -22,14 +37,20 @@ export const TelemetrySlot: React.FC<TelemetrySlotProps> = ({
   placeholderClassName,
   title,
 }) => {
-  const isMissing =
-    value === null ||
-    value === undefined ||
-    value === "" ||
-    value === "unknown" ||
-    value === "None";
+  if (isMissingValue(value)) {
+    return (
+      <span
+        className={cn("text-ha-muted/60 font-mono select-none tracking-widest", placeholderClassName, className)}
+        title={title || "No telemetry received from node"}
+      >
+        {placeholder}
+      </span>
+    );
+  }
 
-  if (isMissing) {
+  const renderedValue = format ? format(value) : value;
+
+  if (isMissingValue(renderedValue)) {
     return (
       <span
         className={cn("text-ha-muted/60 font-mono select-none tracking-widest", placeholderClassName, className)}
@@ -50,7 +71,7 @@ export const TelemetrySlot: React.FC<TelemetrySlotProps> = ({
       title={isMismatch ? (mismatchReason || "Telemetry mismatch detected") : title}
     >
       <span>
-        {value}
+        {renderedValue}
         {unit ? ` ${unit}` : ""}
       </span>
       {isMismatch && (

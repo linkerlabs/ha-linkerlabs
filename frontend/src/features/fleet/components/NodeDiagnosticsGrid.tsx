@@ -2,7 +2,7 @@ import React from "react";
 import type { FleetNode } from "../types";
 import { useNodeTelemetry } from "../hooks/useNodeTelemetry";
 import { useNodeUpdateStatus } from "../hooks/useNodeUpdateStatus";
-import { getFriendlyBrand } from "@/core/utils/formatters";
+import { useNodePresenter } from "../presenters/nodePresenter";
 import { SectionHeader, MetricTile, BannerBox, ProvenanceBadge, TelemetrySlot } from "@/components/layout";
 import {
   Activity,
@@ -25,34 +25,9 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
 }) => {
   const telemetry = useNodeTelemetry(node);
   const { voltage, bus, silicon, network, hasAlert, alertMessages } = telemetry;
+  const presenter = useNodePresenter(node);
 
   const { hasUpdate, targetVersion } = useNodeUpdateStatus(node);
-  const displayVersion = node.installed_version
-    ? (node.installed_version.startsWith("v") ? node.installed_version : `v${node.installed_version}`)
-    : "—";
-
-  const friendlyBrand = node.brand ? getFriendlyBrand(node.brand) : "—";
-
-  const hvacLibVersion =
-    node.advanced_telemetry?.hvac_lib_version ||
-    node.advanced_telemetry?.driver_lib;
-  const hvacDriverDisplay = hvacLibVersion ? `v${hvacLibVersion}` : "—";
-
-  const commitTag = React.useMemo(() => {
-    if (
-      node.advanced_telemetry?.commit &&
-      node.advanced_telemetry.commit !== "unknown"
-    ) {
-      return String(node.advanced_telemetry.commit).slice(0, 7);
-    }
-    if (
-      node.advanced_telemetry?.git_commit &&
-      node.advanced_telemetry.git_commit !== "unknown"
-    ) {
-      return String(node.advanced_telemetry.git_commit).slice(0, 7);
-    }
-    return "—";
-  }, [node]);
 
   return (
     <div className="space-y-4">
@@ -90,18 +65,18 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
                 </span>
               ) : undefined
             }
-            value={<span className="font-bold"><TelemetrySlot value={node.brand ? friendlyBrand : null} /></span>}
+            value={<span className="font-bold"><TelemetrySlot value={presenter.friendlyBrand} /></span>}
             subValue={
               <span>
                 Driver:{" "}
                 <span
                   className={
-                    hvacLibVersion
+                    presenter.hvacDriverDisplay
                       ? "text-sky-300 font-medium"
                       : "text-ha-muted"
                   }
                 >
-                  {hvacDriverDisplay}
+                  <TelemetrySlot value={presenter.hvacDriverDisplay} />
                 </span>
               </span>
             }
@@ -119,15 +94,7 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
             value={
               <div className="flex items-baseline gap-1.5">
                 <span className="font-bold">
-                  <TelemetrySlot
-                    value={
-                      node.installed_version
-                        ? (node.installed_version.startsWith("v")
-                            ? node.installed_version
-                            : `v${node.installed_version}`)
-                        : null
-                    }
-                  />
+                  <TelemetrySlot value={presenter.displayVersion} />
                 </span>
                 {hasUpdate && (
                   <span className="text-[11px] font-sans font-medium text-amber-400">
@@ -138,7 +105,7 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
             }
             subValue={
               <span>
-                Commit: <span className="text-ha-text font-medium">{commitTag}</span>
+                Commit: <span className="text-ha-text font-medium"><TelemetrySlot value={presenter.commitHash} /></span>
               </span>
             }
           />
@@ -152,7 +119,7 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
                 <TelemetrySlot value={node.board_rev} />
               </span>
             }
-            value={<TelemetrySlot value={node.model} />}
+            value={node.model}
             subValue={
               <span>
                 MAC: <span className="text-ha-text font-medium"><TelemetrySlot value={node.mac} /></span>
@@ -189,7 +156,7 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
             label="MCU Rail Voltage"
             value={
               <div className="flex items-center gap-2">
-                <span>{voltage.raw}</span>
+                <TelemetrySlot value={voltage.raw} />
                 {node.is_online !== false && voltage.health.label !== "Offline" && (
                   <span
                     className={`text-[11px] px-1.5 py-0.5 rounded font-sans font-semibold border ${

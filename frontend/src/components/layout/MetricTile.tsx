@@ -1,10 +1,13 @@
 import * as React from "react";
 import { cn } from "@/core/utils";
+import { TelemetrySlot } from "./TelemetrySlot";
 
 export interface MetricTileProps {
   icon?: React.ReactNode;
   label: React.ReactNode;
   value: React.ReactNode;
+  format?: (val: any) => React.ReactNode;
+  unit?: string;
   badge?: React.ReactNode;
   subValue?: React.ReactNode;
   className?: string;
@@ -15,6 +18,8 @@ export const MetricTile: React.FC<MetricTileProps> = ({
   icon,
   label,
   value,
+  format,
+  unit,
   badge,
   subValue,
   className,
@@ -36,7 +41,13 @@ export const MetricTile: React.FC<MetricTileProps> = ({
       </span>
       {badge}
     </div>
-    <div className="text-ha-text font-semibold text-sm truncate">{value}</div>
+    <div className="text-ha-text font-semibold text-sm truncate">
+      {React.isValidElement(value) && !unit && !format ? (
+        value
+      ) : (
+        <TelemetrySlot value={value} format={format} unit={unit} />
+      )}
+    </div>
     {subValue && (
       <div className="text-[11px] text-ha-muted font-mono truncate mt-0.5">
         {subValue}

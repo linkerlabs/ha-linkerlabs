@@ -62,7 +62,7 @@ export const FleetFirmwareBanner: React.FC = () => {
 
   // Brands with updates available
   const updatedBrands = Array.from(
-    new Set(outdatedNodes.map((n) => (n.brand || "—").toUpperCase()))
+    new Set(outdatedNodes.filter((n) => n.brand).map((n) => n.brand!.toUpperCase()))
   );
 
   // Open the changelog modal
@@ -72,8 +72,8 @@ export const FleetFirmwareBanner: React.FC = () => {
       entry_id: "fleet_latest",
       node_id: "fleet_latest",
       name: "OpenHVAC Fleet",
-      installed_version: cleanStableVersion || "—",
-      latest_version: cleanStableVersion || "—",
+      installed_version: cleanStableVersion || null,
+      latest_version: cleanStableVersion || null,
       brand: primaryBrand || null,
     };
     setActiveModal("changelog", referenceNode as any);

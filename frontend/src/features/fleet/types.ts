@@ -1,3 +1,5 @@
+import type { NormalizedTelemetry } from "@/core/telemetry/telemetryNormalizer";
+
 export interface DiagnosticEntry {
   entity_id: string;
   name: string;
@@ -110,6 +112,7 @@ export interface FleetNode {
   is_verbose_debug?: boolean;
   diagnostics?: Record<string, DiagnosticEntry>;
   advanced_telemetry?: Record<string, any>;
+  telemetry?: NormalizedTelemetry;
   custom_notes?: string;
   indoor_model?: string;
   outdoor_model?: string;

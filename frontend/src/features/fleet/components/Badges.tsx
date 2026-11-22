@@ -1,6 +1,7 @@
 import React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Layers, Sparkles, ShieldCheck } from "lucide-react";
+import { TelemetrySlot } from "@/components/layout";
 
 /**
  * Authentic hardware certification badge.
@@ -171,11 +172,11 @@ export const ConnectionStatusIndicator: React.FC<{
 };
 
 export const BrandBadge: React.FC<{
-  brand: string;
+  brand?: string | null;
   className?: string;
 }> = ({ brand, className = "" }) => (
   <Badge variant="brand" className={className}>
-    {brand.toUpperCase()}
+    <TelemetrySlot value={brand ? brand.toUpperCase() : null} />
   </Badge>
 );
 
@@ -190,7 +191,7 @@ export const VersionBadge: React.FC<{
         variant="outline"
         className={`border-ha-border text-ha-muted ${className}`}
       >
-        —
+        <TelemetrySlot value={null} />
       </Badge>
     );
   }
@@ -246,12 +247,12 @@ export const PrereleaseBadge: React.FC<{
 };
 
 export const SlotBadge: React.FC<{
-  slot: string;
+  slot?: string | null;
   className?: string;
 }> = ({ slot, className = "" }) => (
   <Badge variant="slot" className={className}>
     <Layers className="h-2.5 w-2.5 mr-1" />
-    {slot}
+    <TelemetrySlot value={slot} />
   </Badge>
 );
 
@@ -268,12 +269,12 @@ export const FlashingBadge: React.FC<{
 );
 
 export const HwRevisionBadge: React.FC<{
-  rev: string;
+  rev?: string | null;
   className?: string;
 }> = ({ rev, className = "" }) => (
   <span
     className={`text-[11px] font-mono px-2 py-0.5 rounded bg-ha-card-subtle text-ha-text border border-ha-border ${className}`}
   >
-    {rev}
+    <TelemetrySlot value={rev} />
   </span>
 );

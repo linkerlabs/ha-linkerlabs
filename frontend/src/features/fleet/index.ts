@@ -7,3 +7,5 @@ export * from "./components/NodeDiagnosticsGrid";
 export * from "./components/NodeAccordion";
 export * from "./components/UnmanagedBanner";
 export * from "./components/IntegrationDebugDrawer";
+export * from "./presenters/nodePresenter";
+export * from "./presenters/diagnosticsPresenter";

@@ -12,7 +12,7 @@ import {
 
 export interface NodeTelemetry {
   voltage: {
-    raw: string;
+    raw: string | null;
     volts: number | null;
     isFault: boolean;
     isFallback?: boolean;
@@ -21,13 +21,13 @@ export interface NodeTelemetry {
   bus: {
     cableDisconnected: boolean;
     polarityReversed: boolean;
-    port: string;
+    port: string | null;
     isHealthy: boolean;
   };
   silicon: {
-    resetReason: string;
-    bootCount: string;
-    activeSlot: string;
+    resetReason: string | null;
+    bootCount: string | null;
+    activeSlot: string | null;
     dieTemp: string | null;
     freeHeapKb: number | null;
     minHeapKb: number | null;
@@ -38,7 +38,7 @@ export interface NodeTelemetry {
   };
   network: {
     wifiSignal: WifiSignalInfo;
-    uptime: string;
+    uptime: string | null;
     host: string;
     port: number;
     isWifiFallback?: boolean;
@@ -65,7 +65,7 @@ export function useNodeTelemetry(
     const health = getVoltageHealth(telemVoltage, isPowerFault);
     const validVoltage = telemVoltage != null
       ? `${telemVoltage.toFixed(2)} V`
-      : "—";
+      : null;
 
     // 2. Physical HVAC Comm Bus (Direct from Telemetry RPC)
     const cableDisconnected = isOnline && telem.cable_disconnected === true;
@@ -74,13 +74,13 @@ export function useNodeTelemetry(
     const hvacDriver = telem.hvac_driver || telem.driver_name;
     const busPort = hvacDriver
       ? `${hvacDriver}${hvacLibVersion ? ` (v${hvacLibVersion})` : ""}`
-      : (hvacLibVersion ? `v${hvacLibVersion}` : "—");
+      : (hvacLibVersion ? `v${hvacLibVersion}` : null);
     const isBusHealthy = isOnline && !cableDisconnected && !polarityReversed;
 
     // 3. MCU Silicon Stability (Direct from Telemetry RPC)
-    const resetReason = telem.reset_reason || "—";
-    const bootCount = telem.boot_count != null ? String(telem.boot_count) : "—";
-    const activeSlot = telem.running_slot || node.active_slot || "—";
+    const resetReason = telem.reset_reason || null;
+    const bootCount = telem.boot_count != null ? String(telem.boot_count) : null;
+    const activeSlot = telem.running_slot || node.active_slot || null;
     const dieTemp = telem.internal_temp_c != null ? `${Number(telem.internal_temp_c).toFixed(1)} °C` : null;
     const freeHeapKb = telem.free_heap_kb != null ? Math.round(Number(telem.free_heap_kb)) : null;
     const minHeapKb = telem.min_heap_kb != null ? Math.round(Number(telem.min_heap_kb)) : null;

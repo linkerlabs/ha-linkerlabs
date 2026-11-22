@@ -1,7 +1,16 @@
 import type { StateCreator } from "zustand";
 import type { RootStore, FleetSlice } from "./types";
-import type { FleetResponse, FleetWebSocketEvent } from "@/features/fleet";
+import type { FleetNode, FleetResponse, FleetWebSocketEvent } from "@/features/fleet";
+import { normalizeTelemetry } from "@/core/telemetry/telemetryNormalizer";
 import { callRpc } from "../utils/callRpc";
+
+// Authoritative node enricher: canonicalizes telemetry payload upon store ingestion
+function enrichNode(node: FleetNode): FleetNode {
+  return {
+    ...node,
+    telemetry: normalizeTelemetry(node.advanced_telemetry),
+  };
+}
 
 // Module-level in-flight request tracker to coalesce concurrent fetches across component mounts
 const inFlightFetches = new Map<string, Promise<Record<string, any> | null>>();
@@ -31,8 +40,9 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
             case "snapshot":
             case "fleet_updated": {
               const snapshotData = event.data;
-              const nodes =
+              const rawNodes =
                 snapshotData?.managed_nodes || event.managed_nodes || [];
+              const nodes = rawNodes.map(enrichNode);
               const candidates =
                 snapshotData?.unmanaged_candidates ||
                 event.unmanaged_candidates ||
@@ -122,7 +132,7 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
 
             case "node_registered":
             case "node_updated": {
-              const updatedNode = event.data.node;
+              const updatedNode = enrichNode(event.data.node);
               set((state) => {
                 const exists = state.fleetNodes.some(
                   (n) => n.node_id === updatedNode.node_id
@@ -156,7 +166,7 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
               set((state) => ({
                 fleetNodes: state.fleetNodes.map((n) =>
                   n.node_id === node_id || n.entry_id === node_id
-                    ? { ...n, advanced_telemetry }
+                    ? enrichNode({ ...n, advanced_telemetry })
                     : n
                 ),
               }));
@@ -190,7 +200,8 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
     });
 
     if (resp) {
-      const nodes = resp.managed_nodes || [];
+      const rawNodes = resp.managed_nodes || [];
+      const nodes = rawNodes.map(enrichNode);
       const candidates = resp.unmanaged_candidates || [];
       const summary = resp.summary || null;
 
@@ -340,7 +351,7 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
             },
             fleetNodes: s.fleetNodes.map((n) =>
               n.entry_id === resolvedEntryId || n.node_id === nodeId
-                ? { ...n, advanced_telemetry: { ...(n.advanced_telemetry || {}), ...res.diagnostics } }
+                ? enrichNode({ ...n, advanced_telemetry: { ...(n.advanced_telemetry || {}), ...res.diagnostics } })
                 : n
             ),
           }));

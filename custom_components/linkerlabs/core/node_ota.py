@@ -160,7 +160,12 @@ class NodeOtaManager:
             return False
 
         async with self._flash_lock:
-            if not self.node.evaluate_is_online():
+            parent_connected = (
+                self.node.presence.is_parent_available() is True
+                if self.node.presence and hasattr(self.node.presence, "is_parent_available")
+                else False
+            )
+            if not self.node.evaluate_is_online() and not parent_connected:
                 raise UpdateFailed(
                     f"Device at {self.node.host} is offline / unreachable. Please check power and Wi-Fi."
                 )
@@ -233,7 +238,12 @@ class NodeOtaManager:
         )
 
         async with self._flash_lock:
-            if not self.node.evaluate_is_online():
+            parent_connected = (
+                self.node.presence.is_parent_available() is True
+                if self.node.presence and hasattr(self.node.presence, "is_parent_available")
+                else False
+            )
+            if not self.node.evaluate_is_online() and not parent_connected:
                 raise UpdateFailed(
                     f"Device at {self.node.host} is offline / unreachable. Please check power and Wi-Fi."
                 )
@@ -271,7 +281,12 @@ class NodeOtaManager:
             return False
 
         async with self._flash_lock:
-            if not self.node.evaluate_is_online():
+            parent_connected = (
+                self.node.presence.is_parent_available() is True
+                if self.node.presence and hasattr(self.node.presence, "is_parent_available")
+                else False
+            )
+            if not self.node.evaluate_is_online() and not parent_connected:
                 raise UpdateFailed(
                     f"Device at {self.node.host} is offline / unreachable. Please check power and Wi-Fi."
                 )

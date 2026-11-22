@@ -23,6 +23,7 @@ from .telemetry_pipeline import (
     INTERNAL_TRANSPORT_KEYS,
     OTA_EXEMPT_SUBPATHS,
     TelemetrySubpath,
+    extract_telemetry_error,
     get_slice_ttl,
     sanitize_telemetry_payload,
     validate_telemetry_subpath,
@@ -98,6 +99,7 @@ class NodeRpcCoordinator:
         self.cooldown_sec = cooldown_sec
         self.singleflight = singleflight or SingleFlightGate()
 
+        self._supports_modern_subpaths: bool | None = None
         self._last_rpc_by_subpath: dict[TelemetrySubpath, float] = {}
         self._rpc_lock = asyncio.Lock()
 
@@ -261,7 +263,12 @@ class NodeRpcCoordinator:
 
         async with self._rpc_lock:
             try:
-                service_data = {"subpath": subpath.value}
+                subpath_arg = (
+                    ""
+                    if self._supports_modern_subpaths is False and subpath in (TelemetrySubpath.LIVE, TelemetrySubpath.OTA)
+                    else subpath.value
+                )
+                service_data = {"subpath": subpath_arg}
                 response = await asyncio.wait_for(
                     self.hass.services.async_call(
                         ESPHOME_DOMAIN,
@@ -275,6 +282,8 @@ class NodeRpcCoordinator:
 
                 sanitized = sanitize_telemetry_payload(response)
                 if sanitized:
+                    if self.presence:
+                        self.presence.signal(PresenceSignal.HEARTBEAT)
                     _LOGGER.debug(
                         "Received direct api.respond telemetry (subpath=%s) from %s: %s keys",
                         subpath.value,
@@ -284,7 +293,53 @@ class NodeRpcCoordinator:
                     self._last_rpc_by_subpath[subpath] = time.monotonic()
                     return on_data_fn(sanitized) if on_data_fn else sanitized
 
-                # Empty or invalid response -> Treat as RPC timeout / no data received
+                err_code, requested = extract_telemetry_error(response)
+                if err_code:
+                    if self.presence:
+                        self.presence.signal(PresenceSignal.HEARTBEAT)
+                    _LOGGER.debug(
+                        "Device %s returned application-level telemetry error: %s (requested=%s)",
+                        self.mac,
+                        err_code,
+                        requested,
+                    )
+                    # If legacy baseline firmware rejects live/ota subpaths, immediately query legacy "" route
+                    if (
+                        err_code == "unknown_subpath"
+                        and subpath in (TelemetrySubpath.LIVE, TelemetrySubpath.OTA)
+                        and self._supports_modern_subpaths is not False
+                    ):
+                        self._supports_modern_subpaths = False
+                        _LOGGER.info(
+                            "Device %s is running legacy baseline firmware without '%s' subpath. Attempting fallback ('').",
+                            self.mac,
+                            subpath.value,
+                        )
+                        try:
+                            fb_resp = await asyncio.wait_for(
+                                self.hass.services.async_call(
+                                    ESPHOME_DOMAIN,
+                                    matched_service,
+                                    service_data={"subpath": ""},
+                                    blocking=True,
+                                    return_response=True,
+                                ),
+                                timeout=timeout,
+                            )
+                            sanitized_fb = sanitize_telemetry_payload(fb_resp)
+                            if sanitized_fb:
+                                self._last_rpc_by_subpath[subpath] = time.monotonic()
+                                return on_data_fn(sanitized_fb) if on_data_fn else sanitized_fb
+                        except Exception as fb_err:
+                            _LOGGER.debug("Legacy baseline telemetry fallback failed for %s: %s", self.mac, fb_err)
+
+                    # Application-level error is NOT a network transport drop; never trigger RPC_TIMEOUT!
+                    cached = dict(get_cached_fn() if get_cached_fn else {})
+                    if cached:
+                        cached["_cached"] = True
+                    return cached
+
+                # Empty or invalid response -> Treat as RPC timeout / no data received only if response was truly empty
                 _LOGGER.debug(
                     "Received empty or invalid direct api.respond response from %s (subpath=%s)",
                     self.mac,

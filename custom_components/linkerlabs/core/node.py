@@ -558,6 +558,9 @@ class OpenHVACNodeController:
                 return
             event_timestamps.append(now)
 
+            # Any authentic hardware event from this MAC confirms device is live and connected
+            self._presence.signal(PresenceSignal.HEARTBEAT)
+
             evt_type = (data.get("event") or data.get("event_type") or "").lower()
             self.ota.handle_lifecycle_event(evt_type, data)
             if evt_type == "ota_rollback":

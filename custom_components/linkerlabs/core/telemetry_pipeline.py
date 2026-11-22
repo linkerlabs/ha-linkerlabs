@@ -61,6 +61,25 @@ def validate_telemetry_subpath(subpath: str | TelemetrySubpath) -> TelemetrySubp
         ) from None
 
 
+def extract_telemetry_error(data: Any) -> tuple[str | None, str | None]:
+    """Extract error code and requested route from microcontroller response envelope, if present."""
+    if not isinstance(data, dict):
+        return (None, None)
+
+    if "data" in data and isinstance(data["data"], str):
+        try:
+            payload = json.loads(data["data"])
+            if isinstance(payload, dict) and "error" in payload:
+                return (str(payload["error"]), payload.get("requested"))
+        except Exception:
+            return (None, None)
+
+    if "error" in data:
+        return (str(data["error"]), data.get("requested"))
+
+    return (None, None)
+
+
 def sanitize_telemetry_payload(data: Any) -> dict[str, Any] | None:
     """Unpack, validate, and sanitize incoming telemetry payload from Native API.
 

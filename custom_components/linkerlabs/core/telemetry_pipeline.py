@@ -99,7 +99,7 @@ def sanitize_telemetry_payload(data: Any) -> dict[str, Any] | None:
 
     # Reject firmware error envelopes
     if "error" in data:
-        _LOGGER.warning(
+        _LOGGER.debug(
             "Microcontroller reported telemetry error: %s (requested: %s)",
             data.get("error"),
             data.get("requested"),

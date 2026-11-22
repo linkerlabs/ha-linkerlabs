@@ -264,8 +264,8 @@ class NodeRpcCoordinator:
         async with self._rpc_lock:
             try:
                 subpath_arg = (
-                    ""
-                    if self._supports_modern_subpaths is False and subpath in (TelemetrySubpath.LIVE, TelemetrySubpath.OTA)
+                    TelemetrySubpath.SYSTEM.value
+                    if self._supports_modern_subpaths is False and subpath == TelemetrySubpath.LIVE
                     else subpath.value
                 )
                 service_data = {"subpath": subpath_arg}
@@ -303,7 +303,7 @@ class NodeRpcCoordinator:
                         err_code,
                         requested,
                     )
-                    # If legacy baseline firmware rejects live/ota subpaths, immediately query legacy "" route
+                    # If legacy baseline firmware rejects live/ota subpaths, immediately query universal 'system' route
                     if (
                         err_code == "unknown_subpath"
                         and subpath in (TelemetrySubpath.LIVE, TelemetrySubpath.OTA)
@@ -311,7 +311,7 @@ class NodeRpcCoordinator:
                     ):
                         self._supports_modern_subpaths = False
                         _LOGGER.info(
-                            "Device %s is running legacy baseline firmware without '%s' subpath. Attempting fallback ('').",
+                            "Device %s is running legacy baseline firmware without '%s' subpath. Fallback to universal 'system' telemetry.",
                             self.mac,
                             subpath.value,
                         )
@@ -320,7 +320,7 @@ class NodeRpcCoordinator:
                                 self.hass.services.async_call(
                                     ESPHOME_DOMAIN,
                                     matched_service,
-                                    service_data={"subpath": ""},
+                                    service_data={"subpath": TelemetrySubpath.SYSTEM.value},
                                     blocking=True,
                                     return_response=True,
                                 ),

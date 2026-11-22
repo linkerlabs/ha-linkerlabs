@@ -275,7 +275,7 @@ async def test_legacy_firmware_unknown_subpath_signals_heartbeat_and_falls_back(
         call_count += 1
         if service_data.get("subpath") == "ota":
             return {"error": "unknown_subpath", "requested": "ota"}
-        if service_data.get("subpath") == "":
+        if service_data.get("subpath") == "system":
             return {"supply_voltage": 3.31, "bus_connected": True}
         return {}
 

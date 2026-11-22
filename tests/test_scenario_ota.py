@@ -151,7 +151,7 @@ async def test_ota_pipeline_happy_path_real_socket(
     # Let it call mock_hass.services.async_call("esphome", "openhvac_974b30_request_telemetry", ...)
     async def _mock_esphome_service_call(domain: str, service: str, service_data: dict[str, Any] | None = None, **kwargs: Any):
         if domain == "esphome" and "openhvac_974b30_request_telemetry" in service:
-            if service_data and service_data.get("subpath") == "flash":
+            if service_data and service_data.get("subpath") == "ota":
                 return {
                     "flash_status": "verified",
                     "running_slot": "ota_1",
@@ -361,7 +361,7 @@ async def test_ota_pipeline_bootloader_rollback_detection(
     # Post-reboot Native API service call reports the ESP-IDF bootloader rolled back to safe partition ota_0!
     async def _mock_rollback_service_call(domain: str, service: str, service_data: dict[str, Any] | None = None, **kwargs: Any):
         if domain == "esphome" and "openhvac_974b30_request_telemetry" in service:
-            if service_data and service_data.get("subpath") == "flash":
+            if service_data and service_data.get("subpath") == "ota":
                 return {
                     "flash_status": "rolled_back",
                     "fail_reason": "ota_rollback_triggered",
@@ -480,7 +480,7 @@ async def test_ota_pipeline_probation_countdown_and_fast_track_sealing(
         nonlocal poll_count
         poll_count += 1
         if domain == "esphome" and "openhvac_974b30_request_telemetry" in service:
-            if service_data and service_data.get("subpath") == "flash":
+            if service_data and service_data.get("subpath") == "ota":
                 # First query: initial post-reboot verdict
                 if poll_count == 1:
                     return {
@@ -571,7 +571,7 @@ async def test_ota_pipeline_silicon_crash_panic_mapping(
     # Report rollback with panic_crash
     async def _mock_panic_service_call(domain: str, service: str, service_data: dict[str, Any] | None = None, **kwargs: Any):
         if domain == "esphome" and "openhvac_974b30_request_telemetry" in service:
-            if service_data and service_data.get("subpath") == "flash":
+            if service_data and service_data.get("subpath") == "ota":
                 return {
                     "flash_status": "rolled_back",
                     "fail_reason": "panic_crash",

@@ -26,6 +26,7 @@ from ..const import (
 )
 from ..net.github_client import GitHubReleaseManager, normalize_brand, normalize_version
 from ..net.ota_client import OpenHVACOTAClient
+from .telemetry_pipeline import TelemetrySubpath
 
 if TYPE_CHECKING:
     from .node import OpenHVACNodeController
@@ -358,7 +359,7 @@ class NodeOtaManager:
             # 1. Direct subpath query (< 10 ms roundtrip over LAN socket)
             # is_verdict_query=True bypasses the flash shield completely
             verdict = await self.node.async_request_advanced_telemetry(
-                subpath="flash", timeout=TELEMETRY_RPC_TIMEOUT_SEC, force=True, is_verdict_query=True
+                subpath=TelemetrySubpath.OTA, timeout=TELEMETRY_RPC_TIMEOUT_SEC, force=True, is_verdict_query=True
             )
             flash_status = verdict.get("flash_status")
             fail_reason = verdict.get("fail_reason", "none")
@@ -525,7 +526,7 @@ class NodeOtaManager:
 
             try:
                 verdict = await self.node.async_request_advanced_telemetry(
-                    subpath="flash", timeout=TELEMETRY_RPC_TIMEOUT_SEC, force=True, is_verdict_query=True
+                    subpath=TelemetrySubpath.OTA, timeout=TELEMETRY_RPC_TIMEOUT_SEC, force=True, is_verdict_query=True
                 )
                 flash_status = verdict.get("flash_status")
                 fail_reason = verdict.get("fail_reason", "none")

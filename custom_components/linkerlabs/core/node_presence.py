@@ -28,6 +28,7 @@ from ..const import (
     TELEMETRY_CONSECUTIVE_TIMEOUTS_THRESHOLD,
 )
 from .device_registry import async_get_parent_device, get_device_config_entry_ids
+from .telemetry_pipeline import TelemetrySubpath
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -81,7 +82,7 @@ class NodePresenceManager:
             async def _adapted_probe(timeout: float) -> bool:
                 try:
                     res = await node.async_request_advanced_telemetry(
-                        subpath="system", timeout=timeout, force=True, caller_is_probe=True
+                        subpath=TelemetrySubpath.SYSTEM, timeout=timeout, force=True, caller_is_probe=True
                     )
                     return bool(res and not res.get("_cached"))
                 except Exception:

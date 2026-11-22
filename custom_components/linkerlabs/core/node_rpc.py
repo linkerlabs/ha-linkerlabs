@@ -19,6 +19,14 @@ from ..const import (
 )
 from .helpers import async_get_parent_device, clean_mac, mac_suffix
 from .node_presence import PresenceSignal
+from .telemetry_pipeline import (
+    INTERNAL_TRANSPORT_KEYS,
+    OTA_EXEMPT_SUBPATHS,
+    TelemetrySubpath,
+    get_slice_ttl,
+    sanitize_telemetry_payload,
+    validate_telemetry_subpath,
+)
 
 if TYPE_CHECKING:
     from .node import OpenHVACNodeController
@@ -90,26 +98,50 @@ class NodeRpcCoordinator:
         self.cooldown_sec = cooldown_sec
         self.singleflight = singleflight or SingleFlightGate()
 
-        self.last_rpc_monotonic: float = 0.0
+        self._last_rpc_by_subpath: dict[TelemetrySubpath, float] = {}
         self._rpc_lock = asyncio.Lock()
 
-    def is_cached_fresh(self, max_age_sec: float | None = None) -> bool:
-        """Return True if a successful telemetry payload was received within the freshness window."""
-        if self.last_rpc_monotonic <= 0.0:
+    def is_cached_fresh(
+        self,
+        subpath: str | TelemetrySubpath,
+        max_age_sec: float | None = None,
+    ) -> bool:
+        """Return True if a successful telemetry payload was received within the slice freshness window."""
+        try:
+            validated_subpath = validate_telemetry_subpath(subpath)
+        except ValueError:
+            return False
+
+        last_ts = self._last_rpc_by_subpath.get(validated_subpath)
+        if last_ts is None:
             return False
 
         if max_age_sec is None:
-            # Dynamic cooldown: adapt to active polling interval (70% of poll cadence, max 2.0s)
-            # This ensures that in 1.0s focused polling, cooldown is 0.7s so every 1.0s tick hits the network!
             poll_interval = getattr(self.node, "effective_interval_s", None)
-            if isinstance(poll_interval, (int, float)) and poll_interval > 0:
-                max_age = min(poll_interval * 0.7, self.cooldown_sec)
+            if not isinstance(poll_interval, (int, float)):
+                poll_interval = None
+            if poll_interval is not None and poll_interval > 0:
+                max_age = min(get_slice_ttl(validated_subpath, poll_interval), self.cooldown_sec)
             else:
-                max_age = self.cooldown_sec
+                max_age = min(get_slice_ttl(validated_subpath, None), self.cooldown_sec)
         else:
             max_age = max_age_sec
 
-        return (time.monotonic() - self.last_rpc_monotonic) < max_age
+        if max_age == float("inf"):
+            return True
+
+        return (time.monotonic() - last_ts) < max_age
+
+    def invalidate_slice(self, subpath: str | TelemetrySubpath | None = None) -> None:
+        """Invalidate cache freshness for a specific slice or all slices upon reboot."""
+        if subpath is None:
+            self._last_rpc_by_subpath.clear()
+        else:
+            try:
+                validated = validate_telemetry_subpath(subpath)
+                self._last_rpc_by_subpath.pop(validated, None)
+            except ValueError:
+                pass
 
     def resolve_esphome_service_name(
         self, action_suffix: str, esphome_services: dict[str, Any] | None = None
@@ -151,7 +183,7 @@ class NodeRpcCoordinator:
 
     async def async_request_telemetry(
         self,
-        subpath: str = "all",
+        subpath: str | TelemetrySubpath = TelemetrySubpath.LIVE,
         timeout: float = TELEMETRY_RPC_TIMEOUT_SEC,
         force: bool = False,
         is_flashing: bool = False,
@@ -161,32 +193,34 @@ class NodeRpcCoordinator:
         on_data_fn: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """Execute hardware telemetry RPC protected by SingleFlight and Freshness Cooldown."""
+        validated_subpath = validate_telemetry_subpath(subpath)
         cached_data = get_cached_fn() if get_cached_fn else {}
 
         # 1. Flash protection: Never send routine telemetry during active LAN binary chunk streaming (port 3232)
-        # Edge bootloader verdict queries (subpath="flash" or is_verdict_query=True) are strictly exempt.
-        if is_flashing and subpath != "flash" and not is_verdict_query:
-            _LOGGER.debug("Skipping routine telemetry RPC for %s: LAN OTA streaming active", self.mac)
+        # Edge bootloader verdict queries (subpath=OTA or is_verdict_query=True) are strictly exempt.
+        if is_flashing and validated_subpath not in OTA_EXEMPT_SUBPATHS and not is_verdict_query:
+            _LOGGER.debug(
+                "Skipping routine telemetry RPC for %s: LAN OTA streaming active", self.mac
+            )
             return dict(cached_data)
 
-        # 2. Freshness Gate (Cooldown): If data was fetched within cooldown_sec and full snapshot requested, reuse it
-        if not force and subpath in ("all", "") and self.is_cached_fresh():
+        # 2. Freshness Gate (Per-Slice Cooldown): If slice data is fresh, return cache without network hit
+        if not force and self.is_cached_fresh(validated_subpath):
             _LOGGER.debug(
-                "Telemetry for %s is fresh (age: %.2fs < %.1fs). Returning cache without network hit.",
+                "Telemetry [%s] for %s is fresh. Returning cache without network hit.",
+                validated_subpath.value,
                 self.mac,
-                time.monotonic() - self.last_rpc_monotonic,
-                self.cooldown_sec,
             )
             cached_copy = dict(cached_data)
             cached_copy["_cached"] = True
             return cached_copy
 
         # 3. SingleFlight Coalescing: All concurrent callers share one execution per subpath
-        flight_key = f"telemetry_{clean_mac(self.mac)}_{subpath}"
+        flight_key = f"telemetry_{clean_mac(self.mac)}_{validated_subpath.value}"
         result = await self.singleflight.execute(
             flight_key,
             lambda: self._async_execute_telemetry_rpc(
-                subpath=subpath,
+                subpath=validated_subpath,
                 timeout=timeout,
                 caller_is_probe=caller_is_probe,
                 get_cached_fn=get_cached_fn,
@@ -194,12 +228,12 @@ class NodeRpcCoordinator:
             ),
         )
         if result and not result.get("_cached"):
-            self.last_rpc_monotonic = time.monotonic()
+            self._last_rpc_by_subpath[validated_subpath] = time.monotonic()
         return result
 
     async def _async_execute_telemetry_rpc(
         self,
-        subpath: str,
+        subpath: TelemetrySubpath,
         timeout: float,
         caller_is_probe: bool,
         get_cached_fn: Callable[[], dict[str, Any]] | None,
@@ -227,7 +261,7 @@ class NodeRpcCoordinator:
 
         async with self._rpc_lock:
             try:
-                service_data = {"subpath": subpath} if subpath else {}
+                service_data = {"subpath": subpath.value}
                 response = await asyncio.wait_for(
                     self.hass.services.async_call(
                         ESPHOME_DOMAIN,
@@ -239,18 +273,23 @@ class NodeRpcCoordinator:
                     timeout=timeout,
                 )
 
-                if isinstance(response, dict) and response:
+                sanitized = sanitize_telemetry_payload(response)
+                if sanitized:
                     _LOGGER.debug(
                         "Received direct api.respond telemetry (subpath=%s) from %s: %s keys",
-                        subpath,
+                        subpath.value,
                         self.mac,
-                        len(response),
+                        len(sanitized),
                     )
-                    self.last_rpc_monotonic = time.monotonic()
-                    return on_data_fn(response) if on_data_fn else response
+                    self._last_rpc_by_subpath[subpath] = time.monotonic()
+                    return on_data_fn(sanitized) if on_data_fn else sanitized
 
                 # Empty or invalid response -> Treat as RPC timeout / no data received
-                _LOGGER.debug("Received empty direct api.respond response from %s (subpath=%s)", self.mac, subpath)
+                _LOGGER.debug(
+                    "Received empty or invalid direct api.respond response from %s (subpath=%s)",
+                    self.mac,
+                    subpath.value,
+                )
                 if not caller_is_probe and self.presence:
                     self.presence.signal(PresenceSignal.RPC_TIMEOUT)
 
@@ -259,7 +298,7 @@ class NodeRpcCoordinator:
                     "Timed out (%.1fs) waiting for direct api.respond from %s (subpath=%s, probe=%s)",
                     timeout,
                     self.mac,
-                    subpath,
+                    subpath.value,
                     caller_is_probe,
                 )
                 if not caller_is_probe and self.presence:
@@ -270,7 +309,7 @@ class NodeRpcCoordinator:
                 _LOGGER.debug(
                     "Could not call telemetry service %s (subpath=%s): %s (probe=%s)",
                     matched_service,
-                    subpath,
+                    subpath.value,
                     err_msg,
                     caller_is_probe,
                 )

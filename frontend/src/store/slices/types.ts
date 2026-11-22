@@ -33,7 +33,7 @@ export interface FleetSlice {
   adoptCandidate: (candidateId: string) => Promise<boolean>;
   requestDiagnostics: (
     entryId: string,
-    options?: { minIntervalMs?: number; timeout?: number }
+    options?: { minIntervalMs?: number; timeout?: number; subpath?: string }
   ) => Promise<Record<string, any> | null>;
   setVerboseDebug: (entryId: string, enabled: boolean) => Promise<boolean>;
   focusNode: (nodeId: string | null) => Promise<void>;

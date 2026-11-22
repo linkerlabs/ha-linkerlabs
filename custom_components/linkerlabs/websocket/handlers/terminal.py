@@ -13,6 +13,7 @@ from ...const import (
     DEFAULT_DIAG_PORT,
     TELEMETRY_RPC_TIMEOUT_SEC,
 )
+from ...core.telemetry_pipeline import TelemetrySubpath, VALID_TELEMETRY_SUBPATHS
 from .common import (
     WS_TYPE_REQUEST_DIAGNOSTICS,
     WS_TYPE_SET_VERBOSE_DEBUG,
@@ -119,6 +120,7 @@ async def ws_send_terminal(
     vol.Required("type"): WS_TYPE_REQUEST_DIAGNOSTICS,
     vol.Required("entry_id"): str,
     vol.Optional("timeout", default=TELEMETRY_RPC_TIMEOUT_SEC): vol.Coerce(float),
+    vol.Optional("subpath", default=TelemetrySubpath.LIVE.value): vol.In(list(VALID_TELEMETRY_SUBPATHS)),
 })
 @websocket_api.async_response
 async def ws_request_diagnostics(
@@ -132,9 +134,10 @@ async def ws_request_diagnostics(
         return
 
     timeout = float(msg.get("timeout", TELEMETRY_RPC_TIMEOUT_SEC))
+    subpath = msg.get("subpath", TelemetrySubpath.LIVE.value)
     try:
-        data = await node.async_request_advanced_telemetry(timeout=timeout, force=True)
-        connection.send_result(msg["id"], {"diagnostics": data})
+        data = await node.async_request_advanced_telemetry(subpath=subpath, timeout=timeout, force=True)
+        connection.send_result(msg["id"], {"diagnostics": data, "subpath": subpath})
     except Exception as err:
         connection.send_error(
             msg["id"],

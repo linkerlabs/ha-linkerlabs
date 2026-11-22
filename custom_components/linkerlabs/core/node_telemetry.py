@@ -18,6 +18,7 @@ from ..const import (
     DEFAULT_TELEMETRY_MODE,
     ESPHOME_DOMAIN,
     PROBE_TIMEOUT_DEFAULT,
+    PROBE_TIMEOUT_HYDRATION,
     SERVICE_SUFFIX_REQUEST_TELEMETRY,
     TELEMETRY_FAST_TIMEOUT_SEC,
     TELEMETRY_INTERVAL_FOCUSED_ECO,
@@ -30,6 +31,12 @@ from ..const import (
 from .helpers import async_get_parent_device, clean_mac, mac_suffix
 from .node_presence import PresenceSignal
 from .node_rpc import NodeRpcCoordinator
+from .telemetry_pipeline import (
+    TelemetrySubpath,
+    is_reboot_detected,
+    sanitize_telemetry_payload,
+    validate_telemetry_subpath,
+)
 
 if TYPE_CHECKING:
     from .node import OpenHVACNodeController
@@ -84,16 +91,27 @@ class NodeTelemetryManager:
 
     def handle_telemetry_event(self, data: dict[str, Any]) -> dict[str, Any]:
         """Process incoming telemetry payload and merge into state snapshot."""
-        if "data" in data and isinstance(data["data"], str):
-            try:
-                payload = json.loads(data["data"])
-                if isinstance(payload, dict):
-                    payload.setdefault("mac", data.get("mac"))
-                    data = payload
-            except Exception:
-                pass
+        cleaned = sanitize_telemetry_payload(data)
+        if not cleaned:
+            return self.advanced_telemetry
 
-        self.advanced_telemetry.update(data)
+        # Boot-Session Invalidation Watchdog: Detect MCU reboot via uptime sag or boot counter increment
+        is_reboot = is_reboot_detected(
+            new_uptime_s=cleaned.get("uptime_s"),
+            last_uptime_s=self.advanced_telemetry.get("uptime_s"),
+            new_boot_count=cleaned.get("boot_count"),
+            last_boot_count=self.advanced_telemetry.get("boot_count"),
+        )
+        if is_reboot:
+            _LOGGER.info(
+                "Hardware reboot detected on OpenHVAC device %s. Invalidating static telemetry baseline.",
+                self.mac,
+            )
+            self.rpc.invalidate_slice()
+            if hasattr(self.hass, "async_create_task"):
+                self.hass.async_create_task(self.async_fetch_static_baseline())
+
+        self.advanced_telemetry.update(cleaned)
         self.last_telemetry_snapshot = dict(self.advanced_telemetry)
 
         if self.presence:
@@ -112,9 +130,19 @@ class NodeTelemetryManager:
         """Resolve the exact esphome service name for this device delegating to flight coordinator."""
         return self.rpc.resolve_telemetry_service_name(esphome_services)
 
+    async def async_fetch_static_baseline(
+        self, timeout: float = PROBE_TIMEOUT_HYDRATION
+    ) -> dict[str, Any]:
+        """Fetch static silicon identity, library, and calibration baseline once per boot session."""
+        return await self.async_request_advanced_telemetry(
+            subpath=TelemetrySubpath.STATIC,
+            timeout=timeout,
+            force=True,
+        )
+
     async def async_request_advanced_telemetry(
         self,
-        subpath: str = "all",
+        subpath: str | TelemetrySubpath = TelemetrySubpath.LIVE,
         timeout: float = TELEMETRY_RPC_TIMEOUT_SEC,
         force: bool = False,
         is_flashing: bool = False,
@@ -122,8 +150,9 @@ class NodeTelemetryManager:
         caller_is_probe: bool = False,
     ) -> dict[str, Any]:
         """Trigger ESPHome request_telemetry service protected by flight coordinator."""
+        validated_subpath = validate_telemetry_subpath(subpath)
         return await self.rpc.async_request_telemetry(
-            subpath=subpath,
+            subpath=validated_subpath,
             timeout=timeout,
             force=force,
             is_flashing=is_flashing,
@@ -276,7 +305,10 @@ class NodeTelemetryManager:
 
                 # 3. Telemetry RPC execution (ECO or REAL)
                 try:
-                    await self.async_request_advanced_telemetry(timeout=TELEMETRY_FAST_TIMEOUT_SEC)
+                    await self.async_request_advanced_telemetry(
+                        subpath=TelemetrySubpath.LIVE,
+                        timeout=TELEMETRY_FAST_TIMEOUT_SEC,
+                    )
                 except Exception as poll_err:
                     _LOGGER.debug(
                         "Telemetry poll error for %s: %s",

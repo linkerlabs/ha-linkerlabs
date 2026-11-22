@@ -191,16 +191,35 @@ async def test_direct_api_respond_subpath_execution():
     }
     mock_hass.services.async_call = AsyncMock(return_value=flash_verdict)
 
-    res = await coordinator.async_request_telemetry(subpath="flash", force=True)
+    res = await coordinator.async_request_telemetry(subpath="ota", force=True)
 
     mock_hass.services.async_call.assert_awaited_once_with(
         "esphome",
         "openhvac_974b30_request_telemetry",
-        service_data={"subpath": "flash"},
+        service_data={"subpath": "ota"},
         blocking=True,
         return_response=True,
     )
     assert res == flash_verdict
+
+
+@pytest.mark.asyncio
+async def test_subpath_validation_rejects_legacy_all_and_invalid():
+    """Verify strict subpath validation rejects legacy 'all', 'flash', and invalid subpaths with ValueError."""
+    mock_hass = MagicMock()
+    coordinator = NodeRpcCoordinator(
+        hass=mock_hass,
+        mac="a0:a3:b3:97:4b:30",
+    )
+
+    with pytest.raises(ValueError, match="Invalid telemetry subpath 'all'"):
+        await coordinator.async_request_telemetry(subpath="all")
+
+    with pytest.raises(ValueError, match="Invalid telemetry subpath 'flash'"):
+        await coordinator.async_request_telemetry(subpath="flash")
+
+    with pytest.raises(ValueError, match="Invalid telemetry subpath 'unknown_path'"):
+        await coordinator.async_request_telemetry(subpath="unknown_path")
 
 
 @pytest.mark.asyncio

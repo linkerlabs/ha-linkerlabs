@@ -382,9 +382,15 @@ async def test_ws_diagnostics_and_metadata_flow():
         mock_conn,
         {"id": 4, "type": "linkerlabs/node/request_diagnostics", "entry_id": "node_123"},
     )
-    mock_node.async_request_advanced_telemetry.assert_awaited_once_with(timeout=3.0, force=True)
+    mock_node.async_request_advanced_telemetry.assert_awaited_once_with(
+        subpath="live", timeout=3.0, force=True
+    )
     mock_conn.send_result.assert_called_with(
-        4, {"diagnostics": {"v_cold_mv": 3310, "voltage_dip_mv": 45, "free_heap_kb": 180.5}}
+        4,
+        {
+            "diagnostics": {"v_cold_mv": 3310, "voltage_dip_mv": 45, "free_heap_kb": 180.5},
+            "subpath": "live",
+        },
     )
 
     # Test save metadata

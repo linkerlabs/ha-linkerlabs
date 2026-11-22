@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
 import homeassistant.util.dt as dt_util
 
@@ -40,12 +41,14 @@ from .helpers import (
     mac_suffix,
 )
 from .models import LinkerLabsConfigData, NodeInventoryData
+from .mac import KNOWN_BRANDS
 from .node_actions import ActionState, NodeActionsManager
 from .node_presence import NodePresenceManager, PresenceSignal, PresenceState
 from .node_ota import NodeOtaManager, OtaState
 from .node_releases import NodeReleaseManager
 from .node_serializer import serialize_fleet_node
 from .node_telemetry import NodeTelemetryManager, TelemetryState
+from .telemetry_pipeline import TelemetrySubpath
 from .repairs import (
     OpenHVACIssue,
     async_clear_node_issue,
@@ -602,11 +605,11 @@ class OpenHVACNodeController:
         if hasattr(self.hass, "async_create_task"):
             self.hass.async_create_task(self.async_refresh_releases())
             self.hass.async_create_task(self.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED))
-            if not self.advanced_telemetry:
-                self.hass.async_create_task(self.async_request_advanced_telemetry(timeout=PROBE_TIMEOUT_HYDRATION))
+            self.hass.async_create_task(self.async_hydrate_telemetry())
         else:
             await self.async_refresh_releases()
             await self.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED)
+            await self.async_hydrate_telemetry()
 
     async def async_teardown(self) -> None:
         """Clean teardown on unload."""
@@ -665,6 +668,7 @@ class OpenHVACNodeController:
         """Active telemetry probe callback for presence manager."""
         try:
             telemetry = await self.async_request_advanced_telemetry(
+                subpath=TelemetrySubpath.LIVE,
                 timeout=timeout,
                 force=True,
                 caller_is_probe=True,
@@ -680,8 +684,8 @@ class OpenHVACNodeController:
         """Callback fired by presence manager when online status transitions."""
         self.async_notify_listeners()
         self._telemetry.trigger_wake()
-        if new_online and not self.advanced_telemetry and hasattr(self.hass, "async_create_task"):
-            self.hass.async_create_task(self.async_request_advanced_telemetry(timeout=PROBE_TIMEOUT_HYDRATION))
+        if new_online and hasattr(self.hass, "async_create_task"):
+            self.hass.async_create_task(self.async_hydrate_telemetry())
         if self.hub:
             self.hub.async_dispatch("node_status", {
                 "node_id": self.node_id,
@@ -694,9 +698,27 @@ class OpenHVACNodeController:
     # Telemetry, Observational Sync & State Persistence Methods
     # =========================================================================
 
+    async def async_hydrate_telemetry(self) -> None:
+        """Perform authoritative 3-tier telemetry hydration: static baseline followed by live metrics."""
+        try:
+            # 1. Ingest static silicon identity, library version, and hardware calibration
+            await self.async_request_advanced_telemetry(
+                subpath=TelemetrySubpath.STATIC,
+                timeout=PROBE_TIMEOUT_HYDRATION,
+                force=True,
+            )
+            # 2. Ingest initial real-time operational metrics snapshot
+            await self.async_request_advanced_telemetry(
+                subpath=TelemetrySubpath.LIVE,
+                timeout=PROBE_TIMEOUT_HYDRATION,
+                force=True,
+            )
+        except Exception as err:
+            _LOGGER.debug("Initial telemetry hydration deferred for %s: %s", self.mac, err)
+
     async def async_request_advanced_telemetry(
         self,
-        subpath: str = "all",
+        subpath: str | TelemetrySubpath = TelemetrySubpath.LIVE,
         timeout: float = TELEMETRY_RPC_TIMEOUT_SEC,
         force: bool = False,
         is_verdict_query: bool = False,
@@ -714,6 +736,8 @@ class OpenHVACNodeController:
 
     def _sync_hardware_from_telemetry(self, data: dict[str, Any]) -> None:
         """Sync firmware version, active slot, and board rev from observational telemetry."""
+        device_updated = False
+
         fw_ver = data.get("firmware_version")
         if (
             fw_ver
@@ -725,6 +749,7 @@ class OpenHVACNodeController:
             if norm_fw != self.installed_version:
                 self.installed_version = norm_fw
                 self._persist_healed_version()
+                device_updated = True
 
         slot = data.get("running_slot") or data.get("active_slot") or data.get("slot")
         if slot and str(slot).strip():
@@ -735,7 +760,31 @@ class OpenHVACNodeController:
 
         b_rev = data.get("board_rev") or data.get("hw_rev")
         if b_rev and str(b_rev).strip():
-            self.board_rev = str(b_rev).replace("Rev ", "").strip()
+            norm_rev = str(b_rev).replace("Rev ", "").strip()
+            if norm_rev != self.board_rev:
+                self.board_rev = norm_rev
+                device_updated = True
+
+        brand = data.get("brand")
+        if brand and str(brand).strip().lower() in KNOWN_BRANDS:
+            norm_brand = str(brand).strip().lower()
+            if norm_brand != self.brand:
+                self.brand = norm_brand
+                self.async_persist_firmware_state(brand=norm_brand)
+
+        if device_updated and self.hass:
+            try:
+                dev_reg = dr.async_get(self.hass)
+                dev = dev_reg.async_get_device(identifiers={(DOMAIN, self.clean_mac)})
+                if dev:
+                    dev_reg.async_update_device(
+                        dev.id,
+                        sw_version=self.installed_version,
+                        hw_version=f"Rev {self.board_rev}",
+                        model=f"{self.model.upper()} Rev {self.board_rev}",
+                    )
+            except Exception:
+                pass
 
         flash_status = data.get("flash_status")
         if flash_status == "rolled_back":

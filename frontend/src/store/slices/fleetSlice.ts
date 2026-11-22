@@ -279,8 +279,11 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
     return false;
   },
 
-  requestDiagnostics: async (entryId: string, options?: { minIntervalMs?: number; timeout?: number }) => {
-    const { minIntervalMs = 0, timeout = 4.0 } = options || {};
+  requestDiagnostics: async (
+    entryId: string,
+    options?: { minIntervalMs?: number; timeout?: number; subpath?: string }
+  ) => {
+    const { minIntervalMs = 0, timeout = 4.0, subpath = "live" } = options || {};
     const state = get();
     const existingNode = state.fleetNodes.find(
       (n) => n.entry_id === entryId || n.node_id === entryId
@@ -319,10 +322,11 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
           setTimeout(() => reject(new Error("Telemetry request timeout")), (timeout + 2.0) * 1000);
         });
 
-        const rpcPromise = callRpc<{ diagnostics: Record<string, any> }>(hass, {
+        const rpcPromise = callRpc<{ diagnostics: Record<string, any>; subpath?: string }>(hass, {
           type: "linkerlabs/node/request_diagnostics",
           entry_id: resolvedEntryId,
           timeout,
+          subpath,
         });
 
         const res = await Promise.race([rpcPromise, timeoutPromise]);
@@ -336,7 +340,7 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
             },
             fleetNodes: s.fleetNodes.map((n) =>
               n.entry_id === resolvedEntryId || n.node_id === nodeId
-                ? { ...n, advanced_telemetry: res.diagnostics }
+                ? { ...n, advanced_telemetry: { ...(n.advanced_telemetry || {}), ...res.diagnostics } }
                 : n
             ),
           }));

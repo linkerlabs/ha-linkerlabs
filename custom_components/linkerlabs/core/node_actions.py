@@ -25,6 +25,7 @@ from ..const import (
     TELEMETRY_RPC_TIMEOUT_SEC,
 )
 from .helpers import async_get_parent_device
+from .telemetry_pipeline import TelemetrySubpath
 
 if TYPE_CHECKING:
     from .node import OpenHVACNodeController
@@ -283,7 +284,10 @@ class NodeActionsManager:
                 )
                 await asyncio.sleep(POST_RECONNECT_TELEMETRY_DELAY_SEC)
 
-                telemetry = await self.node.async_request_advanced_telemetry(timeout=TELEMETRY_RPC_TIMEOUT_SEC)
+                telemetry = await self.node.async_request_advanced_telemetry(
+                    subpath=TelemetrySubpath.OTA,
+                    timeout=TELEMETRY_RPC_TIMEOUT_SEC,
+                )
                 running_slot = telemetry.get("running_slot") or telemetry.get("active_slot") or self.node.active_slot
                 running_ver = telemetry.get("firmware_version") or self.node.installed_version
 

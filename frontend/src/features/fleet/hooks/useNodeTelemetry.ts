@@ -19,6 +19,7 @@ export interface NodeTelemetry {
     health: VoltageHealthInfo;
   };
   bus: {
+    hasBusInfo: boolean;
     cableDisconnected: boolean;
     polarityReversed: boolean;
     port: string | null;
@@ -68,6 +69,7 @@ export function useNodeTelemetry(
       : null;
 
     // 2. Physical HVAC Comm Bus (Direct from Telemetry RPC)
+    const hasBusInfo = typeof telem.cable_disconnected === "boolean" || typeof telem.polarity_reversed === "boolean";
     const cableDisconnected = isOnline && telem.cable_disconnected === true;
     const polarityReversed = isOnline && telem.polarity_reversed === true;
     const hvacLibVersion = telem.hvac_lib_version || telem.driver_lib;
@@ -75,7 +77,7 @@ export function useNodeTelemetry(
     const busPort = hvacDriver
       ? `${hvacDriver}${hvacLibVersion ? ` (v${hvacLibVersion})` : ""}`
       : (hvacLibVersion ? `v${hvacLibVersion}` : null);
-    const isBusHealthy = isOnline && !cableDisconnected && !polarityReversed;
+    const isBusHealthy = isOnline && hasBusInfo && !cableDisconnected && !polarityReversed;
 
     // 3. MCU Silicon Stability (Direct from Telemetry RPC)
     const resetReason = telem.reset_reason || null;
@@ -111,6 +113,7 @@ export function useNodeTelemetry(
         health,
       },
       bus: {
+        hasBusInfo,
         cableDisconnected,
         polarityReversed,
         port: busPort,

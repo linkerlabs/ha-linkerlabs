@@ -158,7 +158,9 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
               Trial Qualifying (~30s)
             </Badge>
           )}
-          <AuthenticityBadge isAuthentic={true} />
+          {node.identity_status && (
+            <AuthenticityBadge isAuthentic={node.identity_status === "genuine_calibrated"} />
+          )}
 
           <button
             type="button"

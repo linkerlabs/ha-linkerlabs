@@ -8,8 +8,8 @@ import { ReleaseNoticeBanner } from "./ReleaseNoticeBanner";
 
 export interface DeviceFirmwareControlProps {
   id: string;
-  currentBrand: string | null;
-  currentVersion: string | null;
+  currentBrand?: string | null;
+  currentVersion?: string | null;
   latestVersion?: string | null;
   availableBrands: string[];
   availableBrandDescriptors?: { key: string; label: string; port?: string }[];

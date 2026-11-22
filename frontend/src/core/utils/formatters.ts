@@ -66,12 +66,12 @@ export interface WifiSignalInfo {
  */
 export function formatWifiSignal(signalDbm: string | number | null | undefined): WifiSignalInfo {
   if (signalDbm === null || signalDbm === undefined || signalDbm === "" || signalDbm === "unavailable" || signalDbm === "unknown") {
-    return { bars: 0, label: "Offline", raw: null, color: "text-ha-muted" };
+    return { bars: 0, label: "", raw: null, color: "text-ha-muted" };
   }
   const rawStr = String(signalDbm);
   const dbm = typeof signalDbm === "number" ? signalDbm : parseInt(rawStr, 10);
   if (isNaN(dbm)) {
-    return { bars: 0, label: "Offline", raw: null, color: "text-ha-muted" };
+    return { bars: 0, label: "", raw: null, color: "text-ha-muted" };
   }
   if (dbm >= -60) return { bars: 4, label: `${dbm} dBm (Excellent)`, raw: `${dbm} dBm`, color: "text-emerald-400" };
   if (dbm >= -70) return { bars: 3, label: `${dbm} dBm (Good)`, raw: `${dbm} dBm`, color: "text-emerald-400" };
@@ -94,11 +94,11 @@ export function getVoltageHealth(
   isFault?: boolean
 ): VoltageHealthInfo {
   if (voltsInput === null || voltsInput === undefined || voltsInput === "" || voltsInput === "unavailable" || voltsInput === "unknown") {
-    return { status: "normal", label: "Offline", volts: null, badgeClass: "text-ha-muted" };
+    return { status: "normal", label: "", volts: null, badgeClass: "text-ha-muted" };
   }
   const v = typeof voltsInput === "number" ? voltsInput : parseFloat(String(voltsInput));
   if (isNaN(v)) {
-    return { status: "normal", label: "Offline", volts: null, badgeClass: "text-ha-muted" };
+    return { status: "normal", label: "", volts: null, badgeClass: "text-ha-muted" };
   }
   if (isFault) {
     return { status: "critical", label: "Fault", volts: v, badgeClass: "text-rose-400 font-bold" };

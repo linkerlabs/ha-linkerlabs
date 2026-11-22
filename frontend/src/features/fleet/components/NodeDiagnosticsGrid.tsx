@@ -157,7 +157,7 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
             value={
               <div className="flex items-center gap-2">
                 <TelemetrySlot value={voltage.raw} />
-                {node.is_online !== false && voltage.health.label !== "Offline" && (
+                {node.is_online !== false && voltage.raw && voltage.health.label && (
                   <span
                     className={`text-[11px] px-1.5 py-0.5 rounded font-sans font-semibold border ${
                       voltage.isFault || voltage.health.status === "critical"
@@ -180,9 +180,13 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
             label="Wi-Fi & LAN"
             badge={network.isWifiFallback ? <ProvenanceBadge source="entity" /> : undefined}
             value={
-              <span className={network.wifiSignal.color}>
-                {network.wifiSignal.label}
-              </span>
+              network.wifiSignal.raw ? (
+                <span className={network.wifiSignal.color}>
+                  {network.wifiSignal.label}
+                </span>
+              ) : (
+                <TelemetrySlot value={null} />
+              )
             }
             subValue={`${network.host}:${network.port}`}
           />
@@ -193,7 +197,9 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
             label="Boot Partition"
             value={
               <div className="flex items-center gap-1.5">
-                <span className="text-sky-400">{silicon.activeSlot}</span>
+                <span className="text-sky-400 font-bold">
+                  <TelemetrySlot value={silicon.activeSlot} />
+                </span>
                 {node.flash_status === "verifying" && (
                   <span className="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/25 animate-pulse">
                     TRIAL
@@ -215,26 +221,26 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
             icon={
               <Cable
                 className={`h-3.5 w-3.5 ${
-                  bus.isHealthy ? "text-emerald-400" : "text-ha-muted"
+                  bus.isHealthy ? "text-emerald-400" : bus.cableDisconnected ? "text-rose-400" : "text-ha-muted"
                 }`}
               />
             }
             label="HVAC Bus Cable"
             value={
               bus.cableDisconnected ? (
-                <span className="text-rose-400">Disconnected</span>
+                <span className="text-rose-400 font-semibold">Disconnected</span>
               ) : bus.polarityReversed ? (
-                <span className="text-amber-400">Inverted</span>
+                <span className="text-amber-400 font-semibold">Inverted</span>
               ) : bus.isHealthy ? (
-                <span className="text-emerald-400 flex items-center gap-1 font-sans">
+                <span className="text-emerald-400 flex items-center gap-1 font-sans font-medium">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   Active
                 </span>
               ) : (
-                <span className="text-ha-muted font-normal">Offline</span>
+                <TelemetrySlot value={null} />
               )
             }
-            subValue={network.uptime}
+            subValue={bus.port || network.uptime || undefined}
           />
         </div>
       </div>

@@ -1,15 +1,16 @@
 import React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Layers, Sparkles, ShieldCheck } from "lucide-react";
-import { TelemetrySlot } from "@/components/layout";
+import { TelemetrySlot, isMissingValue } from "@/components/layout";
+import { cn } from "@/core/utils";
 
 /**
  * Authentic hardware certification badge.
  */
 export const AuthenticityBadge: React.FC<{
-  isAuthentic?: boolean;
+  isAuthentic: boolean;
   className?: string;
-}> = ({ isAuthentic = true, className = "" }) => (
+}> = ({ isAuthentic, className = "" }) => (
   <span
     className={`inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md text-[10px] sm:text-[11px] font-mono uppercase font-semibold tracking-wide border ${
       isAuthentic
@@ -176,7 +177,7 @@ export const BrandBadge: React.FC<{
   className?: string;
 }> = ({ brand, className = "" }) => (
   <Badge variant="brand" className={className}>
-    <TelemetrySlot value={brand ? brand.toUpperCase() : null} />
+    <TelemetrySlot value={brand} format={(b) => String(b).toUpperCase()} />
   </Badge>
 );
 
@@ -185,31 +186,32 @@ export const VersionBadge: React.FC<{
   hasUpdate?: boolean;
   className?: string;
 }> = ({ version, hasUpdate = false, className = "" }) => {
-  if (!version) {
-    return (
-      <Badge
-        variant="outline"
-        className={`border-ha-border text-ha-muted ${className}`}
-      >
-        <TelemetrySlot value={null} />
-      </Badge>
-    );
-  }
-  const raw = version;
-  const withoutPrefix = raw.includes("/") ? raw.split("/").pop()! : raw;
-  const clean = withoutPrefix.replace(/^v/, "");
+  const isAvailable = !isMissingValue(version);
   return (
     <Badge
-      variant={hasUpdate ? "version" : "outline"}
-      className={`${
-        hasUpdate
+      variant={isAvailable && hasUpdate ? "version" : "outline"}
+      className={cn(
+        isAvailable && hasUpdate
           ? "border-amber-500/40 text-amber-300 font-semibold"
-          : "border-ha-border text-ha-text"
-      } ${className}`}
+          : "border-ha-border text-ha-text",
+        className
+      )}
     >
-      {hasUpdate && <Sparkles className="h-2.5 w-2.5 mr-1 text-amber-400" />}
-      v{clean}
-      {hasUpdate && " (Update)"}
+      <TelemetrySlot
+        value={version}
+        format={(v) => {
+          const raw = String(v);
+          const withoutPrefix = raw.includes("/") ? raw.split("/").pop()! : raw;
+          const clean = withoutPrefix.replace(/^v/, "");
+          return (
+            <>
+              {hasUpdate && <Sparkles className="h-2.5 w-2.5 mr-1 text-amber-400 inline" />}
+              v{clean}
+              {hasUpdate && " (Update)"}
+            </>
+          );
+        }}
+      />
     </Badge>
   );
 };

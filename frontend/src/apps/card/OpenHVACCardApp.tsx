@@ -6,6 +6,7 @@ import type {
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import {
   ConnectionStatusIndicator,
+  AuthenticityBadge,
   BrandBadge,
   SlotBadge,
   VersionBadge,
@@ -270,9 +271,16 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
         {hasUpdate && cardFleetNode?.latest_release_info?.is_prerelease && (
           <PrereleaseBadge />
         )}
-        <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center gap-1 font-medium">
-          <CheckCircle2 className="h-3 w-3" /> CRC-32 OK
-        </span>
+        {Boolean(cardFleetNode?.telemetry?.static.identityCrc || cardFleetNode?.advanced_telemetry?.identity_crc) && (
+          <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center gap-1 font-medium">
+            <CheckCircle2 className="h-3 w-3" /> CRC-32 OK
+          </span>
+        )}
+        {cardFleetNode?.identity_status && (
+          <AuthenticityBadge
+            isAuthentic={cardFleetNode.identity_status === "genuine_calibrated"}
+          />
+        )}
       </div>
 
       {/* Live Telemetry & Hardware Inspector (Integrated inside card payload) */}

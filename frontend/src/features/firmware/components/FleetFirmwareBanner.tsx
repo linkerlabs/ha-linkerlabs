@@ -72,9 +72,9 @@ export const FleetFirmwareBanner: React.FC = () => {
       entry_id: "fleet_latest",
       node_id: "fleet_latest",
       name: "OpenHVAC Fleet",
-      installed_version: cleanStableVersion || null,
-      latest_version: cleanStableVersion || null,
-      brand: primaryBrand || null,
+      installed_version: cleanStableVersion,
+      latest_version: cleanStableVersion,
+      brand: primaryBrand,
     };
     setActiveModal("changelog", referenceNode as any);
   };

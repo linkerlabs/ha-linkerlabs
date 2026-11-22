@@ -7,11 +7,11 @@ export interface CardViewModel {
   isOnline: boolean;
   progress: number;
   isFlashing: boolean;
-  currentBrand: string | null;
-  currentVersion: string | null;
-  latestVersion: string | null;
-  hwRevision: string | null;
-  activeSlot: string | null;
+  currentBrand?: string | null;
+  currentVersion?: string | null;
+  latestVersion?: string | null;
+  hwRevision?: string | null;
+  activeSlot?: string | null;
   statusMessage: string;
   availableBrands: string[];
   availableVersions: string[];
@@ -83,12 +83,12 @@ export function useCardAdapter(
     );
 
     const currentBrand = (
-      matchedNode ? matchedNode.brand || null : attrs.current_brand || null
-    )?.toLowerCase() || null;
+      matchedNode ? matchedNode.brand : attrs.current_brand
+    )?.toLowerCase();
 
     const currentVersion = matchedNode
       ? matchedNode.installed_version
-      : attrs.installed_version || null;
+      : attrs.installed_version;
 
     const latestVersion = matchedNode
       ? matchedNode.latest_version
@@ -97,14 +97,14 @@ export function useCardAdapter(
     const hwRevision = matchedNode
       ? matchedNode.board_rev
         ? `Rev ${matchedNode.board_rev}`
-        : null
+        : undefined
       : attrs.hw_revision
       ? `Rev ${attrs.hw_revision}`
-      : null;
+      : undefined;
 
     const activeSlot = matchedNode
       ? matchedNode.active_slot
-      : attrs.active_partition || null;
+      : attrs.active_partition;
 
     const statusMessage =
       (matchedNode ? matchedNode.status_message : attrs.status_message) ||
@@ -151,13 +151,13 @@ export function useCardAdapter(
       serial_number: attrs.serial_number || "",
       host: attrs.ip_address || "",
       ota_port: 3232,
-      model: attrs.model || null,
-      board_rev: hwRevision,
-      brand: currentBrand,
-      target_brand: currentBrand,
-      installed_version: currentVersion,
-      latest_version: latestVersion,
-      active_slot: activeSlot,
+      model: attrs.model ?? null,
+      board_rev: hwRevision ?? null,
+      brand: currentBrand ?? null,
+      target_brand: currentBrand ?? null,
+      installed_version: currentVersion ?? null,
+      latest_version: latestVersion ?? null,
+      active_slot: activeSlot ?? null,
       available_brands: availableBrands,
       available_versions: availableVersions,
       is_online: isOnline,

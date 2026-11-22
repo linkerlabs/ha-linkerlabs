@@ -22,6 +22,7 @@ import {
   AlertTriangle,
   AlertOctagon,
   FileUp,
+  Settings,
 } from "lucide-react";
 import { IntegrationDebugDrawer } from "./IntegrationDebugDrawer";
 import { useNodeUpdateStatus } from "../hooks/useNodeUpdateStatus";
@@ -304,6 +305,20 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
                 >
                   <FileUp className="h-4 w-4 text-purple-400 shrink-0" />
                   <span className="truncate">Manual Flash</span>
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveModal("settings", node);
+                  }}
+                  className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2"
+                  title="Configure controller settings, debug mode, and installation metadata"
+                >
+                  <Settings className="h-4 w-4 text-sky-400 shrink-0" />
+                  <span className="truncate">Settings</span>
                 </Button>
               </div>
 

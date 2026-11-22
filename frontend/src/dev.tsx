@@ -335,6 +335,10 @@ function createMockHass(): HomeAssistant {
           return { success: true, metadata } as unknown as T;
         }
 
+        if (msg.type === "linkerlabs/firmware/set_hvac_polarity") {
+          return { success: true } as unknown as T;
+        }
+
         if (msg.type === "linkerlabs/fleet/restart_node") {
           return { success: true } as unknown as T;
         }

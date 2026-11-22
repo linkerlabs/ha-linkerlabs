@@ -3,6 +3,7 @@ import snarkdown from "snarkdown";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { ActionConfirmDialog } from "./ActionConfirmDialog";
 import { ManualOtaModal } from "@/features/firmware/manual";
+import { NodeSettingsModal } from "./NodeSettingsModal";
 import { OpenModal } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { RotateCcw, AlertTriangle, FileText, Loader2 } from "lucide-react";
@@ -174,6 +175,13 @@ export const ActionModals: React.FC = () => {
       {/* 4. Manual OTA Modal */}
       <ManualOtaModal
         open={activeModal.type === "manual_ota"}
+        onClose={handleClose}
+        node={node}
+      />
+
+      {/* 5. Controller Settings Modal */}
+      <NodeSettingsModal
+        open={activeModal.type === "settings"}
         onClose={handleClose}
         node={node}
       />

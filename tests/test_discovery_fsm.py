@@ -69,7 +69,6 @@ async def test_discovery_fsm_sequential_workflow(mock_hass):
     pending = fsm.get_pending(mac)
     assert pending is not None
     assert pending.host == "192.168.3.53"
-    assert pending.brand == "mitsubishi"
 
     # Step 3: ESPHome device is created in Device Registry
     dev_openhvac = MagicMock(

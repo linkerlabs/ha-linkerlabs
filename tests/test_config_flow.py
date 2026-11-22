@@ -143,7 +143,7 @@ async def test_integration_discovery_flow(mock_hass):
     # Confirm step creates entry
     confirm_result = await flow.async_step_zeroconf_confirm(user_input={})
     assert confirm_result["type"] == "create_entry"
-    assert "OPENHVAC" in confirm_result["title"]
+    assert "OpenHVAC" in confirm_result["title"]
     assert confirm_result["data"][CONF_HOST] == "192.168.3.214"
 
 
@@ -305,6 +305,5 @@ async def test_device_registry_companion_watcher():
     assert call_args[1]["context"]["source"] == "integration_discovery"
     assert call_args[1]["data"]["host"] == "192.168.3.214"
     assert call_args[1]["data"]["mac"] == "a0:a3:b3:97:4b:30"
-    assert call_args[1]["data"]["brand"] == "mitsubishi"
 
 

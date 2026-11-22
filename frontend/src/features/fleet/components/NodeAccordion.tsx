@@ -339,10 +339,10 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
                 currentBrand={node.brand}
                 currentVersion={node.installed_version}
                 latestVersion={node.latest_version}
-                availableBrands={node.available_brands || [node.brand]}
+                availableBrands={node.available_brands || (node.brand ? [node.brand] : [])}
                 availableBrandDescriptors={node.available_brand_descriptors}
                 availableVersions={
-                  node.available_versions || [node.installed_version]
+                  node.available_versions || (node.installed_version ? [node.installed_version] : [])
                 }
                 brandAvailableVersions={node.brand_available_versions}
                 isOnline={isOnline}

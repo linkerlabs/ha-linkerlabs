@@ -38,11 +38,6 @@ from ..const import (
     CONF_MAC,
     CONF_MODEL,
     CONF_OTA_PORT,
-    DEFAULT_ACTIVE_SLOT,
-    DEFAULT_BOARD_REV,
-    DEFAULT_BRAND,
-    DEFAULT_FIRMWARE_VERSION,
-    DEFAULT_MODEL,
     DEFAULT_OTA_PORT,
     DOMAIN,
     DOMAIN_DISCOVERY_FSM,
@@ -93,12 +88,6 @@ class PendingDiscovery:
 
     mac: str
     host: str
-    ota_port: int = DEFAULT_OTA_PORT
-    model: str = DEFAULT_MODEL
-    board_rev: str = DEFAULT_BOARD_REV
-    brand: str = DEFAULT_BRAND
-    firmware_version: str = DEFAULT_FIRMWARE_VERSION
-    active_slot: str = DEFAULT_ACTIVE_SLOT
     state: DiscoveryState = DiscoveryState.WAITING_ESPHOME
     discovered_at: float = field(default_factory=time.time)
     source: str = "zeroconf"
@@ -108,12 +97,6 @@ class PendingDiscovery:
         return LinkerLabsConfigData(
             host=self.host,
             mac=self.mac,
-            model=self.model,
-            board_rev=self.board_rev,
-            brand=self.brand,
-            firmware_version=self.firmware_version,
-            active_slot=self.active_slot,
-            ota_port=self.ota_port,
         )
 
 
@@ -230,12 +213,6 @@ class DiscoveryFSM:
             pending = PendingDiscovery(
                 mac=formatted_mac,
                 host=str(data.get(CONF_HOST, "")),
-                ota_port=data.get(CONF_OTA_PORT, DEFAULT_OTA_PORT),
-                model=str(data.get(CONF_MODEL, DEFAULT_MODEL)),
-                board_rev=str(data.get(CONF_BOARD_REV, DEFAULT_BOARD_REV)),
-                brand=str(data.get(CONF_BRAND, DEFAULT_BRAND)),
-                firmware_version=str(data.get(CONF_FIRMWARE_VERSION, DEFAULT_FIRMWARE_VERSION)),
-                active_slot=str(data.get(CONF_ACTIVE_SLOT, DEFAULT_ACTIVE_SLOT)),
                 state=target_state,
                 source=source,
             )
@@ -244,12 +221,6 @@ class DiscoveryFSM:
             # Update cached network data dynamically
             if data.get(CONF_HOST):
                 pending.host = str(data[CONF_HOST])
-            if data.get(CONF_OTA_PORT):
-                pending.ota_port = data[CONF_OTA_PORT]
-            if data.get(CONF_FIRMWARE_VERSION):
-                pending.firmware_version = str(data[CONF_FIRMWARE_VERSION])
-            if data.get(CONF_ACTIVE_SLOT):
-                pending.active_slot = str(data[CONF_ACTIVE_SLOT])
             pending.state = target_state
 
         _LOGGER.debug(
@@ -303,7 +274,7 @@ class DiscoveryFSM:
         if is_flow_in_progress_or_configured(self.hass, formatted_mac, host):
             return False
 
-        # 5. Retrieve cached mDNS metadata or construct defaults
+        # 5. Retrieve cached mDNS metadata or construct clean transport config
         pending = self._devices.get(cleaned)
         if pending:
             if host and not pending.host:
@@ -312,19 +283,13 @@ class DiscoveryFSM:
                 pending.host = host
             config_data = pending.to_config_data()
         else:
-            combined_info = f"{device.name or ''} {device.model or ''}"
-            if esphome_entry:
-                combined_info += f" {esphome_entry.title or ''} {esphome_entry.data.get('device_name', '')}"
-            brand = infer_brand_from_text(combined_info)
             config_data = LinkerLabsConfigData(
                 host=host,
                 mac=formatted_mac,
-                brand=brand,
             )
             self._devices[cleaned] = PendingDiscovery(
                 mac=formatted_mac,
                 host=host,
-                brand=brand,
                 state=DiscoveryState.ESPHOME_ADOPTED,
                 source="companion_watcher",
             )

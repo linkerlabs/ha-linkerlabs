@@ -24,7 +24,7 @@ export const createFirmwareSlice: StateCreator<RootStore, [], [], FirmwareSlice>
         const versions =
           brandVersions && brandVersions.length > 0
             ? brandVersions
-            : brandKey === node.brand.toLowerCase()
+            : brandKey === (node.brand ? node.brand.toLowerCase() : "")
             ? node.available_versions
             : [];
         if (versions.length > 0) {

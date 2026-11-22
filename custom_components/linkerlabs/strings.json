@@ -17,7 +17,8 @@
         "description": "Enter the network details for your LinkerLabs device to connect the supervisor over LAN.",
         "data": {
           "host": "IP Address or Hostname",
-          "ota_port": "OTA Port (Default: 3232)",
+          "ota_port": "ESPHome OTA Port (TCP, Default: 3232)",
+          "diag_port": "DiagStream Terminal Port (TCP, Default: 8888)",
           "password": "OTA Password (Optional)",
           "github_token": "GitHub Token (for private firmware releases)"
         }
@@ -44,6 +45,9 @@
           "release_channel": "Firmware Release Channel",
           "telemetry_mode": "Telemetry Cadence Mode",
           "max_focused_nodes": "Maximum High-Frequency Focused Nodes (LRU Concurrency)",
+          "ota_port": "ESPHome OTA Port (TCP 3232)",
+          "diag_port": "DiagStream Terminal Port (TCP 8888)",
+          "api_port": "ESPHome Native API Port (TCP 6053)",
           "github_repo": "Firmware GitHub Repository"
         }
       }

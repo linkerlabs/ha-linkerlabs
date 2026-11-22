@@ -8,9 +8,9 @@ import { ReleaseNoticeBanner } from "./ReleaseNoticeBanner";
 
 export interface DeviceFirmwareControlProps {
   id: string;
-  currentBrand: string;
-  currentVersion: string;
-  latestVersion?: string;
+  currentBrand: string | null;
+  currentVersion: string | null;
+  latestVersion?: string | null;
   availableBrands: string[];
   availableBrandDescriptors?: { key: string; label: string; port?: string }[];
   availableVersions: string[];
@@ -55,8 +55,12 @@ export const DeviceFirmwareControl: React.FC<DeviceFirmwareControlProps> = ({
   compact = false,
 }) => {
   const isIdentical =
-    selectedBrand.toLowerCase() === currentBrand.toLowerCase() &&
-    selectedVersion.toLowerCase() === currentVersion.toLowerCase();
+    Boolean(
+      currentBrand &&
+      currentVersion &&
+      selectedBrand.toLowerCase() === currentBrand.toLowerCase() &&
+      selectedVersion.toLowerCase() === currentVersion.toLowerCase()
+    );
 
   const brandDescriptorsMap = React.useMemo(() => {
     const map: Record<string, string> = {};
@@ -76,7 +80,7 @@ export const DeviceFirmwareControl: React.FC<DeviceFirmwareControlProps> = ({
       return brandAvailableVersions[brandKey];
     }
     // Only use availableVersions if selected brand matches the current installed brand
-    if (brandKey === currentBrand.toLowerCase()) {
+    if (currentBrand && brandKey === currentBrand.toLowerCase()) {
       return availableVersions || [];
     }
     return [];
@@ -121,7 +125,7 @@ export const DeviceFirmwareControl: React.FC<DeviceFirmwareControlProps> = ({
         <ReleaseSelector
           selectedVersion={selectedVersion}
           versionOptions={versionOptions}
-          latestVersion={latestVersion}
+          latestVersion={latestVersion ?? undefined}
           disabled={isFlashing || isSubmitting}
           onVersionChange={onVersionChange}
           onViewChangelog={onViewChangelog}

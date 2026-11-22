@@ -12,14 +12,20 @@ from homeassistant.helpers import selector
 from .const import (
     CHANNEL_PRERELEASE,
     CHANNEL_STABLE,
+    CONF_API_PORT,
+    CONF_DIAG_PORT,
     CONF_FIRMWARE_VERSION,
     CONF_GITHUB_REPO,
     CONF_GITHUB_TOKEN,
     CONF_MAX_FOCUSED_NODES,
+    CONF_OTA_PORT,
     CONF_RELEASE_CHANNEL,
     CONF_TARGET_BRAND,
     CONF_TELEMETRY_MODE,
+    DEFAULT_API_PORT,
+    DEFAULT_DIAG_PORT,
     DEFAULT_MAX_FOCUSED_NODES,
+    DEFAULT_OTA_PORT,
     DEFAULT_RELEASE_CHANNEL,
     DEFAULT_TELEMETRY_MODE,
     DOMAIN,
@@ -50,9 +56,15 @@ class LinkerLabsOptionsFlowHandler(config_entries.OptionsFlowWithReload):
             telemetry_mode = user_input.get(CONF_TELEMETRY_MODE, DEFAULT_TELEMETRY_MODE)
             github_repo = str(user_input.get(CONF_GITHUB_REPO, GITHUB_FIRMWARE_REPO)).strip() or GITHUB_FIRMWARE_REPO
             max_focused = int(user_input.get(CONF_MAX_FOCUSED_NODES, DEFAULT_MAX_FOCUSED_NODES))
+            ota_port = int(user_input.get(CONF_OTA_PORT, coordinator.ota_port))
+            diag_port = int(user_input.get(CONF_DIAG_PORT, coordinator.diag_port))
+            api_port = int(user_input.get(CONF_API_PORT, coordinator.api_port))
 
             coordinator.target_brand = target_brand
             coordinator.target_firmware_version = target_ver
+            coordinator.ota_port = ota_port
+            coordinator.diag_port = diag_port
+            coordinator.api_port = api_port
 
             data: dict[str, Any] = {
                 CONF_TARGET_BRAND: target_brand,
@@ -61,6 +73,9 @@ class LinkerLabsOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 CONF_TELEMETRY_MODE: telemetry_mode,
                 CONF_MAX_FOCUSED_NODES: max_focused,
                 CONF_GITHUB_REPO: github_repo,
+                CONF_OTA_PORT: ota_port,
+                CONF_DIAG_PORT: diag_port,
+                CONF_API_PORT: api_port,
             }
             if token:
                 data[CONF_GITHUB_TOKEN] = token
@@ -69,8 +84,8 @@ class LinkerLabsOptionsFlowHandler(config_entries.OptionsFlowWithReload):
 
             return self.async_create_entry(title="", data=data)
 
-        brands = coordinator.available_brands or [coordinator.brand]
-        versions = coordinator.available_releases or [coordinator.installed_version]
+        brands = coordinator.available_brands or ([coordinator.brand] if coordinator.brand else ["mitsubishi"])
+        versions = coordinator.available_releases or ([coordinator.installed_version] if coordinator.installed_version else ["v1.0.0"])
         current_token = (
             self.config_entry.options.get(CONF_GITHUB_TOKEN)
             or self.config_entry.data.get(CONF_GITHUB_TOKEN)
@@ -87,6 +102,21 @@ class LinkerLabsOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         )
         current_repo = self.config_entry.options.get(
             CONF_GITHUB_REPO, GITHUB_FIRMWARE_REPO
+        )
+        current_ota_port = int(
+            self.config_entry.options.get(CONF_OTA_PORT)
+            or self.config_entry.data.get(CONF_OTA_PORT)
+            or DEFAULT_OTA_PORT
+        )
+        current_diag_port = int(
+            self.config_entry.options.get(CONF_DIAG_PORT)
+            or self.config_entry.data.get(CONF_DIAG_PORT)
+            or DEFAULT_DIAG_PORT
+        )
+        current_api_port = int(
+            self.config_entry.options.get(CONF_API_PORT)
+            or self.config_entry.data.get(CONF_API_PORT)
+            or DEFAULT_API_PORT
         )
 
         schema = vol.Schema(
@@ -158,6 +188,39 @@ class LinkerLabsOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 ): selector.TextSelector(
                     selector.TextSelectorConfig(
                         type=selector.TextSelectorType.TEXT,
+                    )
+                ),
+                vol.Required(
+                    CONF_OTA_PORT,
+                    default=current_ota_port,
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=1,
+                        max=65535,
+                        step=1,
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
+                vol.Required(
+                    CONF_DIAG_PORT,
+                    default=current_diag_port,
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=1,
+                        max=65535,
+                        step=1,
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
+                vol.Required(
+                    CONF_API_PORT,
+                    default=current_api_port,
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=1,
+                        max=65535,
+                        step=1,
+                        mode=selector.NumberSelectorMode.BOX,
                     )
                 ),
             }

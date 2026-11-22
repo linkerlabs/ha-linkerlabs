@@ -63,6 +63,33 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return self.node.host
 
     @property
+    def ota_port(self) -> int:
+        """Return node OTA port."""
+        return getattr(self.node, "ota_port", 3232)
+
+    @ota_port.setter
+    def ota_port(self, val: int) -> None:
+        self.node.ota_port = val
+
+    @property
+    def diag_port(self) -> int:
+        """Return node DiagStream port."""
+        return getattr(self.node, "diag_port", 8888)
+
+    @diag_port.setter
+    def diag_port(self, val: int) -> None:
+        self.node.diag_port = val
+
+    @property
+    def api_port(self) -> int:
+        """Return node Native API port."""
+        return getattr(self.node, "api_port", 6053)
+
+    @api_port.setter
+    def api_port(self, val: int) -> None:
+        self.node.api_port = val
+
+    @property
     def is_online(self) -> bool:
         """Return device presence status."""
         return self.node.is_online

@@ -7,10 +7,7 @@ from pathlib import Path
 import re
 from typing import Any
 
-from ...const import DEFAULT_BRAND
-
-
-def normalize_brand(raw_brand: str | None) -> str:
+def normalize_brand(raw_brand: str | None) -> str | None:
     """Normalize any raw brand slug, project name, or label to canonical key.
 
     Examples:
@@ -21,7 +18,7 @@ def normalize_brand(raw_brand: str | None) -> str:
         'Carrier' -> 'carrier'
     """
     if not raw_brand:
-        return DEFAULT_BRAND
+        return None
     s = raw_brand.lower().strip()
     if "." in s:
         s = s.split(".")[-1]
@@ -29,10 +26,10 @@ def normalize_brand(raw_brand: str | None) -> str:
         s = s.replace("openhvac-", "")
     if "(" in s:
         s = s.split("(")[0].strip()
-    return s.strip()
+    return s.strip() or None
 
 
-def normalize_version(raw_version: str | None) -> str:
+def normalize_version(raw_version: str | None) -> str | None:
     """Normalize version string by stripping display decorations and whitespace.
 
     Examples:
@@ -42,13 +39,13 @@ def normalize_version(raw_version: str | None) -> str:
         'mitsubishi/v0.1.0-alpha.1' -> 'v0.1.0-alpha.1'
     """
     if not raw_version:
-        return "v1.0.0"
+        return None
     v = raw_version.split("(")[0].strip()
     if "/" in v:
         v = v.split("/")[-1].strip()
     if not v.startswith("v") and v and v[0].isdigit():
         v = f"v{v}"
-    return v
+    return v or None
 
 
 def parse_release_tag(tag: str) -> dict[str, Any]:

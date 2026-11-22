@@ -41,15 +41,21 @@ export const ActionModals: React.FC = () => {
         activeModal.targetVersion ||
         selectedVersions[node.node_id] ||
         node.latest_version ||
-        node.installed_version;
-      const targetBrand = selectedBrands[node.node_id] || node.brand;
-      getReleaseNotes(targetVersion, targetBrand)
-        .then((notes) => {
-          setReleaseNotes(
-            notes || "No release notes available for this version."
-          );
-        })
-        .finally(() => setIsLoadingNotes(false));
+        node.installed_version ||
+        "";
+      const targetBrand = selectedBrands[node.node_id] || node.brand || "";
+      if (targetVersion && targetBrand) {
+        getReleaseNotes(targetVersion, targetBrand)
+          .then((notes) => {
+            setReleaseNotes(
+              notes || "No release notes available for this version."
+            );
+          })
+          .finally(() => setIsLoadingNotes(false));
+      } else {
+        setReleaseNotes("No release notes available for unassigned brand.");
+        setIsLoadingNotes(false);
+      }
     } else {
       setReleaseNotes(null);
     }

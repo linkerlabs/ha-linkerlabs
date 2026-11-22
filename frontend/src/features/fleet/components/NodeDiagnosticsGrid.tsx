@@ -3,7 +3,7 @@ import type { FleetNode } from "../types";
 import { useNodeTelemetry } from "../hooks/useNodeTelemetry";
 import { useNodeUpdateStatus } from "../hooks/useNodeUpdateStatus";
 import { getFriendlyBrand } from "@/core/utils/formatters";
-import { SectionHeader, MetricTile, BannerBox, ProvenanceBadge } from "@/components/layout";
+import { SectionHeader, MetricTile, BannerBox, ProvenanceBadge, TelemetrySlot } from "@/components/layout";
 import {
   Activity,
   Zap,
@@ -90,7 +90,7 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
                 </span>
               ) : undefined
             }
-            value={<span className="font-bold">{friendlyBrand}</span>}
+            value={<span className="font-bold"><TelemetrySlot value={node.brand ? friendlyBrand : null} /></span>}
             subValue={
               <span>
                 Driver:{" "}
@@ -118,7 +118,17 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
             }
             value={
               <div className="flex items-baseline gap-1.5">
-                <span className="font-bold">{displayVersion}</span>
+                <span className="font-bold">
+                  <TelemetrySlot
+                    value={
+                      node.installed_version
+                        ? (node.installed_version.startsWith("v")
+                            ? node.installed_version
+                            : `v${node.installed_version}`)
+                        : null
+                    }
+                  />
+                </span>
                 {hasUpdate && (
                   <span className="text-[11px] font-sans font-medium text-amber-400">
                     (Update: {targetVersion})
@@ -139,13 +149,13 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
             label="PCB Revision"
             badge={
               <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-ha-card-subtle text-ha-text border border-ha-border font-medium">
-                {node.board_rev || "—"}
+                <TelemetrySlot value={node.board_rev} />
               </span>
             }
-            value={node.model || "—"}
+            value={<TelemetrySlot value={node.model} />}
             subValue={
               <span>
-                MAC: <span className="text-ha-text font-medium">{node.mac || "—"}</span>
+                MAC: <span className="text-ha-text font-medium"><TelemetrySlot value={node.mac} /></span>
                 {silicon.dieTemp && (
                   <>
                     {" • "}

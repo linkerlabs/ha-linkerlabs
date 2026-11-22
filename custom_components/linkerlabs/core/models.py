@@ -10,20 +10,20 @@ from homeassistant.const import CONF_HOST, CONF_PASSWORD
 
 from ..const import (
     CONF_ACTIVE_SLOT,
+    CONF_API_PORT,
     CONF_BOARD_REV,
     CONF_BRAND,
+    CONF_DIAG_PORT,
     CONF_FIRMWARE_VERSION,
     CONF_MAC,
     CONF_MODEL,
     CONF_OTA_PORT,
-    DEFAULT_ACTIVE_SLOT,
-    DEFAULT_BOARD_REV,
-    DEFAULT_BRAND,
-    DEFAULT_FIRMWARE_VERSION,
+    DEFAULT_API_PORT,
+    DEFAULT_DIAG_PORT,
     DEFAULT_MAC_SUFFIX_LEN,
-    DEFAULT_MODEL,
     DEFAULT_OTA_PORT,
 )
+from .mac import mac_suffix
 
 
 @dataclass(frozen=True)
@@ -32,12 +32,14 @@ class LinkerLabsConfigData:
 
     host: str
     mac: str
-    model: str = DEFAULT_MODEL
-    board_rev: str = DEFAULT_BOARD_REV
-    brand: str = DEFAULT_BRAND
-    firmware_version: str = DEFAULT_FIRMWARE_VERSION
-    active_slot: str = DEFAULT_ACTIVE_SLOT
+    model: str | None = None
+    board_rev: str | None = None
+    brand: str | None = None
+    firmware_version: str | None = None
+    active_slot: str | None = None
     ota_port: int = DEFAULT_OTA_PORT
+    diag_port: int = DEFAULT_DIAG_PORT
+    api_port: int = DEFAULT_API_PORT
     password: str | None = None
 
     @classmethod
@@ -48,15 +50,23 @@ class LinkerLabsConfigData:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> LinkerLabsConfigData:
         """Create a config data instance from a dictionary."""
+        raw_model = data.get(CONF_MODEL)
+        raw_rev = data.get(CONF_BOARD_REV)
+        raw_brand = data.get(CONF_BRAND)
+        raw_fw = data.get(CONF_FIRMWARE_VERSION)
+        raw_slot = data.get(CONF_ACTIVE_SLOT)
+
         return cls(
             host=str(data.get(CONF_HOST, "")).strip(),
             mac=str(data.get(CONF_MAC, "")).strip(),
-            model=str(data.get(CONF_MODEL, DEFAULT_MODEL)).strip().lower(),
-            board_rev=str(data.get(CONF_BOARD_REV, DEFAULT_BOARD_REV)).strip(),
-            brand=str(data.get(CONF_BRAND, DEFAULT_BRAND)).strip().lower(),
-            firmware_version=str(data.get(CONF_FIRMWARE_VERSION, DEFAULT_FIRMWARE_VERSION)).strip(),
-            active_slot=str(data.get(CONF_ACTIVE_SLOT, DEFAULT_ACTIVE_SLOT)).strip(),
+            model=str(raw_model).strip().lower() if raw_model else None,
+            board_rev=str(raw_rev).strip() if raw_rev else None,
+            brand=str(raw_brand).strip().lower() if raw_brand else None,
+            firmware_version=str(raw_fw).strip() if raw_fw else None,
+            active_slot=str(raw_slot).strip() if raw_slot else None,
             ota_port=int(data.get(CONF_OTA_PORT, DEFAULT_OTA_PORT)),
+            diag_port=int(data.get(CONF_DIAG_PORT, DEFAULT_DIAG_PORT)),
+            api_port=int(data.get(CONF_API_PORT, DEFAULT_API_PORT)),
             password=data.get(CONF_PASSWORD),
         )
 
@@ -65,13 +75,20 @@ class LinkerLabsConfigData:
         result: dict[str, Any] = {
             CONF_HOST: self.host,
             CONF_MAC: self.mac,
-            CONF_MODEL: self.model,
-            CONF_BOARD_REV: self.board_rev,
-            CONF_BRAND: self.brand,
-            CONF_FIRMWARE_VERSION: self.firmware_version,
-            CONF_ACTIVE_SLOT: self.active_slot,
             CONF_OTA_PORT: self.ota_port,
+            CONF_DIAG_PORT: self.diag_port,
+            CONF_API_PORT: self.api_port,
         }
+        if self.model:
+            result[CONF_MODEL] = self.model
+        if self.board_rev:
+            result[CONF_BOARD_REV] = self.board_rev
+        if self.brand:
+            result[CONF_BRAND] = self.brand
+        if self.firmware_version:
+            result[CONF_FIRMWARE_VERSION] = self.firmware_version
+        if self.active_slot:
+            result[CONF_ACTIVE_SLOT] = self.active_slot
         if self.password:
             result[CONF_PASSWORD] = self.password
         return result
@@ -85,15 +102,15 @@ class OpenHVACDiscoveryCandidate:
     title: str
     host: str
     mac: str
-    brand: str
-    model: str = DEFAULT_MODEL
-    hw_rev: str = DEFAULT_BOARD_REV
+    brand: str | None = None
+    model: str | None = None
+    hw_rev: str | None = None
 
     @property
     def display_name(self) -> str:
         """Format friendly dropdown label for config flow."""
-        mac_suffix = self.mac[-DEFAULT_MAC_SUFFIX_LEN:] if self.mac else ""
-        mac_hint = f" - {mac_suffix}" if mac_suffix else ""
+        suffix = mac_suffix(self.mac, DEFAULT_MAC_SUFFIX_LEN) if self.mac else ""
+        mac_hint = f" - {suffix}" if suffix else ""
         return f"{self.title} ({self.host}{mac_hint})"
 
 

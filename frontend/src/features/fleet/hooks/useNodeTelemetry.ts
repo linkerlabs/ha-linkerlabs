@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { FleetNode, DiagnosticEntry } from "../types";
+import type { FleetNode } from "../types";
 import type { HomeAssistant } from "@/core/types";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import {
@@ -57,17 +57,6 @@ export function useNodeTelemetry(
   return useMemo(() => {
     const isOnline = node.is_online !== false;
     const telem = node.advanced_telemetry || {};
-    const diagEntries = Object.values(node.diagnostics || {});
-
-    // Reference boilerplate helper: query Home Assistant entity registry states if ever needed
-    const getLiveEntityState = (predicate: (d: DiagnosticEntry) => boolean): string | null => {
-      const found = diagEntries.find(predicate);
-      if (!found) return null;
-      const live = hass?.states?.[found.entity_id];
-      const val = live && live.state !== "unavailable" && live.state !== "unknown" ? live.state : found.state;
-      if (!val || val === "unavailable" || val === "unknown") return null;
-      return val;
-    };
 
     // 1. Power & Voltage Rail (Direct from Telemetry RPC)
     const telemVoltage = telem.supply_voltage != null ? Number(telem.supply_voltage) : null;
@@ -82,9 +71,10 @@ export function useNodeTelemetry(
     const cableDisconnected = isOnline && telem.cable_disconnected === true;
     const polarityReversed = isOnline && telem.polarity_reversed === true;
     const hvacLibVersion = telem.hvac_lib_version || telem.driver_lib;
-    const busPort = hvacLibVersion
-      ? `UART2 (v${hvacLibVersion})`
-      : (isOnline ? "UART2" : "—");
+    const hvacDriver = telem.hvac_driver || telem.driver_name;
+    const busPort = hvacDriver
+      ? `${hvacDriver}${hvacLibVersion ? ` (v${hvacLibVersion})` : ""}`
+      : (hvacLibVersion ? `v${hvacLibVersion}` : "—");
     const isBusHealthy = isOnline && !cableDisconnected && !polarityReversed;
 
     // 3. MCU Silicon Stability (Direct from Telemetry RPC)
@@ -95,17 +85,15 @@ export function useNodeTelemetry(
     const freeHeapKb = telem.free_heap_kb != null ? Math.round(Number(telem.free_heap_kb)) : null;
     const minHeapKb = telem.min_heap_kb != null ? Math.round(Number(telem.min_heap_kb)) : null;
 
-    // 4. HVAC Operating Telemetry (Live UART packets via climate entity)
-    const outdoorTemp = getLiveEntityState((d) => d.entity_id.includes("outdoor_temperature"));
-    const compressorHz = getLiveEntityState((d) => d.entity_id.includes("compressor_frequency"));
-    const validOutdoor = outdoorTemp && !isNaN(parseFloat(outdoorTemp)) ? `${parseFloat(outdoorTemp).toFixed(1)}°C` : null;
-    const validCompressor = compressorHz && !isNaN(parseFloat(compressorHz)) ? `${parseInt(compressorHz, 10)} Hz` : null;
+    // 4. HVAC Operating Telemetry (Authoritative Observational Telemetry)
+    const validOutdoor = telem.outdoor_temp_c != null ? `${Number(telem.outdoor_temp_c).toFixed(1)}°C` : null;
+    const validCompressor = telem.compressor_frequency != null ? `${Math.round(Number(telem.compressor_frequency))} Hz` : null;
 
     // 5. Network & System
     const isWifiFallback = telem.wifi_rssi == null && telem.initial_rssi == null;
-    const wifiDbm = telem.wifi_rssi ?? telem.initial_rssi ?? getLiveEntityState((d) => d.entity_id.includes("wifi_signal") || d.entity_id.includes("wifi"));
+    const wifiDbm = telem.wifi_rssi ?? telem.initial_rssi ?? null;
     const wifiSignal = formatWifiSignal(wifiDbm);
-    const uptimeSecs = telem.uptime_s != null ? telem.uptime_s : getLiveEntityState((d) => d.entity_id.includes("uptime"));
+    const uptimeSecs = telem.uptime_s != null ? telem.uptime_s : null;
     const uptime = formatUptime(uptimeSecs);
 
     // Dynamic Hardware Alerts

@@ -49,10 +49,11 @@ def test_infer_brand_from_text():
     assert infer_brand_from_text("Panasonic AC Unit") == "panasonic"
     assert infer_brand_from_text("Hisense DruidBlack AC") == "hisense"
     assert infer_brand_from_text("Midea Smart Inverter") == "midea"
-    assert infer_brand_from_text("Generic ESP32 HVAC") == "mitsubishi"
-    assert infer_brand_from_text("openhvac-974b30") == "mitsubishi"
+    assert infer_brand_from_text("Generic ESP32 HVAC") is None
+    assert infer_brand_from_text("openhvac-974b30") is None
     assert infer_brand_from_text("openhvac-daikin-123456") == "daikin"
-    assert infer_brand_from_text("974B30 - OpenHVAC") == "mitsubishi"
+    assert infer_brand_from_text("974B30 - OpenHVAC") is None
+    assert infer_brand_from_text("Generic ESP32 HVAC", default="mitsubishi") == "mitsubishi"
 
 
 def test_linkerlabs_config_data_serialization():
@@ -66,6 +67,8 @@ def test_linkerlabs_config_data_serialization():
         "firmware_version": "1.0.0",
         "active_slot": "ota_0",
         "ota_port": 3232,
+        "diag_port": 8888,
+        "api_port": 6053,
     }
 
     config = LinkerLabsConfigData.from_dict(data)
@@ -73,6 +76,8 @@ def test_linkerlabs_config_data_serialization():
     assert config.mac == "a0:a3:b3:97:4b:30"
     assert config.brand == "mitsubishi"
     assert config.ota_port == 3232
+    assert config.diag_port == 8888
+    assert config.api_port == 6053
 
     exported = config.to_dict()
     assert exported == data
@@ -87,7 +92,7 @@ def test_discovery_candidate_display_name():
         mac="a0:a3:b3:97:4b:30",
         brand="mitsubishi",
     )
-    assert candidate.display_name == "OpenHVAC Living Room (192.168.3.214 - 4b:30)"
+    assert candidate.display_name == "OpenHVAC Living Room (192.168.3.214 - 74B30)"
 
 
 @pytest.mark.asyncio
@@ -546,13 +551,13 @@ def test_async_canonicalize_openhvac_device_name():
             mac="a0:a3:b3:97:4b:30",
         )
 
-    assert clean_name == "Mitsubishi - OpenHVAC"
+    assert clean_name == "OpenHVAC"
     mock_dev_reg.async_update_device.assert_called_once()
     call_kwargs = mock_dev_reg.async_update_device.call_args[1]
-    assert call_kwargs["name"] == "Mitsubishi - OpenHVAC"
+    assert call_kwargs["name"] == "OpenHVAC"
     assert call_kwargs["serial_number"] == "LL-OH10-74B30"
     mock_hass.config_entries.async_update_entry.assert_called_once_with(
-        esphome_entry, title="Mitsubishi - OpenHVAC"
+        esphome_entry, title="OpenHVAC"
     )
 
 

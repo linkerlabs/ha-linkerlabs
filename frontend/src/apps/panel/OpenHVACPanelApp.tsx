@@ -298,11 +298,12 @@ export const OpenHVACPanelApp: React.FC = () => {
                 key={node.node_id}
                 node={node}
                 isExpanded={expandedNodes.has(node.node_id)}
-                selectedBrand={selectedBrands[node.node_id] || node.brand}
+                selectedBrand={selectedBrands[node.node_id] || node.brand || ""}
                 selectedVersion={
                   selectedVersions[node.node_id] ||
                   node.latest_version ||
-                  node.installed_version
+                  node.installed_version ||
+                  ""
                 }
                 isSubmitting={Boolean(submitting[node.node_id])}
                 errorMessage={errors[node.node_id]}

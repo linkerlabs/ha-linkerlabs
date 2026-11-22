@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..const import DEFAULT_BRAND, DEFAULT_MAC_SUFFIX_LEN, SKU_PREFIX
+from ..const import DEFAULT_MAC_SUFFIX_LEN, SKU_PREFIX
 
 KNOWN_BRANDS = ("daikin", "hisense", "midea", "panasonic", "mitsubishi")
 
@@ -12,10 +12,11 @@ def format_openhvac_serial(mac: str) -> str:
     return f"{SKU_PREFIX}{mac_suffix(mac)}"
 
 
-def format_openhvac_device_name(brand: str) -> str:
-    """Return canonical Home Assistant device name (e.g. Mitsubishi - OpenHVAC)."""
-    clean_brand = brand.title() if brand else "Mitsubishi"
-    return f"{clean_brand} - OpenHVAC"
+def format_openhvac_device_name(brand: str | None) -> str:
+    """Return canonical Home Assistant device name (e.g. Mitsubishi - OpenHVAC or OpenHVAC)."""
+    if brand:
+        return f"{brand.title()} - OpenHVAC"
+    return "OpenHVAC"
 
 
 def clean_mac(raw: str) -> str:
@@ -39,7 +40,7 @@ def mac_suffix(raw: str, length: int = DEFAULT_MAC_SUFFIX_LEN) -> str:
     return cleaned.upper() if cleaned else "DEV"
 
 
-def infer_brand_from_text(text: str, default: str = DEFAULT_BRAND) -> str:
+def infer_brand_from_text(text: str, default: str | None = None) -> str | None:
     """Deduce HVAC communication protocol/brand from device title, model, or metadata."""
     text_lower = str(text or "").lower()
     for brand in KNOWN_BRANDS:

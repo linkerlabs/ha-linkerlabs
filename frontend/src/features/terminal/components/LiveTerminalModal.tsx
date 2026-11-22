@@ -150,7 +150,7 @@ export const LiveTerminalModal: React.FC = () => {
         <div className="flex items-center gap-2">
           <span>Diagnostic Stream</span>
           <span className="font-mono text-xs font-normal text-ha-muted hidden sm:inline">
-            ({node.name || "OpenHVAC"} • {node.host}:8888)
+            ({node.name || "OpenHVAC"} • {node.host}:{node.diag_port || 8888})
           </span>
         </div>
       }
@@ -323,7 +323,7 @@ export const LiveTerminalModal: React.FC = () => {
             {connectionState === "connecting" ? (
               <>
                 <Loader2 className="h-6 w-6 animate-spin text-amber-400 mb-2" />
-                <p>Connecting to {node.host}:8888...</p>
+                <p>Connecting to {node.host}:{node.diag_port || 8888}...</p>
                 <p className="text-[11px] text-ha-muted/70 mt-1">
                   Opening raw TCP diagnostic stream socket on demand
                 </p>

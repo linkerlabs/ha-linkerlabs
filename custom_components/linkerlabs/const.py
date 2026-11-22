@@ -22,6 +22,7 @@ MANUFACTURER: Final = "LinkerLabs"
 # Default Network Ports
 DEFAULT_OTA_PORT: Final = 3232
 PORT_ESPHOME_API: Final = 6053
+DEFAULT_API_PORT: Final = 6053
 PORT_HTTP_PROBE: Final = 80
 DEFAULT_DIAG_PORT: Final = 8888
 
@@ -33,6 +34,8 @@ DIAG_CONNECT_TIMEOUT_SEC: Final = 5.0
 # Configuration & Options Keys
 CONF_HOST: Final = "host"
 CONF_OTA_PORT: Final = "ota_port"
+CONF_DIAG_PORT: Final = "diag_port"
+CONF_API_PORT: Final = "api_port"
 CONF_PASSWORD: Final = "password"
 CONF_MAC: Final = "mac"
 CONF_MODEL: Final = "model"
@@ -83,12 +86,7 @@ REBOOT_MAX_TIMEOUT_SEC: Final = 45.0
 REBOOT_POLL_INTERVAL_SEC: Final = 1.5
 POST_RECONNECT_TELEMETRY_DELAY_SEC: Final = 2.0
 
-# Hardware & Identity Defaults
-DEFAULT_MODEL: Final = "openhvac"
-DEFAULT_BOARD_REV: Final = "1.0"
-DEFAULT_BRAND: Final = "mitsubishi"
-DEFAULT_FIRMWARE_VERSION: Final = "1.0.0"
-DEFAULT_ACTIVE_SLOT: Final = "ota_0"
+# Hardware & Identity Configuration
 SKU_PREFIX: Final = "LL-OH10-"
 DEFAULT_MAC_SUFFIX_LEN: Final = 5
 

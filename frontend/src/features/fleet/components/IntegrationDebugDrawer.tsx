@@ -37,34 +37,19 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
       (d.device_class === "temperature" && d.name?.toLowerCase().includes("internal"))
   );
   const liveTempState = tempDiag?.state;
-  const isTempFallback =
-    telem.internal_temp_c === undefined &&
-    liveTempState !== undefined &&
-    liveTempState !== "nan";
+  const isTempFallback = false;
   const internalTempDisplay =
-    telem.internal_temp_c !== undefined
+    telem.internal_temp_c !== undefined && telem.internal_temp_c !== null
       ? `${Number(telem.internal_temp_c).toFixed(1)} °C`
-      : liveTempState && liveTempState !== "nan" && !isNaN(parseFloat(liveTempState))
-      ? `${parseFloat(liveTempState).toFixed(1)} °C`
-      : "N/A";
+      : "—";
 
-  const wifiDiag = diagEntries.find(
-    (d) => d.entity_id.includes("wifi_signal") || d.entity_id.includes("wifi")
-  );
-  const liveWifiState = wifiDiag?.state;
-  const isWifiFallback =
-    telem.wifi_rssi === undefined &&
-    telem.initial_rssi === undefined &&
-    liveWifiState !== undefined &&
-    liveWifiState !== "nan";
+  const isWifiFallback = false;
   const wifiRssiDisplay =
-    telem.wifi_rssi !== undefined
+    telem.wifi_rssi !== undefined && telem.wifi_rssi !== null
       ? `${telem.wifi_rssi} dBm`
-      : telem.initial_rssi !== undefined
+      : telem.initial_rssi !== undefined && telem.initial_rssi !== null
       ? `${telem.initial_rssi} dBm`
-      : liveWifiState && liveWifiState !== "nan" && !isNaN(parseInt(liveWifiState, 10))
-      ? `${liveWifiState} dBm`
-      : "N/A";
+      : "—";
 
   const handleCopyJson = () => {
     const payload = {
@@ -270,7 +255,7 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
           <div className="space-y-0.5">
             <InspectorRow
               label="Supply Rail"
-              value={telem.supply_voltage !== undefined ? `${Number(telem.supply_voltage).toFixed(2)} V` : "N/A"}
+              value={telem.supply_voltage !== undefined ? `${Number(telem.supply_voltage).toFixed(2)} V` : "—"}
               status={
                 telem.power_fault ? "error" : "normal"
               }
@@ -282,12 +267,12 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
                   ? `${Number(telem.cold_voltage).toFixed(2)} V`
                   : telem.v_cold_mv != null
                   ? `${(telem.v_cold_mv / 1000).toFixed(2)} V`
-                  : "N/A"
+                  : "—"
               }
             />
             <InspectorRow
               label="Max RF Load Dip"
-              value={telem.voltage_dip_mv !== undefined ? `${telem.voltage_dip_mv} mV` : "N/A"}
+              value={telem.voltage_dip_mv !== undefined ? `${telem.voltage_dip_mv} mV` : "—"}
               status={Number(telem.voltage_dip_mv || 0) > 300 ? "warning" : "normal"}
             />
             <InspectorRow
@@ -314,7 +299,7 @@ export const IntegrationDebugDrawer: React.FC<IntegrationDebugDrawerProps> = ({
           <div className="space-y-0.5">
             <InspectorRow
               label="Free / Min Heap"
-              value={`${telem.free_heap_kb != null ? Number(telem.free_heap_kb).toFixed(0) : "N/A"} KB / ${telem.min_heap_kb != null ? Number(telem.min_heap_kb).toFixed(0) : "N/A"} KB`}
+              value={`${telem.free_heap_kb != null ? Number(telem.free_heap_kb).toFixed(0) : "—"} KB / ${telem.min_heap_kb != null ? Number(telem.min_heap_kb).toFixed(0) : "—"} KB`}
             />
             <InspectorRow
               label="Internal Die Temp"

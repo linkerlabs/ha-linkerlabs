@@ -7,3 +7,4 @@ export * from "./InspectorRow";
 export * from "./ProvenanceBadge";
 export * from "./OfflineShield";
 export * from "./OpenModal";
+export * from "./TelemetrySlot";

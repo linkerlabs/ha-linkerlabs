@@ -44,10 +44,10 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
                 const brands = { ...state.selectedBrands };
                 const versions = { ...state.selectedVersions };
                 for (const node of nodes) {
-                  if (!brands[node.node_id]) brands[node.node_id] = node.brand;
-                  if (!versions[node.node_id]) {
-                    versions[node.node_id] =
-                      node.latest_version || node.installed_version;
+                  if (!brands[node.node_id] && node.brand) brands[node.node_id] = node.brand;
+                  const targetVer = node.latest_version || node.installed_version;
+                  if (!versions[node.node_id] && targetVer) {
+                    versions[node.node_id] = targetVer;
                   }
                 }
                 return {
@@ -198,10 +198,10 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
         const brands = { ...state.selectedBrands };
         const versions = { ...state.selectedVersions };
         for (const node of nodes) {
-          if (!brands[node.node_id]) brands[node.node_id] = node.brand;
-          if (!versions[node.node_id]) {
-            versions[node.node_id] =
-              node.latest_version || node.installed_version;
+          if (!brands[node.node_id] && node.brand) brands[node.node_id] = node.brand;
+          const targetVer = node.latest_version || node.installed_version;
+          if (!versions[node.node_id] && targetVer) {
+            versions[node.node_id] = targetVer;
           }
         }
         return {

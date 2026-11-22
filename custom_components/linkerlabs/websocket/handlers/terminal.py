@@ -60,10 +60,13 @@ async def ws_subscribe_terminal(
     def _on_event(event_data: dict[str, Any]) -> None:
         connection.send_event(msg_id, event_data)
 
+    diag_port = getattr(node, "diag_port", DEFAULT_DIAG_PORT)
+
     try:
         unsub, history = await hub.terminal_manager.async_subscribe(
             entry_id=entry_id,
             host=host,
+            port=diag_port,
             listener=_on_event,
             mac=getattr(node, "mac", None),
         )
@@ -71,7 +74,7 @@ async def ws_subscribe_terminal(
         connection.send_error(
             msg_id,
             "connection_failed",
-            f"Failed to connect to diagnostic terminal at {host}:{DEFAULT_DIAG_PORT}: {err}",
+            f"Failed to connect to diagnostic terminal at {host}:{diag_port}: {err}",
         )
         return
 

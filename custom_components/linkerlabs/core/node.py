@@ -16,8 +16,11 @@ import homeassistant.util.dt as dt_util
 
 from ..const import (
     CONF_ACTIVE_SLOT,
+    CONF_API_PORT,
     CONF_BRAND,
+    CONF_DIAG_PORT,
     CONF_FIRMWARE_VERSION,
+    CONF_OTA_PORT,
     CONF_TARGET_BRAND,
     DOMAIN,
     MANUFACTURER,
@@ -85,15 +88,17 @@ class OpenHVACNodeController:
         self.hub = hub
         self.config_data = LinkerLabsConfigData.from_entry(entry)
 
-        self.ota_port: int = self.config_data.ota_port
+        self.ota_port: int = int(entry.options.get(CONF_OTA_PORT, self.config_data.ota_port))
+        self.diag_port: int = int(entry.options.get(CONF_DIAG_PORT, self.config_data.diag_port))
+        self.api_port: int = int(entry.options.get(CONF_API_PORT, self.config_data.api_port))
         self.password: str | None = self.config_data.password
         self.mac: str = self.config_data.mac
-        self.model: str = self.config_data.model
-        self.board_rev: str = self.config_data.board_rev
-        self.brand: str = normalize_brand(self.config_data.brand)
-        self.target_brand: str = normalize_brand(entry.options.get(CONF_TARGET_BRAND, self.brand))
-        self.installed_version: str = normalize_version(self.config_data.firmware_version)
-        self.active_slot: str = self.config_data.active_slot
+        self.model: str | None = self.config_data.model
+        self.board_rev: str | None = self.config_data.board_rev
+        self.brand: str | None = normalize_brand(self.config_data.brand)
+        self.target_brand: str | None = normalize_brand(entry.options.get(CONF_TARGET_BRAND, self.brand))
+        self.installed_version: str | None = normalize_version(self.config_data.firmware_version)
+        self.active_slot: str | None = self.config_data.active_slot
 
         # Network clients
         self.github_manager: GitHubReleaseManager = (
@@ -184,9 +189,16 @@ class OpenHVACNodeController:
         return f"openhvac_{self.clean_mac}"
 
     @property
+    def clean_brand_title(self) -> str:
+        """Return formatted brand title or OpenHVAC."""
+        return self.brand.title() if self.brand else "OpenHVAC"
+
+    @property
     def device_info(self) -> DeviceInfo:
         """Return canonical Home Assistant DeviceInfo linked via parent ESPHome connection."""
-        model_display = self.model.upper()
+        model_display = self.model.upper() if self.model else "OPENHVAC"
+        model_str = f"{model_display} Rev {self.board_rev}" if self.board_rev else model_display
+        hw_version = f"Rev {self.board_rev}" if self.board_rev else None
         suffix = mac_suffix(self.mac)
         serial_number = format_openhvac_serial(self.mac)
         formatted_mac = format_mac_address(self.mac)
@@ -199,10 +211,10 @@ class OpenHVACNodeController:
             connections={(CONNECTION_NETWORK_MAC, formatted_mac)},
             name=f"LinkerLabs OpenHVAC ({suffix})",
             manufacturer=MANUFACTURER,
-            model=f"{model_display} Rev {self.board_rev}",
+            model=model_str,
             serial_number=serial_number,
             sw_version=self.installed_version,
-            hw_version=f"Rev {self.board_rev}",
+            hw_version=hw_version,
             configuration_url="homeassistant://navigate/openhvac",
             via_device_id=via_id,
         )
@@ -279,7 +291,7 @@ class OpenHVACNodeController:
             self,
             OpenHVACIssue.OTA_ROLLBACK,
             placeholders={
-                "device_name": f"{self.brand.title()} OpenHVAC ({mac_suffix(self.mac)})",
+                "device_name": f"{self.clean_brand_title} ({mac_suffix(self.mac)})",
                 "attempted_version": attempted_version,
                 "reverted_slot": reverted_slot,
                 "reason": reason,
@@ -564,7 +576,7 @@ class OpenHVACNodeController:
                     self,
                     OpenHVACIssue.HARDWARE_PROFILE_MISMATCH,
                     placeholders={
-                        "device_name": f"{self.brand.title()} OpenHVAC ({mac_suffix(self.mac)})",
+                        "device_name": f"{self.clean_brand_title} ({mac_suffix(self.mac)})",
                         "flashed_profile": data.get("profile") or self.brand,
                     },
                 )
@@ -581,7 +593,7 @@ class OpenHVACNodeController:
                     self,
                     OpenHVACIssue.BUS_DISCONNECTED,
                     placeholders={
-                        "device_name": f"{self.brand.title()} OpenHVAC ({mac_suffix(self.mac)})",
+                        "device_name": f"{self.clean_brand_title} ({mac_suffix(self.mac)})",
                     },
                 )
                 self.async_notify_listeners()
@@ -707,7 +719,13 @@ class OpenHVACNodeController:
                 timeout=PROBE_TIMEOUT_HYDRATION,
                 force=True,
             )
-            # 2. Ingest initial real-time operational metrics snapshot
+            # 2. Ingest active partition slot and flash metadata (subpath=ota)
+            await self.async_request_advanced_telemetry(
+                subpath=TelemetrySubpath.OTA,
+                timeout=PROBE_TIMEOUT_HYDRATION,
+                force=True,
+            )
+            # 3. Ingest initial real-time operational metrics snapshot (subpath=live)
             await self.async_request_advanced_telemetry(
                 subpath=TelemetrySubpath.LIVE,
                 timeout=PROBE_TIMEOUT_HYDRATION,
@@ -836,7 +854,7 @@ class OpenHVACNodeController:
                 self,
                 OpenHVACIssue.OTA_ROLLBACK,
                 placeholders={
-                    "device_name": f"{self.brand.title()} OpenHVAC ({mac_suffix(self.mac)})",
+                    "device_name": f"{self.clean_brand_title} ({mac_suffix(self.mac)})",
                     "attempted_version": alert.get("attempted_version", "unknown"),
                     "reverted_slot": alert.get("reverted_slot", "ota_0"),
                     "reason": format_rollback_reason(alert.get("reason", "ota_rollback_triggered")),

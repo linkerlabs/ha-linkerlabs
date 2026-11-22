@@ -15,8 +15,10 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from .const import (
     CONF_ACTIVE_SLOT,
+    CONF_API_PORT,
     CONF_BOARD_REV,
     CONF_BRAND,
+    CONF_DIAG_PORT,
     CONF_FIRMWARE_VERSION,
     CONF_GITHUB_TOKEN,
     CONF_HOST,
@@ -24,12 +26,9 @@ from .const import (
     CONF_MODEL,
     CONF_OTA_PORT,
     CONF_PASSWORD,
-    DEFAULT_ACTIVE_SLOT,
-    DEFAULT_BOARD_REV,
-    DEFAULT_BRAND,
-    DEFAULT_FIRMWARE_VERSION,
+    DEFAULT_API_PORT,
+    DEFAULT_DIAG_PORT,
     DEFAULT_MAC_SUFFIX_LEN,
-    DEFAULT_MODEL,
     DEFAULT_OTA_PORT,
     DOMAIN,
     ESPHOME_DOMAIN,
@@ -136,11 +135,6 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         config_data = LinkerLabsConfigData(
             host=discovery_info.host,
             mac=formatted_mac,
-            model=str(updates_to_apply.get(CONF_MODEL, DEFAULT_MODEL)),
-            board_rev=str(updates_to_apply.get(CONF_BOARD_REV, DEFAULT_BOARD_REV)),
-            brand=str(updates_to_apply.get(CONF_BRAND, DEFAULT_BRAND)),
-            firmware_version=str(updates_to_apply.get(CONF_FIRMWARE_VERSION, DEFAULT_FIRMWARE_VERSION)),
-            active_slot=str(updates_to_apply.get(CONF_ACTIVE_SLOT, DEFAULT_ACTIVE_SLOT)),
             ota_port=discovery_info.port or DEFAULT_OTA_PORT,
         )
         self._discovered_device = config_data.to_dict()
@@ -164,7 +158,7 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         fsm.mark_flow_active(formatted_mac)
         suffix = mac_suffix(formatted_mac, DEFAULT_MAC_SUFFIX_LEN)
         self.context["title_placeholders"] = {
-            "name": f"LinkerLabs {config_data.model.upper()} ({suffix})",
+            "name": f"LinkerLabs OpenHVAC ({suffix})",
         }
 
         return await self.async_step_zeroconf_confirm()
@@ -199,11 +193,6 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         config_data = LinkerLabsConfigData(
             host=discovery_info.ip,
             mac=formatted_mac,
-            model=DEFAULT_MODEL,
-            board_rev=DEFAULT_BOARD_REV,
-            brand=DEFAULT_BRAND,
-            firmware_version=DEFAULT_FIRMWARE_VERSION,
-            active_slot=DEFAULT_ACTIVE_SLOT,
             ota_port=DEFAULT_OTA_PORT,
         )
         self._discovered_device = config_data.to_dict()
@@ -222,7 +211,7 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         fsm.mark_flow_active(formatted_mac)
         suffix = mac_suffix(formatted_mac, DEFAULT_MAC_SUFFIX_LEN)
         self.context["title_placeholders"] = {
-            "name": f"LinkerLabs {config_data.model.upper()} ({suffix})",
+            "name": f"LinkerLabs OpenHVAC ({suffix})",
         }
         return await self.async_step_zeroconf_confirm()
 
@@ -235,15 +224,13 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             fsm = get_discovery_fsm(self.hass)
             if mac:
                 fsm.mark_configured(mac)
-            model = self._discovered_device.get(CONF_MODEL, DEFAULT_MODEL).upper()
             suffix = mac_suffix(mac, DEFAULT_MAC_SUFFIX_LEN)
             return self.async_create_entry(
-                title=f"LinkerLabs {model} ({suffix})",
+                title=f"LinkerLabs OpenHVAC ({suffix})",
                 data=self._discovered_device,
             )
 
-        model = self._discovered_device.get(CONF_MODEL, DEFAULT_MODEL).upper()
-        hw_rev = self._discovered_device.get(CONF_BOARD_REV, DEFAULT_BOARD_REV)
+        hw_rev = self._discovered_device.get(CONF_BOARD_REV) or "—"
         _LOGGER.info(
             "Presenting LinkerLabs discovery confirmation card for %s (%s)",
             self._discovered_device.get(CONF_HOST),
@@ -252,7 +239,7 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="zeroconf_confirm",
             description_placeholders={
-                "model": model,
+                "model": "OpenHVAC",
                 "hw_rev": hw_rev,
                 "host": self._discovered_device.get(CONF_HOST, ""),
             },
@@ -282,7 +269,8 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             )
 
         self._discovered_device = discovery_info
-        model = discovery_info.get(CONF_MODEL, DEFAULT_MODEL).upper()
+        raw_model = discovery_info.get(CONF_MODEL)
+        model = str(raw_model).upper() if raw_model else "OPENHVAC"
         suffix = mac_suffix(mac, DEFAULT_MAC_SUFFIX_LEN)
         self.context["title_placeholders"] = {
             "name": f"LinkerLabs {model} ({suffix})",
@@ -313,7 +301,6 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 config_data = LinkerLabsConfigData(
                     host=candidate.host,
                     mac=candidate.mac,
-                    brand=candidate.brand,
                 )
                 suffix = mac_suffix(candidate.mac, DEFAULT_MAC_SUFFIX_LEN)
                 return self.async_create_entry(
@@ -345,6 +332,8 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             host = user_input[CONF_HOST].strip()
             ota_port = user_input.get(CONF_OTA_PORT, DEFAULT_OTA_PORT)
+            diag_port = user_input.get(CONF_DIAG_PORT, DEFAULT_DIAG_PORT)
+            api_port = user_input.get(CONF_API_PORT, DEFAULT_API_PORT)
             password = user_input.get(CONF_PASSWORD) or None
 
             # Look up physical MAC from existing ESPHome entry or fallback to host
@@ -359,7 +348,7 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             # Pre-flight LAN reachability check when adding standalone
             if not companion_found:
                 reachable = False
-                for port in (ota_port, PORT_ESPHOME_API):
+                for port in (ota_port, api_port):
                     writer = None
                     try:
                         reader, writer = await asyncio.wait_for(
@@ -391,6 +380,8 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     host=host,
                     mac=formatted_mac,
                     ota_port=ota_port,
+                    diag_port=diag_port,
+                    api_port=api_port,
                     password=password,
                 )
                 suffix = mac_suffix(formatted_mac, DEFAULT_MAC_SUFFIX_LEN)
@@ -403,6 +394,8 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             {
                 vol.Required(CONF_HOST): str,
                 vol.Optional(CONF_OTA_PORT, default=DEFAULT_OTA_PORT): int,
+                vol.Optional(CONF_DIAG_PORT, default=DEFAULT_DIAG_PORT): int,
+                vol.Optional(CONF_API_PORT, default=DEFAULT_API_PORT): int,
                 vol.Optional(CONF_PASSWORD): str,
                 vol.Optional(CONF_GITHUB_TOKEN): str,
             }

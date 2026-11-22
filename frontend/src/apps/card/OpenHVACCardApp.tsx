@@ -100,7 +100,7 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
       : attrs.in_progress || (targetEntity && submitting[targetEntity])
   );
 
-  const currentBrand = (matchedNode ? matchedNode.brand : attrs.current_brand || "").toLowerCase();
+  const currentBrand = (matchedNode ? (matchedNode.brand || "") : (attrs.current_brand || "")).toLowerCase();
   const currentVersion =
     (matchedNode ? matchedNode.installed_version : attrs.installed_version) || "—";
   const latestVersion =
@@ -239,11 +239,11 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
         node_id: attrs.node_id || targetEntity || "openhvac",
         name: deviceTitle,
         area: attrs.area || null,
-        mac: attrs.mac || "N/A",
-        clean_mac: attrs.clean_mac || "N/A",
+        mac: attrs.mac || "—",
+        clean_mac: attrs.clean_mac || "—",
         mac_suffix: attrs.mac_suffix || "",
         serial_number: attrs.serial_number || "",
-        host: attrs.ip_address || "N/A",
+        host: attrs.ip_address || "—",
         ota_port: 3232,
         model: attrs.model || "OPENHVAC",
         board_rev: hwRevision,
@@ -340,11 +340,18 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
               <span className="font-mono font-medium text-rose-100">
                 {rollbackAlertData.attempted_version || "target version"}
               </span>{" "}
-              failed to boot and rolled back to{" "}
-              <span className="font-mono font-medium text-rose-100">
-                {rollbackAlertData.reverted_slot || "ota_0"}
-              </span>{" "}
-              ({rollbackAlertData.reason || "bootloop_detected"}).
+              failed to boot and{" "}
+              {rollbackAlertData.reverted_slot ? (
+                <>
+                  rolled back to{" "}
+                  <span className="font-mono font-medium text-rose-100">
+                    {rollbackAlertData.reverted_slot}
+                  </span>
+                </>
+              ) : (
+                "rolled back"
+              )}
+              {rollbackAlertData.reason ? ` (${rollbackAlertData.reason}).` : "."}
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">

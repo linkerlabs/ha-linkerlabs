@@ -27,7 +27,6 @@ from homeassistant.helpers.device_registry import (
 )
 
 from ..const import (
-    DEFAULT_BRAND,
     DOMAIN,
     ESPHOME_DOMAIN,
     LEGACY_DIAGNOSTIC_ENTITY_SUFFIXES,
@@ -215,7 +214,7 @@ def async_canonicalize_openhvac_device_name(
                 brand = node.brand.lower()
 
     if not brand:
-        brand = infer_brand_from_text(parent.name or "", default=DEFAULT_BRAND)
+        brand = infer_brand_from_text(parent.name or "", default=None)
 
     clean_name = format_openhvac_device_name(brand)
     dev_reg = dr.async_get(hass)

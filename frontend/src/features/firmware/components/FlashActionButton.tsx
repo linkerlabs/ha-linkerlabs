@@ -1,7 +1,7 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { UploadCloud, AlertCircle } from "lucide-react";
+import { UploadCloud, AlertCircle, ShieldAlert, CheckCircle2, AlertOctagon } from "lucide-react";
 
 export interface FlashActionButtonProps {
   isOnline: boolean;
@@ -11,6 +11,7 @@ export interface FlashActionButtonProps {
   isIdentical: boolean;
   progress: number;
   statusMessage?: string;
+  otaState?: string;
   buttonLabel?: string;
   selectedVersion?: string;
   onFlash: () => void;
@@ -24,11 +25,37 @@ export const FlashActionButton: React.FC<FlashActionButtonProps> = ({
   isIdentical,
   progress,
   statusMessage,
+  otaState,
   buttonLabel,
   selectedVersion,
   onFlash,
 }) => {
   if (isFlashing) {
+    const isProbation =
+      otaState === "verifying_slot" ||
+      (Boolean(statusMessage) && statusMessage!.toLowerCase().includes("probation"));
+
+    if (isProbation) {
+      return (
+        <div className="rounded-lg bg-amber-500/10 border border-amber-500/40 p-3.5 space-y-2.5 animate-in fade-in-50">
+          <div className="flex items-center justify-between text-sm font-medium text-amber-300">
+            <span className="flex items-center gap-2">
+              <ShieldAlert className="h-4 w-4 text-amber-400 animate-pulse shrink-0" />
+              <span className="font-semibold text-amber-200">
+                {statusMessage || "Probation: Qualifying stability (30s window)..."}
+              </span>
+            </span>
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-500/30 uppercase tracking-wider font-bold">
+              TRIAL
+            </span>
+          </div>
+          <div className="text-xs text-amber-300/80">
+            Silcon watchdog observing runtime qualification gates. Rollback will self-trigger on crash.
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="rounded-lg bg-ha-card border border-sky-500/30 p-3.5 space-y-2.5">
         <div className="flex items-center justify-between text-sm font-medium text-sky-300">
@@ -39,6 +66,50 @@ export const FlashActionButton: React.FC<FlashActionButtonProps> = ({
           <span className="font-mono font-semibold">{Math.round(progress)}%</span>
         </div>
         <Progress value={progress} className="h-2.5" />
+      </div>
+    );
+  }
+
+  const isRecentlyCompleted =
+    otaState === "completed" ||
+    (Boolean(statusMessage) && statusMessage!.includes("[Sealed]"));
+
+  if (isRecentlyCompleted) {
+    return (
+      <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/40 p-3.5 space-y-2 animate-in fade-in-50">
+        <div className="flex items-center justify-between text-sm font-medium text-emerald-300">
+          <span className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+            <span className="font-semibold text-emerald-200">
+              {statusMessage || "Firmware Stability Sealed (Probation Passed)"}
+            </span>
+          </span>
+          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-500/30 uppercase tracking-wider font-bold">
+            SEALED
+          </span>
+        </div>
+        <div className="text-xs text-emerald-300/80">
+          Partition validated and committed to otadata. Rollback cancelled.
+        </div>
+      </div>
+    );
+  }
+
+  const isFailed = otaState === "failed";
+  if (isFailed && statusMessage && statusMessage !== "Idle") {
+    return (
+      <div className="rounded-lg bg-rose-500/10 border border-rose-500/40 p-3.5 space-y-2 animate-in fade-in-50">
+        <div className="flex items-center justify-between text-sm font-medium text-rose-300">
+          <span className="flex items-center gap-2">
+            <AlertOctagon className="h-4 w-4 text-rose-400 shrink-0" />
+            <span className="font-semibold text-rose-200">
+              {statusMessage || "OTA Flashing / Verification Failed"}
+            </span>
+          </span>
+          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-200 border border-rose-500/30 uppercase tracking-wider font-bold">
+            FAILED
+          </span>
+        </div>
       </div>
     );
   }

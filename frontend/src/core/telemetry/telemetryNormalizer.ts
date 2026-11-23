@@ -40,6 +40,8 @@ export interface LiveTelemetry {
   framingErrors?: number;
   parityErrors?: number;
   profileMismatch?: boolean;
+  safeRecovery?: boolean;
+  unstableBoots?: number;
   hvacLibVersion?: string;
   hvacDriver?: string;
   outdoorTempC?: number;
@@ -131,6 +133,8 @@ export function normalizeTelemetry(raw: Record<string, any> | undefined | null):
     framingErrors: toNum(data.framing_errors),
     parityErrors: toNum(data.parity_errors),
     profileMismatch: typeof data.profile_mismatch === "boolean" ? data.profile_mismatch : undefined,
+    safeRecovery: typeof data.safe_recovery === "boolean" ? data.safe_recovery : undefined,
+    unstableBoots: toNum(data.unstable_boots),
     hvacLibVersion: hvacLib,
     hvacDriver: hvacDriver,
     outdoorTempC: toNum(data.outdoor_temp_c),

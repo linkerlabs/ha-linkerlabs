@@ -260,15 +260,35 @@ export const SlotBadge: React.FC<{
 
 export const FlashingBadge: React.FC<{
   progress: number;
+  otaState?: string;
+  statusMessage?: string;
   className?: string;
-}> = ({ progress, className = "" }) => (
-  <Badge
-    variant="flashing"
-    className={`flex items-center gap-1.5 animate-pulse ${className}`}
-  >
-    <span>Flashing {Math.round(progress)}%</span>
-  </Badge>
-);
+}> = ({ progress, otaState, statusMessage, className = "" }) => {
+  const isProbation =
+    otaState === "verifying_slot" ||
+    (Boolean(statusMessage) && statusMessage!.toLowerCase().includes("probation"));
+
+  if (isProbation) {
+    return (
+      <Badge
+        variant="outline"
+        className={`bg-amber-500/15 text-amber-300 border-amber-500/40 text-[11px] font-medium flex items-center gap-1.5 animate-pulse ${className}`}
+      >
+        <span className="h-2 w-2 rounded-full bg-amber-400" />
+        <span>Probation Trial</span>
+      </Badge>
+    );
+  }
+
+  return (
+    <Badge
+      variant="flashing"
+      className={`flex items-center gap-1.5 animate-pulse ${className}`}
+    >
+      <span>Flashing {Math.round(progress)}%</span>
+    </Badge>
+  );
+};
 
 export const HwRevisionBadge: React.FC<{
   rev?: string | null;

@@ -66,13 +66,23 @@ export function useManualOtaUpload(node: FleetNode | null, onCompleted?: () => v
     setUploadProgress(0);
 
     try {
-      // 1. Resolve Bearer Auth Token from Home Assistant session
+      // 1. Resolve Bearer Auth Token from Home Assistant session (refresh if expired)
       const auth = hass.auth as any;
-      const token =
-        auth?.data?.access_token ||
-        auth?.accessToken ||
-        auth?._accessToken ||
-        "";
+      let token = "";
+      if (typeof auth?.getAccessToken === "function") {
+        try {
+          token = await auth.getAccessToken();
+        } catch (authErr) {
+          console.warn("[OpenHVAC] Failed to refresh access token via auth.getAccessToken():", authErr);
+        }
+      }
+      if (!token) {
+        token =
+          auth?.data?.access_token ||
+          auth?.accessToken ||
+          auth?._accessToken ||
+          "";
+      }
 
       // 2. Upload file via streaming XMLHttpRequest for progress granularity
       const formData = new FormData();

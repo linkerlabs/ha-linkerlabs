@@ -21,6 +21,7 @@ import {
   Terminal,
   AlertTriangle,
   AlertOctagon,
+  ShieldAlert,
   FileUp,
   Settings,
 } from "lucide-react";
@@ -148,7 +149,11 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
             </Badge>
           )}
           {node.ota_in_progress && (
-            <FlashingBadge progress={node.ota_progress} />
+            <FlashingBadge
+              progress={node.ota_progress}
+              otaState={node.ota_state}
+              statusMessage={node.status_message}
+            />
           )}
           {node.flash_status === "verifying" && !node.ota_in_progress && (
             <Badge
@@ -161,6 +166,16 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
           )}
           {node.identity_status && (
             <AuthenticityBadge isAuthentic={node.identity_status === "genuine_calibrated"} />
+          )}
+          {(node.telemetry?.live?.safeRecovery || node.advanced_telemetry?.safe_recovery) && (
+            <Badge
+              variant="outline"
+              className="bg-amber-500/15 text-amber-300 border-amber-500/40 text-[11px] font-medium flex items-center gap-1.5 animate-pulse"
+              title="Safe Recovery: HVAC bus isolated due to repeated crashes"
+            >
+              <ShieldAlert className="h-3 w-3 text-amber-400" />
+              <span>Safe Recovery</span>
+            </Badge>
           )}
 
           <button
@@ -227,6 +242,32 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
                   className="border-rose-500/40 bg-rose-950/40 text-rose-200 hover:bg-rose-900/60 hover:text-white shrink-0 h-8 px-2.5 text-xs allow-offline"
                 >
                   Dismiss
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Safe Recovery Mode Banner */}
+          {(node.telemetry?.live?.safeRecovery || node.advanced_telemetry?.safe_recovery) && (
+            <div className="rounded-lg bg-amber-500/10 border border-amber-500/30 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-amber-300 animate-in fade-in-50">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
+                <div className="text-xs sm:text-sm">
+                  <span className="font-semibold text-amber-200">Safe Recovery Mode Active:</span>{" "}
+                  HVAC serial bus communication is halted to isolate the equipment after {node.telemetry?.live?.unstableBoots || node.advanced_telemetry?.unstable_boots || "3"} consecutive software crashes ({node.advanced_telemetry?.reset_reason || "Panic"}). Wi-Fi and OTA management remain online for diagnosis. Safe Recovery will self-heal after 30 seconds of stable runtime.
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsDebugOpen(true);
+                  }}
+                  className="border-amber-500/40 bg-amber-950/40 text-amber-200 hover:bg-amber-900/60 hover:text-white shrink-0 h-8 px-2.5 text-xs"
+                >
+                  Inspect Diagnostics
                 </Button>
               </div>
             </div>
@@ -366,6 +407,7 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
                 isFlashing={node.ota_in_progress}
                 progress={node.ota_progress}
                 statusMessage={node.status_message}
+                otaState={node.ota_state}
                 selectedBrand={selectedBrand}
                 selectedVersion={selectedVersion}
                 isSubmitting={isSubmitting}

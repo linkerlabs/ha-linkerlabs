@@ -58,6 +58,10 @@
       "title": "Firmware update rolled back on {device_name}",
       "description": "The controller attempted to boot firmware version {attempted_version}, but crashed or watchdogged during startup. The hardware safety system safely reverted to partition {reverted_slot}.\n\nReason: {reason}.\n\nInspect diagnostics and re-flash from the LinkerLabs Fleet Hub."
     },
+    "safe_recovery": {
+      "title": "HVAC serial bus isolated in Safe Recovery on {device_name}",
+      "description": "The controller detected {unstable_boots} consecutive software crashes ({reason}). The HVAC communication bus has been isolated to protect equipment while keeping Wi-Fi, OTA, and diagnostic recovery online.\n\nOnce the controller runs stably for 30 seconds with verified network connectivity, Safe Recovery will self-heal and clear automatically."
+    },
     "hardware_profile_mismatch": {
       "title": "Hardware profile mismatch on {device_name}",
       "description": "The flashed firmware profile ({flashed_profile}) does not match the physical board hardware revision. Please flash the matching firmware image."

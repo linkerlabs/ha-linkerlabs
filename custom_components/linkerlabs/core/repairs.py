@@ -40,6 +40,7 @@ class OpenHVACIssue(StrEnum):
     """Authoritative issue types managed by LinkerLabs OpenHVAC."""
 
     OTA_ROLLBACK = "ota_rollback"
+    SAFE_RECOVERY = "safe_recovery"
     HARDWARE_PROFILE_MISMATCH = "hardware_profile_mismatch"
     POWER_SUPPLY_FAULT = "power_supply_fault"
     BUS_DISCONNECTED = "bus_disconnected"

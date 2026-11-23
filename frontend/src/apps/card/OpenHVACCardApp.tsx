@@ -310,6 +310,7 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
           isFlashing={isFlashing}
           progress={progress}
           statusMessage={statusMessage}
+          otaState={cardFleetNode?.ota_state}
           selectedBrand={selectedBrand}
           selectedVersion={selectedVersion || ""}
           isSubmitting={isSubmitting}

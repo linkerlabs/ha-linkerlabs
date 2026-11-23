@@ -283,6 +283,16 @@ export function buildDiagnosticDomains(
           status: telem?.live?.polarityReversed ? "error" : "success",
         },
         {
+          label: "Safe Recovery",
+          value:
+            telem?.live?.safeRecovery !== undefined
+              ? telem.live.safeRecovery
+                ? `ACTIVE (${telem.live.unstableBoots || 3} CRASHES)`
+                : "INACTIVE"
+              : undefined,
+          status: telem?.live?.safeRecovery ? "error" : "success",
+        },
+        {
           label: "Framing / Parity Errs",
           value: framingParityDisplay,
           status:

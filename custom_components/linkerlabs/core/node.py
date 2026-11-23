@@ -533,6 +533,15 @@ class OpenHVACNodeController:
 
         event_timestamps: list[float] = []
 
+        PRIORITY_LIFECYCLE_EVENTS = {
+            "ota_trial_started",
+            "flash_stability_sealed",
+            "ota_rollback",
+            "safe_recovery_entered",
+            "safe_recovery_cleared",
+            "ota_slot_swap_initiated",
+        }
+
         @callback
         def _handle_openhvac_event(event: Any) -> None:
             data = getattr(event, "data", {})
@@ -547,32 +556,136 @@ class OpenHVACNodeController:
                 # Untargeted events without MAC or node_id cannot be attributed in multi-node fleet
                 return
 
-            now = time.monotonic()
-            event_timestamps[:] = [t for t in event_timestamps if now - t < 1.0]
-            if len(event_timestamps) >= 4:
-                _LOGGER.warning(
-                    "Throttling event flood from OpenHVAC node %s (%s events/sec)",
-                    self.clean_mac,
-                    len(event_timestamps),
-                )
-                return
-            event_timestamps.append(now)
+            evt_type = (data.get("event") or data.get("event_type") or "").lower()
+
+            # Lifecycle and safety alert events bypass throttling to guarantee delivery
+            if evt_type not in PRIORITY_LIFECYCLE_EVENTS:
+                now = time.monotonic()
+                event_timestamps[:] = [t for t in event_timestamps if now - t < 1.0]
+                if len(event_timestamps) >= 4:
+                    _LOGGER.warning(
+                        "Throttling event flood from OpenHVAC node %s (%s events/sec)",
+                        self.clean_mac,
+                        len(event_timestamps),
+                    )
+                    return
+                event_timestamps.append(now)
 
             # Any authentic hardware event from this MAC confirms device is live and connected
             self._presence.signal(PresenceSignal.HEARTBEAT)
 
-            evt_type = (data.get("event") or data.get("event_type") or "").lower()
             self.ota.handle_lifecycle_event(evt_type, data)
-            if evt_type == "ota_rollback":
+
+            if evt_type == "ota_trial_started":
+                running_slot = data.get("slot") or data.get("running_slot") or "ota_1"
+                version = data.get("version") or data.get("installed_version") or "unknown"
+                self.active_slot = running_slot
+                if version != "unknown":
+                    self.installed_version = normalize_version(version)
+                    self.async_persist_firmware_state(active_slot=running_slot, firmware_version=self.installed_version)
+
+                # If update happened outside HA (e.g. Web UI / CLI), launch probation qualification watcher
+                if not self.ota.ota_in_progress:
+                    self.ota.dispatch_progress(
+                        OtaState.VERIFYING_SLOT,
+                        100.0,
+                        f"Probation: Qualifying stability on {running_slot} ({version})...",
+                    )
+                    if hasattr(self.hass, "async_create_task"):
+                        self.hass.async_create_task(
+                            self.ota.async_watch_trial_qualification(
+                                target_slot=running_slot,
+                                expected_version=version,
+                                brand=self.brand or "openhvac",
+                            )
+                        )
+                self.async_notify_listeners()
+                if self.hub:
+                    self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
+
+            elif evt_type == "flash_stability_sealed":
+                slot = data.get("slot")
+                if slot:
+                    self.active_slot = slot
+                    self.async_persist_firmware_state(active_slot=slot)
+                self.hass.async_create_task(self.async_clear_rollback_alert())
+                if self.ota.ota_in_progress:
+                    self.ota.dispatch_progress(
+                        OtaState.COMPLETED,
+                        100.0,
+                        f"Updated successfully to {self.clean_brand_title} {self.installed_version} ({self.active_slot}) [Sealed]",
+                    )
+                self.async_notify_listeners()
+                if self.hub:
+                    self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
+
+            elif evt_type == "ota_rollback":
+                reverted_slot = data.get("reverted_slot") or data.get("running_slot") or "ota_0"
+                attempted_version = data.get("failed_ver") or data.get("failed_version") or "unknown"
+                reason = data.get("reason") or data.get("fail_reason") or "bootloop_detected"
+                self.active_slot = reverted_slot
+                self.async_persist_firmware_state(active_slot=reverted_slot)
                 self.hass.async_create_task(
                     self.async_set_rollback_alert(
-                        reverted_slot=data.get("reverted_slot") or data.get("running_slot") or "ota_0",
-                        attempted_version=data.get("failed_ver") or data.get("failed_version") or "unknown",
-                        reason=data.get("reason") or data.get("fail_reason") or "bootloop_detected",
+                        reverted_slot=reverted_slot,
+                        attempted_version=attempted_version,
+                        reason=reason,
                     )
                 )
-            elif evt_type == "flash_stability_sealed":
-                self.hass.async_create_task(self.async_clear_rollback_alert())
+                self.async_notify_listeners()
+                if self.hub:
+                    self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
+
+            elif evt_type == "safe_recovery_entered":
+                unstable_boots = str(data.get("unstable_boots", "3"))
+                reset_reason = str(data.get("reset_reason") or "Repeated Crashes")
+                if self._telemetry.advanced_telemetry is None:
+                    self._telemetry.advanced_telemetry = {}
+                self._telemetry.advanced_telemetry["safe_recovery"] = True
+                self._telemetry.advanced_telemetry["bus_status"] = "safe_recovery"
+                self._telemetry.advanced_telemetry["unstable_boots"] = unstable_boots
+                self._telemetry.advanced_telemetry["reset_reason"] = reset_reason
+
+                async_raise_node_issue(
+                    self.hass,
+                    self,
+                    OpenHVACIssue.SAFE_RECOVERY,
+                    placeholders={
+                        "device_name": f"{self.clean_brand_title} ({mac_suffix(self.mac)})",
+                        "reason": reset_reason,
+                        "unstable_boots": unstable_boots,
+                    },
+                )
+                self.async_notify_listeners()
+                if self.hub:
+                    self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
+
+            elif evt_type == "safe_recovery_cleared":
+                async_clear_node_issue(self.hass, self, OpenHVACIssue.SAFE_RECOVERY)
+                if self._telemetry.advanced_telemetry is not None:
+                    self._telemetry.advanced_telemetry["safe_recovery"] = False
+                    if self._telemetry.advanced_telemetry.get("bus_status") == "safe_recovery":
+                        self._telemetry.advanced_telemetry["bus_status"] = "synced"
+                self.async_notify_listeners()
+                if self.hub:
+                    self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
+
+            elif evt_type == "ota_slot_swap_initiated":
+                target_slot = data.get("target_slot") or "alternate partition"
+                target_version = data.get("target_version") or ""
+                _LOGGER.info(
+                    "Node %s acknowledged manual slot swap to %s (%s). Reboot in progress.",
+                    self.mac,
+                    target_slot,
+                    target_version,
+                )
+                self.actions.dispatch_progress(
+                    ActionState.REBOOTING,
+                    100.0,
+                    f"Rebooting into partition {target_slot}...",
+                )
+                self.async_notify_listeners()
+
             elif evt_type in ("profile_mismatch", "hardware_profile_mismatch"):
                 async_raise_node_issue(
                     self.hass,

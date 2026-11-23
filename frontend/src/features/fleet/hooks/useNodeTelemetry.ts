@@ -22,6 +22,7 @@ export interface NodeTelemetry {
     hasBusInfo: boolean;
     cableDisconnected: boolean;
     polarityReversed: boolean;
+    safeRecovery?: boolean;
     port: string | null;
     isHealthy: boolean;
   };
@@ -72,12 +73,13 @@ export function useNodeTelemetry(
     const hasBusInfo = typeof telem.cable_disconnected === "boolean" || typeof telem.polarity_reversed === "boolean";
     const cableDisconnected = isOnline && telem.cable_disconnected === true;
     const polarityReversed = isOnline && telem.polarity_reversed === true;
+    const isSafeRecovery = isOnline && (telem.safe_recovery === true || telem.bus_status === "safe_recovery");
     const hvacLibVersion = telem.hvac_lib_version || telem.driver_lib;
     const hvacDriver = telem.hvac_driver || telem.driver_name;
     const busPort = hvacDriver
       ? `${hvacDriver}${hvacLibVersion ? ` (v${hvacLibVersion})` : ""}`
       : (hvacLibVersion ? `v${hvacLibVersion}` : null);
-    const isBusHealthy = isOnline && hasBusInfo && !cableDisconnected && !polarityReversed;
+    const isBusHealthy = isOnline && hasBusInfo && !cableDisconnected && !polarityReversed && !isSafeRecovery;
 
     // 3. MCU Silicon Stability (Direct from Telemetry RPC)
     const resetReason = telem.reset_reason || null;
@@ -103,6 +105,7 @@ export function useNodeTelemetry(
     if (isPowerFault) alertMessages.push("24VAC / 3V3 Rail Power Fault Detected");
     if (cableDisconnected) alertMessages.push("HVAC Comm Cable Disconnected or Silent");
     if (polarityReversed) alertMessages.push("HVAC UART Bus Polarity Reversed");
+    if (isSafeRecovery) alertMessages.push(`Safe Recovery: HVAC Bus Isolated (${telem.unstable_boots || 3} Crashes)`);
 
     return {
       voltage: {
@@ -116,6 +119,7 @@ export function useNodeTelemetry(
         hasBusInfo,
         cableDisconnected,
         polarityReversed,
+        safeRecovery: isSafeRecovery,
         port: busPort,
         isHealthy: isBusHealthy,
       },

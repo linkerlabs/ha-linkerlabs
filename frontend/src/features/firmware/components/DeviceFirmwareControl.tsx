@@ -19,6 +19,7 @@ export interface DeviceFirmwareControlProps {
   isFlashing: boolean;
   progress: number;
   statusMessage?: string;
+  otaState?: string;
   selectedBrand: string;
   selectedVersion: string;
   isSubmitting: boolean;
@@ -43,6 +44,7 @@ export const DeviceFirmwareControl: React.FC<DeviceFirmwareControlProps> = ({
   isFlashing,
   progress,
   statusMessage,
+  otaState,
   selectedBrand,
   selectedVersion,
   isSubmitting,
@@ -152,6 +154,7 @@ export const DeviceFirmwareControl: React.FC<DeviceFirmwareControlProps> = ({
         isIdentical={isIdentical}
         progress={progress}
         statusMessage={statusMessage}
+        otaState={otaState}
         buttonLabel={buttonLabel}
         selectedVersion={selectedVersion}
         onFlash={onFlash}

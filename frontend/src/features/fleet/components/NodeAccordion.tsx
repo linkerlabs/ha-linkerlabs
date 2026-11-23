@@ -24,6 +24,8 @@ import {
   ShieldAlert,
   FileUp,
   Settings,
+  CheckCircle2,
+  X,
 } from "lucide-react";
 import { IntegrationDebugDrawer } from "./IntegrationDebugDrawer";
 import { useNodeUpdateStatus } from "../hooks/useNodeUpdateStatus";
@@ -60,6 +62,23 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
   const focusNode = useOpenHVACStore((s) => s.focusNode);
   const probeNode = useOpenHVACStore((s) => s.probeNode);
   const [isDebugOpen, setIsDebugOpen] = React.useState(false);
+  const [showSuccessNotice, setShowSuccessNotice] = React.useState(false);
+
+  // 5-second graceful success notification upon sealing/completion
+  React.useEffect(() => {
+    if (
+      node.ota_state === "completed" ||
+      (Boolean(node.status_message) && node.status_message!.includes("[Sealed]"))
+    ) {
+      setShowSuccessNotice(true);
+      const timer = setTimeout(() => {
+        setShowSuccessNotice(false);
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+    setShowSuccessNotice(false);
+    return undefined;
+  }, [node.ota_state, node.status_message]);
 
   // 1.0s high-frequency telemetry polling is triggered strictly when the bug icon is active & drawer is open.
   // Otherwise, cadence remains at relaxed 5.0s panel rate.
@@ -155,7 +174,17 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
               statusMessage={node.status_message}
             />
           )}
-          {node.flash_status === "verifying" && !node.ota_in_progress && (
+          {showSuccessNotice && !node.ota_in_progress && (
+            <Badge
+              variant="outline"
+              className="bg-emerald-500/15 text-emerald-300 border-emerald-500/40 text-[11px] font-semibold flex items-center gap-1 animate-in fade-in"
+              title="Firmware update completed and stability sealed"
+            >
+              <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+              <span>Updated Successfully</span>
+            </Badge>
+          )}
+          {node.flash_status === "verifying" && !node.ota_in_progress && !showSuccessNotice && (
             <Badge
               variant="outline"
               className="bg-amber-500/10 text-amber-300 border-amber-500/30 text-[11px] font-medium animate-pulse hidden sm:inline-flex"
@@ -202,6 +231,32 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
       {/* Expanded Control & Diagnostics Drawer (overflow-visible to prevent clipping popovers) */}
       {isExpanded && (
         <div className="p-3.5 sm:p-5 pt-3 border-t border-ha-border bg-ha-bg/60 space-y-4 sm:space-y-5 overflow-visible animate-in fade-in-50 duration-150">
+          {/* Temporary 5-Second Success Notification Banner */}
+          {showSuccessNotice && (
+            <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-emerald-300 animate-in fade-in-50">
+              <div className="flex items-start gap-2.5">
+                <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
+                <div className="text-xs sm:text-sm">
+                  <span className="font-semibold text-emerald-200">Firmware Update Complete:</span>{" "}
+                  {node.status_message || "Active partition validated and committed to otadata. Rollback cancelled."}
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowSuccessNotice(false);
+                  }}
+                  className="p-1 rounded text-emerald-300 hover:text-emerald-100 hover:bg-emerald-500/20 transition"
+                  title="Dismiss"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Permanent Dismissible Rollback Alert Banner */}
           {(node.has_rollback_alert || node.rollback_alert?.active) && (
             <div className="rounded-lg bg-rose-500/10 border border-rose-500/30 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-rose-300 animate-in fade-in-50">

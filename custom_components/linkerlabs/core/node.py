@@ -465,6 +465,11 @@ class OpenHVACNodeController:
         return self._ota.state
 
     @property
+    def flash_status(self) -> str | None:
+        """Return the authoritative flash qualification status."""
+        return (self.advanced_telemetry or {}).get("flash_status")
+
+    @property
     def ota_in_progress(self) -> bool:
         return self._ota.ota_in_progress
 
@@ -579,7 +584,13 @@ class OpenHVACNodeController:
             if evt_type == "ota_trial_started":
                 running_slot = data.get("slot") or data.get("running_slot") or "ota_1"
                 version = data.get("version") or data.get("installed_version") or "unknown"
+                probation_s = int(data.get("probation_s", 30))
                 self.active_slot = running_slot
+                if self._telemetry.advanced_telemetry is None:
+                    self._telemetry.advanced_telemetry = {}
+                self._telemetry.advanced_telemetry["flash_status"] = "verifying"
+                self._telemetry.advanced_telemetry["trial_remaining_s"] = probation_s
+
                 if version != "unknown":
                     self.installed_version = normalize_version(version)
                     self.async_persist_firmware_state(active_slot=running_slot, firmware_version=self.installed_version)
@@ -608,13 +619,28 @@ class OpenHVACNodeController:
                 if slot:
                     self.active_slot = slot
                     self.async_persist_firmware_state(active_slot=slot)
+                if self._telemetry.advanced_telemetry is None:
+                    self._telemetry.advanced_telemetry = {}
+                self._telemetry.advanced_telemetry["flash_status"] = "verified"
+                self._telemetry.advanced_telemetry["trial_remaining_s"] = 0
                 self.hass.async_create_task(self.async_clear_rollback_alert())
-                if self.ota.ota_in_progress:
+                if self.ota.ota_in_progress or self.ota.state == OtaState.VERIFYING_SLOT:
                     self.ota.dispatch_progress(
                         OtaState.COMPLETED,
                         100.0,
                         f"Updated successfully to {self.clean_brand_title} {self.installed_version} ({self.active_slot}) [Sealed]",
                     )
+                    # Delayed 5-second graceful reset to clean IDLE state
+                    async def _async_reset_idle_from_seal() -> None:
+                        await asyncio.sleep(5.0)
+                        if self.ota.state == OtaState.COMPLETED:
+                            self.ota.dispatch_progress(OtaState.IDLE, 0.0, "Idle")
+                            if self.hub:
+                                self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
+
+                    if hasattr(self.hass, "async_create_task"):
+                        self.hass.async_create_task(_async_reset_idle_from_seal())
+
                 self.async_notify_listeners()
                 if self.hub:
                     self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
@@ -624,6 +650,11 @@ class OpenHVACNodeController:
                 attempted_version = data.get("failed_ver") or data.get("failed_version") or "unknown"
                 reason = data.get("reason") or data.get("fail_reason") or "bootloop_detected"
                 self.active_slot = reverted_slot
+                if self._telemetry.advanced_telemetry is None:
+                    self._telemetry.advanced_telemetry = {}
+                self._telemetry.advanced_telemetry["flash_status"] = "rolled_back"
+                self._telemetry.advanced_telemetry["fail_reason"] = reason
+                self._telemetry.advanced_telemetry["trial_remaining_s"] = 0
                 self.async_persist_firmware_state(active_slot=reverted_slot)
                 self.hass.async_create_task(
                     self.async_set_rollback_alert(

@@ -155,7 +155,7 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
         "action_state": node.action_state.value,
         "action_progress": getattr(node, "action_progress_percentage", 0.0),
         "status_message": node.status_message,
-        "flash_status": (node.advanced_telemetry or {}).get("flash_status"),
+        "flash_status": getattr(node, "flash_status", None) or (node.advanced_telemetry or {}).get("flash_status"),
         "fail_reason": (node.advanced_telemetry or {}).get("fail_reason"),
         "bus_status": (node.advanced_telemetry or {}).get("bus_status"),
         "power_status": (node.advanced_telemetry or {}).get("power_status"),

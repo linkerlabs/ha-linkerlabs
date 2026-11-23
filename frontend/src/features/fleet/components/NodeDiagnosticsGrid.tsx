@@ -200,9 +200,14 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
                 <span className="text-sky-400 font-bold">
                   <TelemetrySlot value={silicon.activeSlot} />
                 </span>
-                {node.flash_status === "verifying" && (
+                {node.flash_status === "verifying" && node.ota_state !== "completed" && (
                   <span className="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/25 animate-pulse">
                     TRIAL
+                  </span>
+                )}
+                {(node.ota_state === "completed" || (Boolean(node.status_message) && node.status_message!.includes("[Sealed]"))) && (
+                  <span className="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 animate-in fade-in">
+                    SEALED
                   </span>
                 )}
               </div>

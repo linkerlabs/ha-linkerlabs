@@ -21,7 +21,7 @@ import { FirmwareFlashControl } from "@/features/firmware";
 import { OpenCard, CardHeaderLockup, OfflineShield } from "@/components/layout";
 import { LinkerLabsLogo } from "@/components/ui/LinkerLabsLogo";
 import { Button } from "@/components/ui/button";
-import { CheckCircle2, Activity, AlertOctagon } from "lucide-react";
+import { CheckCircle2, Activity, AlertOctagon, X } from "lucide-react";
 import { useCardAdapter } from "./adapter/cardAdapter";
 
 interface OpenHVACCardAppProps {
@@ -158,6 +158,23 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
 
   const { hasUpdate } = useNodeUpdateStatus(currentVersion, latestVersion);
 
+  const [showSuccessNotice, setShowSuccessNotice] = useState(false);
+
+  useEffect(() => {
+    if (
+      cardFleetNode?.ota_state === "completed" ||
+      (Boolean(cardFleetNode?.status_message) && cardFleetNode?.status_message!.includes("[Sealed]"))
+    ) {
+      setShowSuccessNotice(true);
+      const timer = setTimeout(() => {
+        setShowSuccessNotice(false);
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+    setShowSuccessNotice(false);
+    return undefined;
+  }, [cardFleetNode?.ota_state, cardFleetNode?.status_message]);
+
   const hasRollbackAlert = Boolean(
     cardFleetNode?.has_rollback_alert || cardFleetNode?.rollback_alert?.active
   );
@@ -193,6 +210,29 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
           </>
         }
       />
+
+      {/* Temporary 5-Second Success Notification Banner */}
+      {showSuccessNotice && (
+        <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-emerald-300 animate-in fade-in-50">
+          <div className="flex items-start gap-2.5">
+            <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
+            <div className="text-xs sm:text-sm">
+              <span className="font-semibold text-emerald-200">Firmware Update Complete:</span>{" "}
+              {cardFleetNode?.status_message || "Active partition validated and committed to otadata. Rollback cancelled."}
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+            <button
+              type="button"
+              onClick={() => setShowSuccessNotice(false)}
+              className="p-1 rounded text-emerald-300 hover:text-emerald-100 hover:bg-emerald-500/20 transition"
+              title="Dismiss"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* High-Priority Firmware Rollback Alert Banner */}
       {hasRollbackAlert && (
@@ -245,6 +285,11 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
 
       {/* Badges Bar */}
       <div className="flex flex-wrap items-center gap-1.5">
+        {showSuccessNotice && (
+          <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 flex items-center gap-1 font-semibold animate-in fade-in">
+            <CheckCircle2 className="h-3 w-3 text-emerald-400" /> Updated Successfully
+          </span>
+        )}
         {cardFleetNode?.mac_suffix && (
           <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-ha-card-subtle text-ha-text border border-ha-border">
             SN: {cardFleetNode.mac_suffix}

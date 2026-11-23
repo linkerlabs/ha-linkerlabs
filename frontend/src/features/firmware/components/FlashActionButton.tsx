@@ -1,7 +1,7 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { UploadCloud, AlertCircle, ShieldAlert, CheckCircle2, AlertOctagon } from "lucide-react";
+import { UploadCloud, AlertCircle, ShieldAlert, CheckCircle2, AlertOctagon, X } from "lucide-react";
 
 export interface FlashActionButtonProps {
   isOnline: boolean;
@@ -30,6 +30,38 @@ export const FlashActionButton: React.FC<FlashActionButtonProps> = ({
   selectedVersion,
   onFlash,
 }) => {
+  const [completedDismissed, setCompletedDismissed] = React.useState(false);
+  const [countdown, setCountdown] = React.useState(5);
+
+  const isRecentlyCompleted =
+    (otaState === "completed" ||
+      (Boolean(statusMessage) && statusMessage!.includes("[Sealed]"))) &&
+    !completedDismissed;
+
+  // 5-second graceful auto-dismiss timer upon sealing
+  React.useEffect(() => {
+    if (otaState === "completed" || (Boolean(statusMessage) && statusMessage!.includes("[Sealed]"))) {
+      setCompletedDismissed(false);
+      setCountdown(5);
+
+      const interval = setInterval(() => {
+        setCountdown((prev) => {
+          if (prev <= 1) {
+            clearInterval(interval);
+            setCompletedDismissed(true);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+
+      return () => clearInterval(interval);
+    }
+    setCompletedDismissed(false);
+    setCountdown(5);
+    return undefined;
+  }, [otaState, statusMessage]);
+
   if (isFlashing) {
     const isProbation =
       otaState === "verifying_slot" ||
@@ -50,7 +82,7 @@ export const FlashActionButton: React.FC<FlashActionButtonProps> = ({
             </span>
           </div>
           <div className="text-xs text-amber-300/80">
-            Silcon watchdog observing runtime qualification gates. Rollback will self-trigger on crash.
+            Silicon watchdog observing runtime qualification gates. Rollback will self-trigger on crash.
           </div>
         </div>
       );
@@ -70,26 +102,35 @@ export const FlashActionButton: React.FC<FlashActionButtonProps> = ({
     );
   }
 
-  const isRecentlyCompleted =
-    otaState === "completed" ||
-    (Boolean(statusMessage) && statusMessage!.includes("[Sealed]"));
-
   if (isRecentlyCompleted) {
     return (
       <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/40 p-3.5 space-y-2 animate-in fade-in-50">
         <div className="flex items-center justify-between text-sm font-medium text-emerald-300">
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-2 min-w-0">
             <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-            <span className="font-semibold text-emerald-200">
+            <span className="font-semibold text-emerald-200 truncate">
               {statusMessage || "Firmware Stability Sealed (Probation Passed)"}
             </span>
           </span>
-          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-500/30 uppercase tracking-wider font-bold">
-            SEALED
-          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-500/30 uppercase tracking-wider font-bold">
+              SEALED
+            </span>
+            <button
+              type="button"
+              onClick={() => setCompletedDismissed(true)}
+              className="p-1 rounded text-emerald-400 hover:text-emerald-100 hover:bg-emerald-500/20 transition"
+              title="Dismiss"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
-        <div className="text-xs text-emerald-300/80">
-          Partition validated and committed to otadata. Rollback cancelled.
+        <div className="flex items-center justify-between text-xs text-emerald-300/80 pt-0.5">
+          <span>Partition validated and committed to otadata. Rollback cancelled.</span>
+          <span className="font-mono text-[11px] text-emerald-400/90 shrink-0 ml-2">
+            Dismissing in {countdown}s
+          </span>
         </div>
       </div>
     );

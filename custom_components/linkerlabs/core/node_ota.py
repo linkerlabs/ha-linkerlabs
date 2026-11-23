@@ -79,16 +79,28 @@ class NodeOtaManager:
         """Fast-track handle firmware lifecycle events emitted from the board."""
         if event_type == "flash_stability_sealed":
             self._trial_sealed = True
+            if self.node._telemetry.advanced_telemetry is None:
+                self.node._telemetry.advanced_telemetry = {}
+            self.node._telemetry.advanced_telemetry["flash_status"] = "verified"
+            self.node._telemetry.advanced_telemetry["trial_remaining_s"] = 0
             self._trial_event.set()
         elif event_type == "ota_rollback":
             self._trial_rollback_reason = (
                 data.get("reason") or data.get("fail_reason") or "ota_rollback_triggered"
             )
+            if self.node._telemetry.advanced_telemetry is None:
+                self.node._telemetry.advanced_telemetry = {}
+            self.node._telemetry.advanced_telemetry["flash_status"] = "rolled_back"
+            self.node._telemetry.advanced_telemetry["trial_remaining_s"] = 0
             self._trial_event.set()
         elif event_type == "ota_trial_started":
             self._trial_started = True
             slot = data.get("slot") or "ota_1"
             version = data.get("version") or "unknown"
+            if self.node._telemetry.advanced_telemetry is None:
+                self.node._telemetry.advanced_telemetry = {}
+            self.node._telemetry.advanced_telemetry["flash_status"] = "verifying"
+            self.node._telemetry.advanced_telemetry["trial_remaining_s"] = int(data.get("probation_s", 30))
             if self.ota_in_progress:
                 self.dispatch_progress(
                     OtaState.VERIFYING_SLOT,
@@ -447,7 +459,11 @@ class NodeOtaManager:
                     running_slot,
                     fail_reason,
                 )
-            elif flash_status == "verified" or running_slot == target_slot:
+            elif flash_status == "verified" or running_slot == target_slot or self._trial_sealed:
+                if self.node._telemetry.advanced_telemetry is None:
+                    self.node._telemetry.advanced_telemetry = {}
+                self.node._telemetry.advanced_telemetry["flash_status"] = "verified"
+                self.node._telemetry.advanced_telemetry["trial_remaining_s"] = 0
                 self.node.async_persist_firmware_state(
                     firmware_version=running_ver or version_to_flash,
                     active_slot=effective_target,
@@ -477,6 +493,23 @@ class NodeOtaManager:
         if self.node.hub:
             active_node = self.node.hub.get_node(self.node.clean_mac) or self.node
             self.node.hub.async_dispatch("node_updated", {"node": active_node.to_dict()})
+
+        if is_success:
+            async def _async_reset_ota_idle() -> None:
+                await asyncio.sleep(5.0)
+                if self._state == OtaState.COMPLETED:
+                    self._state = OtaState.IDLE
+                    self.status_message = "Idle"
+                    self._trial_started = False
+                    self._trial_sealed = False
+                    self._dispatch_progress(OtaState.IDLE, 0.0, "Idle")
+                    if self.node.hub:
+                        active = self.node.hub.get_node(self.node.clean_mac) or self.node
+                        self.node.hub.async_dispatch("node_updated", {"node": active.to_dict()})
+
+            if hasattr(self.hass, "async_create_task"):
+                self.hass.async_create_task(_async_reset_ota_idle())
+
         return is_success
 
     async def async_cancel_flash(self) -> bool:
@@ -520,6 +553,10 @@ class NodeOtaManager:
         while time.monotonic() - watch_start < 60.0:
             if self._trial_sealed:
                 _LOGGER.info("Trial stability sealed via fast-track event for %s", self.node.mac)
+                if self.node._telemetry.advanced_telemetry is None:
+                    self.node._telemetry.advanced_telemetry = {}
+                self.node._telemetry.advanced_telemetry["flash_status"] = "verified"
+                self.node._telemetry.advanced_telemetry["trial_remaining_s"] = 0
                 await self.node.async_clear_rollback_alert()
                 if self.node.hub:
                     self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
@@ -528,6 +565,11 @@ class NodeOtaManager:
             if self._trial_rollback_reason is not None:
                 fail_reason = self._trial_rollback_reason
                 formatted_reason = format_rollback_reason(fail_reason)
+                if self.node._telemetry.advanced_telemetry is None:
+                    self.node._telemetry.advanced_telemetry = {}
+                self.node._telemetry.advanced_telemetry["flash_status"] = "rolled_back"
+                self.node._telemetry.advanced_telemetry["fail_reason"] = fail_reason
+                self.node._telemetry.advanced_telemetry["trial_remaining_s"] = 0
                 self._dispatch_progress(
                     OtaState.FAILED,
                     100.0,
@@ -542,6 +584,10 @@ class NodeOtaManager:
                 pass
 
             if self._trial_sealed:
+                if self.node._telemetry.advanced_telemetry is None:
+                    self.node._telemetry.advanced_telemetry = {}
+                self.node._telemetry.advanced_telemetry["flash_status"] = "verified"
+                self.node._telemetry.advanced_telemetry["trial_remaining_s"] = 0
                 await self.node.async_clear_rollback_alert()
                 if self.node.hub:
                     self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
@@ -550,6 +596,11 @@ class NodeOtaManager:
             if self._trial_rollback_reason is not None:
                 fail_reason = self._trial_rollback_reason
                 formatted_reason = format_rollback_reason(fail_reason)
+                if self.node._telemetry.advanced_telemetry is None:
+                    self.node._telemetry.advanced_telemetry = {}
+                self.node._telemetry.advanced_telemetry["flash_status"] = "rolled_back"
+                self.node._telemetry.advanced_telemetry["fail_reason"] = fail_reason
+                self.node._telemetry.advanced_telemetry["trial_remaining_s"] = 0
                 self._dispatch_progress(
                     OtaState.FAILED,
                     100.0,
@@ -572,6 +623,10 @@ class NodeOtaManager:
                         self.node.mac,
                         running_slot,
                     )
+                    if self.node._telemetry.advanced_telemetry is None:
+                        self.node._telemetry.advanced_telemetry = {}
+                    self.node._telemetry.advanced_telemetry["flash_status"] = "verified"
+                    self.node._telemetry.advanced_telemetry["trial_remaining_s"] = 0
                     await self.node.async_clear_rollback_alert()
                     if self.node.hub:
                         self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})

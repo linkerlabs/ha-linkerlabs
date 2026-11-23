@@ -13,7 +13,6 @@ from homeassistant.helpers import entity_registry as er
 
 from ..const import (
     ESPHOME_DOMAIN,
-    POST_RECONNECT_TELEMETRY_DELAY_SEC,
     PROBE_TIMEOUT_EXTENDED,
     REBOOT_INITIAL_SETTLE_SEC,
     REBOOT_MAX_TIMEOUT_SEC,
@@ -22,10 +21,8 @@ from ..const import (
     SERVICE_SUFFIX_ROLLBACK_BOOT_SLOT,
     SERVICE_SUFFIX_SET_HVAC_POLARITY,
     SERVICE_SUFFIX_SET_VERBOSE_DEBUG,
-    TELEMETRY_RPC_TIMEOUT_SEC,
 )
 from .helpers import async_get_parent_device
-from .telemetry_pipeline import TelemetrySubpath
 
 if TYPE_CHECKING:
     from .node import OpenHVACNodeController
@@ -56,7 +53,24 @@ class NodeActionsManager:
         self.action_progress_percentage: float = 0.0
         self.status_message: str = "Idle"
         self._action_lock = asyncio.Lock()
+        self._action_event = asyncio.Event()
+        self._confirmed_slot: str | None = None
+        self._confirmed_version: str | None = None
         self._verbose_debug_enabled: bool = False
+
+    def handle_slot_swap_initiated(self, target_slot: str, target_version: str) -> None:
+        """Handle pre-reboot slot swap acknowledgment from firmware."""
+        self.dispatch_progress(
+            ActionState.REBOOTING,
+            100.0,
+            f"Rebooting into partition {target_slot}...",
+        )
+
+    def handle_trial_started(self, slot: str, version: str) -> None:
+        """Handle maiden boot event to confirm partition activation."""
+        self._confirmed_slot = slot
+        self._confirmed_version = version
+        self._action_event.set()
 
     @property
     def state(self) -> ActionState:
@@ -216,6 +230,11 @@ class NodeActionsManager:
             )
             return False
 
+        # Reset event latch before triggering service to capture connection-latched event upon reboot
+        self._action_event.clear()
+        self._confirmed_slot = None
+        self._confirmed_version = None
+
         try:
             self.dispatch_progress(
                 ActionState.ROLLING_BACK,
@@ -256,14 +275,24 @@ class NodeActionsManager:
             self.dispatch_progress(ActionState.FAILED, 0.0, f"Rollback failed: {err}")
             return False
 
-        # Wait for board reboot and verify slot switch
+        # Await maiden boot into alternate partition via Event Stream (Zero Polling)
         reconnected = False
         is_verified = False
         final_status = "Rollback in progress..."
         try:
-            await asyncio.sleep(REBOOT_INITIAL_SETTLE_SEC)
             reboot_start = time.monotonic()
             while time.monotonic() - reboot_start < REBOOT_MAX_TIMEOUT_SEC:
+                if self._confirmed_slot:
+                    reconnected = True
+                    break
+                try:
+                    await asyncio.wait_for(self._action_event.wait(), timeout=1.0)
+                    if self._confirmed_slot:
+                        reconnected = True
+                        break
+                except asyncio.TimeoutError:
+                    pass
+
                 elapsed = int(time.monotonic() - reboot_start)
                 self.dispatch_progress(
                     ActionState.REBOOTING,
@@ -271,25 +300,14 @@ class NodeActionsManager:
                     f"Awaiting board reboot after rollback ({elapsed}s)...",
                 )
 
-                if await self.node.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED):
-                    reconnected = True
-                    break
-                await asyncio.sleep(REBOOT_POLL_INTERVAL_SEC)
-
             if reconnected:
                 self.dispatch_progress(
                     ActionState.VERIFYING,
                     100.0,
                     "Reconnected! Verifying active partition after rollback...",
                 )
-                await asyncio.sleep(POST_RECONNECT_TELEMETRY_DELAY_SEC)
-
-                telemetry = await self.node.async_request_advanced_telemetry(
-                    subpath=TelemetrySubpath.OTA,
-                    timeout=TELEMETRY_RPC_TIMEOUT_SEC,
-                )
-                running_slot = telemetry.get("running_slot") or telemetry.get("active_slot") or self.node.active_slot
-                running_ver = telemetry.get("firmware_version") or self.node.installed_version
+                running_slot = self._confirmed_slot or self.node.active_slot
+                running_ver = self._confirmed_version or self.node.installed_version
 
                 if running_slot == target_slot:
                     is_verified = True
@@ -299,14 +317,14 @@ class NodeActionsManager:
                     )
                     final_status = f"Rollback complete: Running on partition {running_slot} ({running_ver})"
                     _LOGGER.info(
-                        "Rollback confirmed on %s: running %s on %s",
+                        "Rollback confirmed on %s via event: running %s on %s",
                         self.node.mac,
                         running_ver,
                         running_slot,
                     )
                 else:
                     is_verified = False
-                    final_status = f"Rollback slot swap failed: Board still running on {running_slot}"
+                    final_status = f"Rollback slot swap failed: Board booted on {running_slot}"
                     _LOGGER.warning(
                         "Rollback verification failed on %s: expected %s, got %s",
                         self.node.mac,

@@ -595,6 +595,9 @@ class OpenHVACNodeController:
                     self.installed_version = normalize_version(version)
                     self.async_persist_firmware_state(active_slot=running_slot, firmware_version=self.installed_version)
 
+                if hasattr(self, "_actions") and hasattr(self._actions, "handle_trial_started"):
+                    self._actions.handle_trial_started(running_slot, version)
+
                 # If update happened outside HA (e.g. Web UI / CLI), launch probation qualification watcher
                 if not self.ota.ota_in_progress:
                     self.ota.dispatch_progress(
@@ -623,23 +626,26 @@ class OpenHVACNodeController:
                     self._telemetry.advanced_telemetry = {}
                 self._telemetry.advanced_telemetry["flash_status"] = "verified"
                 self._telemetry.advanced_telemetry["trial_remaining_s"] = 0
-                self.hass.async_create_task(self.async_clear_rollback_alert())
-                if self.ota.ota_in_progress or self.ota.state == OtaState.VERIFYING_SLOT:
-                    self.ota.dispatch_progress(
-                        OtaState.COMPLETED,
-                        100.0,
-                        f"Updated successfully to {self.clean_brand_title} {self.installed_version} ({self.active_slot}) [Sealed]",
-                    )
-                    # Delayed 5-second graceful reset to clean IDLE state
-                    async def _async_reset_idle_from_seal() -> None:
-                        await asyncio.sleep(5.0)
-                        if self.ota.state == OtaState.COMPLETED:
-                            self.ota.dispatch_progress(OtaState.IDLE, 0.0, "Idle")
-                            if self.hub:
-                                self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
+                if hasattr(self.hass, "async_create_task"):
+                    self.hass.async_create_task(self.async_clear_rollback_alert())
 
-                    if hasattr(self.hass, "async_create_task"):
-                        self.hass.async_create_task(_async_reset_idle_from_seal())
+                # If flashing task is not actively managing progress, dispatch completed and reset to idle
+                if not getattr(self.ota, "_active_flash_task", None):
+                    if self.ota.ota_in_progress or self.ota.state == OtaState.VERIFYING_SLOT:
+                        self.ota.dispatch_progress(
+                            OtaState.COMPLETED,
+                            100.0,
+                            f"Updated successfully to {self.clean_brand_title} {self.installed_version} ({self.active_slot}) [Sealed]",
+                        )
+                        async def _async_reset_idle_from_seal() -> None:
+                            await asyncio.sleep(5.0)
+                            if self.ota.state == OtaState.COMPLETED:
+                                self.ota.dispatch_progress(OtaState.IDLE, 0.0, "Idle")
+                                if self.hub:
+                                    self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
+
+                        if hasattr(self.hass, "async_create_task"):
+                            self.hass.async_create_task(_async_reset_idle_from_seal())
 
                 self.async_notify_listeners()
                 if self.hub:
@@ -710,11 +716,7 @@ class OpenHVACNodeController:
                     target_slot,
                     target_version,
                 )
-                self.actions.dispatch_progress(
-                    ActionState.REBOOTING,
-                    100.0,
-                    f"Rebooting into partition {target_slot}...",
-                )
+                self.actions.handle_slot_swap_initiated(target_slot, target_version)
                 self.async_notify_listeners()
 
             elif evt_type in ("profile_mismatch", "hardware_profile_mismatch"):

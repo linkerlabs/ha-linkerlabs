@@ -308,6 +308,10 @@ async def test_actions_manager_async_rollback_via_native_service():
 
     manager = NodeActionsManager(hass=mock_hass, node=mock_node)
 
+    async def _mock_call(domain, service, blocking=True):
+        manager.handle_trial_started("ota_1", "v1.0.0")
+    mock_hass.services.async_call.side_effect = _mock_call
+
     with patch("asyncio.sleep", new=AsyncMock()):
         result = await manager.async_rollback()
 

@@ -146,20 +146,16 @@ async def test_ota_pipeline_happy_path_real_socket(
     mock_hub.get_node = MagicMock(return_value=ota_node)
     ota_node.hub = mock_hub
 
-    # 4. UNMOCKED RPC DISPATCH:
-    # Do NOT mock ota_node.async_request_advanced_telemetry!
-    # Let it call mock_hass.services.async_call("esphome", "openhvac_974b30_request_telemetry", ...)
-    async def _mock_esphome_service_call(domain: str, service: str, service_data: dict[str, Any] | None = None, **kwargs: Any):
-        if domain == "esphome" and "openhvac_974b30_request_telemetry" in service:
-            if service_data and service_data.get("subpath") == "ota":
-                return {
-                    "flash_status": "verified",
-                    "running_slot": "ota_1",
-                    "firmware_version": "v1.1.0",
-                }
-        return {}
+    # Pure event simulation: When board enters rebooting, physical board connects and flushes connection-latched events
+    orig_dispatch = ota_node.ota.dispatch_progress
 
-    ota_node.hass.services.async_call = AsyncMock(side_effect=_mock_esphome_service_call)
+    def _dispatch_and_emit_seal(state: Any, progress: float, status: str) -> None:
+        orig_dispatch(state, progress, status)
+        if state == OtaState.REBOOTING:
+            ota_node.ota.handle_lifecycle_event("ota_trial_started", {"slot": "ota_1", "version": "v1.1.0"})
+            ota_node.ota.handle_lifecycle_event("flash_stability_sealed", {"slot": "ota_1"})
+
+    ota_node.ota.dispatch_progress = _dispatch_and_emit_seal
 
     # 5. Temporal dilation: Fast-forward async sleeps without patching internal module constants
     with patch("asyncio.sleep", AsyncMock(return_value=None)):
@@ -357,20 +353,23 @@ async def test_ota_pipeline_bootloader_rollback_detection(
     ota_node.github_manager.downloader.async_get_channels = AsyncMock(return_value=catalog)
     ota_node.github_manager.async_get_channels = AsyncMock(return_value=catalog)
 
-    # UNMOCKED RPC DISPATCH:
-    # Post-reboot Native API service call reports the ESP-IDF bootloader rolled back to safe partition ota_0!
-    async def _mock_rollback_service_call(domain: str, service: str, service_data: dict[str, Any] | None = None, **kwargs: Any):
-        if domain == "esphome" and "openhvac_974b30_request_telemetry" in service:
-            if service_data and service_data.get("subpath") == "ota":
-                return {
-                    "flash_status": "rolled_back",
-                    "fail_reason": "ota_rollback_triggered",
-                    "running_slot": "ota_0",
-                    "firmware_version": "v1.0.0",
-                }
-        return {}
+    # Pure event simulation: When board enters rebooting, bootloader rolls back and emits ota_rollback event
+    orig_dispatch = ota_node.ota.dispatch_progress
 
-    ota_node.hass.services.async_call = AsyncMock(side_effect=_mock_rollback_service_call)
+    def _dispatch_and_emit_rollback(state: Any, progress: float, status: str) -> None:
+        orig_dispatch(state, progress, status)
+        if state == OtaState.REBOOTING:
+            ota_node.ota.handle_lifecycle_event(
+                "ota_rollback",
+                {
+                    "failed_slot": "ota_1",
+                    "failed_ver": "v1.2.0-broken",
+                    "reverted_slot": "ota_0",
+                    "reason": "ota_rollback_triggered",
+                },
+            )
+
+    ota_node.ota.dispatch_progress = _dispatch_and_emit_rollback
 
     with patch("asyncio.sleep", AsyncMock(return_value=None)):
         success = await ota_node.ota.async_flash_target_firmware(
@@ -473,31 +472,23 @@ async def test_ota_pipeline_probation_countdown_and_fast_track_sealing(
     mock_hub.async_save_node_metadata = AsyncMock()
     ota_node.hub = mock_hub
 
-    # 1. Telemetry query returns verifying with 25s remaining initially
-    poll_count = 0
+    # Pure event simulation: When board enters rebooting, board boots in trial mode, then seals
+    orig_dispatch = ota_node.ota.dispatch_progress
 
-    async def _mock_verifying_service_call(domain: str, service: str, service_data: dict[str, Any] | None = None, **kwargs: Any):
-        nonlocal poll_count
-        poll_count += 1
-        if domain == "esphome" and "openhvac_974b30_request_telemetry" in service:
-            if service_data and service_data.get("subpath") == "ota":
-                # First query: initial post-reboot verdict
-                if poll_count == 1:
-                    return {
-                        "flash_status": "verifying",
-                        "running_slot": "ota_1",
-                        "firmware_version": "v1.3.0",
-                        "trial_remaining_s": 25,
-                    }
-                # Second query during watcher poll: seals stability
-                return {
-                    "flash_status": "verified",
-                    "running_slot": "ota_1",
-                    "firmware_version": "v1.3.0",
-                }
-        return {}
+    def _dispatch_and_emit_trial(state: Any, progress: float, status: str) -> None:
+        orig_dispatch(state, progress, status)
+        if state == OtaState.REBOOTING:
+            ota_node.ota.handle_lifecycle_event(
+                "ota_trial_started",
+                {"slot": "ota_1", "version": "v1.3.0", "probation_s": "30"},
+            )
+        elif state == OtaState.VERIFYING_SLOT:
+            ota_node.ota.handle_lifecycle_event(
+                "flash_stability_sealed",
+                {"slot": "ota_1"},
+            )
 
-    ota_node.hass.services.async_call = AsyncMock(side_effect=_mock_verifying_service_call)
+    ota_node.ota.dispatch_progress = _dispatch_and_emit_trial
 
     with patch("asyncio.sleep", AsyncMock(return_value=None)):
         success = await ota_node.ota.async_flash_target_firmware(
@@ -568,19 +559,23 @@ async def test_ota_pipeline_silicon_crash_panic_mapping(
     mock_hub.async_save_node_metadata = AsyncMock()
     ota_node.hub = mock_hub
 
-    # Report rollback with panic_crash
-    async def _mock_panic_service_call(domain: str, service: str, service_data: dict[str, Any] | None = None, **kwargs: Any):
-        if domain == "esphome" and "openhvac_974b30_request_telemetry" in service:
-            if service_data and service_data.get("subpath") == "ota":
-                return {
-                    "flash_status": "rolled_back",
-                    "fail_reason": "panic_crash",
-                    "running_slot": "ota_0",
-                    "firmware_version": "v1.0.0",
-                }
-        return {}
+    # Pure event simulation: When board enters rebooting, board reports rollback with panic_crash
+    orig_dispatch = ota_node.ota.dispatch_progress
 
-    ota_node.hass.services.async_call = AsyncMock(side_effect=_mock_panic_service_call)
+    def _dispatch_and_emit_panic(state: Any, progress: float, status: str) -> None:
+        orig_dispatch(state, progress, status)
+        if state == OtaState.REBOOTING:
+            ota_node.ota.handle_lifecycle_event(
+                "ota_rollback",
+                {
+                    "failed_slot": "ota_1",
+                    "failed_ver": "v1.4.0",
+                    "reverted_slot": "ota_0",
+                    "reason": "panic_crash",
+                },
+            )
+
+    ota_node.ota.dispatch_progress = _dispatch_and_emit_panic
 
     with patch("asyncio.sleep", AsyncMock(return_value=None)):
         success = await ota_node.ota.async_flash_target_firmware(

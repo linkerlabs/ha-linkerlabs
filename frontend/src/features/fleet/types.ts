@@ -173,6 +173,7 @@ export type FleetWebSocketEvent =
         state?: OtaState;
         progress: number;
         status: string;
+        flash_status?: string;
       };
     }
   | {

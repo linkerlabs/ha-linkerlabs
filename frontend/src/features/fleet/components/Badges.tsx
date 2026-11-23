@@ -1,6 +1,6 @@
 import React from "react";
 import { Badge } from "@/components/ui/badge";
-import { Layers, Sparkles, ShieldCheck } from "lucide-react";
+import { Layers, Sparkles, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { TelemetrySlot, isMissingValue } from "@/components/layout";
 import { cn } from "@/core/utils";
 
@@ -300,3 +300,69 @@ export const HwRevisionBadge: React.FC<{
     <TelemetrySlot value={rev} />
   </span>
 );
+
+export const SuccessBadge: React.FC<{
+  label?: string;
+  className?: string;
+}> = ({ label = "Updated Successfully", className = "" }) => (
+  <Badge
+    variant="outline"
+    className={cn(
+      "bg-emerald-500/15 text-emerald-300 border-emerald-500/40 text-[11px] font-semibold flex items-center gap-1 animate-in fade-in",
+      className
+    )}
+    title="Firmware update completed and stability sealed"
+  >
+    <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+    <span>{label}</span>
+  </Badge>
+);
+
+export const TrialBadge: React.FC<{
+  variant?: "full" | "compact";
+  label?: string;
+  className?: string;
+}> = ({ variant = "full", label, className = "" }) => {
+  if (variant === "compact") {
+    return (
+      <span
+        className={cn(
+          "text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/25 animate-pulse",
+          className
+        )}
+        title="ESP-IDF trial qualification window in progress"
+      >
+        {label || "TRIAL"}
+      </span>
+    );
+  }
+
+  return (
+    <Badge
+      variant="outline"
+      className={cn(
+        "bg-amber-500/10 text-amber-300 border-amber-500/30 text-[11px] font-medium animate-pulse",
+        className
+      )}
+      title="ESP-IDF 30-second trial qualification window in progress"
+    >
+      {label || "Trial Qualifying (~30s)"}
+    </Badge>
+  );
+};
+
+export const SealedBadge: React.FC<{
+  label?: string;
+  className?: string;
+}> = ({ label = "SEALED", className = "" }) => (
+  <span
+    className={cn(
+      "text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 animate-in fade-in",
+      className
+    )}
+    title="Firmware stability confirmed and marked valid in otadata"
+  >
+    {label}
+  </span>
+);
+

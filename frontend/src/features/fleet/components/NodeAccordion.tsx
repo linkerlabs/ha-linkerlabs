@@ -2,14 +2,21 @@ import React from "react";
 import type { FleetNode } from "../types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { OpenCard, SectionHeader, OfflineShield, TelemetrySlot } from "@/components/layout";
-import { FirmwareFlashControl } from "@/features/firmware";
+import { OpenCard, SectionHeader, OfflineShield, TelemetrySlot, BannerBox } from "@/components/layout";
+import {
+  FirmwareFlashControl,
+  OtaSuccessBanner,
+  RollbackAlertBanner,
+  useOtaCompletionNotice,
+} from "@/features/firmware";
 import { NodeDiagnosticsGrid } from "./NodeDiagnosticsGrid";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import {
   ConnectionStatusDot,
   AuthenticityBadge,
   FlashingBadge,
+  SuccessBadge,
+  TrialBadge,
 } from "./Badges";
 import {
   ChevronDown,
@@ -62,23 +69,11 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
   const focusNode = useOpenHVACStore((s) => s.focusNode);
   const probeNode = useOpenHVACStore((s) => s.probeNode);
   const [isDebugOpen, setIsDebugOpen] = React.useState(false);
-  const [showSuccessNotice, setShowSuccessNotice] = React.useState(false);
-
-  // 5-second graceful success notification upon sealing/completion
-  React.useEffect(() => {
-    if (
-      node.ota_state === "completed" ||
-      (Boolean(node.status_message) && node.status_message!.includes("[Sealed]"))
-    ) {
-      setShowSuccessNotice(true);
-      const timer = setTimeout(() => {
-        setShowSuccessNotice(false);
-      }, 5000);
-      return () => clearTimeout(timer);
-    }
-    setShowSuccessNotice(false);
-    return undefined;
-  }, [node.ota_state, node.status_message]);
+  const {
+    showNotice: showSuccessNotice,
+    countdown,
+    dismissNotice,
+  } = useOtaCompletionNotice(node.ota_state, node.status_message, 5);
 
   // 1.0s high-frequency telemetry polling is triggered strictly when the bug icon is active & drawer is open.
   // Otherwise, cadence remains at relaxed 5.0s panel rate.
@@ -175,23 +170,10 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
             />
           )}
           {showSuccessNotice && !node.ota_in_progress && (
-            <Badge
-              variant="outline"
-              className="bg-emerald-500/15 text-emerald-300 border-emerald-500/40 text-[11px] font-semibold flex items-center gap-1 animate-in fade-in"
-              title="Firmware update completed and stability sealed"
-            >
-              <CheckCircle2 className="h-3 w-3 text-emerald-400" />
-              <span>Updated Successfully</span>
-            </Badge>
+            <SuccessBadge />
           )}
           {node.flash_status === "verifying" && !node.ota_in_progress && !showSuccessNotice && (
-            <Badge
-              variant="outline"
-              className="bg-amber-500/10 text-amber-300 border-amber-500/30 text-[11px] font-medium animate-pulse hidden sm:inline-flex"
-              title="ESP-IDF 30-second trial qualification window in progress"
-            >
-              Trial Qualifying (~30s)
-            </Badge>
+            <TrialBadge variant="full" className="hidden sm:inline-flex" />
           )}
           {node.identity_status && (
             <AuthenticityBadge isAuthentic={node.identity_status === "genuine_calibrated"} />
@@ -233,86 +215,38 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
         <div className="p-3.5 sm:p-5 pt-3 border-t border-ha-border bg-ha-bg/60 space-y-4 sm:space-y-5 overflow-visible animate-in fade-in-50 duration-150">
           {/* Temporary 5-Second Success Notification Banner */}
           {showSuccessNotice && (
-            <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-emerald-300 animate-in fade-in-50">
-              <div className="flex items-start gap-2.5">
-                <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
-                <div className="text-xs sm:text-sm">
-                  <span className="font-semibold text-emerald-200">Firmware Update Complete:</span>{" "}
-                  {node.status_message || "Active partition validated and committed to otadata. Rollback cancelled."}
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setShowSuccessNotice(false);
-                  }}
-                  className="p-1 rounded text-emerald-300 hover:text-emerald-100 hover:bg-emerald-500/20 transition"
-                  title="Dismiss"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
+            <OtaSuccessBanner
+              statusMessage={node.status_message}
+              countdown={countdown}
+              onDismiss={dismissNotice}
+            />
           )}
 
           {/* Permanent Dismissible Rollback Alert Banner */}
           {(node.has_rollback_alert || node.rollback_alert?.active) && (
-            <div className="rounded-lg bg-rose-500/10 border border-rose-500/30 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-rose-300 animate-in fade-in-50">
-              <div className="flex items-start gap-2.5">
-                <AlertOctagon className="h-5 w-5 text-rose-400 shrink-0 mt-0.5" />
-                <div className="text-xs sm:text-sm">
-                  <span className="font-semibold text-rose-200">Firmware Rollback Detected:</span>{" "}
-                  Version{" "}
-                  <span className="font-mono font-medium text-rose-100">
-                    <TelemetrySlot value={node.rollback_alert?.attempted_version} />
-                  </span>{" "}
-                  failed to boot and rolled back to{" "}
-                  <span className="font-mono font-medium text-rose-100">
-                    <TelemetrySlot value={node.rollback_alert?.reverted_slot} />
-                  </span>{" "}
-                  {node.rollback_alert?.reason ? `(${node.rollback_alert.reason}).` : "."}
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setIsDebugOpen(true);
-                  }}
-                  className="border-rose-500/40 bg-rose-950/40 text-rose-200 hover:bg-rose-900/60 hover:text-white shrink-0 h-8 px-2.5 text-xs"
-                >
-                  Inspect Diagnostics
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    dismissRollbackAlert(node.node_id);
-                  }}
-                  className="border-rose-500/40 bg-rose-950/40 text-rose-200 hover:bg-rose-900/60 hover:text-white shrink-0 h-8 px-2.5 text-xs allow-offline"
-                >
-                  Dismiss
-                </Button>
-              </div>
-            </div>
+            <RollbackAlertBanner
+              attemptedVersion={node.rollback_alert?.attempted_version}
+              revertedSlot={node.rollback_alert?.reverted_slot}
+              reason={node.rollback_alert?.reason}
+              onInspect={() => setIsDebugOpen(true)}
+              onDismiss={() => dismissRollbackAlert(node.node_id)}
+            />
           )}
 
           {/* Safe Recovery Mode Banner */}
           {(node.telemetry?.live?.safeRecovery || node.advanced_telemetry?.safe_recovery) && (
-            <div className="rounded-lg bg-amber-500/10 border border-amber-500/30 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-amber-300 animate-in fade-in-50">
-              <div className="flex items-start gap-2.5">
-                <AlertTriangle className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
-                <div className="text-xs sm:text-sm">
-                  <span className="font-semibold text-amber-200">Safe Recovery Mode Active:</span>{" "}
-                  HVAC serial bus communication is halted to isolate the equipment after {node.telemetry?.live?.unstableBoots || node.advanced_telemetry?.unstable_boots || "3"} consecutive software crashes ({node.advanced_telemetry?.reset_reason || "Panic"}). Wi-Fi and OTA management remain online for diagnosis. Safe Recovery will self-heal after 30 seconds of stable runtime.
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+            <BannerBox
+              variant="warning"
+              icon={<AlertTriangle className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />}
+              title="Safe Recovery Mode Active"
+              description={
+                <span>
+                  HVAC serial bus communication is halted to isolate the equipment after{" "}
+                  {node.telemetry?.live?.unstableBoots || node.advanced_telemetry?.unstable_boots || "3"}{" "}
+                  consecutive software crashes ({node.advanced_telemetry?.reset_reason || "Panic"}). Wi-Fi and OTA management remain online for diagnosis. Safe Recovery will self-heal after 30 seconds of stable runtime.
+                </span>
+              }
+              actions={
                 <Button
                   variant="outline"
                   size="sm"
@@ -324,8 +258,8 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
                 >
                   Inspect Diagnostics
                 </Button>
-              </div>
-            </div>
+              }
+            />
           )}
 
           <OfflineShield

@@ -3,6 +3,7 @@ import type { FleetNode } from "../types";
 import { useNodeTelemetry } from "../hooks/useNodeTelemetry";
 import { useNodeUpdateStatus } from "../hooks/useNodeUpdateStatus";
 import { useNodePresenter } from "../presenters/nodePresenter";
+import { TrialBadge, SealedBadge } from "./Badges";
 import { SectionHeader, MetricTile, BannerBox, ProvenanceBadge, TelemetrySlot } from "@/components/layout";
 import {
   Activity,
@@ -201,14 +202,10 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
                   <TelemetrySlot value={silicon.activeSlot} />
                 </span>
                 {node.flash_status === "verifying" && node.ota_state !== "completed" && (
-                  <span className="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/25 animate-pulse">
-                    TRIAL
-                  </span>
+                  <TrialBadge variant="compact" />
                 )}
                 {(node.ota_state === "completed" || (Boolean(node.status_message) && node.status_message!.includes("[Sealed]"))) && (
-                  <span className="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 animate-in fade-in">
-                    SEALED
-                  </span>
+                  <SealedBadge />
                 )}
               </div>
             }

@@ -13,11 +13,17 @@ import {
   HwRevisionBadge,
   ReleaseScopeBadge,
   PrereleaseBadge,
+  SuccessBadge,
   IntegrationDebugDrawer,
   useNodeUpdateStatus,
   type RollbackAlert,
 } from "@/features/fleet";
-import { FirmwareFlashControl } from "@/features/firmware";
+import {
+  FirmwareFlashControl,
+  OtaSuccessBanner,
+  RollbackAlertBanner,
+  useOtaCompletionNotice,
+} from "@/features/firmware";
 import { OpenCard, CardHeaderLockup, OfflineShield } from "@/components/layout";
 import { LinkerLabsLogo } from "@/components/ui/LinkerLabsLogo";
 import { Button } from "@/components/ui/button";
@@ -158,22 +164,11 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
 
   const { hasUpdate } = useNodeUpdateStatus(currentVersion, latestVersion);
 
-  const [showSuccessNotice, setShowSuccessNotice] = useState(false);
-
-  useEffect(() => {
-    if (
-      cardFleetNode?.ota_state === "completed" ||
-      (Boolean(cardFleetNode?.status_message) && cardFleetNode?.status_message!.includes("[Sealed]"))
-    ) {
-      setShowSuccessNotice(true);
-      const timer = setTimeout(() => {
-        setShowSuccessNotice(false);
-      }, 5000);
-      return () => clearTimeout(timer);
-    }
-    setShowSuccessNotice(false);
-    return undefined;
-  }, [cardFleetNode?.ota_state, cardFleetNode?.status_message]);
+  const {
+    showNotice: showSuccessNotice,
+    countdown,
+    dismissNotice,
+  } = useOtaCompletionNotice(cardFleetNode?.ota_state, cardFleetNode?.status_message, 5);
 
   const hasRollbackAlert = Boolean(
     cardFleetNode?.has_rollback_alert || cardFleetNode?.rollback_alert?.active
@@ -213,82 +208,31 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
 
       {/* Temporary 5-Second Success Notification Banner */}
       {showSuccessNotice && (
-        <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-emerald-300 animate-in fade-in-50">
-          <div className="flex items-start gap-2.5">
-            <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
-            <div className="text-xs sm:text-sm">
-              <span className="font-semibold text-emerald-200">Firmware Update Complete:</span>{" "}
-              {cardFleetNode?.status_message || "Active partition validated and committed to otadata. Rollback cancelled."}
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-            <button
-              type="button"
-              onClick={() => setShowSuccessNotice(false)}
-              className="p-1 rounded text-emerald-300 hover:text-emerald-100 hover:bg-emerald-500/20 transition"
-              title="Dismiss"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
+        <OtaSuccessBanner
+          statusMessage={cardFleetNode?.status_message}
+          countdown={countdown}
+          onDismiss={dismissNotice}
+        />
       )}
 
       {/* High-Priority Firmware Rollback Alert Banner */}
       {hasRollbackAlert && (
-        <div className="rounded-lg bg-rose-500/10 border border-rose-500/30 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-rose-300 animate-in fade-in-50">
-          <div className="flex items-start gap-2.5">
-            <AlertOctagon className="h-5 w-5 text-rose-400 shrink-0 mt-0.5" />
-            <div className="text-xs sm:text-sm">
-              <span className="font-semibold text-rose-200">Firmware Rollback Detected:</span>{" "}
-              Version{" "}
-              <span className="font-mono font-medium text-rose-100">
-                {rollbackAlertData.attempted_version || "target version"}
-              </span>{" "}
-              failed to boot and{" "}
-              {rollbackAlertData.reverted_slot ? (
-                <>
-                  rolled back to{" "}
-                  <span className="font-mono font-medium text-rose-100">
-                    {rollbackAlertData.reverted_slot}
-                  </span>
-                </>
-              ) : (
-                "rolled back"
-              )}
-              {rollbackAlertData.reason ? ` (${rollbackAlertData.reason}).` : "."}
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsDebugOpen(true)}
-              className="border-rose-500/40 bg-rose-950/40 text-rose-200 hover:bg-rose-900/60 hover:text-white h-8 px-2.5 text-xs"
-            >
-              Inspect Diagnostics
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                const targetId = matchedNode?.entry_id || matchedNode?.node_id || nodeKey;
-                dismissRollbackAlert(targetId);
-              }}
-              className="border-rose-500/40 bg-rose-950/40 text-rose-200 hover:bg-rose-900/60 hover:text-white h-8 px-2.5 text-xs allow-offline"
-            >
-              Dismiss
-            </Button>
-          </div>
-        </div>
+        <RollbackAlertBanner
+          attemptedVersion={rollbackAlertData.attempted_version}
+          revertedSlot={rollbackAlertData.reverted_slot}
+          reason={rollbackAlertData.reason}
+          onInspect={() => setIsDebugOpen(true)}
+          onDismiss={() => {
+            const targetId = matchedNode?.entry_id || matchedNode?.node_id || nodeKey;
+            dismissRollbackAlert(targetId);
+          }}
+        />
       )}
 
       {/* Badges Bar */}
       <div className="flex flex-wrap items-center gap-1.5">
         {showSuccessNotice && (
-          <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 flex items-center gap-1 font-semibold animate-in fade-in">
-            <CheckCircle2 className="h-3 w-3 text-emerald-400" /> Updated Successfully
-          </span>
+          <SuccessBadge />
         )}
         {cardFleetNode?.mac_suffix && (
           <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-ha-card-subtle text-ha-text border border-ha-border">

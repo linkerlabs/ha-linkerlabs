@@ -2,6 +2,8 @@ import React from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { UploadCloud, AlertCircle, ShieldAlert, CheckCircle2, AlertOctagon, X } from "lucide-react";
+import { useOtaCompletionNotice } from "../hooks/useOtaCompletionNotice";
+import { TrialBadge, SealedBadge } from "@/features/fleet";
 
 export interface FlashActionButtonProps {
   isOnline: boolean;
@@ -30,37 +32,11 @@ export const FlashActionButton: React.FC<FlashActionButtonProps> = ({
   selectedVersion,
   onFlash,
 }) => {
-  const [completedDismissed, setCompletedDismissed] = React.useState(false);
-  const [countdown, setCountdown] = React.useState(5);
-
-  const isRecentlyCompleted =
-    (otaState === "completed" ||
-      (Boolean(statusMessage) && statusMessage!.includes("[Sealed]"))) &&
-    !completedDismissed;
-
-  // 5-second graceful auto-dismiss timer upon sealing
-  React.useEffect(() => {
-    if (otaState === "completed" || (Boolean(statusMessage) && statusMessage!.includes("[Sealed]"))) {
-      setCompletedDismissed(false);
-      setCountdown(5);
-
-      const interval = setInterval(() => {
-        setCountdown((prev) => {
-          if (prev <= 1) {
-            clearInterval(interval);
-            setCompletedDismissed(true);
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-
-      return () => clearInterval(interval);
-    }
-    setCompletedDismissed(false);
-    setCountdown(5);
-    return undefined;
-  }, [otaState, statusMessage]);
+  const {
+    showNotice: isRecentlyCompleted,
+    countdown,
+    dismissNotice,
+  } = useOtaCompletionNotice(otaState, statusMessage, 5);
 
   if (isFlashing) {
     const isProbation =
@@ -77,9 +53,7 @@ export const FlashActionButton: React.FC<FlashActionButtonProps> = ({
                 {statusMessage || "Probation: Qualifying stability (30s window)..."}
               </span>
             </span>
-            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-500/30 uppercase tracking-wider font-bold">
-              TRIAL
-            </span>
+            <TrialBadge variant="compact" />
           </div>
           <div className="text-xs text-amber-300/80">
             Silicon watchdog observing runtime qualification gates. Rollback will self-trigger on crash.
@@ -113,12 +87,10 @@ export const FlashActionButton: React.FC<FlashActionButtonProps> = ({
             </span>
           </span>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-500/30 uppercase tracking-wider font-bold">
-              SEALED
-            </span>
+            <SealedBadge />
             <button
               type="button"
-              onClick={() => setCompletedDismissed(true)}
+              onClick={dismissNotice}
               className="p-1 rounded text-emerald-400 hover:text-emerald-100 hover:bg-emerald-500/20 transition"
               title="Dismiss"
             >

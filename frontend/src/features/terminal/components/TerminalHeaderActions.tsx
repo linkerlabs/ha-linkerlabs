@@ -15,6 +15,7 @@ import {
   Play,
   WrapText,
   Clock,
+  ArrowDown,
 } from "lucide-react";
 
 interface TerminalHeaderActionsProps {
@@ -22,6 +23,8 @@ interface TerminalHeaderActionsProps {
   statusDetail?: string;
   isPaused: boolean;
   onTogglePause: () => void;
+  autoScroll: boolean;
+  onToggleAutoScroll: () => void;
   wrapLines: boolean;
   onToggleWrap: () => void;
   showHaTimestamp: boolean;
@@ -40,6 +43,8 @@ export const TerminalHeaderActions: React.FC<TerminalHeaderActionsProps> = ({
   statusDetail,
   isPaused,
   onTogglePause,
+  autoScroll,
+  onToggleAutoScroll,
   wrapLines,
   onToggleWrap,
   showHaTimestamp,
@@ -89,6 +94,29 @@ export const TerminalHeaderActions: React.FC<TerminalHeaderActionsProps> = ({
         )}
       </div>
 
+      {/* Prominent Follow Toggle Button in Top Header */}
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={onToggleAutoScroll}
+        className={cn(
+          "h-7 sm:h-8 px-2 sm:px-2.5 text-xs border flex items-center gap-1 transition-colors",
+          autoScroll
+            ? "bg-sky-500/15 text-sky-400 border-sky-500/40 shadow-xs"
+            : "bg-ha-card text-ha-muted border-ha-border hover:bg-ha-card-subtle hover:text-ha-text"
+        )}
+        title={
+          autoScroll
+            ? "Following newest lines (click to lock position)"
+            : "Follow OFF (click to auto-scroll to newest lines)"
+        }
+      >
+        <ArrowDown className={cn("h-3.5 w-3.5", autoScroll && "animate-pulse")} />
+        <span className="hidden sm:inline font-medium">
+          {autoScroll ? "Follow ON" : "Follow OFF"}
+        </span>
+      </Button>
+
       {/* Freeze / Pause Stream Toggle */}
       <Button
         variant="outline"
@@ -100,7 +128,7 @@ export const TerminalHeaderActions: React.FC<TerminalHeaderActionsProps> = ({
             ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
             : "bg-ha-card text-ha-text hover:bg-ha-card-subtle"
         )}
-        title={isPaused ? "Resume auto-scroll" : "Freeze stream for inspection"}
+        title={isPaused ? "Resume stream" : "Freeze stream for inspection"}
       >
         {isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
         <span className="hidden md:inline">{isPaused ? "Resume" : "Pause"}</span>

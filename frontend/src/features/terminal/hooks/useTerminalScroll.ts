@@ -16,43 +16,28 @@ export function useTerminalScroll({
 }: UseTerminalScrollOptions) {
   const [autoScroll, setAutoScroll] = useState<boolean>(initialAutoScroll);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-  const isProgrammaticScrollRef = useRef<boolean>(false);
-  const rafIdRef = useRef<number | null>(null);
+  const touchStartYRef = useRef<number | null>(null);
 
   /**
-   * Reliable programmatic scroll to bottom.
-   * Uses requestAnimationFrame to ensure the DOM has measured new children.
+   * Programmatically scrolls container to bottom.
+   * Uses both immediate assignment and requestAnimationFrame post-layout
+   * so rapid line bursts never miss the bottom.
    */
-  const scrollToBottom = useCallback((instant = true) => {
-    if (rafIdRef.current) {
-      cancelAnimationFrame(rafIdRef.current);
-    }
+  const scrollToBottom = useCallback(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
 
-    rafIdRef.current = requestAnimationFrame(() => {
-      const container = scrollContainerRef.current;
-      if (!container) return;
-
-      isProgrammaticScrollRef.current = true;
-      if (instant) {
-        container.scrollTop = container.scrollHeight;
-      } else {
-        container.scrollTo({
-          top: container.scrollHeight,
-          behavior: "smooth",
-        });
+    container.scrollTop = container.scrollHeight;
+    requestAnimationFrame(() => {
+      if (scrollContainerRef.current) {
+        scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
       }
-
-      // Reset programmatic flag after scroll event has settled
-      requestAnimationFrame(() => {
-        setTimeout(() => {
-          isProgrammaticScrollRef.current = false;
-        }, 50);
-      });
     });
   }, []);
 
   /**
-   * Effect triggered when lines, layout, or pause state change.
+   * Trigger auto-scroll when new items arrive or view settings change,
+   * provided autoScroll is active and not paused.
    */
   useEffect(() => {
     if (autoScroll && !isPaused) {
@@ -61,43 +46,61 @@ export function useTerminalScroll({
   }, [dependency, autoScroll, isPaused, scrollToBottom]);
 
   /**
-   * Cleanup any pending animation frame on unmount.
+   * Human Mouse Wheel / Trackpad Gesture Handler.
+   * Wheel events ONLY fire on real physical user interactions, NEVER on programmatic scrollTop updates!
    */
-  useEffect(() => {
-    return () => {
-      if (rafIdRef.current) {
-        cancelAnimationFrame(rafIdRef.current);
-      }
-    };
-  }, []);
-
-  /**
-   * Handles user scroll gestures.
-   * Ignores programmatic scrolls and subpixel rounding anomalies.
-   */
-  const handleScroll = useCallback(() => {
-    // If the scroll was triggered by our own code, ignore it
-    if (isProgrammaticScrollRef.current) return;
-
+  const handleWheel = useCallback((e: WheelEvent) => {
     const container = scrollContainerRef.current;
     if (!container) return;
 
-    const { scrollTop, scrollHeight, clientHeight } = container;
-    // Calculate distance to bottom with ceiling to handle subpixel DPI scaling
-    const distanceFromBottom = scrollHeight - Math.ceil(scrollTop) - clientHeight;
-
-    // If user scrolled up significantly (> 60px), detach follow lock
-    if (distanceFromBottom > 60) {
+    // User scrolled UP: Intentional inspection of previous logs -> disable follow
+    if (e.deltaY < 0) {
       setAutoScroll(false);
     }
-    // If user scrolled back within 15px of bottom, re-engage follow lock
-    else if (distanceFromBottom <= 15) {
-      setAutoScroll(true);
+    // User scrolled DOWN: Check if they reached the bottom (within 25px tolerance)
+    else if (e.deltaY > 0) {
+      const { scrollTop, scrollHeight, clientHeight } = container;
+      const distanceFromBottom = scrollHeight - Math.ceil(scrollTop) - clientHeight;
+      if (distanceFromBottom <= 25) {
+        setAutoScroll(true);
+      }
     }
   }, []);
 
   /**
-   * Toggle auto-scroll manually from UI buttons.
+   * Mobile touch gesture start
+   */
+  const handleTouchStart = useCallback((e: TouchEvent) => {
+    if (e.touches.length > 0) {
+      touchStartYRef.current = e.touches[0].clientY;
+    }
+  }, []);
+
+  /**
+   * Mobile touch gesture move handler
+   */
+  const handleTouchMove = useCallback((e: TouchEvent) => {
+    const container = scrollContainerRef.current;
+    if (!container || touchStartYRef.current === null || e.touches.length === 0) return;
+
+    const currentY = e.touches[0].clientY;
+    const deltaY = touchStartYRef.current - currentY; // positive = content moving down
+
+    if (deltaY < -10) {
+      // Swiping down to view older lines
+      setAutoScroll(false);
+    } else if (deltaY > 10) {
+      // Swiping up to view newer lines
+      const { scrollTop, scrollHeight, clientHeight } = container;
+      const distanceFromBottom = scrollHeight - Math.ceil(scrollTop) - clientHeight;
+      if (distanceFromBottom <= 25) {
+        setAutoScroll(true);
+      }
+    }
+  }, []);
+
+  /**
+   * Explicit toggle button action (from header toolbar or bottom status bar)
    */
   const toggleAutoScroll = useCallback(() => {
     setAutoScroll((prev) => {
@@ -114,7 +117,9 @@ export function useTerminalScroll({
     autoScroll,
     setAutoScroll,
     scrollToBottom,
-    handleScroll,
+    handleWheel,
+    handleTouchStart,
+    handleTouchMove,
     toggleAutoScroll,
   };
 }

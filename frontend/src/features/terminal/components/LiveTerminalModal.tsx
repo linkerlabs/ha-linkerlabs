@@ -52,11 +52,13 @@ export const LiveTerminalModal: React.FC = () => {
   const [wrapLines, setWrapLines] = useState<boolean>(false);
   const [showHaTimestamp, setShowHaTimestamp] = useState<boolean>(false);
 
-  // Robust, feedback-loop-free auto-scroll hook attached to actual rendered lines
+  // Human input-driven auto-scroll hook (wheel/touch gestures, zero programmatic feedback loops)
   const {
     scrollContainerRef,
     autoScroll,
-    handleScroll,
+    handleWheel,
+    handleTouchStart,
+    handleTouchMove,
     toggleAutoScroll,
   } = useTerminalScroll({
     dependency: filteredLines.length,
@@ -73,6 +75,7 @@ export const LiveTerminalModal: React.FC = () => {
       open={true}
       onOpenChange={handleClose}
       size={isMaximized ? "full" : "xl"}
+      bodyClassName="overflow-hidden flex flex-col flex-1 min-h-0"
       className={cn(
         "flex flex-col transition-all duration-150 ease-out",
         isMaximized
@@ -96,6 +99,8 @@ export const LiveTerminalModal: React.FC = () => {
           statusDetail={statusDetail}
           isPaused={isPaused}
           onTogglePause={() => setIsPaused((prev) => !prev)}
+          autoScroll={autoScroll}
+          onToggleAutoScroll={toggleAutoScroll}
           wrapLines={wrapLines}
           onToggleWrap={() => setWrapLines((prev) => !prev)}
           showHaTimestamp={showHaTimestamp}
@@ -131,7 +136,9 @@ export const LiveTerminalModal: React.FC = () => {
 
         <TerminalScreen
           scrollRef={scrollContainerRef}
-          onScroll={handleScroll}
+          onWheel={handleWheel}
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
           lines={filteredLines}
           connectionState={connectionState}
           host={node.host}

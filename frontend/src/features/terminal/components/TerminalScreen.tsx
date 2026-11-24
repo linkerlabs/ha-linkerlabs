@@ -6,7 +6,9 @@ import { Terminal, Loader2, Search } from "lucide-react";
 
 interface TerminalScreenProps {
   scrollRef: RefObject<HTMLDivElement | null>;
-  onScroll: () => void;
+  onWheel: (e: WheelEvent) => void;
+  onTouchStart: (e: TouchEvent) => void;
+  onTouchMove: (e: TouchEvent) => void;
   lines: TerminalLine[];
   connectionState: TerminalState;
   host?: string;
@@ -20,7 +22,9 @@ interface TerminalScreenProps {
 
 export const TerminalScreen: React.FC<TerminalScreenProps> = ({
   scrollRef,
-  onScroll,
+  onWheel,
+  onTouchStart,
+  onTouchMove,
   lines,
   connectionState,
   host,
@@ -34,7 +38,9 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
   return (
     <div
       ref={scrollRef}
-      onScroll={onScroll}
+      onWheel={onWheel}
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
       className={cn(
         "flex-1 overflow-auto rounded-lg p-2.5 sm:p-3 font-terminal text-xs select-text shadow-2xl border border-ha-border/80",
         "bg-[#070a11] text-slate-100",

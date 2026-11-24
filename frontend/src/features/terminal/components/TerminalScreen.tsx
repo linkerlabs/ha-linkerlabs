@@ -1,0 +1,93 @@
+import React, { RefObject } from "react";
+import type { TerminalLine, TerminalState } from "../types";
+import { TerminalLineRow } from "./TerminalLineRow";
+import { cn } from "@/core/utils";
+import { Terminal, Loader2, Search } from "lucide-react";
+
+interface TerminalScreenProps {
+  scrollRef: RefObject<HTMLDivElement | null>;
+  onScroll: () => void;
+  lines: TerminalLine[];
+  connectionState: TerminalState;
+  host?: string;
+  port?: number;
+  isMaximized: boolean;
+  wrapLines: boolean;
+  showHaTimestamp: boolean;
+  hasFilterActive: boolean;
+  onResetFilters: () => void;
+}
+
+export const TerminalScreen: React.FC<TerminalScreenProps> = ({
+  scrollRef,
+  onScroll,
+  lines,
+  connectionState,
+  host,
+  port = 8888,
+  isMaximized,
+  wrapLines,
+  showHaTimestamp,
+  hasFilterActive,
+  onResetFilters,
+}) => {
+  return (
+    <div
+      ref={scrollRef}
+      onScroll={onScroll}
+      className={cn(
+        "flex-1 overflow-auto rounded-lg p-2.5 sm:p-3 font-terminal text-xs select-text shadow-2xl border border-ha-border/80",
+        "bg-[#070a11] text-slate-100",
+        isMaximized
+          ? "min-h-[380px] max-h-none h-full"
+          : "min-h-[260px] sm:min-h-[360px] max-h-[50vh] sm:max-h-[56vh]"
+      )}
+    >
+      {lines.length === 0 ? (
+        <div className="h-full flex flex-col items-center justify-center text-ha-muted py-12 sm:py-16">
+          {connectionState === "connecting" ? (
+            <>
+              <Loader2 className="h-6 w-6 animate-spin text-amber-400 mb-2" />
+              <p className="font-terminal text-xs">
+                Connecting to {host}:{port}...
+              </p>
+              <p className="text-[11px] text-ha-muted/70 mt-1">
+                Opening raw TCP diagnostic stream socket on demand
+              </p>
+            </>
+          ) : hasFilterActive ? (
+            <>
+              <Search className="h-7 w-7 text-ha-muted/60 mb-2" />
+              <p className="font-terminal text-xs">No matching log lines found</p>
+              <button
+                type="button"
+                onClick={onResetFilters}
+                className="mt-2 text-[11px] text-sky-400 hover:underline"
+              >
+                Reset filters
+              </button>
+            </>
+          ) : (
+            <>
+              <Terminal className="h-8 w-8 text-ha-muted/70 mb-2" />
+              <p className="font-terminal text-xs">
+                Stream connected. Awaiting HVAC frames or telemetry...
+              </p>
+            </>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-0.5">
+          {lines.map((l, idx) => (
+            <TerminalLineRow
+              key={idx}
+              line={l}
+              wrapLines={wrapLines}
+              showHaTimestamp={showHaTimestamp}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};

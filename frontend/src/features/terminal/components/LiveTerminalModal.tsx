@@ -1,367 +1,156 @@
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { useState } from "react";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
-import type { TerminalLine, TerminalState } from "../types";
 import { OpenModal } from "@/components/layout";
-import { Button } from "@/components/ui/button";
-import {
-  Terminal,
-  Copy,
-  Check,
-  Trash2,
-  ArrowDown,
-  Send,
-  Loader2,
-  Circle,
-} from "lucide-react";
+import { cn } from "@/core/utils";
+import { Terminal } from "lucide-react";
 
-function formatTerminalTimestamp(date: Date = new Date()): string {
-  const pad = (n: number, z = 2) => String(n).padStart(z, "0");
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}.${pad(date.getMilliseconds(), 3)}`;
-}
+import { useTerminalSession } from "../hooks/useTerminalSession";
+import { useTerminalFilter } from "../hooks/useTerminalFilter";
+import { useTerminalScroll } from "../hooks/useTerminalScroll";
+import { TerminalHeaderActions } from "./TerminalHeaderActions";
+import { TerminalToolbar } from "./TerminalToolbar";
+import { TerminalScreen } from "./TerminalScreen";
+import { TerminalStatusBar } from "./TerminalStatusBar";
+import { TerminalCommandLine } from "./TerminalCommandLine";
 
 export const LiveTerminalModal: React.FC = () => {
-  const { activeModal, setActiveModal, subscribeTerminal, sendTerminalData } =
-    useOpenHVACStore();
+  const { activeModal, setActiveModal } = useOpenHVACStore();
 
   const node = activeModal.type === "terminal" ? activeModal.node : null;
   const isOpen = activeModal.type === "terminal" && node !== null;
 
-  const [lines, setLines] = useState<TerminalLine[]>([]);
-  const [connectionState, setConnectionState] = useState<TerminalState>("connecting");
-  const [statusDetail, setStatusDetail] = useState<string>("");
-  const [autoScroll, setAutoScroll] = useState<boolean>(true);
-  const [copied, setCopied] = useState<boolean>(false);
-  const [commandInput, setCommandInput] = useState<string>("");
-  const [isSending, setIsSending] = useState<boolean>(false);
+  // Terminal connection and streaming session hook
+  const {
+    lines,
+    connectionState,
+    statusDetail,
+    isPaused,
+    setIsPaused,
+    copied,
+    commandInput,
+    setCommandInput,
+    isSending,
+    handleClear,
+    handleCopyLogs,
+    handleExportLogs,
+    handleSendCommand,
+    handleInputKeyDown,
+  } = useTerminalSession(node, isOpen);
 
-  const terminalScrollRef = useRef<HTMLDivElement>(null);
+  // Search and filter pipeline hook
+  const {
+    searchQuery,
+    setSearchQuery,
+    activeFilter,
+    setActiveFilter,
+    filteredLines,
+    resetFilters,
+  } = useTerminalFilter(lines);
 
-  // Strictly on-demand connection: connects on mount, disconnects on unmount
-  useEffect(() => {
-    if (!isOpen || !node) return;
+  // View preferences
+  const [isMaximized, setIsMaximized] = useState<boolean>(false);
+  const [wrapLines, setWrapLines] = useState<boolean>(false);
+  const [showHaTimestamp, setShowHaTimestamp] = useState<boolean>(false);
 
-    setLines([]);
-    setConnectionState("connecting");
-    setStatusDetail("");
-
-    let unsub: (() => void) | undefined;
-    let isMounted = true;
-
-    subscribeTerminal(
-      node.entry_id,
-      (line: TerminalLine) => {
-        if (!isMounted) return;
-        setLines((prev) => [...prev.slice(-499), line]);
-      },
-      (history: TerminalLine[]) => {
-        if (!isMounted) return;
-        setLines(history);
-      },
-      (state: TerminalState, detail?: string) => {
-        if (!isMounted) return;
-        setConnectionState(state);
-        if (detail) setStatusDetail(detail);
-      }
-    ).then((cleanup) => {
-      if (!isMounted) {
-        cleanup();
-      } else {
-        unsub = cleanup;
-      }
-    });
-
-    return () => {
-      isMounted = false;
-      if (unsub) {
-        unsub();
-      }
-    };
-  }, [isOpen, node, subscribeTerminal]);
-
-  // Handle sticky auto-scrolling
-  useEffect(() => {
-    if (autoScroll && terminalScrollRef.current) {
-      terminalScrollRef.current.scrollTop =
-        terminalScrollRef.current.scrollHeight;
-    }
-  }, [lines, autoScroll]);
-
-  const handleScroll = () => {
-    if (!terminalScrollRef.current) return;
-    const { scrollTop, scrollHeight, clientHeight } =
-      terminalScrollRef.current;
-    const isAtBottom = scrollHeight - scrollTop - clientHeight < 40;
-    if (isAtBottom !== autoScroll) {
-      setAutoScroll(isAtBottom);
-    }
-  };
-
-  const handleClose = () => {
-    setActiveModal(null);
-  };
-
-  const handleCopyLogs = () => {
-    if (lines.length === 0) return;
-    const rawText = lines
-      .map((l) => `[${l.timestamp}] ${l.text}`)
-      .join("\n");
-    navigator.clipboard.writeText(rawText);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleClear = () => {
-    setLines([]);
-  };
-
-  const handleSendCommand = useCallback(
-    async (cmdToSend?: string) => {
-      const cmd = (cmdToSend ?? commandInput).trim();
-      if (!cmd || !node || isSending) return;
-
-      setIsSending(true);
-      try {
-        // Optimistically show user input in console
-        const nowStr = formatTerminalTimestamp();
-        setLines((prev) => [
-          ...prev.slice(-499),
-          { timestamp: nowStr, text: `> ${cmd}`, level: "tx" },
-        ]);
-
-        await sendTerminalData(node.entry_id, cmd);
-        if (!cmdToSend) setCommandInput("");
-      } finally {
-        setIsSending(false);
-      }
-    },
-    [commandInput, node, isSending, sendTerminalData]
-  );
+  // Robust, feedback-loop-free auto-scroll hook attached to actual rendered lines
+  const {
+    scrollContainerRef,
+    autoScroll,
+    handleScroll,
+    toggleAutoScroll,
+  } = useTerminalScroll({
+    dependency: filteredLines.length,
+    isPaused,
+    initialAutoScroll: true,
+  });
 
   if (!isOpen || !node) return null;
+
+  const handleClose = () => setActiveModal(null);
 
   return (
     <OpenModal
       open={true}
       onOpenChange={handleClose}
-      size="xl"
+      size={isMaximized ? "full" : "xl"}
+      className={cn(
+        "flex flex-col transition-all duration-150 ease-out",
+        isMaximized
+          ? "max-w-[96vw] sm:max-w-[96vw] w-[96vw] h-[92vh] sm:h-[94vh] max-h-[96vh] p-3 sm:p-5"
+          : "max-h-[88vh]"
+      )}
       icon={<Terminal className="h-5 w-5" />}
       iconClassName="bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
       title={
         <div className="flex items-center gap-2">
-          <span>Diagnostic Stream</span>
+          <span>Diagnostic Console</span>
           <span className="font-mono text-xs font-normal text-ha-muted hidden sm:inline">
             ({node.name || "OpenHVAC"} • {node.host}:{node.diag_port || 8888})
           </span>
         </div>
       }
-      subtitle="On-demand raw diagnostic TCP stream and RS-485/UART bus monitor"
+      subtitle="Raw TCP diagnostic stream, RS-485/UART bus sniffer & silicon health monitor"
       headerActions={
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          {/* Status Indicator */}
-          <div className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-mono border border-ha-border bg-ha-card-subtle">
-            {connectionState === "connected" && (
-              <>
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-                </span>
-                <span className="text-emerald-400 text-[11px] sm:text-xs">Online</span>
-              </>
-            )}
-            {(connectionState === "connecting" || connectionState === "reconnecting") && (
-              <>
-                <Loader2 className="h-3 w-3 animate-spin text-amber-400" />
-                <span className="text-amber-400 capitalize text-[11px] sm:text-xs">{connectionState}...</span>
-              </>
-            )}
-            {connectionState === "disconnected" && (
-              <>
-                <Circle className="h-2 w-2 text-ha-muted" />
-                <span className="text-ha-muted text-[11px] sm:text-xs">Disconnected</span>
-              </>
-            )}
-            {connectionState === "error" && (
-              <>
-                <Circle className="h-2 w-2 text-rose-500" />
-                <span className="text-rose-400 text-[11px] sm:text-xs" title={statusDetail}>
-                  Error
-                </span>
-              </>
-            )}
-          </div>
-
-          {/* Copy Button */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleCopyLogs}
-            disabled={lines.length === 0}
-            className="h-7 sm:h-8 px-2 sm:px-2.5 text-xs border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center gap-1.5"
-            title="Copy console logs to clipboard"
-          >
-            {copied ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-emerald-400" />
-                <span className="text-emerald-400 hidden sm:inline">Copied</span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Copy</span>
-              </>
-            )}
-          </Button>
-
-          {/* Clear Button */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleClear}
-            disabled={lines.length === 0}
-            className="h-7 sm:h-8 px-2 sm:px-2.5 text-xs border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center gap-1.5"
-            title="Clear terminal buffer"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Clear</span>
-          </Button>
-
-          {/* Auto Scroll Lock Toggle */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setAutoScroll((prev) => !prev)}
-            className={`h-7 sm:h-8 px-2 sm:px-2.5 text-xs border-ha-border flex items-center gap-1.5 ${
-              autoScroll
-                ? "bg-ha-card-subtle text-sky-400 border-sky-500/30"
-                : "bg-ha-card text-ha-muted hover:bg-ha-card-subtle hover:text-ha-text"
-            }`}
-            title="Toggle sticky auto-scroll"
-          >
-            <ArrowDown className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">{autoScroll ? "Follow ON" : "Follow OFF"}</span>
-          </Button>
-        </div>
+        <TerminalHeaderActions
+          connectionState={connectionState}
+          statusDetail={statusDetail}
+          isPaused={isPaused}
+          onTogglePause={() => setIsPaused((prev) => !prev)}
+          wrapLines={wrapLines}
+          onToggleWrap={() => setWrapLines((prev) => !prev)}
+          showHaTimestamp={showHaTimestamp}
+          onToggleHaTimestamp={() => setShowHaTimestamp((prev) => !prev)}
+          copied={copied}
+          onCopyLogs={() => handleCopyLogs(filteredLines, showHaTimestamp)}
+          hasLines={filteredLines.length > 0}
+          onExportLogs={handleExportLogs}
+          onClear={handleClear}
+          isMaximized={isMaximized}
+          onToggleMaximize={() => setIsMaximized((prev) => !prev)}
+        />
       }
       footer={
-        <div className="w-full space-y-2">
-          {/* Quick Action Chips */}
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
-            <span className="text-ha-muted select-none text-[11px] sm:text-xs">Quick commands:</span>
-            <button
-              type="button"
-              onClick={() => handleSendCommand("status")}
-              className="px-2 py-0.5 rounded bg-ha-card-subtle hover:bg-ha-border/40 text-ha-text border border-ha-border font-mono text-[11px] transition-colors"
-            >
-              status
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSendCommand("reboot")}
-              className="px-2 py-0.5 rounded bg-ha-card-subtle hover:bg-ha-border/40 text-ha-text border border-ha-border font-mono text-[11px] transition-colors"
-            >
-              reboot
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSendCommand("info")}
-              className="px-2 py-0.5 rounded bg-ha-card-subtle hover:bg-ha-border/40 text-ha-text border border-ha-border font-mono text-[11px] transition-colors"
-            >
-              info
-            </button>
-          </div>
-
-          {/* Interactive Command Input Field */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSendCommand();
-            }}
-            className="flex items-center gap-2"
-          >
-            <div className="relative flex-1 min-w-0">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ha-muted font-mono text-sm select-none">
-                &gt;
-              </span>
-              <input
-                type="text"
-                value={commandInput}
-                onChange={(e) => setCommandInput((e.target as HTMLInputElement).value)}
-                placeholder="Type command (e.g. status) and press Enter..."
-                disabled={connectionState !== "connected" || isSending}
-                className="w-full pl-7 pr-3 py-2 bg-ha-bg border border-ha-border rounded-lg text-xs font-mono text-ha-text placeholder:text-ha-muted/60 focus:outline-none focus:border-ha-primary focus:ring-1 focus:ring-ha-primary/30 disabled:opacity-50"
-              />
-            </div>
-            <Button
-              type="submit"
-              size="sm"
-              disabled={
-                connectionState !== "connected" ||
-                !commandInput.trim() ||
-                isSending
-              }
-              className="h-9 px-3 sm:px-4 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium rounded-lg shrink-0 flex items-center gap-1.5"
-            >
-              {isSending ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Send className="h-3.5 w-3.5" />
-              )}
-              <span className="hidden sm:inline">Send</span>
-            </Button>
-          </form>
-        </div>
+        <TerminalCommandLine
+          commandInput={commandInput}
+          onCommandInputChange={setCommandInput}
+          onKeyDown={handleInputKeyDown}
+          onSendCommand={handleSendCommand}
+          isConnected={connectionState === "connected"}
+          isSending={isSending}
+        />
       }
     >
-      {/* Terminal Log Console Body */}
-      <div
-        ref={terminalScrollRef}
-        onScroll={handleScroll}
-        className="my-1 sm:my-2 flex-1 overflow-y-auto max-h-[50vh] sm:max-h-[58vh] min-h-[220px] sm:min-h-[340px] bg-ha-bg border border-ha-border text-ha-text rounded-lg p-2.5 sm:p-3 font-mono text-xs leading-relaxed select-text shadow-inner"
-      >
-        {lines.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-ha-muted py-12 sm:py-16">
-            {connectionState === "connecting" ? (
-              <>
-                <Loader2 className="h-6 w-6 animate-spin text-amber-400 mb-2" />
-                <p>Connecting to {node.host}:{node.diag_port || 8888}...</p>
-                <p className="text-[11px] text-ha-muted/70 mt-1">
-                  Opening raw TCP diagnostic stream socket on demand
-                </p>
-              </>
-            ) : (
-              <>
-                <Terminal className="h-8 w-8 text-ha-muted/70 mb-2" />
-                <p>Stream connected. Awaiting HVAC frames or telemetry...</p>
-              </>
-            )}
-          </div>
-        ) : (
-          <div className="space-y-0.5">
-            {lines.map((l, idx) => {
-              let colorClass = "text-ha-text";
-              if (l.level === "rx") colorClass = "text-emerald-400";
-              else if (l.level === "tx") colorClass = "text-cyan-400";
-              else if (l.level === "error")
-                colorClass = "text-rose-400 font-semibold";
-              else if (l.level === "warn") colorClass = "text-amber-400";
-              else if (l.level === "system") colorClass = "text-purple-400";
+      <div className="flex flex-col flex-1 min-h-0 space-y-2">
+        <TerminalToolbar
+          totalCount={lines.length}
+          activeFilter={activeFilter}
+          onFilterChange={setActiveFilter}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+        />
 
-              return (
-                <div
-                  key={idx}
-                  className="flex items-start gap-2 py-0.5 hover:bg-ha-card-subtle/50 rounded px-1"
-                >
-                  <span className="text-ha-muted/70 select-none shrink-0 font-mono text-[11px]">
-                    {l.timestamp}
-                  </span>
-                  <span className={`break-all ${colorClass}`}>
-                    {l.text}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <TerminalScreen
+          scrollRef={scrollContainerRef}
+          onScroll={handleScroll}
+          lines={filteredLines}
+          connectionState={connectionState}
+          host={node.host}
+          port={node.diag_port}
+          isMaximized={isMaximized}
+          wrapLines={wrapLines}
+          showHaTimestamp={showHaTimestamp}
+          hasFilterActive={searchQuery !== "" || activeFilter !== "all"}
+          onResetFilters={resetFilters}
+        />
+
+        <TerminalStatusBar
+          filteredCount={filteredLines.length}
+          totalCount={lines.length}
+          isPaused={isPaused}
+          autoScroll={autoScroll}
+          onToggleAutoScroll={toggleAutoScroll}
+          port={node.diag_port}
+        />
       </div>
     </OpenModal>
   );

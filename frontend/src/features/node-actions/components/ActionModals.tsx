@@ -75,60 +75,57 @@ export const ActionModals: React.FC = () => {
 
   if (!isOpen || !node) return null;
 
+  const isConfirmModal = activeModal.type === "restart" || activeModal.type === "rollback";
+  const isRollback = activeModal.type === "rollback";
+
   return (
     <>
-      {/* 1. Restart Modal (Reusable Confirm Dialog) */}
-      <ActionConfirmDialog
-        open={activeModal.type === "restart"}
-        onClose={handleClose}
-        icon={<RotateCcw className="h-5 w-5" />}
-        iconContainerClass="bg-amber-500/10 text-amber-400 border border-amber-500/20"
-        title={`Restart Controller (${node.mac_suffix})?`}
-        description={
-          <>
-            This triggers a software reboot of <strong>{node.name}</strong> on IP{" "}
-            {node.host}. HVAC communication will momentarily pause and resume in
-            ~5 seconds.
-          </>
-        }
-        confirmLabel="Confirm Restart"
-        confirmingLabel="Rebooting..."
-        confirmedLabel="Reboot Signal Sent"
-        confirmButtonClass="bg-amber-600 hover:bg-amber-500 text-white"
-        onConfirm={async () => {
-          await restartNode(node.entry_id);
-        }}
-      />
-
-      {/* 2. Rollback Modal (Reusable Confirm Dialog) */}
-      <ActionConfirmDialog
-        open={activeModal.type === "rollback"}
-        onClose={handleClose}
-        icon={<AlertTriangle className="h-5 w-5" />}
-        iconContainerClass="bg-rose-500/10 text-rose-400 border border-rose-500/20"
-        title="Rollback Active Boot Partition?"
-        description={
-          <>
-            The controller will immediately toggle its active partition from{" "}
-            <span className="font-mono text-sky-400 font-semibold">
-              {node.active_slot}
-            </span>{" "}
-            to the alternate slot{" "}
-            <span className="font-mono text-sky-400 font-semibold">
-              {node.active_slot === "ota_0" ? "ota_1" : "ota_0"}
-            </span>
-            . Use this if a recent firmware or brand change resulted in
-            communication errors.
-          </>
-        }
-        confirmLabel="Execute Rollback"
-        confirmingLabel="Toggling Slot..."
-        confirmedLabel="Partition Toggled"
-        confirmButtonClass="bg-rose-600 hover:bg-rose-500 text-white"
-        onConfirm={async () => {
-          await rollbackNode(node.entry_id);
-        }}
-      />
+      {/* 1 & 2. Reusable Node Confirmation Dialog (Restart / Rollback) */}
+      {isConfirmModal && (
+        <ActionConfirmDialog
+          open={true}
+          onClose={handleClose}
+          icon={isRollback ? <AlertTriangle className="h-5 w-5" /> : <RotateCcw className="h-5 w-5" />}
+          iconContainerClass={
+            isRollback
+              ? "bg-rose-500/10 text-rose-400 border border-rose-500/20"
+              : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+          }
+          title={isRollback ? "Rollback Active Boot Partition?" : `Restart Controller (${node.mac_suffix})?`}
+          description={
+            isRollback ? (
+              <>
+                The controller will immediately toggle its active partition from{" "}
+                <span className="font-mono text-sky-400 font-semibold">{node.active_slot}</span> to the alternate slot{" "}
+                <span className="font-mono text-sky-400 font-semibold">
+                  {node.active_slot === "ota_0" ? "ota_1" : "ota_0"}
+                </span>
+                . Use this if a recent firmware or brand change resulted in communication errors.
+              </>
+            ) : (
+              <>
+                This triggers a software reboot of <strong>{node.name}</strong> on IP {node.host}. HVAC
+                communication will momentarily pause and resume in ~5 seconds.
+              </>
+            )
+          }
+          confirmLabel={isRollback ? "Execute Rollback" : "Confirm Restart"}
+          confirmingLabel={isRollback ? "Toggling Slot..." : "Rebooting..."}
+          confirmedLabel={isRollback ? "Partition Toggled" : "Reboot Signal Sent"}
+          confirmButtonClass={
+            isRollback
+              ? "bg-rose-600 hover:bg-rose-500 text-white"
+              : "bg-amber-600 hover:bg-amber-500 text-white"
+          }
+          onConfirm={async () => {
+            if (isRollback) {
+              await rollbackNode(node.entry_id);
+            } else {
+              await restartNode(node.entry_id);
+            }
+          }}
+        />
+      )}
 
       {/* 3. Changelog / Release Notes Modal */}
       {activeModal.type === "changelog" && (

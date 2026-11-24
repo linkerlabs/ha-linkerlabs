@@ -270,86 +270,29 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
             {/* Quick Node Action Toolbar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-ha-border">
               <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-2.5 w-full sm:w-auto">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setActiveModal("restart", node);
-                  }}
-                  className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2"
-                >
-                  <RotateCcw className="h-4 w-4 text-amber-400 shrink-0" />
-                  <span className="truncate">Restart</span>
-                </Button>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setActiveModal("rollback", node);
-                  }}
-                  className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2"
-                >
-                  <History className="h-4 w-4 text-sky-400 shrink-0" />
-                  <span className="truncate">Slot Rollback</span>
-                </Button>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setActiveModal("changelog", node, selectedVersion);
-                  }}
-                  className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2 allow-offline"
-                >
-                  <FileText className="h-4 w-4 text-ha-muted shrink-0" />
-                  <span className="truncate">Changelog</span>
-                </Button>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setActiveModal("terminal", node);
-                  }}
-                  className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2"
-                  title="Open live on-demand diagnostic stream and bus sniffer"
-                >
-                  <Terminal className="h-4 w-4 text-emerald-400 shrink-0" />
-                  <span className="truncate">Live Terminal</span>
-                </Button>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setActiveModal("manual_ota", node);
-                  }}
-                  className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2"
-                  title="Upload and flash a custom or local .bin / .ota.bin image directly over LAN"
-                >
-                  <FileUp className="h-4 w-4 text-purple-400 shrink-0" />
-                  <span className="truncate">Manual Flash</span>
-                </Button>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setActiveModal("settings", node);
-                  }}
-                  className="h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2"
-                  title="Configure controller settings, debug mode, and installation metadata"
-                >
-                  <Settings className="h-4 w-4 text-sky-400 shrink-0" />
-                  <span className="truncate">Settings</span>
-                </Button>
+                {[
+                  { type: "restart" as const, label: "Restart", icon: RotateCcw, color: "text-amber-400" },
+                  { type: "rollback" as const, label: "Slot Rollback", icon: History, color: "text-sky-400" },
+                  { type: "changelog" as const, label: "Changelog", icon: FileText, color: "text-ha-muted", allowOffline: true },
+                  { type: "terminal" as const, label: "Live Terminal", icon: Terminal, color: "text-emerald-400", title: "Open live on-demand diagnostic stream and bus sniffer" },
+                  { type: "manual_ota" as const, label: "Manual Flash", icon: FileUp, color: "text-purple-400", title: "Upload and flash a custom or local .bin / .ota.bin image directly over LAN" },
+                  { type: "settings" as const, label: "Settings", icon: Settings, color: "text-sky-400", title: "Configure controller settings, debug mode, and installation metadata" },
+                ].map(({ type, label, icon: Icon, color, allowOffline, title }) => (
+                  <Button
+                    key={type}
+                    variant="outline"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveModal(type, node, type === "changelog" ? selectedVersion : undefined);
+                    }}
+                    title={title}
+                    className={`h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2 ${allowOffline ? "allow-offline" : ""}`}
+                  >
+                    <Icon className={`h-4 w-4 shrink-0 ${color}`} />
+                    <span className="truncate">{label}</span>
+                  </Button>
+                ))}
               </div>
 
               {node.ota_in_progress && (

@@ -12,6 +12,24 @@ function enrichNode(node: FleetNode): FleetNode {
   };
 }
 
+// Reconciles default selected brands and versions for newly discovered/ingested nodes
+function reconcileSelectedDefaults(
+  nodes: FleetNode[],
+  selectedBrands: Record<string, string>,
+  selectedVersions: Record<string, string>
+) {
+  const brands = { ...selectedBrands };
+  const versions = { ...selectedVersions };
+  for (const node of nodes) {
+    if (!brands[node.node_id] && node.brand) brands[node.node_id] = node.brand;
+    const targetVer = node.latest_version || node.installed_version;
+    if (!versions[node.node_id] && targetVer) {
+      versions[node.node_id] = targetVer;
+    }
+  }
+  return { brands, versions };
+}
+
 // Module-level in-flight request tracker to coalesce concurrent fetches across component mounts
 const inFlightFetches = new Map<string, Promise<Record<string, any> | null>>();
 
@@ -51,15 +69,11 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
 
               // Populate default brands/versions if missing
               set((state) => {
-                const brands = { ...state.selectedBrands };
-                const versions = { ...state.selectedVersions };
-                for (const node of nodes) {
-                  if (!brands[node.node_id] && node.brand) brands[node.node_id] = node.brand;
-                  const targetVer = node.latest_version || node.installed_version;
-                  if (!versions[node.node_id] && targetVer) {
-                    versions[node.node_id] = targetVer;
-                  }
-                }
+                const { brands, versions } = reconcileSelectedDefaults(
+                  nodes,
+                  state.selectedBrands,
+                  state.selectedVersions
+                );
                 return {
                   fleetNodes: nodes,
                   unmanagedCandidates: candidates,
@@ -208,15 +222,11 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
       const summary = resp.summary || null;
 
       set((state) => {
-        const brands = { ...state.selectedBrands };
-        const versions = { ...state.selectedVersions };
-        for (const node of nodes) {
-          if (!brands[node.node_id] && node.brand) brands[node.node_id] = node.brand;
-          const targetVer = node.latest_version || node.installed_version;
-          if (!versions[node.node_id] && targetVer) {
-            versions[node.node_id] = targetVer;
-          }
-        }
+        const { brands, versions } = reconcileSelectedDefaults(
+          nodes,
+          state.selectedBrands,
+          state.selectedVersions
+        );
         return {
           fleetNodes: nodes,
           unmanagedCandidates: candidates,

@@ -6,6 +6,8 @@ import { OpenModal, SettingRow } from "@/components/layout";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
+import { NodeFieldNotesInputs } from "./NodeFieldNotesInputs";
+import { useNodeMetadataForm } from "../hooks/useNodeMetadataForm";
 import {
   Select,
   SelectTrigger,
@@ -45,34 +47,38 @@ export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({
     node ? Boolean(s.isTogglingVerboseDebug[node.entry_id]) : false
   );
   const setVerboseDebug = useOpenHVACStore((s) => s.setVerboseDebug);
-  const saveNodeMetadata = useOpenHVACStore((s) => s.saveNodeMetadata);
   const requestDiagnostics = useOpenHVACStore((s) => s.requestDiagnostics);
+
+  // Field Notes & Metadata Form Hook
+  const {
+    indoorModel,
+    setIndoorModel,
+    outdoorModel,
+    setOutdoorModel,
+    locationTag,
+    setLocationTag,
+    customNotes,
+    setCustomNotes,
+    isSaving: isSavingMeta,
+    saveSuccess: metaSaveSuccess,
+    errorMessage: metaError,
+    saveMetadata,
+  } = useNodeMetadataForm(node);
 
   // Form State
   const [telemetryMode, setTelemetryMode] = useState<string>("responsive");
   const [autoFetchOnExpand, setAutoFetchOnExpand] = useState<boolean>(true);
   const [invertRx, setInvertRx] = useState<boolean>(false);
   const [invertTx, setInvertTx] = useState<boolean>(false);
-  const [indoorModel, setIndoorModel] = useState<string>("");
-  const [outdoorModel, setOutdoorModel] = useState<string>("");
-  const [locationTag, setLocationTag] = useState<string>("");
-  const [customNotes, setCustomNotes] = useState<string>("");
 
   // Submission feedback
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Sync state whenever node opens or updates
   useEffect(() => {
-    if (node) {
-      setIndoorModel(node.indoor_model || "");
-      setOutdoorModel(node.outdoor_model || "");
-      setLocationTag(node.location_tag || "");
-      setCustomNotes(node.custom_notes || "");
-      setErrorMessage(null);
-      setSaveSuccess(false);
-    }
+    setErrorMessage(null);
+    setSaveSuccess(false);
   }, [node, open]);
 
   if (!open || !node) return null;
@@ -93,12 +99,7 @@ export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({
 
     try {
       // 1. Save metadata to Home Assistant backend (.storage)
-      const metaOk = await saveNodeMetadata(node.entry_id, {
-        indoor_model: indoorModel.trim(),
-        outdoor_model: outdoorModel.trim(),
-        location_tag: locationTag.trim(),
-        custom_notes: customNotes.trim(),
-      });
+      const metaOk = await saveMetadata();
 
       // 2. Set HVAC polarity if backend supports it
       if (hass) {
@@ -302,59 +303,16 @@ export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({
             </h3>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="space-y-1">
-              <label className="text-[11px] font-medium text-ha-muted block">
-                Indoor Unit Model
-              </label>
-              <input
-                type="text"
-                value={indoorModel}
-                onChange={(e) => setIndoorModel((e.target as HTMLInputElement).value)}
-                placeholder="e.g. MSZ-AP25VGK"
-                className="w-full px-2.5 py-1.5 rounded-lg bg-ha-bg border border-ha-border text-ha-text text-xs focus:outline-none focus:border-ha-primary transition-colors"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[11px] font-medium text-ha-muted block">
-                Outdoor Condenser Model
-              </label>
-              <input
-                type="text"
-                value={outdoorModel}
-                onChange={(e) => setOutdoorModel((e.target as HTMLInputElement).value)}
-                placeholder="e.g. MUZ-AP25VG"
-                className="w-full px-2.5 py-1.5 rounded-lg bg-ha-bg border border-ha-border text-ha-text text-xs focus:outline-none focus:border-ha-primary transition-colors"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[11px] font-medium text-ha-muted block">
-                Location / Breaker Tag
-              </label>
-              <input
-                type="text"
-                value={locationTag}
-                onChange={(e) => setLocationTag((e.target as HTMLInputElement).value)}
-                placeholder="e.g. Server Room / Circuit 14"
-                className="w-full px-2.5 py-1.5 rounded-lg bg-ha-bg border border-ha-border text-ha-text text-xs focus:outline-none focus:border-ha-primary transition-colors"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-[11px] font-medium text-ha-muted block">
-              Technician Field & Maintenance Notes
-            </label>
-            <textarea
-              value={customNotes}
-              onChange={(e) => setCustomNotes((e.target as HTMLTextAreaElement).value)}
-              placeholder="Record installation dates, refrigerant line checks, wiring revisions, or maintenance logs..."
-              rows={3}
-              className="w-full px-2.5 py-2 rounded-lg bg-ha-bg border border-ha-border text-ha-text text-xs focus:outline-none focus:border-ha-primary transition-colors"
-            />
-          </div>
+          <NodeFieldNotesInputs
+            indoorModel={indoorModel}
+            setIndoorModel={setIndoorModel}
+            outdoorModel={outdoorModel}
+            setOutdoorModel={setOutdoorModel}
+            locationTag={locationTag}
+            setLocationTag={setLocationTag}
+            customNotes={customNotes}
+            setCustomNotes={setCustomNotes}
+          />
         </div>
       </div>
     </OpenModal>

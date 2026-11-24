@@ -11,12 +11,15 @@ export const AuthenticityBadge: React.FC<{
   isAuthentic: boolean;
   className?: string;
 }> = ({ isAuthentic, className = "" }) => (
-  <span
-    className={`inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md text-[10px] sm:text-[11px] font-mono uppercase font-semibold tracking-wide border ${
+  <Badge
+    variant="outline"
+    className={cn(
+      "gap-1.5 font-mono uppercase font-semibold tracking-wide text-[10px] sm:text-[11px] px-2 sm:px-2.5 py-0.5 sm:py-1",
       isAuthentic
         ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-        : "bg-rose-500/10 text-rose-400 border-rose-500/30"
-    } ${className}`}
+        : "bg-rose-500/10 text-rose-400 border-rose-500/30",
+      className
+    )}
     title={
       isAuthentic
         ? "Verified Authentic LinkerLabs Hardware"
@@ -26,7 +29,7 @@ export const AuthenticityBadge: React.FC<{
     <ShieldCheck className="h-3 sm:h-3.5 w-3 sm:w-3.5" />
     <span className="hidden sm:inline">{isAuthentic ? "Genuine Hardware" : "Unverified HW"}</span>
     <span className="sm:hidden">{isAuthentic ? "Genuine" : "Unverified"}</span>
-  </span>
+  </Badge>
 );
 
 export type DeviceStatus = "online" | "update" | "offline" | "error";
@@ -222,31 +225,35 @@ export const ReleaseScopeBadge: React.FC<{
 }> = ({ scope = "brand", className = "" }) => {
   const isBrand = scope === "brand";
   return (
-    <span
-      className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium font-mono uppercase tracking-wide border ${
+    <Badge
+      variant="outline"
+      className={cn(
+        "text-[10px] font-medium font-mono uppercase tracking-wide px-1.5 py-0.5",
         isBrand
           ? "bg-violet-500/10 text-violet-300 border-violet-500/30"
-          : "bg-sky-500/10 text-sky-300 border-sky-500/30"
-      } ${className}`}
+          : "bg-sky-500/10 text-sky-300 border-sky-500/30",
+        className
+      )}
     >
       {isBrand ? "Brand Patch" : "Fleet Core"}
-    </span>
+    </Badge>
   );
 };
 
 export const PrereleaseBadge: React.FC<{
   stage?: string | null;
   className?: string;
-}> = ({ stage = "pre", className = "" }) => {
-  const cleanStage = (stage || "pre").toLowerCase();
-  return (
-    <span
-      className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono uppercase font-semibold border bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30 ${className}`}
-    >
-      {cleanStage}
-    </span>
-  );
-};
+}> = ({ stage = "pre", className = "" }) => (
+  <Badge
+    variant="outline"
+    className={cn(
+      "text-[10px] font-mono uppercase font-semibold px-1.5 py-0.5 bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30",
+      className
+    )}
+  >
+    {(stage || "pre").toLowerCase()}
+  </Badge>
+);
 
 export const SlotBadge: React.FC<{
   slot?: string | null;
@@ -272,7 +279,10 @@ export const FlashingBadge: React.FC<{
     return (
       <Badge
         variant="outline"
-        className={`bg-amber-500/15 text-amber-300 border-amber-500/40 text-[11px] font-medium flex items-center gap-1.5 animate-pulse ${className}`}
+        className={cn(
+          "bg-amber-500/15 text-amber-300 border-amber-500/40 text-[11px] font-medium flex items-center gap-1.5 animate-pulse",
+          className
+        )}
       >
         <span className="h-2 w-2 rounded-full bg-amber-400" />
         <span>Probation Trial</span>
@@ -283,7 +293,7 @@ export const FlashingBadge: React.FC<{
   return (
     <Badge
       variant="flashing"
-      className={`flex items-center gap-1.5 animate-pulse ${className}`}
+      className={cn("flex items-center gap-1.5 animate-pulse", className)}
     >
       <span>Flashing {Math.round(progress)}%</span>
     </Badge>
@@ -294,11 +304,9 @@ export const HwRevisionBadge: React.FC<{
   rev?: string | null;
   className?: string;
 }> = ({ rev, className = "" }) => (
-  <span
-    className={`text-[11px] font-mono px-2 py-0.5 rounded bg-ha-card-subtle text-ha-text border border-ha-border ${className}`}
-  >
+  <Badge variant="version" className={cn("px-2 py-0.5 font-normal", className)}>
     <TelemetrySlot value={rev} />
-  </span>
+  </Badge>
 );
 
 export const SuccessBadge: React.FC<{
@@ -323,30 +331,18 @@ export const TrialBadge: React.FC<{
   label?: string;
   className?: string;
 }> = ({ variant = "full", label, className = "" }) => {
-  if (variant === "compact") {
-    return (
-      <span
-        className={cn(
-          "text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/25 animate-pulse",
-          className
-        )}
-        title="ESP-IDF trial qualification window in progress"
-      >
-        {label || "TRIAL"}
-      </span>
-    );
-  }
-
+  const isCompact = variant === "compact";
   return (
     <Badge
       variant="outline"
       className={cn(
-        "bg-amber-500/10 text-amber-300 border-amber-500/30 text-[11px] font-medium animate-pulse",
+        "font-mono font-medium animate-pulse bg-amber-500/10 text-amber-300 border-amber-500/30",
+        isCompact ? "text-[10px] px-1.5 py-0.5" : "text-[11px]",
         className
       )}
-      title="ESP-IDF 30-second trial qualification window in progress"
+      title="ESP-IDF trial qualification window in progress"
     >
-      {label || "Trial Qualifying (~30s)"}
+      {label || (isCompact ? "TRIAL" : "Trial Qualifying (~30s)")}
     </Badge>
   );
 };
@@ -355,14 +351,15 @@ export const SealedBadge: React.FC<{
   label?: string;
   className?: string;
 }> = ({ label = "SEALED", className = "" }) => (
-  <span
+  <Badge
+    variant="outline"
     className={cn(
-      "text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 animate-in fade-in",
+      "text-[10px] font-mono font-medium px-1.5 py-0.5 bg-emerald-500/15 text-emerald-300 border-emerald-500/30 animate-in fade-in",
       className
     )}
     title="Firmware stability confirmed and marked valid in otadata"
   >
     {label}
-  </span>
+  </Badge>
 );
 

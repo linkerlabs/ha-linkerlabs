@@ -3,6 +3,7 @@ import type { FleetNode } from "../types";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { Button } from "@/components/ui/button";
 import { SectionHeader, MetricTile, TelemetrySlot } from "@/components/layout";
+import { NodeFieldNotesInputs, useNodeMetadataForm } from "@/features/node-actions";
 import {
   Cpu,
   Zap,
@@ -24,18 +25,24 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
   const isTogglingDebug = useOpenHVACStore((s) => Boolean(s.isTogglingVerboseDebug[node.entry_id]));
   const requestDiagnostics = useOpenHVACStore((s) => s.requestDiagnostics);
   const setVerboseDebug = useOpenHVACStore((s) => s.setVerboseDebug);
-  const saveNodeMetadata = useOpenHVACStore((s) => s.saveNodeMetadata);
 
   const [fetchError, setFetchError] = useState<string | null>(null);
 
-  // Field notes editing state
+  // Field notes editing state via shared hook
   const [isEditingNotes, setIsEditingNotes] = useState(false);
-  const [indoorModel, setIndoorModel] = useState(node.indoor_model || "");
-  const [outdoorModel, setOutdoorModel] = useState(node.outdoor_model || "");
-  const [locationTag, setLocationTag] = useState(node.location_tag || "");
-  const [customNotes, setCustomNotes] = useState(node.custom_notes || "");
-  const [saveSuccess, setSaveSuccess] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
+  const {
+    indoorModel,
+    setIndoorModel,
+    outdoorModel,
+    setOutdoorModel,
+    locationTag,
+    setLocationTag,
+    customNotes,
+    setCustomNotes,
+    isSaving,
+    saveSuccess,
+    saveMetadata,
+  } = useNodeMetadataForm(node);
 
   const adv = node.advanced_telemetry || {};
   const hasAdv = Object.keys(adv).length > 0;
@@ -59,21 +66,9 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
   };
 
   const handleSaveNotes = async () => {
-    setIsSaving(true);
-    try {
-      const ok = await saveNodeMetadata(node.entry_id, {
-        indoor_model: indoorModel,
-        outdoor_model: outdoorModel,
-        location_tag: locationTag,
-        custom_notes: customNotes,
-      });
-      if (ok) {
-        setSaveSuccess(true);
-        setTimeout(() => setSaveSuccess(false), 2500);
-        setIsEditingNotes(false);
-      }
-    } finally {
-      setIsSaving(false);
+    const ok = await saveMetadata();
+    if (ok) {
+      setIsEditingNotes(false);
     }
   };
 
@@ -231,49 +226,18 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
         )}
 
         {isEditingNotes ? (
-          <div className="space-y-2 pt-1">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <div>
-                <label className="text-[11px] text-ha-muted block mb-0.5">Indoor AC Model</label>
-                <input
-                  type="text"
-                  value={indoorModel}
-                  onChange={(e) => setIndoorModel((e.target as HTMLInputElement).value)}
-                  placeholder="e.g. MSZ-AP25VGK"
-                  className="w-full px-2 py-1 rounded bg-ha-card border border-ha-border text-ha-text text-xs focus:outline-none focus:border-sky-400"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] text-ha-muted block mb-0.5">Outdoor Condenser Model</label>
-                <input
-                  type="text"
-                  value={outdoorModel}
-                  onChange={(e) => setOutdoorModel((e.target as HTMLInputElement).value)}
-                  placeholder="e.g. MUZ-AP25VG"
-                  className="w-full px-2 py-1 rounded bg-ha-card border border-ha-border text-ha-text text-xs focus:outline-none focus:border-sky-400"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] text-ha-muted block mb-0.5">Location / Circuit</label>
-                <input
-                  type="text"
-                  value={locationTag}
-                  onChange={(e) => setLocationTag((e.target as HTMLInputElement).value)}
-                  placeholder="e.g. Server Room / Breaker 14"
-                  className="w-full px-2 py-1 rounded bg-ha-card border border-ha-border text-ha-text text-xs focus:outline-none focus:border-sky-400"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="text-[11px] text-ha-muted block mb-0.5">Technician / Field Notes</label>
-              <textarea
-                value={customNotes}
-                onChange={(e) => setCustomNotes((e.target as HTMLTextAreaElement).value)}
-                placeholder="Enter field notes, installation dates, wiring details, or diagnostic logs..."
-                rows={2}
-                className="w-full px-2 py-1 rounded bg-ha-card border border-ha-border text-ha-text text-xs focus:outline-none focus:border-sky-400"
-              />
-            </div>
+          <div className="pt-1">
+            <NodeFieldNotesInputs
+              indoorModel={indoorModel}
+              setIndoorModel={setIndoorModel}
+              outdoorModel={outdoorModel}
+              setOutdoorModel={setOutdoorModel}
+              locationTag={locationTag}
+              setLocationTag={setLocationTag}
+              customNotes={customNotes}
+              setCustomNotes={setCustomNotes}
+              rows={2}
+            />
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-ha-text pt-1">

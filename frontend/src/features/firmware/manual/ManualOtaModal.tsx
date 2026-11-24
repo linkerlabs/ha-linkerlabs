@@ -19,19 +19,12 @@ import {
   Layers,
 } from "lucide-react";
 import { useManualOtaUpload } from "./useManualOtaUpload";
+import { formatBytes } from "@/core/utils";
 
 export interface ManualOtaModalProps {
   open: boolean;
   onClose: () => void;
   node: FleetNode | null;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes === 0) return "0 Bytes";
-  const k = 1024;
-  const sizes = ["Bytes", "KB", "MB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
 }
 
 export const ManualOtaModal: React.FC<ManualOtaModalProps> = ({
@@ -296,43 +289,22 @@ export const ManualOtaModal: React.FC<ManualOtaModalProps> = ({
 
             {/* Binary Inspection Metadata Matrix */}
             <div className="grid grid-cols-2 gap-2 text-xs font-sans">
-              <div className="p-2.5 rounded-lg border border-ha-border bg-ha-card">
-                <div className="flex items-center gap-1.5 text-ha-muted mb-1">
-                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-                  <span>Project Signature</span>
+              {[
+                { label: "Project Signature", icon: ShieldCheck, color: "text-emerald-400", val: inspection.projectName, mono: true, truncate: true },
+                { label: "Target Chip", icon: Cpu, color: "text-sky-400", val: "ESP32 (WROOM-32UE)" },
+                { label: "Embedded Version", icon: Layers, color: "text-amber-400", val: inspection.version, mono: true },
+                { label: "Detected Profile", icon: HardDrive, color: "text-purple-400", val: inspection.brand, capitalize: true },
+              ].map(({ label, icon: Icon, color, val, mono, truncate, capitalize }) => (
+                <div key={label} className="p-2.5 rounded-lg border border-ha-border bg-ha-card">
+                  <div className="flex items-center gap-1.5 text-ha-muted mb-1">
+                    <Icon className={`h-3.5 w-3.5 ${color}`} />
+                    <span>{label}</span>
+                  </div>
+                  <div className={`font-semibold text-ha-text ${mono ? "font-mono" : ""} ${truncate ? "truncate" : ""} ${capitalize ? "capitalize" : ""}`}>
+                    {val}
+                  </div>
                 </div>
-                <div className="font-mono font-semibold text-ha-text truncate">
-                  {inspection.projectName}
-                </div>
-              </div>
-
-              <div className="p-2.5 rounded-lg border border-ha-border bg-ha-card">
-                <div className="flex items-center gap-1.5 text-ha-muted mb-1">
-                  <Cpu className="h-3.5 w-3.5 text-sky-400" />
-                  <span>Target Chip</span>
-                </div>
-                <div className="font-semibold text-ha-text">ESP32 (WROOM-32UE)</div>
-              </div>
-
-              <div className="p-2.5 rounded-lg border border-ha-border bg-ha-card">
-                <div className="flex items-center gap-1.5 text-ha-muted mb-1">
-                  <Layers className="h-3.5 w-3.5 text-amber-400" />
-                  <span>Embedded Version</span>
-                </div>
-                <div className="font-mono font-semibold text-ha-text">
-                  {inspection.version}
-                </div>
-              </div>
-
-              <div className="p-2.5 rounded-lg border border-ha-border bg-ha-card">
-                <div className="flex items-center gap-1.5 text-ha-muted mb-1">
-                  <HardDrive className="h-3.5 w-3.5 text-purple-400" />
-                  <span>Detected Profile</span>
-                </div>
-                <div className="font-semibold text-ha-text capitalize">
-                  {inspection.brand}
-                </div>
-              </div>
+              ))}
             </div>
 
             {/* Extra Metadata Footer */}

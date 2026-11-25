@@ -208,7 +208,22 @@ class NodeTelemetryManager:
     def evaluate_state(self) -> TelemetryState:
         """Evaluate the operational telemetry state based on presence, subscribers, focus, and debug switch."""
         node = self.node
-        if not node or not node.is_online or node.ota_in_progress:
+        if not node or not node.is_online:
+            return TelemetryState.OFF
+
+        # Routine telemetry is shielded only during active binary streaming (port 3232) and board reboot.
+        # Once the board boots into trial probation (VERIFYING_SLOT), routine telemetry is unblocked.
+        is_shielded = False
+        flashing_rebooting = getattr(node, "is_flashing_or_rebooting", None)
+        if flashing_rebooting is True:
+            is_shielded = True
+        elif flashing_rebooting is False:
+            is_shielded = False
+        elif getattr(node, "ota_in_progress", False) is True:
+            # Fallback for mock/legacy objects without discrete FSM states
+            is_shielded = True
+
+        if is_shielded:
             return TelemetryState.OFF
 
         has_subscribers = bool(node.hub and getattr(node.hub, "has_active_subscribers", False))

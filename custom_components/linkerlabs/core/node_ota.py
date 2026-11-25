@@ -117,6 +117,8 @@ class NodeOtaManager:
             self.node._telemetry.advanced_telemetry["flash_status"] = "verifying"
             self.node._telemetry.advanced_telemetry["trial_remaining_s"] = int(data.get("probation_s", 30))
             self._trial_event.set()
+            if hasattr(self.node, "_telemetry") and self.node._telemetry:
+                self.node._telemetry.trigger_wake()
             if self.ota_in_progress:
                 self.dispatch_progress(
                     OtaState.VERIFYING_SLOT,
@@ -128,6 +130,17 @@ class NodeOtaManager:
     def state(self) -> OtaState:
         """Return the discrete OTA state."""
         return self._state
+
+    @property
+    def is_flashing_or_rebooting(self) -> bool:
+        """Return True if actively downloading, streaming chunks over port 3232, or awaiting reboot."""
+        return self._state in (
+            OtaState.PREFLIGHT,
+            OtaState.DOWNLOADING,
+            OtaState.VERIFYING,
+            OtaState.FLASHING,
+            OtaState.REBOOTING,
+        )
 
     @property
     def ota_in_progress(self) -> bool:
@@ -456,6 +469,11 @@ class NodeOtaManager:
                     brand=brand_to_flash,
                 )
                 await self.node.async_clear_rollback_alert()
+                if hasattr(self.node, "_telemetry") and self.node._telemetry:
+                    self.node._telemetry.rpc.invalidate_slice()
+                    self.node._telemetry.trigger_wake()
+                    if hasattr(self.hass, "async_create_task"):
+                        self.hass.async_create_task(self.node._telemetry.async_fetch_static_baseline())
                 _LOGGER.info(
                     "OTA update confirmed booting on %s in trial mode (%s on %s). Entering probation qualification...",
                     self.node.mac,

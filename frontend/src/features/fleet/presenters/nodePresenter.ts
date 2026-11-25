@@ -1,17 +1,29 @@
 import { useMemo } from "react";
 import type { FleetNode } from "../types";
-import { getFriendlyBrand, formatWifiSignal, formatUptime, formatCommitSha } from "@/core/utils/formatters";
+import type { HomeAssistant } from "@/core/types";
+import {
+  getFriendlyBrand,
+  formatWifiSignal,
+  formatUptime,
+  formatCommitSha,
+  formatBuildTime,
+} from "@/core/utils/formatters";
+import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 
 export interface NodePresenter {
   displayVersion: string | undefined;
   commitHash: string | undefined;
+  buildTimeDisplay: string | undefined;
   friendlyBrand: string | undefined;
   hvacDriverDisplay: string | undefined;
   wifiSignal: ReturnType<typeof formatWifiSignal>;
   uptime: string | null;
 }
 
-export function buildNodePresenter(node: FleetNode): NodePresenter {
+export function buildNodePresenter(
+  node: FleetNode,
+  hass?: HomeAssistant | null
+): NodePresenter {
   const telem = node.telemetry;
   const rawAdv = node.advanced_telemetry || {};
 
@@ -27,6 +39,16 @@ export function buildNodePresenter(node: FleetNode): NodePresenter {
     telem?.static?.commitHash ||
     formatCommitSha(rawAdv.commit) ||
     formatCommitSha(rawAdv.git_commit);
+
+  // Formatted build timestamp
+  const rawBuild =
+    telem?.static?.buildTime ??
+    rawAdv.build_time ??
+    rawAdv.compile_time ??
+    rawAdv.compilation_time;
+  const buildTimeDisplay = rawBuild
+    ? formatBuildTime(rawBuild, hass) ?? undefined
+    : undefined;
 
   // Friendly HVAC brand label
   const friendlyBrand = node.brand ? getFriendlyBrand(node.brand) : undefined;
@@ -48,6 +70,7 @@ export function buildNodePresenter(node: FleetNode): NodePresenter {
   return {
     displayVersion,
     commitHash,
+    buildTimeDisplay,
     friendlyBrand,
     hvacDriverDisplay,
     wifiSignal,
@@ -56,5 +79,6 @@ export function buildNodePresenter(node: FleetNode): NodePresenter {
 }
 
 export function useNodePresenter(node: FleetNode): NodePresenter {
-  return useMemo(() => buildNodePresenter(node), [node]);
+  const hass = useOpenHVACStore((s) => s.hass);
+  return useMemo(() => buildNodePresenter(node, hass), [node, hass]);
 }

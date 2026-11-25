@@ -1,9 +1,8 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { UploadCloud, AlertCircle, ShieldAlert, CheckCircle2, AlertOctagon, X } from "lucide-react";
-import { useOtaCompletionNotice } from "../hooks/useOtaCompletionNotice";
-import { TrialBadge, SealedBadge } from "@/features/fleet";
+import { UploadCloud, AlertCircle, ShieldAlert, AlertOctagon } from "lucide-react";
+import { TrialBadge } from "@/features/fleet";
 
 export interface FlashActionButtonProps {
   isOnline: boolean;
@@ -32,12 +31,6 @@ export const FlashActionButton: React.FC<FlashActionButtonProps> = ({
   selectedVersion,
   onFlash,
 }) => {
-  const {
-    showNotice: isRecentlyCompleted,
-    countdown,
-    dismissNotice,
-  } = useOtaCompletionNotice(otaState, statusMessage, 5);
-
   if (isFlashing) {
     const isProbation =
       otaState === "verifying_slot" ||
@@ -72,38 +65,6 @@ export const FlashActionButton: React.FC<FlashActionButtonProps> = ({
           <span className="font-mono font-semibold">{Math.round(progress)}%</span>
         </div>
         <Progress value={progress} className="h-2.5" />
-      </div>
-    );
-  }
-
-  if (isRecentlyCompleted) {
-    return (
-      <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/40 p-3.5 space-y-2 animate-in fade-in-50">
-        <div className="flex items-center justify-between text-sm font-medium text-emerald-300">
-          <span className="flex items-center gap-2 min-w-0">
-            <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-            <span className="font-semibold text-emerald-200 truncate">
-              {statusMessage || "Firmware Stability Sealed (Probation Passed)"}
-            </span>
-          </span>
-          <div className="flex items-center gap-2 shrink-0">
-            <SealedBadge />
-            <button
-              type="button"
-              onClick={dismissNotice}
-              className="p-1 rounded text-emerald-400 hover:text-emerald-100 hover:bg-emerald-500/20 transition"
-              title="Dismiss"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-        <div className="flex items-center justify-between text-xs text-emerald-300/80 pt-0.5">
-          <span>Partition validated and committed to otadata. Rollback cancelled.</span>
-          <span className="font-mono text-[11px] text-emerald-400/90 shrink-0 ml-2">
-            Dismissing in {countdown}s
-          </span>
-        </div>
       </div>
     );
   }

@@ -396,3 +396,53 @@ async def test_actions_manager_async_set_hvac_polarity_via_native_service():
         {"inv_rx": True, "inv_tx": False},
         blocking=True,
     )
+
+
+def test_ota_trial_telemetry_unblocked():
+    """Verify routine telemetry is unblocked during OTA trial probation (VERIFYING_SLOT)."""
+    from custom_components.linkerlabs.core.node_telemetry import NodeTelemetryManager, TelemetryState
+
+    mock_node = MagicMock()
+    mock_node.node_id = "openhvac_test"
+    mock_node.entry_id = "entry_123"
+    mock_node.mac = "AA:BB:CC:DD:EE:FF"
+    mock_node.is_online = True
+    mock_node.is_verbose_debug = False
+    mock_hub = MagicMock()
+    mock_hub.has_active_subscribers = True
+    mock_hub.focused_node_id = None
+    mock_node.hub = mock_hub
+
+    ota_manager = NodeOtaManager(
+        hass=MagicMock(),
+        node=mock_node,
+        github_manager=MagicMock(),
+        ota_client=MagicMock(),
+    )
+    mock_node._ota = ota_manager
+    mock_node.is_flashing_or_rebooting = ota_manager.is_flashing_or_rebooting
+
+    telem = NodeTelemetryManager(MagicMock(), mock_node.mac, node=mock_node)
+
+    # 1. Idle -> ECO
+    assert ota_manager.is_flashing_or_rebooting is False
+    assert telem.evaluate_state() == TelemetryState.ECO
+
+    # 2. Flashing (LAN streaming port 3232) -> OFF (telemetry shielded)
+    ota_manager.dispatch_progress(OtaState.FLASHING, 50.0, "Writing flash...")
+    mock_node.is_flashing_or_rebooting = ota_manager.is_flashing_or_rebooting
+    assert ota_manager.is_flashing_or_rebooting is True
+    assert telem.evaluate_state() == TelemetryState.OFF
+
+    # 3. Rebooting -> OFF (shielded while board resets)
+    ota_manager.dispatch_progress(OtaState.REBOOTING, 100.0, "Awaiting reboot...")
+    mock_node.is_flashing_or_rebooting = ota_manager.is_flashing_or_rebooting
+    assert ota_manager.is_flashing_or_rebooting is True
+    assert telem.evaluate_state() == TelemetryState.OFF
+
+    # 4. Verifying Slot (Trial Probation) -> UNBLOCKED! Telemetry flows normally
+    ota_manager.dispatch_progress(OtaState.VERIFYING_SLOT, 100.0, "Probation: Qualifying stability (30s)...")
+    mock_node.is_flashing_or_rebooting = ota_manager.is_flashing_or_rebooting
+    assert ota_manager.is_flashing_or_rebooting is False
+    assert telem.evaluate_state() == TelemetryState.ECO
+

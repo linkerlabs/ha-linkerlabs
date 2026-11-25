@@ -473,6 +473,11 @@ class OpenHVACNodeController:
     def ota_in_progress(self) -> bool:
         return self._ota.ota_in_progress
 
+    @property
+    def is_flashing_or_rebooting(self) -> bool:
+        """Return True if actively downloading, streaming chunks over port 3232, or awaiting reboot."""
+        return self._ota.is_flashing_or_rebooting
+
     @ota_in_progress.setter
     def ota_in_progress(self, val: bool) -> None:
         self._ota.ota_in_progress = val
@@ -595,8 +600,18 @@ class OpenHVACNodeController:
                     self.installed_version = normalize_version(version)
                     self.async_persist_firmware_state(active_slot=running_slot, firmware_version=self.installed_version)
 
+                # Invalidate stale static build/commit telemetry from previous firmware session
+                for stale_key in ("commit", "git_commit", "build_time", "compile_time", "compilation_time"):
+                    self._telemetry.advanced_telemetry.pop(stale_key, None)
+                self._telemetry.rpc.invalidate_slice()
+
                 if hasattr(self, "_actions") and hasattr(self._actions, "handle_trial_started"):
                     self._actions.handle_trial_started(running_slot, version)
+
+                # Wake up telemetry poller and eagerly fetch authentic static baseline for newly booted firmware
+                self._telemetry.trigger_wake()
+                if hasattr(self.hass, "async_create_task"):
+                    self.hass.async_create_task(self._telemetry.async_fetch_static_baseline())
 
                 # If update happened outside HA (e.g. Web UI / CLI), launch probation qualification watcher
                 if not self.ota.ota_in_progress:

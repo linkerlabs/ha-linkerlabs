@@ -265,10 +265,8 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
             <CheckCircle2 className="h-3 w-3" /> CRC-32 OK
           </span>
         )}
-        {cardFleetNode?.identity_status && (
-          <AuthenticityBadge
-            isAuthentic={cardFleetNode.identity_status === "genuine_calibrated"}
-          />
+        {cardFleetNode?.identity_status === "genuine_calibrated" && (
+          <AuthenticityBadge isAuthentic={true} />
         )}
       </div>
 

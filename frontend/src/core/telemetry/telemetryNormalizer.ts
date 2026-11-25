@@ -16,6 +16,8 @@ export interface StaticTelemetry {
   boardRev?: string;
   flashSizeMb?: number;
   commitHash?: string;
+  buildTime?: number;
+  isSigned?: boolean;
 }
 
 export interface OtaTelemetry {
@@ -82,23 +84,93 @@ function toStr(val: unknown): string | undefined {
 }
 
 /**
+ * Decode microcontroller identity_source enum:
+ * 0 → "Unknown"
+ * 1 → "eFuse OTP (Locked)"
+ * 2 → "Bench Prototype (Factory Data Sector)"
+ * 3 → "Unprovisioned Silicon"
+ * Fallback: keep string as-is for backwards compatibility.
+ */
+export function decodeIdentitySource(val: unknown): string | undefined {
+  if (val === null || val === undefined || val === "" || val === "unknown" || val === "—") {
+    return undefined;
+  }
+  if (typeof val === "number" || (typeof val === "string" && /^\d+$/.test(val.trim()))) {
+    const num = typeof val === "number" ? val : parseInt(val, 10);
+    switch (num) {
+      case 0:
+        return "Unknown";
+      case 1:
+        return "eFuse OTP (Locked)";
+      case 2:
+        return "Bench Prototype (Factory Data Sector)";
+      case 3:
+        return "Unprovisioned Silicon";
+      default:
+        return "Unknown";
+    }
+  }
+  return toStr(val);
+}
+
+/**
+ * Decode microcontroller hw_sku enum:
+ * 0 → "Unknown"
+ * 1 → Derive from board_rev (e.g. OH-ESP32-R10 for "1.0", OH-ESP32-R11 for "1.1", or "OH-ESP32")
+ * Fallback: keep string as-is for backwards compatibility.
+ */
+export function decodeHwSku(val: unknown, boardRev?: string | null): string | undefined {
+  if (val === null || val === undefined || val === "" || val === "unknown" || val === "—") {
+    return undefined;
+  }
+  if (typeof val === "number" || (typeof val === "string" && /^\d+$/.test(val.trim()))) {
+    const num = typeof val === "number" ? val : parseInt(val, 10);
+    switch (num) {
+      case 0:
+        return "Unknown";
+      case 1: {
+        if (!boardRev) return "OH-ESP32";
+        // Convert "1.0" or "rev1_0" or "1.1" -> "OH-ESP32-R10", etc.
+        const revClean = boardRev.replace(/[^0-9]/g, "");
+        if (revClean.length >= 2) {
+          return `OH-ESP32-R${revClean.slice(0, 2)}`;
+        }
+        if (revClean.length === 1) {
+          return `OH-ESP32-R${revClean}0`;
+        }
+        return `OH-ESP32-${boardRev}`;
+      }
+      default:
+        return "Unknown";
+    }
+  }
+  return toStr(val);
+}
+
+/**
  * Ingestion-time normalizer: maps heterogeneous raw telemetry keys into authoritative typed structures.
  */
 export function normalizeTelemetry(raw: Record<string, any> | undefined | null): NormalizedTelemetry {
   const data = raw || {};
 
   // 1. Static Silicon & Factory Calibration
+  const boardRev = toStr(data.board_rev) || toStr(data.hw_rev);
+  const identityStatus = toStr(data.identity_status);
+  const isSigned = identityStatus === "genuine_calibrated";
+
   const commit = toStr(data.commit) || toStr(data.git_commit);
   const staticSlice: StaticTelemetry = {
-    identitySource: toStr(data.identity_source),
-    hwSku: toStr(data.hw_sku),
+    identitySource: decodeIdentitySource(data.identity_source),
+    hwSku: decodeHwSku(data.hw_sku, boardRev),
     mfgBatch: toStr(data.mfg_batch),
     identityCrc: toStr(data.identity_crc),
     calVrefMv: toNum(data.cal_vref) ?? toNum(data.cal_vref_mv),
     adcDivider: toNum(data.adc_divider),
-    boardRev: toStr(data.board_rev) || toStr(data.hw_rev),
+    boardRev,
     flashSizeMb: toNum(data.flash_size_mb),
     commitHash: formatCommitSha(commit),
+    buildTime: toNum(data.build_time) ?? toNum(data.compile_time) ?? toNum(data.compilation_time),
+    isSigned,
   };
 
   // 2. OTA Partition State

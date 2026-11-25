@@ -3,7 +3,7 @@ import type { FleetNode } from "../types";
 import { useNodeTelemetry } from "../hooks/useNodeTelemetry";
 import { useNodeUpdateStatus } from "../hooks/useNodeUpdateStatus";
 import { useNodePresenter } from "../presenters/nodePresenter";
-import { TrialBadge, SealedBadge } from "./Badges";
+import { TrialBadge, SealedBadge, CommitBadge } from "./Badges";
 import { SectionHeader, MetricTile, BannerBox, ProvenanceBadge, TelemetrySlot } from "@/components/layout";
 import {
   Activity,
@@ -105,9 +105,18 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
               </div>
             }
             subValue={
-              <span>
-                Commit: <span className="text-ha-text font-medium"><TelemetrySlot value={presenter.commitHash} /></span>
-              </span>
+              <div className="flex flex-col gap-1 mt-0.5">
+                <div className="flex items-center gap-1.5 text-xs">
+                  <span className="text-ha-muted text-[11px]">Commit:</span>
+                  <CommitBadge commitHash={presenter.commitHash} />
+                </div>
+                {presenter.buildTimeDisplay && (
+                  <div className="flex items-center gap-1.5 text-[11px] text-ha-muted">
+                    <span>Built:</span>
+                    <span className="text-ha-text font-medium">{presenter.buildTimeDisplay}</span>
+                  </div>
+                )}
+              </div>
             }
           />
 

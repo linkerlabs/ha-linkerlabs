@@ -188,8 +188,8 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
           {node.flash_status === "verifying" && !node.ota_in_progress && !showSuccessNotice && (
             <TrialBadge variant="full" className="hidden sm:inline-flex" />
           )}
-          {node.identity_status && (
-            <AuthenticityBadge isAuthentic={node.identity_status === "genuine_calibrated"} />
+          {node.identity_status === "genuine_calibrated" && (
+            <AuthenticityBadge isAuthentic={true} />
           )}
           {(node.telemetry?.live?.safeRecovery || node.advanced_telemetry?.safe_recovery) && (
             <Badge

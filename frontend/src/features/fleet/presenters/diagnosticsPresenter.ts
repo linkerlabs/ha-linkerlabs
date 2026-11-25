@@ -1,6 +1,7 @@
 import type { FleetNode } from "../types";
 import type { HomeAssistant } from "@/core/types";
-import { formatTelemetryTimestamp } from "@/core/utils";
+import { formatTelemetryTimestamp, formatCommitSha, formatBuildTime } from "@/core/utils";
+import { decodeIdentitySource, decodeHwSku } from "@/core/telemetry/telemetryNormalizer";
 
 export interface DiagnosticRow {
   label: string;
@@ -147,24 +148,50 @@ export function buildDiagnosticDomains(
       rows: [
         {
           label: "Identity Source",
-          value: telem?.static?.identitySource || rawAdv.identity_source,
-          title: telem?.static?.identitySource || rawAdv.identity_source,
+          value: telem?.static?.identitySource || decodeIdentitySource(rawAdv.identity_source),
+          title: telem?.static?.identitySource || decodeIdentitySource(rawAdv.identity_source),
         },
         {
           label: "Hardware SKU",
-          value: telem?.static?.hwSku || rawAdv.hw_sku,
+          value: node.serial_number || telem?.static?.hwSku || decodeHwSku(rawAdv.hw_sku, node.board_rev),
         },
         {
           label: "Mfg Batch / CRC",
           value: batchCrcDisplay,
         },
         {
-          label: "Vref Cal / Divider",
-          value: calVrefDisplay,
-        },
-        {
           label: "Hardware Rev",
           value: node.board_rev || telem?.static?.boardRev,
+        },
+        {
+          label: "Signature Status",
+          value:
+            telem?.static?.isSigned || rawAdv.identity_status === "genuine_calibrated"
+              ? "Genuine Signed (Ed25519)"
+              : rawAdv.auth_sig && rawAdv.auth_sig !== "unknown"
+              ? "Bench Provisioned (Unburned)"
+              : "Unsigned / Unburned",
+          status:
+            telem?.static?.isSigned || rawAdv.identity_status === "genuine_calibrated"
+              ? "success"
+              : "muted",
+        },
+        {
+          label: "Git Commit",
+          value:
+            telem?.static?.commitHash ||
+            formatCommitSha(rawAdv.commit) ||
+            formatCommitSha(rawAdv.git_commit),
+        },
+        {
+          label: "Build Timestamp",
+          value: formatBuildTime(
+            telem?.static?.buildTime ??
+              rawAdv.build_time ??
+              rawAdv.compile_time ??
+              rawAdv.compilation_time,
+            hass
+          ),
         },
       ],
     },
@@ -198,6 +225,10 @@ export function buildDiagnosticDomains(
             Number(telem?.live?.voltageDipMv ?? rawAdv.voltage_dip_mv ?? 0) > 300
               ? "warning"
               : "normal",
+        },
+        {
+          label: "Vref Cal / Divider",
+          value: calVrefDisplay,
         },
         {
           label: "Power Fault Flag",
@@ -283,30 +314,10 @@ export function buildDiagnosticDomains(
           status: telem?.live?.polarityReversed ? "error" : "success",
         },
         {
-          label: "Safe Recovery",
-          value:
-            telem?.live?.safeRecovery !== undefined
-              ? telem.live.safeRecovery
-                ? `ACTIVE (${telem.live.unstableBoots || 3} CRASHES)`
-                : "INACTIVE"
-              : undefined,
-          status: telem?.live?.safeRecovery ? "error" : "success",
-        },
-        {
           label: "Framing / Parity Errs",
           value: framingParityDisplay,
           status:
             Number(framing || 0) + Number(parity || 0) > 0 ? "warning" : "normal",
-        },
-        {
-          label: "Profile Mismatch",
-          value:
-            telem?.live?.profileMismatch !== undefined
-              ? telem.live.profileMismatch
-                ? "MISMATCH"
-                : "OK"
-              : undefined,
-          status: telem?.live?.profileMismatch ? "error" : "normal",
         },
         {
           label: "HVAC Lib Version",

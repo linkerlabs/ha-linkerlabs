@@ -142,28 +142,18 @@ export function formatTelemetryTimestamp(
     const language = locale?.language || undefined;
 
     // Resolve 12h vs 24h clock based on Home Assistant User Profile setting
+    // Note: Spec strictly forbids specifying BOTH hour12 and hourCycle in options
     const timeFormatSetting = locale?.time_format;
-    let hour12: boolean | undefined = undefined;
-    let hourCycle: "h12" | "h23" | undefined = undefined;
-
-    if (timeFormatSetting === "12") {
-      hour12 = true;
-    } else if (timeFormatSetting === "24") {
-      hour12 = false;
-      hourCycle = "h23";
-    }
-
     const timeOptions: Intl.DateTimeFormatOptions = {
       timeZone,
       hour: timeFormatSetting === "12" ? "numeric" : "2-digit",
       minute: "2-digit",
       second: "2-digit",
     };
-    if (hour12 !== undefined) {
-      timeOptions.hour12 = hour12;
-    }
-    if (hourCycle !== undefined) {
-      timeOptions.hourCycle = hourCycle;
+    if (timeFormatSetting === "12") {
+      timeOptions.hour12 = true;
+    } else if (timeFormatSetting === "24") {
+      timeOptions.hourCycle = "h23";
     }
 
     const timeFormatter = new Intl.DateTimeFormat(language, timeOptions);
@@ -288,6 +278,68 @@ export function formatCommitSha(raw: unknown): string | undefined {
   }
 
   return undefined;
+}
+
+/**
+ * Format build/compilation timestamp from Unix epoch seconds or compile date string.
+ */
+export function formatBuildTime(rawTime: unknown, hass?: any): string | null {
+  if (
+    rawTime === null ||
+    rawTime === undefined ||
+    rawTime === "" ||
+    rawTime === "unknown" ||
+    rawTime === "—"
+  ) {
+    return null;
+  }
+  let isoStr: string | null = null;
+  if (typeof rawTime === "number" && rawTime > 0) {
+    const ms = rawTime < 1e11 ? rawTime * 1000 : rawTime;
+    try {
+      isoStr = new Date(ms).toISOString();
+    } catch {
+      return null;
+    }
+  } else if (typeof rawTime === "string") {
+    const num = Number(rawTime);
+    if (!isNaN(num) && num > 1e8) {
+      const ms = num < 1e11 ? num * 1000 : num;
+      try {
+        isoStr = new Date(ms).toISOString();
+      } catch {
+        isoStr = rawTime;
+      }
+    } else {
+      isoStr = rawTime;
+    }
+  }
+  if (!isoStr) return null;
+  const formatted = formatTelemetryTimestamp(isoStr, hass, {
+    withDatePrefix: true,
+  });
+  if (formatted && formatted !== isoStr) {
+    return formatted;
+  }
+
+  // Robust direct fallback if formatTelemetryTimestamp encountered issues
+  try {
+    const d = new Date(isoStr);
+    if (!isNaN(d.getTime())) {
+      return d.toLocaleString(undefined, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      });
+    }
+  } catch {
+    // ignore
+  }
+
+  return String(rawTime);
 }
 
 

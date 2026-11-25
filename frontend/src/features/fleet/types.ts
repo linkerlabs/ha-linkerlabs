@@ -108,7 +108,7 @@ export interface FleetNode {
   fail_reason?: string;
   bus_status?: "synced" | "cable_disconnected" | "polarity_healed" | "noisy" | "safe_recovery";
   power_status?: "nominal" | "rf_sag_warning" | "brownout_risk";
-  identity_status?: "genuine_calibrated" | "bench_prototype" | "profile_mismatch";
+  identity_status?: "genuine_calibrated" | "genuine_signed" | "bench_prototype" | "profile_mismatch";
   is_verbose_debug?: boolean;
   diagnostics?: Record<string, DiagnosticEntry>;
   advanced_telemetry?: Record<string, any>;

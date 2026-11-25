@@ -79,9 +79,20 @@ async def async_register_lovelace_resource(hass: HomeAssistant) -> None:
     cache_key = await async_get_frontend_cache_key(hass)
     card_url = f"{URL_BASE}/{FRONTEND_FILE}?v={cache_key}"
     base_prefix = f"{URL_BASE}/{FRONTEND_FILE}"
+
+    # 1. Register via global frontend extra module URL (bulletproof for all dashboards & YAML mode)
+    try:
+        from homeassistant.components.frontend import add_extra_js_url
+
+        add_extra_js_url(hass, card_url)
+        _LOGGER.debug("Registered LinkerLabs card in frontend extra_js_url: %s", card_url)
+    except Exception as err:
+        _LOGGER.debug("Could not add LinkerLabs card to frontend extra_js_url: %s", err)
+
+    # 2. Register into Lovelace resource storage collection if available
     lovelace_data = hass.data.get("lovelace")
     if not lovelace_data:
-        _LOGGER.debug("Lovelace not loaded yet; skipping card registration")
+        _LOGGER.debug("Lovelace not loaded yet; skipping card storage registration")
         return
 
     resources = getattr(lovelace_data, "resources", None)

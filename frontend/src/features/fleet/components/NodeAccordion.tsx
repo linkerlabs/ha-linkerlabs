@@ -92,6 +92,19 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
   const { hasUpdate } = useNodeUpdateStatus(node);
   const hasError = isOnline && Boolean(telemetry.hasAlert);
 
+  const availableBrands = React.useMemo(
+    () => node.available_brands && node.available_brands.length > 0
+      ? node.available_brands
+      : (node.brand ? [node.brand] : []),
+    [node.available_brands, node.brand]
+  );
+  const availableVersions = React.useMemo(
+    () => node.available_versions && node.available_versions.length > 0
+      ? node.available_versions
+      : (node.installed_version ? [node.installed_version] : []),
+    [node.available_versions, node.installed_version]
+  );
+
   return (
     <OpenCard
       padding="none"
@@ -329,11 +342,9 @@ export const NodeAccordion: React.FC<NodeAccordionProps> = ({
                 currentBrand={node.brand}
                 currentVersion={node.installed_version}
                 latestVersion={node.latest_version}
-                availableBrands={node.available_brands || (node.brand ? [node.brand] : [])}
+                availableBrands={availableBrands}
                 availableBrandDescriptors={node.available_brand_descriptors}
-                availableVersions={
-                  node.available_versions || (node.installed_version ? [node.installed_version] : [])
-                }
+                availableVersions={availableVersions}
                 brandAvailableVersions={node.brand_available_versions}
                 isOnline={isOnline}
                 isFlashing={node.ota_in_progress}

@@ -43,7 +43,7 @@ window.customCards = window.customCards || [];
 if (!window.customCards.some((card) => card.type === "openhvac-card")) {
   window.customCards.push({
     type: "openhvac-card",
-    name: "LinkerLabs OpenHVAC Card",
+    name: "LinkerLabs OpenHVAC Firmware Manager Card",
     description:
       "LinkerLabs supervisor interface for HVAC protocol engine swaps and LAN differential OTA updates.",
     preview: true,

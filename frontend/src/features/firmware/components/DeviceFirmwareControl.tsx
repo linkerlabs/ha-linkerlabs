@@ -93,13 +93,11 @@ export const DeviceFirmwareControl: React.FC<DeviceFirmwareControlProps> = ({
 
   // Auto-synchronize version selection when brand changes or when current selection is not in versionOptions
   React.useEffect(() => {
-    if (hasReleases) {
+    if (hasReleases && versionOptions.length > 0) {
       if (!selectedVersion || !versionOptions.includes(selectedVersion)) {
-        onVersionChange(versionOptions[0]);
-      }
-    } else {
-      if (selectedVersion) {
-        onVersionChange("");
+        if (selectedVersion !== versionOptions[0]) {
+          onVersionChange(versionOptions[0]);
+        }
       }
     }
   }, [hasReleases, versionOptions, selectedVersion, onVersionChange]);

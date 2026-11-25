@@ -148,9 +148,9 @@ export const OpenHVACCardApp: React.FC<OpenHVACCardAppProps> = ({
     );
   }
 
-  const selectedBrand = selectedBrands[nodeKey] || currentBrand || "";
+  const selectedBrand = selectedBrands[nodeKey] ?? (currentBrand || "");
   const selectedVersion =
-    selectedVersions[nodeKey] || latestVersion || currentVersion;
+    selectedVersions[nodeKey] ?? (latestVersion || currentVersion || "");
   const isSubmitting = Boolean(submitting[nodeKey]);
   const errorMessage = errors[nodeKey];
 

@@ -21,9 +21,11 @@ function reconcileSelectedDefaults(
   const brands = { ...selectedBrands };
   const versions = { ...selectedVersions };
   for (const node of nodes) {
-    if (!brands[node.node_id] && node.brand) brands[node.node_id] = node.brand;
+    if (brands[node.node_id] === undefined && node.brand) {
+      brands[node.node_id] = node.brand;
+    }
     const targetVer = node.latest_version || node.installed_version;
-    if (!versions[node.node_id] && targetVer) {
+    if (versions[node.node_id] === undefined && targetVer) {
       versions[node.node_id] = targetVer;
     }
   }

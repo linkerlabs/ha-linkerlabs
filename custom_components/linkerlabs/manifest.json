@@ -4,7 +4,7 @@
   "after_dependencies": ["esphome"],
   "codeowners": ["@LinkerLabs"],
   "config_flow": true,
-  "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
+  "dependencies": ["frontend", "http", "lovelace", "panel_custom", "websocket_api"],
   "dhcp": [
     {
       "registered_devices": true

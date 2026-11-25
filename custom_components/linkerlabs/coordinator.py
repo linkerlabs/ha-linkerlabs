@@ -171,6 +171,11 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return self.node.status_message
 
     @property
+    def advanced_telemetry(self) -> dict[str, Any]:
+        """Hardware and diagnostic telemetry snapshot."""
+        return getattr(self.node, "advanced_telemetry", {}) or {}
+
+    @property
     def available_brands(self) -> list[str]:
         """List of available HVAC brands from firmware catalog."""
         return self.node.available_brands

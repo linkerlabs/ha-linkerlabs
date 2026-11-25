@@ -145,7 +145,7 @@ class LinkerLabsOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 ): selector.SelectSelector(
                     selector.SelectSelectorConfig(
                         options=[
-                            {"value": CHANNEL_STABLE, "label": "Stable Releases Only"},
+                            {"value": CHANNEL_STABLE, "label": "Stable Releases (Official)"},
                             {"value": CHANNEL_PRERELEASE, "label": "Include Pre-releases (Alpha / Beta)"},
                         ],
                         mode=selector.SelectSelectorMode.DROPDOWN,

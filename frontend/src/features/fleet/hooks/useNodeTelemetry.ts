@@ -70,16 +70,18 @@ export function useNodeTelemetry(
       : null;
 
     // 2. Physical HVAC Comm Bus (Direct from Telemetry RPC)
-    const hasBusInfo = typeof telem.cable_disconnected === "boolean" || typeof telem.polarity_reversed === "boolean";
-    const cableDisconnected = isOnline && telem.cable_disconnected === true;
-    const polarityReversed = isOnline && telem.polarity_reversed === true;
-    const isSafeRecovery = isOnline && (telem.safe_recovery === true || telem.bus_status === "safe_recovery");
+    const busStatus = telem.bus_status;
+    const hasBusInfo = typeof telem.cable_disconnected === "boolean" || typeof telem.polarity_reversed === "boolean" || Boolean(busStatus);
+    const cableDisconnected = isOnline && (telem.cable_disconnected === true || busStatus === "cable_disconnected");
+    const polarityReversed = isOnline && (telem.polarity_reversed === true || busStatus === "polarity_inverted");
+    const isSafeRecovery = isOnline && (telem.safe_recovery === true || busStatus === "safe_recovery");
+    const isBootGrace = isOnline && busStatus === "boot_grace";
     const hvacLibVersion = telem.hvac_lib_version || telem.driver_lib;
     const hvacDriver = telem.hvac_driver || telem.driver_name;
     const busPort = hvacDriver
       ? `${hvacDriver}${hvacLibVersion ? ` (v${hvacLibVersion})` : ""}`
       : (hvacLibVersion ? `v${hvacLibVersion}` : null);
-    const isBusHealthy = isOnline && hasBusInfo && !cableDisconnected && !polarityReversed && !isSafeRecovery;
+    const isBusHealthy = isOnline && hasBusInfo && !cableDisconnected && !polarityReversed && !isSafeRecovery && !isBootGrace;
 
     // 3. MCU Silicon Stability (Direct from Telemetry RPC)
     const resetReason = telem.reset_reason || null;

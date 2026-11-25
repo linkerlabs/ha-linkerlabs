@@ -20,6 +20,84 @@ from .entity import OpenHVACEntity
 _LOGGER = logging.getLogger(__name__)
 
 
+def resolve_bus_status_display(raw_status: str | None) -> str:
+    """Map raw firmware bus_status enum to user-friendly HA display state."""
+    status_map = {
+        "boot_grace": "Initializing (Grace Period)",
+        "synced": "Connected",
+        "cable_disconnected": "Disconnected",
+        "polarity_inverted": "Polarity Reversed",
+        "noisy": "Signal Noise / Baud Fault",
+        "parity_error": "Parity / Data Corruption",
+        "protocol_mismatch": "Protocol Mismatch",
+    }
+    if not raw_status:
+        return "Unknown"
+    return status_map.get(raw_status, raw_status.replace("_", " ").title())
+
+
+def resolve_bus_status_extra_attrs(
+    advanced_telemetry: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Provide diagnostic message and actionable recommendation for bus status."""
+    telem = advanced_telemetry or {}
+    raw = str(telem.get("bus_status") or "").lower()
+    framing = telem.get("framing_errors", 0)
+    parity = telem.get("parity_errors", 0)
+    fifo = telem.get("fifo_overflows", 0)
+    latency = telem.get("latency_ms")
+
+    diagnosis_map = {
+        "boot_grace": (
+            "Waiting for initial HVAC bus handshake…",
+            "Allow up to 10 seconds for initial baud sync.",
+        ),
+        "synced": (
+            f"HVAC bus synchronized and active.{f' (Latency: {latency} ms)' if latency is not None else ''}",
+            "Bus communication is healthy.",
+        ),
+        "cable_disconnected": (
+            "No response from HVAC unit.",
+            "Check that the cable is plugged in and the AC unit is powered on.",
+        ),
+        "polarity_inverted": (
+            "Signal polarity is inverted.",
+            "Swap the A/B (or +/-) wires on the HVAC terminal block.",
+        ),
+        "noisy": (
+            f"High framing errors detected ({framing}).",
+            "Check for loose wiring, EMI near power lines, or baud rate mismatch.",
+        ),
+        "parity_error": (
+            f"Parity errors detected ({parity}).",
+            "Verify serial parity settings or check cable shielding/grounding.",
+        ),
+        "protocol_mismatch": (
+            "Bus traffic detected, but protocol does not match the selected HVAC brand.",
+            "Verify that the installed HVAC brand matches the physical indoor unit.",
+        ),
+    }
+    diagnosis, recommendation = diagnosis_map.get(
+        raw,
+        ("Unknown bus state.", "Inspect DiagStream terminal logs for details."),
+    )
+
+    attrs: dict[str, Any] = {
+        "bus_status": raw or "unknown",
+        "diagnosis": diagnosis,
+        "recommendation": recommendation,
+    }
+    if "framing_errors" in telem:
+        attrs["framing_errors"] = telem["framing_errors"]
+    if "parity_errors" in telem:
+        attrs["parity_errors"] = telem["parity_errors"]
+    if "fifo_overflows" in telem:
+        attrs["fifo_overflows"] = telem["fifo_overflows"]
+    if latency is not None:
+        attrs["latency_ms"] = latency
+    return attrs
+
+
 @dataclass(frozen=True, kw_only=True)
 class OpenHVACSensorEntityDescription(SensorEntityDescription):
     """Describes OpenHVAC sensor entity."""
@@ -44,6 +122,17 @@ SENSOR_DESCRIPTIONS: tuple[OpenHVACSensorEntityDescription, ...] = (
         name="Active Engine",
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda coord: coord.brand.title(),
+    ),
+    OpenHVACSensorEntityDescription(
+        key="bus_status",
+        name="HVAC Bus Status",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda coord: resolve_bus_status_display(
+            coord.advanced_telemetry.get("bus_status")
+        ),
+        extra_attrs_fn=lambda coord: resolve_bus_status_extra_attrs(
+            coord.advanced_telemetry
+        ),
     ),
 )
 

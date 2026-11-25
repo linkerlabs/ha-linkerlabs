@@ -88,12 +88,100 @@ export function buildDiagnosticDomains(
       ? `min ${Number(minKb).toFixed(0)} KB`
       : undefined;
 
-  // Framing & Parity errors
+  // HVAC Bus Status & 7-State Diagnostic Model
+  const busStatus = (telem?.live?.busStatus || rawAdv.bus_status || node.bus_status || "").toLowerCase();
+  const latencyMs = telem?.live?.latencyMs ?? rawAdv.latency_ms;
   const framing = telem?.live?.framingErrors ?? rawAdv.framing_errors;
   const parity = telem?.live?.parityErrors ?? rawAdv.parity_errors;
-  const framingParityDisplay =
-    framing != null || parity != null
-      ? `${framing ?? 0} / ${parity ?? 0}`
+  const fifo = telem?.live?.fifoOverflows ?? rawAdv.fifo_overflows;
+
+  const cableDisconnected = telem?.live?.cableDisconnected ?? rawAdv.cable_disconnected;
+  const polarityReversed = telem?.live?.polarityReversed ?? rawAdv.polarity_reversed;
+
+  let busStateLabel: string;
+  let busStateStatus: "normal" | "success" | "warning" | "error" | "info" = "normal";
+  let diagnosisText: string;
+
+  if (busStatus === "boot_grace") {
+    busStateLabel = "Initializing (Grace Period)";
+    busStateStatus = "info";
+    diagnosisText = "Waiting for initial HVAC bus handshake…";
+  } else if (busStatus === "synced") {
+    busStateLabel = "Connected";
+    busStateStatus = "success";
+    diagnosisText = "HVAC bus synchronized and active.";
+  } else if (busStatus === "cable_disconnected") {
+    busStateLabel = "Disconnected";
+    busStateStatus = "error";
+    diagnosisText = "No response from HVAC unit. Check that the cable is plugged in and the AC unit is powered on.";
+  } else if (busStatus === "polarity_inverted") {
+    busStateLabel = "Polarity Reversed";
+    busStateStatus = "error";
+    diagnosisText = "Signal polarity is inverted. Swap the A/B (or +/-) wires on the HVAC terminal block.";
+  } else if (busStatus === "noisy") {
+    busStateLabel = "Signal Noise / Baud Fault";
+    busStateStatus = "warning";
+    diagnosisText = `High framing errors detected (${framing ?? 0}). Check for loose wiring, EMI near power lines, or baud rate mismatch.`;
+  } else if (busStatus === "parity_error") {
+    busStateLabel = "Parity / Data Corruption";
+    busStateStatus = "warning";
+    diagnosisText = `Parity errors detected (${parity ?? 0}). Verify serial parity settings or check cable shielding/grounding.`;
+  } else if (busStatus === "protocol_mismatch") {
+    busStateLabel = "Protocol Mismatch";
+    busStateStatus = "warning";
+    diagnosisText = "Bus traffic detected, but protocol does not match the selected HVAC brand.";
+  } else if (cableDisconnected === true) {
+    busStateLabel = "Disconnected";
+    busStateStatus = "error";
+    diagnosisText = "No response from HVAC unit. Check that the cable is plugged in and the AC unit is powered on.";
+  } else if (polarityReversed === true) {
+    busStateLabel = "Polarity Reversed";
+    busStateStatus = "error";
+    diagnosisText = "Signal polarity is inverted. Swap the A/B (or +/-) wires on the HVAC terminal block.";
+  } else if (cableDisconnected === false) {
+    busStateLabel = "Connected";
+    busStateStatus = "success";
+    diagnosisText = "HVAC bus synchronized and active.";
+  } else {
+    busStateLabel = "—";
+    busStateStatus = "normal";
+    diagnosisText = "—";
+  }
+
+  // Response Latency
+  const latencyDisplay = latencyMs != null ? `${latencyMs} ms` : undefined;
+
+  // Hardware UART Error Registers (Framing | Parity | FIFO)
+  const hasUartData = framing != null || parity != null || fifo != null;
+  const uartErrorsDisplay = hasUartData
+    ? `Framing: ${framing ?? 0} | Parity: ${parity ?? 0}${fifo != null ? ` | FIFO: ${fifo}` : ""}`
+    : undefined;
+  const uartErrorsStatus: "normal" | "warning" =
+    Number(framing || 0) + Number(parity || 0) + Number(fifo || 0) > 0 ? "warning" : "normal";
+
+  // Bus Baud Rate
+  const baud = telem?.live?.baud ?? rawAdv.baud;
+  const baudDisplay = baud != null ? `${baud} baud` : undefined;
+
+  // Protocol Driver + Library
+  const rawDriver =
+    telem?.live?.hvacDriver ||
+    rawAdv.hvac_driver ||
+    rawAdv.driver ||
+    rawAdv.driver_name ||
+    node.brand;
+  const driverFormatted = rawDriver
+    ? rawDriver.charAt(0).toUpperCase() + rawDriver.slice(1)
+    : undefined;
+  const libVersion =
+    telem?.live?.hvacLibVersion || rawAdv.hvac_lib_version || rawAdv.driver_lib;
+  const protocolDisplay =
+    driverFormatted && libVersion
+      ? `${driverFormatted} v${libVersion}`
+      : driverFormatted
+      ? driverFormatted
+      : libVersion
+      ? `v${libVersion}`
       : undefined;
 
   return [
@@ -294,35 +382,36 @@ export function buildDiagnosticDomains(
       badgeBg: "bg-rose-500/10",
       rows: [
         {
-          label: "Cable Disconnected",
-          value:
-            telem?.live?.cableDisconnected !== undefined
-              ? telem.live.cableDisconnected
-                ? "DISCONNECTED"
-                : "CONNECTED"
-              : undefined,
-          status: telem?.live?.cableDisconnected ? "error" : "success",
+          label: "HVAC Bus Status",
+          value: busStateLabel,
+          status: busStateStatus,
+          title: diagnosisText,
         },
         {
-          label: "Polarity Reversed",
-          value:
-            telem?.live?.polarityReversed !== undefined
-              ? telem.live.polarityReversed
-                ? "INVERTED"
-                : "NORMAL"
-              : undefined,
-          status: telem?.live?.polarityReversed ? "error" : "success",
-        },
-        {
-          label: "Framing / Parity Errs",
-          value: framingParityDisplay,
+          label: "Diagnosis & Action",
+          value: diagnosisText,
+          title: diagnosisText,
           status:
-            Number(framing || 0) + Number(parity || 0) > 0 ? "warning" : "normal",
+            busStateStatus === "error" || busStateStatus === "warning" || busStateStatus === "info"
+              ? busStateStatus
+              : "muted",
         },
         {
-          label: "HVAC Lib Version",
-          value: telem?.live?.hvacLibVersion || rawAdv.hvac_lib_version || rawAdv.driver_lib,
-          title: telem?.live?.hvacLibVersion || rawAdv.hvac_lib_version || rawAdv.driver_lib,
+          label: "Response Latency",
+          value: latencyDisplay,
+        },
+        {
+          label: "Hardware UART Errors",
+          value: uartErrorsDisplay,
+          status: uartErrorsStatus,
+        },
+        {
+          label: "Bus Baud Rate",
+          value: baudDisplay,
+        },
+        {
+          label: "HVAC Protocol Driver",
+          value: protocolDisplay,
         },
       ],
     },

@@ -1,4 +1,5 @@
 import React from "react";
+import { cn } from "@/core/utils";
 import type { FleetNode } from "../types";
 import { useNodeTelemetry } from "../hooks/useNodeTelemetry";
 import { useNodeUpdateStatus } from "../hooks/useNodeUpdateStatus";
@@ -68,18 +69,26 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
             }
             value={<span className="font-bold"><TelemetrySlot value={presenter.friendlyBrand} /></span>}
             subValue={
-              <span>
-                Driver:{" "}
-                <span
-                  className={
-                    presenter.hvacDriverDisplay
-                      ? "text-sky-300 font-medium"
-                      : "text-ha-muted"
-                  }
-                >
-                  <TelemetrySlot value={presenter.hvacDriverDisplay} />
-                </span>
-              </span>
+              <div className="flex flex-col gap-1 mt-0.5">
+                <div className="flex items-center gap-1.5 text-xs">
+                  <span className="text-ha-muted text-[11px]">Driver:</span>
+                  <span
+                    className={
+                      presenter.hvacDriverDisplay
+                        ? "text-sky-300 font-medium"
+                        : "text-ha-muted"
+                    }
+                  >
+                    <TelemetrySlot value={presenter.hvacDriverDisplay} />
+                  </span>
+                </div>
+                {presenter.uptime && (
+                  <div className="flex items-center gap-1.5 text-[11px] text-ha-muted">
+                    <span>Uptime:</span>
+                    <span className="text-ha-text font-medium font-mono">{presenter.uptime}</span>
+                  </div>
+                )}
+              </div>
             }
           />
 
@@ -88,9 +97,51 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
             icon={<GitBranch className="h-3.5 w-3.5 text-purple-400" />}
             label="OpenHVAC Firmware"
             badge={
-              <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20 font-medium">
-                {node.latest_release_info?.is_prerelease ? "Pre-release" : "Release"}
-              </span>
+              (() => {
+                const rawAdv = node.advanced_telemetry || {};
+                const officialBuild =
+                  (typeof rawAdv.official_build === "boolean" ? rawAdv.official_build : undefined) ??
+                  node.telemetry?.live?.officialBuild ??
+                  node.telemetry?.ota?.officialBuild ??
+                  node.telemetry?.static?.officialBuild ??
+                  (typeof node.official_build === "boolean" ? node.official_build : undefined);
+
+                const isCommunity = Boolean(
+                  officialBuild === false ||
+                  node.is_community ||
+                  rawAdv.is_community ||
+                  rawAdv.community ||
+                  node.telemetry?.static?.isCommunity ||
+                  node.telemetry?.live?.isCommunity ||
+                  node.channel === "community" ||
+                  rawAdv.channel === "community" ||
+                  rawAdv.release_channel === "community"
+                );
+                const isPrerelease = Boolean(
+                  !isCommunity && (
+                    node.is_prerelease ||
+                    rawAdv.is_prerelease ||
+                    node.latest_release_info?.is_prerelease ||
+                    node.channel === "prerelease" ||
+                    rawAdv.channel === "prerelease" ||
+                    rawAdv.release_channel === "prerelease"
+                  )
+                );
+                return (
+                  <span
+                    className={cn(
+                      "font-mono text-[11px] px-1.5 py-0.5 rounded border font-medium",
+                      isCommunity
+                        ? "bg-sky-500/10 text-sky-300 border-sky-500/20"
+                        : isPrerelease
+                        ? "bg-amber-500/10 text-amber-300 border-amber-500/20"
+                        : "bg-purple-500/10 text-purple-300 border-purple-500/20"
+                    )}
+                  >
+                    {isCommunity ? "Community" : isPrerelease ? "Pre-release" : "Release"}
+                  </span>
+                );
+              })()
             }
             value={
               <div className="flex items-baseline gap-1.5">

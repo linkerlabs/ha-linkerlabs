@@ -22,6 +22,8 @@ export interface ReleaseInfo {
   brand: string | null;
   is_prerelease: boolean;
   prerelease_stage?: string | null;
+  channel?: "release" | "stable" | "prerelease" | "community" | string;
+  is_community?: boolean;
   scope: "brand" | "global" | "unknown" | string;
   name?: string;
 }
@@ -106,7 +108,21 @@ export interface FleetNode {
   status_message: string;
   flash_status?: "verified" | "verifying" | "rolled_back" | "degraded";
   fail_reason?: string;
-  bus_status?: "synced" | "cable_disconnected" | "polarity_healed" | "noisy" | "safe_recovery";
+  bus_status?:
+    | "boot_grace"
+    | "synced"
+    | "cable_disconnected"
+    | "polarity_inverted"
+    | "polarity_healed"
+    | "noisy"
+    | "parity_error"
+    | "protocol_mismatch"
+    | "safe_recovery"
+    | string;
+  channel?: "release" | "stable" | "prerelease" | "community" | string;
+  official_build?: boolean;
+  is_community?: boolean;
+  is_prerelease?: boolean;
   power_status?: "nominal" | "rf_sag_warning" | "brownout_risk";
   identity_status?: "genuine_calibrated" | "genuine_signed" | "bench_prototype" | "profile_mismatch";
   is_verbose_debug?: boolean;

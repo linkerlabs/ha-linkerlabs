@@ -158,6 +158,8 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
         "flash_status": getattr(node, "flash_status", None) or (node.advanced_telemetry or {}).get("flash_status"),
         "fail_reason": (node.advanced_telemetry or {}).get("fail_reason"),
         "bus_status": (node.advanced_telemetry or {}).get("bus_status"),
+        "channel": (node.advanced_telemetry or {}).get("channel") or getattr(node, "channel", None),
+        "official_build": (node.advanced_telemetry or {}).get("official_build"),
         "power_status": (node.advanced_telemetry or {}).get("power_status"),
         "identity_status": (node.advanced_telemetry or {}).get("identity_status"),
         "is_verbose_debug": node.is_verbose_debug,

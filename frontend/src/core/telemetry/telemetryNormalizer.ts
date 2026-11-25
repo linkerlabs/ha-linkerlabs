@@ -18,6 +18,9 @@ export interface StaticTelemetry {
   commitHash?: string;
   buildTime?: number;
   isSigned?: boolean;
+  officialBuild?: boolean;
+  isCommunity?: boolean;
+  channel?: string;
 }
 
 export interface OtaTelemetry {
@@ -28,6 +31,7 @@ export interface OtaTelemetry {
   rollbackReason?: string;
   revertedSlot?: string;
   attemptedVersion?: string;
+  officialBuild?: boolean;
 }
 
 export interface LiveTelemetry {
@@ -41,8 +45,13 @@ export interface LiveTelemetry {
   minHeapKb?: number;
   cableDisconnected?: boolean;
   polarityReversed?: boolean;
+  hvacOnline?: boolean;
+  latencyMs?: number;
   framingErrors?: number;
   parityErrors?: number;
+  fifoOverflows?: number;
+  busStatus?: string;
+  baud?: number;
   profileMismatch?: boolean;
   safeRecovery?: boolean;
   unstableBoots?: number;
@@ -52,6 +61,9 @@ export interface LiveTelemetry {
   compressorHz?: number;
   wifiRssi?: number;
   uptimeSeconds?: number;
+  officialBuild?: boolean;
+  isCommunity?: boolean;
+  channel?: string;
 }
 
 export interface NormalizedTelemetry {
@@ -159,6 +171,21 @@ export function normalizeTelemetry(raw: Record<string, any> | undefined | null):
   const isSigned = identityStatus === "genuine_calibrated";
 
   const commit = toStr(data.commit) || toStr(data.git_commit);
+  const officialBuild =
+    typeof data.official_build === "boolean"
+      ? data.official_build
+      : undefined;
+
+  const isCommunity =
+    officialBuild === false
+      ? true
+      : typeof data.is_community === "boolean"
+      ? data.is_community
+      : typeof data.community === "boolean"
+      ? data.community
+      : undefined;
+  const channel = toStr(data.channel) ?? toStr(data.release_channel);
+
   const staticSlice: StaticTelemetry = {
     identitySource: decodeIdentitySource(data.identity_source),
     hwSku: decodeHwSku(data.hw_sku, boardRev),
@@ -171,6 +198,9 @@ export function normalizeTelemetry(raw: Record<string, any> | undefined | null):
     commitHash: formatCommitSha(commit),
     buildTime: toNum(data.build_time) ?? toNum(data.compile_time) ?? toNum(data.compilation_time),
     isSigned,
+    officialBuild,
+    isCommunity,
+    channel,
   };
 
   // 2. OTA Partition State
@@ -182,6 +212,7 @@ export function normalizeTelemetry(raw: Record<string, any> | undefined | null):
     rollbackReason: toStr(data.reason) || toStr(data.rollback_reason),
     revertedSlot: toStr(data.reverted_slot),
     attemptedVersion: toStr(data.attempted_version),
+    officialBuild,
   };
 
   // 3. Live Operation & Power
@@ -204,8 +235,13 @@ export function normalizeTelemetry(raw: Record<string, any> | undefined | null):
     minHeapKb: toNum(data.min_heap_kb),
     cableDisconnected: typeof data.cable_disconnected === "boolean" ? data.cable_disconnected : undefined,
     polarityReversed: typeof data.polarity_reversed === "boolean" ? data.polarity_reversed : undefined,
+    hvacOnline: typeof data.hvac_online === "boolean" ? data.hvac_online : undefined,
+    latencyMs: toNum(data.latency_ms),
     framingErrors: toNum(data.framing_errors),
     parityErrors: toNum(data.parity_errors),
+    fifoOverflows: toNum(data.fifo_overflows),
+    busStatus: toStr(data.bus_status),
+    baud: toNum(data.baud),
     profileMismatch: typeof data.profile_mismatch === "boolean" ? data.profile_mismatch : undefined,
     safeRecovery: typeof data.safe_recovery === "boolean" ? data.safe_recovery : undefined,
     unstableBoots: toNum(data.unstable_boots),
@@ -215,6 +251,9 @@ export function normalizeTelemetry(raw: Record<string, any> | undefined | null):
     compressorHz: toNum(data.compressor_frequency),
     wifiRssi: toNum(data.wifi_rssi) ?? toNum(data.initial_rssi),
     uptimeSeconds: toNum(data.uptime_s),
+    officialBuild,
+    isCommunity,
+    channel,
   };
 
   return {

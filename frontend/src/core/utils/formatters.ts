@@ -1,17 +1,23 @@
 /**
- * Format uptime seconds into human-readable compact duration (e.g. "3d 4h" or "2h 15m").
+ * Format uptime seconds into human-readable duration (e.g. "3d 4h 12m 30s" or "2h 15m 10s").
  */
 export function formatUptime(secondsStr: string | number | null | undefined): string | null {
   if (secondsStr === null || secondsStr === undefined || secondsStr === "" || secondsStr === "unavailable" || secondsStr === "unknown") return null;
-  const totalSecs = typeof secondsStr === "number" ? secondsStr : parseInt(String(secondsStr), 10);
-  if (isNaN(totalSecs)) return null;
-  const hrs = Math.floor(totalSecs / 3600);
+  const totalSecs = typeof secondsStr === "number" ? Math.floor(secondsStr) : parseInt(String(secondsStr), 10);
+  if (isNaN(totalSecs) || totalSecs < 0) return null;
+
+  const days = Math.floor(totalSecs / 86400);
+  const hrs = Math.floor((totalSecs % 86400) / 3600);
   const mins = Math.floor((totalSecs % 3600) / 60);
-  if (hrs > 24) {
-    const days = Math.floor(hrs / 24);
-    return `${days}d ${hrs % 24}h`;
-  }
-  return `${hrs}h ${mins}m`;
+  const secs = totalSecs % 60;
+
+  const parts: string[] = [];
+  if (days > 0) parts.push(`${days}d`);
+  if (hrs > 0 || days > 0) parts.push(`${hrs}h`);
+  if (mins > 0 || hrs > 0 || days > 0) parts.push(`${mins}m`);
+  parts.push(`${secs}s`);
+
+  return parts.join(" ");
 }
 
 /**

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { FleetNode } from "../types";
-import { getFriendlyBrand, formatWifiSignal, formatUptime } from "@/core/utils/formatters";
+import { getFriendlyBrand, formatWifiSignal, formatUptime, formatCommitSha } from "@/core/utils/formatters";
 
 export interface NodePresenter {
   displayVersion: string | undefined;
@@ -22,14 +22,11 @@ export function buildNodePresenter(node: FleetNode): NodePresenter {
       : `v${node.installed_version}`
     : undefined;
 
-  // Short 7-char commit hash
+  // Short 7-char commit hash (standardized leading digits)
   const commitHash =
     telem?.static?.commitHash ||
-    (rawAdv.commit && rawAdv.commit !== "unknown"
-      ? String(rawAdv.commit).slice(0, 7)
-      : rawAdv.git_commit && rawAdv.git_commit !== "unknown"
-      ? String(rawAdv.git_commit).slice(0, 7)
-      : undefined);
+    formatCommitSha(rawAdv.commit) ||
+    formatCommitSha(rawAdv.git_commit);
 
   // Friendly HVAC brand label
   const friendlyBrand = node.brand ? getFriendlyBrand(node.brand) : undefined;

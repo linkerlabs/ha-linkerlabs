@@ -233,3 +233,61 @@ export function formatBytes(bytes: number): string {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
 }
 
+/**
+ * Standardize Git commit SHA display across all telemetry sources.
+ * Universally returns the leading 7 hex digits (Git standard short SHA).
+ * Preserves the '-dirty' indicator if present (e.g. "a256932-dirty").
+ * Strips git decorations (branch prefixes like 'main@', git describe 'g' prefix).
+ */
+export function formatCommitSha(raw: unknown): string | undefined {
+  if (raw === null || raw === undefined) return undefined;
+  let str = String(raw).trim();
+  if (
+    !str ||
+    str === "unknown" ||
+    str === "None" ||
+    str === "—" ||
+    str === "null" ||
+    str === "undefined"
+  ) {
+    return undefined;
+  }
+
+  // 1. Detect and preserve -dirty flag
+  const isDirty = /-dirty$/i.test(str);
+  str = str.replace(/-dirty$/i, "");
+
+  // 2. Strip branch prefix if present (e.g. "main@a256932-dirty" -> "a256932")
+  if (str.includes("@")) {
+    str = str.split("@").pop() || str;
+  }
+
+  // 3. Strip git describe tag prefix if present (e.g. "v1.0.0-4-g1234567" -> "1234567")
+  const gitDescribeMatch = str.match(/-g([0-9a-fA-F]{7,40})/);
+  if (gitDescribeMatch) {
+    const sha = gitDescribeMatch[1].slice(0, 7).toLowerCase();
+    return isDirty ? `${sha}-dirty` : sha;
+  }
+
+  // 4. Strip leading 'g' if present in git describe short sha (e.g. "g1234567" -> "1234567")
+  if (/^g[0-9a-fA-F]{7,}$/i.test(str)) {
+    str = str.slice(1);
+  }
+
+  // 5. Extract leading hex digits (standard Git 7-char short SHA)
+  const hexMatch = str.match(/^[0-9a-fA-F]{7,}/);
+  if (hexMatch) {
+    const sha = hexMatch[0].slice(0, 7).toLowerCase();
+    return isDirty ? `${sha}-dirty` : sha;
+  }
+
+  // If already exactly a short hex string between 4 and 7 chars
+  if (/^[0-9a-fA-F]{4,7}$/.test(str)) {
+    const sha = str.toLowerCase();
+    return isDirty ? `${sha}-dirty` : sha;
+  }
+
+  return undefined;
+}
+
+

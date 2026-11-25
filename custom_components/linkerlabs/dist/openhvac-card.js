@@ -1,62 +1,62 @@
-var z, vr, ce, ut, Je, _r, Ge, yr, Nt, ht, wr, at = Symbol.for("pv"), et = {}, tt = [], Oa = /^m(i|n|o|s|text|space)$/, nt = Array.isArray, ot = tt.slice, de = Object.assign;
+var z, _r, ce, ut, Je, yr, Ge, wr, Ct, ht, kr, at = Symbol.for("pv"), et = {}, tt = [], ja = /^m(i|n|o|s|text|space)$/, nt = Array.isArray, ot = tt.slice, de = Object.assign;
 function be(e) {
   e && e.parentNode && e.remove();
 }
-function ae(e, r, a) {
+function ae(e, t, a) {
   var n, o, s, i = {}, l = arguments.length;
-  for (s in r) s == "key" ? n = r[s] : s == "ref" && typeof e != "function" ? o = r[s] : i[s] = r[s];
+  for (s in t) s == "key" ? n = t[s] : s == "ref" && typeof e != "function" ? o = t[s] : i[s] = t[s];
   return l > 2 && (i.children = l > 3 ? ot.call(arguments, 2) : a), ge(e, i, n, o, null);
 }
-function ja(e, r, a) {
+function Ia(e, t, a) {
   var n, o, s, i = de({}, e.props), l = arguments.length;
-  for (s in r) s == "key" ? n = r[s] : s == "ref" && typeof e.type != "function" ? o = r[s] : i[s] = r[s];
+  for (s in t) s == "key" ? n = t[s] : s == "ref" && typeof e.type != "function" ? o = t[s] : i[s] = t[s];
   return l > 2 && (i.children = l > 3 ? ot.call(arguments, 2) : a), ge(e.type, i, n !== void 0 ? n : e.key, o !== void 0 ? o : e.ref, null);
 }
-function ge(e, r, a, n, o) {
-  var s = { type: e, props: r, key: a, ref: n, __k: null, __: null, __b: 0, __e: null, __c: null, constructor: at, __v: o || ++vr, __i: -1, __u: 0 };
+function ge(e, t, a, n, o) {
+  var s = { type: e, props: t, key: a, ref: n, __k: null, __: null, __b: 0, __e: null, __c: null, constructor: at, __v: o || ++_r, __i: -1, __u: 0 };
   return !o && z.vnode && z.vnode(s), s;
 }
-function Ia() {
+function Ua() {
   return { current: null };
 }
 function B(e) {
   return e.children;
 }
-function re(e, r) {
-  this.props = e, this.context = r, this.__g = 0;
+function re(e, t) {
+  this.props = e, this.context = t, this.__g = 0;
 }
-function me(e, r) {
-  if (r == null) return e.__ && me(e.__, e.__i + 1);
-  for (var a; r < e.__k.length; r++) if ((a = e.__k[r]) && a.__e) return a.__e;
+function me(e, t) {
+  if (t == null) return e.__ && me(e.__, e.__i + 1);
+  for (var a; t < e.__k.length; t++) if ((a = e.__k[t]) && a.__e) return a.__e;
   return typeof e.type != "function" || e.props.__P ? null : me(e);
 }
-function Ua(e) {
-  var r, a = e.__v, n = a.__e, o = [], s = [], i = e.__P;
-  i && ((r = de({ constructor: at }, a)).__v = a.__v + 1, z.vnode && z.vnode(r), Ct(i, r, a, e.__n, i.namespaceURI, 32 & a.__u ? [n] : null, o, n || me(a), 32 & a.__u, s), r.__v = a.__v, r.__.__k[r.__i] = r, Mr(o, r, s), a.__ = a.__e = null, r.__e != n && kr(r));
+function qa(e) {
+  var t, a = e.__v, n = a.__e, o = [], s = [], i = e.__P;
+  i && ((t = de({ constructor: at }, a)).__v = a.__v + 1, z.vnode && z.vnode(t), St(i, t, a, e.__n, i.namespaceURI, 32 & a.__u ? [n] : null, o, n || me(a), 32 & a.__u, s), t.__v = a.__v, t.__.__k[t.__i] = t, $r(o, t, s), a.__ = a.__e = null, t.__e != n && Nr(t));
 }
-function kr(e) {
-  if ((e = e.__) && e.__c && !e.props.__P) return e.__e = null, e.__k.some(function(r) {
-    return r && (e.__e = r.__e);
-  }), kr(e);
+function Nr(e) {
+  if ((e = e.__) && e.__c && !e.props.__P) return e.__e = null, e.__k.some(function(t) {
+    return t && (e.__e = t.__e);
+  }), Nr(e);
 }
 function pt(e) {
-  (8 & e.__g || (e.__g |= 8, ce.push(e), Je++)) && ut == z.debounceRendering || ((ut = z.debounceRendering) || queueMicrotask)(Nr);
+  (8 & e.__g || (e.__g |= 8, ce.push(e), Je++)) && ut == z.debounceRendering || ((ut = z.debounceRendering) || queueMicrotask)(Cr);
 }
-function Nr() {
+function Cr() {
   try {
-    for (var e, r = 1; ce.length; ) ce.length > r && ce.sort(_r), e = ce.shift(), r = ce.length, 8 & e.__g && Ua(e);
+    for (var e, t = 1; ce.length; ) ce.length > t && ce.sort(yr), e = ce.shift(), t = ce.length, 8 & e.__g && qa(e);
   } finally {
-    (Je = ce.length) && (ut || queueMicrotask)(Nr);
+    (Je = ce.length) && (ut || queueMicrotask)(Cr);
   }
 }
-function Cr(e, r, a, n, o, s, i, l, c, d, m) {
-  var h, p, u, f, b, v, _ = n.__k || tt, y = r.length;
-  for (c = qa(a, r, _, c, y), h = 0; h < y; h++) (u = a.__k[h]) != null && (p = ~u.__i && _[u.__i] || et, u.__i = h, v = Ct(e, u, p, o, s, i, l, c, d, m), f = u.__e, (p.ref != u.ref || 8 & p.__u) && (p.ref && St(p.ref, null, u, p), u.ref && m.push(u.ref, u.__c || f, u)), b = b || f, 4 & u.__u ? (c = Sr(u, c, e, !p.__v), p.__e && (p.__e = null)) : typeof u.type == "function" && v !== void 0 ? c = v : f && (c = f.nextSibling), u.__u &= -21);
+function Sr(e, t, a, n, o, s, i, l, c, d, m) {
+  var h, p, u, f, b, v, _ = n.__k || tt, y = t.length;
+  for (c = Wa(a, t, _, c, y), h = 0; h < y; h++) (u = a.__k[h]) != null && (p = ~u.__i && _[u.__i] || et, u.__i = h, v = St(e, u, p, o, s, i, l, c, d, m), f = u.__e, (p.ref != u.ref || 8 & p.__u) && (p.ref && At(p.ref, null, u, p), u.ref && m.push(u.ref, u.__c || f, u)), b = b || f, 4 & u.__u ? (c = Ar(u, c, e, !p.__v), p.__e && (p.__e = null)) : typeof u.type == "function" && v !== void 0 ? c = v : f && (c = f.nextSibling), u.__u &= -21);
   return a.__e = b, c;
 }
-function qa(e, r, a, n, o) {
+function Wa(e, t, a, n, o) {
   var s, i, l, c, d, m, h, p, u, f = a.length, b = f, v = 0, _ = 0, y = e.__k = Array(o);
-  for (s = 0; s < o; s++) (i = r[s]) != null && typeof i != "boolean" && typeof i != "function" ? (typeof i != "object" || i.constructor === String ? i = y[s] = ge(null, i) : nt(i) ? i = y[s] = ge(B, { children: i }) : i.constructor === at && i.__b ? i = y[s] = ge(i.type, i.props, i.key, i.ref, i.__v) : y[s] = i, c = s + v, i.__ = e, i.__b = e.__b + 1, l = null, ~(d = i.__i = Wa(i, a, c, b)) && (b--, (l = a[d]) && (l.__u |= 2)), l && l.__v ? (i.__u |= 16, d == c - 1 ? v-- : d == c + 1 ? v++ : d != c && (d > c ? v-- : v++, _ = 1)) : (~d || (o > f ? v-- : o < f && v++), typeof i.type != "function" && (i.__u |= 4))) : y[s] = null;
+  for (s = 0; s < o; s++) (i = t[s]) != null && typeof i != "boolean" && typeof i != "function" ? (typeof i != "object" || i.constructor === String ? i = y[s] = ge(null, i) : nt(i) ? i = y[s] = ge(B, { children: i }) : i.constructor === at && i.__b ? i = y[s] = ge(i.type, i.props, i.key, i.ref, i.__v) : y[s] = i, c = s + v, i.__ = e, i.__b = e.__b + 1, l = null, ~(d = i.__i = Ka(i, a, c, b)) && (b--, (l = a[d]) && (l.__u |= 2)), l && l.__v ? (i.__u |= 16, d == c - 1 ? v-- : d == c + 1 ? v++ : d != c && (d > c ? v-- : v++, _ = 1)) : (~d || (o > f ? v-- : o < f && v++), typeof i.type != "function" && (i.__u |= 4))) : y[s] = null;
   if (_) {
     for (m = [], h = [], s = 0; s < o; s++) if ((i = y[s]) && 16 & i.__u) {
       for (v = 0, p = m.length; v < p; ) m[u = v + p >> 1] < i.__i ? v = u + 1 : p = u;
@@ -64,76 +64,76 @@ function qa(e, r, a, n, o) {
     }
     for (v = m.length; s--; ) h[s] && (h[s] == v ? v-- : y[s].__u |= 4);
   }
-  if (b) for (s = 0; s < f; s++) !(l = a[s]) || 2 & l.__u || (l.__e == n && (n = me(l)), At(l, l));
+  if (b) for (s = 0; s < f; s++) !(l = a[s]) || 2 & l.__u || (l.__e == n && (n = me(l)), Mt(l, l));
   return n;
 }
-function Sr(e, r, a, n) {
+function Ar(e, t, a, n) {
   var o, s, i, l;
   if (typeof e.type == "function") {
-    if (e.props.__P) return r;
-    if (o = e.__k) for (s = 0; s < o.length; s++) o[s] && (o[s].__ = e, r = Sr(o[s], r, a, !1));
-    return r;
+    if (e.props.__P) return t;
+    if (o = e.__k) for (s = 0; s < o.length; s++) o[s] && (o[s].__ = e, t = Ar(o[s], t, a, !1));
+    return t;
   }
-  for (r && !r.parentNode && (r = me(e)) && !r.parentNode && (r = null), i = e.__e, l = r; l && l.nodeType == 8; ) l = l.nextSibling;
-  for (i != l && (!n && a.moveBefore && i.parentNode ? a.moveBefore(i, r) : a.insertBefore(i, r || null)), r = i; (r = r && r.nextSibling) && r.nodeType == 8 && !r.data.startsWith("$s"); ) ;
-  return r;
+  for (t && !t.parentNode && (t = me(e)) && !t.parentNode && (t = null), i = e.__e, l = t; l && l.nodeType == 8; ) l = l.nextSibling;
+  for (i != l && (!n && a.moveBefore && i.parentNode ? a.moveBefore(i, t) : a.insertBefore(i, t || null)), t = i; (t = t && t.nextSibling) && t.nodeType == 8 && !t.data.startsWith("$s"); ) ;
+  return t;
 }
-function xe(e, r) {
-  return r = r || [], e != null && typeof e != "boolean" && (nt(e) ? e.some(function(a) {
-    xe(a, r);
-  }) : r.push(e)), r;
+function xe(e, t) {
+  return t = t || [], e != null && typeof e != "boolean" && (nt(e) ? e.some(function(a) {
+    xe(a, t);
+  }) : t.push(e)), t;
 }
-function Wa(e, r, a, n) {
-  var o, s = e.key, i = e.type, l = r[a], c = l && !(2 & l.__u);
+function Ka(e, t, a, n) {
+  var o, s = e.key, i = e.type, l = t[a], c = l && !(2 & l.__u);
   if (l === null && s == null || c && s == l.key && i == l.type) return a;
   if (n > (c ? 1 : 0)) {
-    for (o = a - 1; o >= 0; o--) if ((l = r[o]) && !(2 & l.__u) && s == l.key && i == l.type) return o;
-    for (o = a + 1; o < r.length; o++) if ((l = r[o]) && !(2 & l.__u) && s == l.key && i == l.type) return o;
+    for (o = a - 1; o >= 0; o--) if ((l = t[o]) && !(2 & l.__u) && s == l.key && i == l.type) return o;
+    for (o = a + 1; o < t.length; o++) if ((l = t[o]) && !(2 & l.__u) && s == l.key && i == l.type) return o;
   }
   return -1;
 }
-function Wt(e, r, a) {
-  a == null && (a = ""), r[0] == "-" ? e.setProperty(r, a) : e[r] = a;
+function Kt(e, t, a) {
+  a == null && (a = ""), t[0] == "-" ? e.setProperty(t, a) : e[t] = a;
 }
-function We(e, r, a, n, o) {
+function We(e, t, a, n, o) {
   var s, i;
-  if (r == "style") if (typeof a == "string") e.style.cssText = a;
+  if (t == "style") if (typeof a == "string") e.style.cssText = a;
   else {
-    if (typeof n == "string" && (e.style.cssText = n = ""), n) for (r in n) a && r in a || Wt(e.style, r);
-    if (a) for (r in a) n && a[r] == n[r] || Wt(e.style, r, a[r]);
+    if (typeof n == "string" && (e.style.cssText = n = ""), n) for (t in n) a && t in a || Kt(e.style, t);
+    if (a) for (t in a) n && a[t] == n[t] || Kt(e.style, t, a[t]);
   }
-  else if (r[0] == "o" && r[1] == "n") typeof a != "function" && (a = null), typeof n != "function" && (n = null), (e.__e || (e.__e = {}))[r] = a, a && n || (i = ht[r] || (ht[r] = Ka(r)), (e.__a || (e.__a = {}))[r] = Nt, s = r != (r = r.replace(yr, "$1")), (r = r.slice(2))[0] < "a" && (r = r.toLowerCase()), a ? e.addEventListener(r, i, s) : e.removeEventListener(r, i, s));
+  else if (t[0] == "o" && t[1] == "n") typeof a != "function" && (a = null), typeof n != "function" && (n = null), (e.__e || (e.__e = {}))[t] = a, a && n || (i = ht[t] || (ht[t] = Ga(t)), (e.__a || (e.__a = {}))[t] = Ct, s = t != (t = t.replace(wr, "$1")), (t = t.slice(2))[0] < "a" && (t = t.toLowerCase()), a ? e.addEventListener(t, i, s) : e.removeEventListener(t, i, s));
   else {
-    if (o == "http://www.w3.org/2000/svg") r = r.replace(/xlink(H|:h)/, "h").replace(/sName$/, "s");
-    else if (r != "width" && r != "height" && r != "href" && r != "list" && r != "form" && r != "tabIndex" && r != "download" && r != "rowSpan" && r != "colSpan" && r != "role" && r != "popover" && r in e) try {
-      return void (e[r] = a ?? "");
+    if (o == "http://www.w3.org/2000/svg") t = t.replace(/xlink(H|:h)/, "h").replace(/sName$/, "s");
+    else if (t != "width" && t != "height" && t != "href" && t != "list" && t != "form" && t != "tabIndex" && t != "download" && t != "rowSpan" && t != "colSpan" && t != "role" && t != "popover" && t in e) try {
+      return void (e[t] = a ?? "");
     } catch {
     }
     if (typeof a == "function") return;
-    a == null || a === !1 && r[4] != "-" ? e.removeAttribute(r) : e.setAttribute(r, r == "popover" && a == 1 ? "" : a);
+    a == null || a === !1 && t[4] != "-" ? e.removeAttribute(t) : e.setAttribute(t, t == "popover" && a == 1 ? "" : a);
   }
 }
-function Ka(e) {
-  return function(r) {
+function Ga(e) {
+  return function(t) {
     var a = this.__e;
     if (a) {
-      if (a = a[e], r[Ge] == null) r[Ge] = Nt++;
-      else if (r[Ge] < this.__a[e]) return;
-      return a(z.event ? z.event(r) : r);
+      if (a = a[e], t[Ge] == null) t[Ge] = Ct++;
+      else if (t[Ge] < this.__a[e]) return;
+      return a(z.event ? z.event(t) : t);
     }
   };
 }
-function Ct(e, r, a, n, o, s, i, l, c, d) {
-  var m, h, p, u, f, b, v, _, y, g, k, L, R, M, $, H, S, T, N = r.type;
-  if (r.constructor !== at) return null;
-  128 & a.__u && (c = 32 & a.__u, m = a.__c.__z) && (r.__u |= c, h = s = [], m.nodeType == 8 ? l = Ye(m, s) : s.push(m), l = s[0] || l), (m = z.__b) && m(r);
+function St(e, t, a, n, o, s, i, l, c, d) {
+  var m, h, p, u, f, b, v, _, y, g, k, L, R, M, $, H, S, T, N = t.type;
+  if (t.constructor !== at) return null;
+  128 & a.__u && (c = 32 & a.__u, m = a.__c.__z) && (t.__u |= c, h = s = [], m.nodeType == 8 ? l = Ye(m, s) : s.push(m), l = s[0] || l), (m = z.__b) && m(t);
   e: if (typeof N == "function") {
     p = i.length;
     try {
-      if (_ = r.props, y = (m = N.prototype) && m.render, g = (m = N.contextType) && n[m.__c], k = m ? g ? g.props.value : m.__ : n, (u = a.__c) ? (r.__c = u, 2 & u.__g && (u.__g |= 1)) : (y ? r.__c = u = new N(_, k) : (r.__c = u = new re(_, k), u.constructor = N, u.render = Ya), g && g.sub(u), u.state || (u.state = {}), u.__n = n, u.__g |= 8, u.__h = [], u.__k = []), y && (u.__s || (u.__s = u.state), N.getDerivedStateFromProps && (u.__s == u.state && (u.__s = de({}, u.__s)), de(u.__s, N.getDerivedStateFromProps(_, u.__s)))), f = u.props, b = u.state, u.__v = r, a.__c) {
-        if (_ !== f && y && !N.getDerivedStateFromProps && u.componentWillReceiveProps && u.componentWillReceiveProps(_, k), r.__v == a.__v && !(8 & u.__g) || !(4 & u.__g) && u.shouldComponentUpdate && u.shouldComponentUpdate(_, u.__s, k) === !1) {
-          r.__v != a.__v && (u.props = _, u.state = u.__s, u.__g &= -9), r.__e = a.__e, r.__k = a.__k, r.__k.some(function(A) {
-            A && (A.__ = r);
+      if (_ = t.props, y = (m = N.prototype) && m.render, g = (m = N.contextType) && n[m.__c], k = m ? g ? g.props.value : m.__ : n, (u = a.__c) ? (t.__c = u, 2 & u.__g && (u.__g |= 1)) : (y ? t.__c = u = new N(_, k) : (t.__c = u = new re(_, k), u.constructor = N, u.render = Xa), g && g.sub(u), u.state || (u.state = {}), u.__n = n, u.__g |= 8, u.__h = [], u.__k = []), y && (u.__s || (u.__s = u.state), N.getDerivedStateFromProps && (u.__s == u.state && (u.__s = de({}, u.__s)), de(u.__s, N.getDerivedStateFromProps(_, u.__s)))), f = u.props, b = u.state, u.__v = t, a.__c) {
+        if (_ !== f && y && !N.getDerivedStateFromProps && u.componentWillReceiveProps && u.componentWillReceiveProps(_, k), t.__v == a.__v && !(8 & u.__g) || !(4 & u.__g) && u.shouldComponentUpdate && u.shouldComponentUpdate(_, u.__s, k) === !1) {
+          t.__v != a.__v && (u.props = _, u.state = u.__s, u.__g &= -9), t.__e = a.__e, t.__k = a.__k, t.__k.some(function(A) {
+            A && (A.__ = t);
           }), tt.push.apply(u.__h, u.__k), u.__k = [], u.__h.length && i.push(u), l = me(a);
           break e;
         }
@@ -143,14 +143,14 @@ function Ct(e, r, a, n, o, s, i, l, c, d) {
       } else y && !N.getDerivedStateFromProps && u.componentWillMount && u.componentWillMount(), y && u.componentDidMount && u.__h.push(u.componentDidMount);
       u.context = k, u.props = _, u.__P = e, u.__g &= -5, L = z.__r, R = y ? 25 : 0;
       do
-        u.__g &= -9, L && L(r), m = u.render(u.props, u.state = u.__s, u.context);
+        u.__g &= -9, L && L(t), m = u.render(u.props, u.state = u.__s, u.context);
       while (8 & u.__g && ++R < 25);
       y && (tt.push.apply(u.__h, u.__k), u.__k = []), u.state = u.__s, u.getChildContext && (n = de({}, n, u.getChildContext())), y && a.__c && u.getSnapshotBeforeUpdate && (v = u.getSnapshotBeforeUpdate(f, b)), M = m && m.type === B && m.key == null ? m.props.children : m, _.__P && (m = l, o = (e = _.__P).namespaceURI, c = s = null, a.props && a.props.__P != e && (a.__k.some(function(A) {
-        A && At(A, A);
-      }), a.__k = null), l = a.__k ? me(a, 0) : null), l = Cr(e, nt(M) ? M : [M], r, a, n, o, s, i, l, c, d), _.__P && (r.__e = null, l = m), r.__u &= -161, h && h.some(be), u.__h.length && i.push(u), 1 & u.__g && (u.__g &= -4);
+        A && Mt(A, A);
+      }), a.__k = null), l = a.__k ? me(a, 0) : null), l = Sr(e, nt(M) ? M : [M], t, a, n, o, s, i, l, c, d), _.__P && (t.__e = null, l = m), t.__u &= -161, h && h.some(be), u.__h.length && i.push(u), 1 & u.__g && (u.__g &= -4);
     } catch (A) {
-      if (i.length = p, r.__v = null, c || s) if (A && A.then) {
-        if (r.__u |= 128 | c, s) {
+      if (i.length = p, t.__v = null, c || s) if (A && A.then) {
+        if (t.__u |= 128 | c, s) {
           for (~(S = s.indexOf(l || void 0)) || (S = s.length); (T = s[S - 1]) && T.nodeType == 8; ) S--;
           for (; S < s.length; S++) if (T = s[S]) if (s[S] = null, $) {
             if (T == H) break;
@@ -163,29 +163,29 @@ function Ct(e, r, a, n, o, s, i, l, c, d) {
           for (; l && l.nodeType == 8 && l.nextSibling; ) l = l.nextSibling;
           $ = l;
         }
-        (m = Ye($ = r.__c.__z || (r.__c.__z = $))) ? (r.__e = $, l = m) : r.__e = l, l = l && l.nextSibling;
+        (m = Ye($ = t.__c.__z || (t.__c.__z = $))) ? (t.__e = $, l = m) : t.__e = l, l = l && l.nextSibling;
       } else s && s.some(be);
-      else r.__e = a.__e;
-      r.__k || (r.__k = a.__k || []), A && A.then || Ar(r), z.__e(A, r, a);
+      else t.__e = a.__e;
+      t.__k || (t.__k = a.__k || []), A && A.then || Mr(t), z.__e(A, t, a);
     }
-  } else l = r.__e = Ga(a.__e, r, a, n, o, s, i, c, d, e);
-  return (m = z.diffed) && m(r), l;
+  } else l = t.__e = Ya(a.__e, t, a, n, o, s, i, c, d, e);
+  return (m = z.diffed) && m(t), l;
 }
-function Ye(e, r) {
+function Ye(e, t) {
   if (e && e.nodeType == 8 && e.data.startsWith("$s")) for (var a = 1; e = e.nextSibling; ) {
     if (e.nodeType == 8) {
       if (e.data.startsWith("$s")) a++;
       else if (e.data.startsWith("/$s") && !--a) return e;
     }
-    r && r.push(e);
+    t && t.push(e);
   }
 }
-function Ar(e) {
-  e && (e.__c && (e.__c.__g |= 4), e.__k && e.__k.some(Ar));
+function Mr(e) {
+  e && (e.__c && (e.__c.__g |= 4), e.__k && e.__k.some(Mr));
 }
-function Mr(e, r, a) {
-  for (var n = 0; n < a.length; ) St(a[n++], a[n++], a[n++]);
-  z.__c && z.__c(r, e), e.some(function(o) {
+function $r(e, t, a) {
+  for (var n = 0; n < a.length; ) At(a[n++], a[n++], a[n++]);
+  z.__c && z.__c(t, e), e.some(function(o) {
     try {
       e = o.__h, o.__h = [], e.some(function(s) {
         s.call(o);
@@ -195,8 +195,8 @@ function Mr(e, r, a) {
     }
   });
 }
-function Ga(e, r, a, n, o, s, i, l, c, d) {
-  var m, h, p, u, f, b, v, _, y = a.props || et, g = r.props, k = r.type;
+function Ya(e, t, a, n, o, s, i, l, c, d) {
+  var m, h, p, u, f, b, v, _, y = a.props || et, g = t.props, k = t.type;
   if (k == "svg" ? o = "http://www.w3.org/2000/svg" : k == "math" ? o = "http://www.w3.org/1998/Math/MathML" : o || (o = "http://www.w3.org/1999/xhtml"), s) {
     for (m = 0; m < s.length; m++) if ((f = s[m]) && (k ? f.localName == k : f.nodeType == 3)) {
       e = f, s[m] = null;
@@ -205,50 +205,50 @@ function Ga(e, r, a, n, o, s, i, l, c, d) {
   }
   if (!e) {
     if (_ = d.ownerDocument || document, !k) return _.createTextNode(g);
-    e = _.createElementNS(o, k, g.is ? g : d), l && (z.__m && z.__m(r, s), l = !1), s = null;
+    e = _.createElementNS(o, k, g.is ? g : d), l && (z.__m && z.__m(t, s), l = !1), s = null;
   }
   if (k) {
     if (d = k == "template" && e.content || e, s = k == "textarea" && g.defaultValue != null ? null : s && ot.call(d.childNodes), !l && s) for (y = {}, m = 0; m < e.attributes.length; m++) y[(f = e.attributes[m]).name] = f.value;
     for (m in y) f = y[m], m == "dangerouslySetInnerHTML" ? p = f : m == "children" || m in g || m == "value" && "defaultValue" in g || m == "checked" && "defaultChecked" in g || We(e, m, null, f, o);
     for (m in g) f = g[m], m == "children" ? u = f : m == "dangerouslySetInnerHTML" ? h = f : m == "value" ? b = f : m == "checked" ? v = f : l && typeof f != "function" || y[m] === f || We(e, m, f, y[m], o);
-    h ? (l || p && (h.__html == p.__html || h.__html == e.innerHTML) || (e.innerHTML = h.__html), r.__k = []) : (p && (e.textContent = ""), (k == "foreignObject" || o == "http://www.w3.org/1998/Math/MathML" && Oa.test(k)) && (o = "http://www.w3.org/1999/xhtml"), Cr(d, nt(u) ? u : [u], r, a, n, o, s, i, s ? s[0] : a.__k && me(a, 0), l, c), s && s.some(be)), l && k != "textarea" || (m = "value", k == "progress" && b == null ? e.removeAttribute(m) : b == null || b === e[m] && (k != "progress" || b) || We(e, m, b, y[m], o), m = "checked", v != null && v != e[m] && We(e, m, v, y[m], o));
+    h ? (l || p && (h.__html == p.__html || h.__html == e.innerHTML) || (e.innerHTML = h.__html), t.__k = []) : (p && (e.textContent = ""), (k == "foreignObject" || o == "http://www.w3.org/1998/Math/MathML" && ja.test(k)) && (o = "http://www.w3.org/1999/xhtml"), Sr(d, nt(u) ? u : [u], t, a, n, o, s, i, s ? s[0] : a.__k && me(a, 0), l, c), s && s.some(be)), l && k != "textarea" || (m = "value", k == "progress" && b == null ? e.removeAttribute(m) : b == null || b === e[m] && (k != "progress" || b) || We(e, m, b, y[m], o), m = "checked", v != null && v != e[m] && We(e, m, v, y[m], o));
   } else y === g || l && e.data == g || (e.data = g);
   return e;
 }
-function St(e, r, a, n) {
+function At(e, t, a, n) {
   try {
-    typeof e == "function" ? r ? r.__x = e(r) || 1 : n && (n = n.__c || n.__e) && (r = n.__x) && (n.__x = null, typeof r == "function" ? r() : e(null)) : e.current = r;
+    typeof e == "function" ? t ? t.__x = e(t) || 1 : n && (n = n.__c || n.__e) && (t = n.__x) && (n.__x = null, typeof t == "function" ? t() : e(null)) : e.current = t;
   } catch (o) {
     z.__e(o, a);
   }
 }
-function At(e, r, a) {
+function Mt(e, t, a) {
   var n, o, s, i;
-  if (z.unmount && z.unmount(e), !(n = e.ref) || n.current && n.current != e.__e || St(n, null, r, e), n = e.__c) {
+  if (z.unmount && z.unmount(e), !(n = e.ref) || n.current && n.current != e.__e || At(n, null, t, e), n = e.__c) {
     if (n.componentWillUnmount) try {
       n.componentWillUnmount();
     } catch (l) {
-      z.__e(l, r);
+      z.__e(l, t);
     }
     n.__P = n.__n = null;
   }
-  if (n = e.__k) for (i = 0; i < n.length; i++) n[i] && At(n[i], r, typeof e.type != "function" || a && !e.props.__P);
+  if (n = e.__k) for (i = 0; i < n.length; i++) n[i] && Mt(n[i], t, typeof e.type != "function" || a && !e.props.__P);
   !a && (n = e.__c) && (n = n.__z) && (o = Ye(n, s = [])) && (n == e.__e && s.some(be), be(o), be(n)), a || be(e.__e), e.__e = e.__c = e.__ = null;
 }
-function Ya(e, r, a) {
+function Xa(e, t, a) {
   return this.constructor(e, a);
 }
-function Mt(e, r) {
+function $t(e, t) {
   var a, n, o, s;
-  z.__ && z.__(e, r), r.nodeType == 9 && (r = r.documentElement), n = (a = e && 32 & e.__u) ? null : r.__k, r.__k = ge(B, { children: [e] }), o = [], s = [], Ct(r, r.__k, n || et, et, r.namespaceURI, n ? null : r.firstChild ? ot.call(r.childNodes) : null, o, n ? n.__e : r.firstChild, a, s), Mr(o, r.__k, s), r.__k.props.children = null;
+  z.__ && z.__(e, t), t.nodeType == 9 && (t = t.documentElement), n = (a = e && 32 & e.__u) ? null : t.__k, t.__k = ge(B, { children: [e] }), o = [], s = [], St(t, t.__k, n || et, et, t.namespaceURI, n ? null : t.firstChild ? ot.call(t.childNodes) : null, o, n ? n.__e : t.firstChild, a, s), $r(o, t.__k, s), t.__k.props.children = null;
 }
-function Xa(e, r) {
-  e && typeof e == "object" && (e.__u |= 32), Mt(e, r);
+function Qa(e, t) {
+  e && typeof e == "object" && (e.__u |= 32), $t(e, t);
 }
 function st(e) {
-  function r(a) {
+  function t(a) {
     var n, o;
-    return this.getChildContext || (n = /* @__PURE__ */ new Set(), (o = {})[r.__c] = this, this.getChildContext = function() {
+    return this.getChildContext || (n = /* @__PURE__ */ new Set(), (o = {})[t.__c] = this, this.getChildContext = function() {
       return o;
     }, this.shouldComponentUpdate = function(s) {
       this.props.value != s.value && n.forEach(function(i) {
@@ -262,18 +262,18 @@ function st(e) {
       };
     }), a.children;
   }
-  return r.__c = "__cC" + wr++, r.__ = e, r.Provider = (r.Consumer = function(a, n) {
+  return t.__c = "__cC" + kr++, t.__ = e, t.Provider = (t.Consumer = function(a, n) {
     return a.children(n);
-  }).contextType = r, r;
+  }).contextType = t, t;
 }
-function Qa(e) {
+function Za(e) {
   return e.children;
 }
-function Za(e, r) {
-  return ge(Qa, { __P: r, children: e });
+function Ja(e, t) {
+  return ge(Za, { __P: t, children: e });
 }
-z = { __e: function(e, r, a, n) {
-  for (var o, s, i; r = r.__; ) if ((o = r.__c) && !(1 & o.__g)) {
+z = { __e: function(e, t, a, n) {
+  for (var o, s, i; t = t.__; ) if ((o = t.__c) && !(1 & o.__g)) {
     o.__g |= 4;
     try {
       if ((i = (s = o.constructor) && s.getDerivedStateFromError) && o.setState(s.getDerivedStateFromError(e)), o.componentDidCatch && (o.componentDidCatch(e, n || {}), i = 1), i && 8 & o.__g) return void (o.__g |= 2);
@@ -282,34 +282,34 @@ z = { __e: function(e, r, a, n) {
     }
   }
   throw Je = 0, e;
-} }, vr = 0, re.prototype.setState = function(e, r) {
+} }, _r = 0, re.prototype.setState = function(e, t) {
   var a = this.__s;
-  a && a != this.state || (a = this.__s = de({}, this.state)), typeof e == "function" && (e = e(de({}, a), this.props)), e && (de(a, e), this.__v && (r && this.__k.push(r), pt(this)));
+  a && a != this.state || (a = this.__s = de({}, this.state)), typeof e == "function" && (e = e(de({}, a), this.props)), e && (de(a, e), this.__v && (t && this.__k.push(t), pt(this)));
 }, re.prototype.forceUpdate = function(e) {
   this.__v && (this.__g |= 4, e && this.__h.push(e), pt(this));
-}, re.prototype.render = B, ce = [], Je = 0, _r = function(e, r) {
-  return e.__v.__b - r.__v.__b;
-}, Ge = Symbol(), yr = /(PointerCapture)$|Capture$/i, Nt = 0, ht = {}, wr = 0;
-var Ja = Symbol.for("pv"), en = 0;
-function t(e, r, a, n, o, s) {
-  r || (r = {});
-  var i, l, c = r;
-  if ("ref" in c && typeof e != "function") for (l in c = {}, r) l == "ref" ? i = r[l] : c[l] = r[l];
-  var d = { type: e, props: c, key: a, ref: i, __k: null, __: null, __b: 0, __e: null, __c: null, constructor: Ja, __v: --en, __i: -1, __u: 0 };
+}, re.prototype.render = B, ce = [], Je = 0, yr = function(e, t) {
+  return e.__v.__b - t.__v.__b;
+}, Ge = Symbol(), wr = /(PointerCapture)$|Capture$/i, Ct = 0, ht = {}, kr = 0;
+var en = Symbol.for("pv"), tn = 0;
+function r(e, t, a, n, o, s) {
+  t || (t = {});
+  var i, l, c = t;
+  if ("ref" in c && typeof e != "function") for (l in c = {}, t) l == "ref" ? i = t[l] : c[l] = t[l];
+  var d = { type: e, props: c, key: a, ref: i, __k: null, __: null, __b: 0, __e: null, __c: null, constructor: en, __v: --tn, __i: -1, __u: 0 };
   return z.vnode && z.vnode(d), d;
 }
-var ue, I, dt, Kt, ft = Object.is, Ce = 0, $r = [], bt = [], j = z, Gt = j.__b, Yt = j.__r, Xt = j.diffed, Qt = j.__c, Zt = j.unmount, Jt = j.__;
-function Me(e, r) {
-  j.__h && j.__h(I, e, Ce || r), Ce = 0;
+var ue, I, dt, Gt, ft = Object.is, Ce = 0, Tr = [], bt = [], j = z, Yt = j.__b, Xt = j.__r, Qt = j.diffed, Zt = j.__c, Jt = j.unmount, er = j.__;
+function Me(e, t) {
+  j.__h && j.__h(I, e, Ce || t), Ce = 0;
   var a = I.__H || (I.__H = { __: [], __h: [] });
   return e >= a.__.length && a.__.push({}), a.__[e];
 }
 function D(e) {
-  return Ce = 1, $t(Dr, e);
+  return Ce = 1, Tt(Rr, e);
 }
-function $t(e, r, a) {
+function Tt(e, t, a) {
   var n = Me(ue++, 2);
-  if (n.t = e, !n.__c && (n.__ = [a ? a(r) : Dr(void 0, r), function(s) {
+  if (n.t = e, !n.__c && (n.__ = [a ? a(t) : Rr(void 0, t), function(s) {
     var i = (n.__N || n.__)[0], l = n.t(i, s);
     ft(i, l) || (n.__N = [l, n.__[1]], n.__c.setState({}));
   }], n.__c = I, !I.__f)) {
@@ -330,58 +330,58 @@ function $t(e, r, a) {
   }
   return n.__;
 }
-function X(e, r) {
+function X(e, t) {
   var a = Me(ue++, 3);
-  !j.__s && Tt(a.__H, r) && (a.__P = !0, a.__ = e, a.u = r, I.__H.__h.push(a));
+  !j.__s && Ft(a.__H, t) && (a.__P = !0, a.__ = e, a.u = t, I.__H.__h.push(a));
 }
-function He(e, r) {
+function He(e, t) {
   var a = Me(ue++, 4);
-  !j.__s && Tt(a.__H, r) && (a.__P = !1, a.__ = e, a.u = r, I.__h.push(a));
+  !j.__s && Ft(a.__H, t) && (a.__P = !1, a.__ = e, a.u = t, I.__h.push(a));
 }
 function ne(e) {
   return Ce = 5, te(function() {
     return { current: e };
   }, []);
 }
-function Tr(e, r, a) {
+function Fr(e, t, a) {
   Ce = 6, He(function() {
     if (typeof e == "function") {
-      var n = e(r());
+      var n = e(t());
       return function() {
         e(null), typeof n == "function" && n();
       };
     }
-    if (e) return e.current = r(), function() {
+    if (e) return e.current = t(), function() {
       return e.current = null;
     };
   }, a == null ? a : a.concat(e));
 }
-function te(e, r) {
+function te(e, t) {
   var a = Me(ue++, 7);
-  return Tt(a.__H, r) && (a.__ = e(), a.__H = r), a.__;
+  return Ft(a.__H, t) && (a.__ = e(), a.__H = t), a.__;
 }
-function Y(e, r) {
+function Y(e, t) {
   return Ce = 8, te(function() {
     return e;
-  }, r);
+  }, t);
 }
 function ie(e) {
-  var r = I.context[e.__c], a = Me(ue++, 9);
-  return a.c = e, r ? (a.__ == null && (a.__ = !0, r.sub(I)), r.props.value) : e.__;
+  var t = I.context[e.__c], a = Me(ue++, 9);
+  return a.c = e, t ? (a.__ == null && (a.__ = !0, t.sub(I)), t.props.value) : e.__;
 }
-function Fr(e, r) {
-  j.useDebugValue && j.useDebugValue(r ? r(e) : e);
+function Lr(e, t) {
+  j.useDebugValue && j.useDebugValue(t ? t(e) : e);
 }
-function Lr() {
+function Dr() {
   var e = Me(ue++, 11);
   if (!e.__) {
-    for (var r = I.__v; !r.__m && r.__; ) r = r.__;
-    var a = r.__m || (r.__m = [0, 0]);
+    for (var t = I.__v; !t.__m && t.__; ) t = t.__;
+    var a = t.__m || (t.__m = [0, 0]);
     e.__ = "P" + a[0] + "-" + a[1]++;
   }
   return e.__;
 }
-function tn() {
+function rn() {
   var e;
   do {
     for (; e = bt.shift(); ) try {
@@ -389,34 +389,34 @@ function tn() {
     } catch (a) {
       j.__e(a, { __: (e = e.__P) && e.__v });
     }
-    for (; e = $r.shift(); ) {
-      var r = e.__H;
-      if (e.__P && r) try {
-        r.__h.some(ze), r.__h.some(gt), r.__h = [];
+    for (; e = Tr.shift(); ) {
+      var t = e.__H;
+      if (e.__P && t) try {
+        t.__h.some(ze), t.__h.some(gt), t.__h = [];
       } catch (a) {
-        r.__h = [], j.__e(a, e.__v);
+        t.__h = [], j.__e(a, e.__v);
       }
     }
   } while (bt.length);
 }
 j.__b = function(e) {
-  I = null, Gt && Gt(e);
-}, j.__ = function(e, r) {
-  e && r.__k && r.__k.__m && (e.__m = r.__k.__m), Jt && Jt(e, r);
+  I = null, Yt && Yt(e);
+}, j.__ = function(e, t) {
+  e && t.__k && t.__k.__m && (e.__m = t.__k.__m), er && er(e, t);
 }, j.__r = function(e) {
-  Yt && Yt(e), ue = 0;
-  var r = (I = e.__c).__H;
-  r && (dt == I ? I.__h = [] : (r.__h.some(ze), r.__h.some(gt), ue = 0), r.__h = [], r.__.some(function(a) {
+  Xt && Xt(e), ue = 0;
+  var t = (I = e.__c).__H;
+  t && (dt == I ? I.__h = [] : (t.__h.some(ze), t.__h.some(gt), ue = 0), t.__h = [], t.__.some(function(a) {
     a.__N && (a.__ = a.__N), a.u = a.__N = void 0;
   })), dt = I;
 }, j.diffed = function(e) {
-  Xt && Xt(e);
-  var r = e.__c;
-  r && r.__H && (r.__H.__h.length && tr($r.push(r)), r.__H.__.some(function(a) {
+  Qt && Qt(e);
+  var t = e.__c;
+  t && t.__H && (t.__H.__h.length && rr(Tr.push(t)), t.__H.__.some(function(a) {
     a.u && (a.__H = a.u);
   })), dt = I = null;
-}, j.__c = function(e, r) {
-  r.some(function(a) {
+}, j.__c = function(e, t) {
+  t.some(function(a) {
     try {
       a.__h.some(ze), a.__h = a.__h.filter(function(n) {
         return !n.__ || gt(n);
@@ -426,10 +426,10 @@ j.__b = function(e) {
         throw n;
       }];
     }
-  }), Qt && Qt(e, r);
+  }), Zt && Zt(e, t);
 }, j.unmount = function(e) {
-  Zt && Zt(e);
-  var r, a, n = e.__c;
+  Jt && Jt(e);
+  var t, a, n = e.__c;
   n && n.__H && (n.__H.__.some(function(o) {
     try {
       if (o.__P && o.__c) {
@@ -437,105 +437,105 @@ j.__b = function(e) {
           for (a = e.__; a && (!a.__c || !a.__c.__P); ) a = a.__;
           a = a && a.__c;
         }
-        o.__P = a, tr(bt.push(o));
+        o.__P = a, rr(bt.push(o));
       } else ze(o);
     } catch (s) {
-      r = s;
+      t = s;
     }
-  }), n.__H = void 0, r && j.__e(r, n.__v));
+  }), n.__H = void 0, t && j.__e(t, n.__v));
 };
-var er = typeof requestAnimationFrame == "function";
-function rn(e) {
-  var r, a = function() {
-    clearTimeout(n), er && cancelAnimationFrame(r), setTimeout(e);
+var tr = typeof requestAnimationFrame == "function";
+function an(e) {
+  var t, a = function() {
+    clearTimeout(n), tr && cancelAnimationFrame(t), setTimeout(e);
   }, n = setTimeout(a, 35);
-  er && (r = requestAnimationFrame(a));
+  tr && (t = requestAnimationFrame(a));
 }
-function tr(e) {
-  e != 1 && Kt == j.requestAnimationFrame || ((Kt = j.requestAnimationFrame) || rn)(tn);
+function rr(e) {
+  e != 1 && Gt == j.requestAnimationFrame || ((Gt = j.requestAnimationFrame) || an)(rn);
 }
 function ze(e) {
-  var r = I, a = e.__c;
-  typeof a == "function" && (e.__c = void 0, a()), I = r;
+  var t = I, a = e.__c;
+  typeof a == "function" && (e.__c = void 0, a()), I = t;
 }
 function gt(e) {
-  var r = I;
-  e.__c = e.__(), I = r;
+  var t = I;
+  e.__c = e.__(), I = t;
 }
-function Tt(e, r) {
-  return !e || e.length != r.length || r.some(function(a, n) {
+function Ft(e, t) {
+  return !e || e.length != t.length || t.some(function(a, n) {
     return !ft(a, e[n]);
   });
 }
-function Dr(e, r) {
-  return typeof r == "function" ? r(e) : r;
+function Rr(e, t) {
+  return typeof t == "function" ? t(e) : t;
 }
-var rr = function(e, r, a) {
-  return e == null ? null : xe(xe(e).map(r.bind(a)));
-}, an = { map: rr, forEach: rr, count: function(e) {
+var ar = function(e, t, a) {
+  return e == null ? null : xe(xe(e).map(t.bind(a)));
+}, nn = { map: ar, forEach: ar, count: function(e) {
   return e ? xe(e).length : 0;
 }, only: function(e) {
-  var r = xe(e);
-  if (r.length != 1) throw "Children.only";
-  return r[0];
+  var t = xe(e);
+  if (t.length != 1) throw "Children.only";
+  return t[0];
 }, toArray: xe }, rt = Object.assign;
-function xt(e, r) {
-  for (var a in e) if (a != "__source" && e[a] !== r[a]) return !0;
-  for (var n in r) if (n != "__source" && !(n in e)) return !0;
+function xt(e, t) {
+  for (var a in e) if (a != "__source" && e[a] !== t[a]) return !0;
+  for (var n in t) if (n != "__source" && !(n in e)) return !0;
   return !1;
 }
-var nn = /^(-|f[lo].*[^se]$|g.{5,}[^ps]$|z|o[pr]|(W.{5})?[lL]i.*(t|mp)$|an|(bo|s).{4}Im|sca|m.{6}[ds]|ta|c.*[st]$|wido|ini|asp|fill|st)/;
-function on() {
-  function e(r, a) {
-    this.props = r, this.context = a;
+var on = /^(-|f[lo].*[^se]$|g.{5,}[^ps]$|z|o[pr]|(W.{5})?[lL]i.*(t|mp)$|an|(bo|s).{4}Im|sca|m.{6}[ds]|ta|c.*[st]$|wido|ini|asp|fill|st)/;
+function sn() {
+  function e(t, a) {
+    this.props = t, this.context = a;
   }
-  return (e.prototype = new re()).isPureReactComponent = !0, e.prototype.shouldComponentUpdate = function(r, a) {
-    return xt(this.props, r) || xt(this.state, a);
+  return (e.prototype = new re()).isPureReactComponent = !0, e.prototype.shouldComponentUpdate = function(t, a) {
+    return xt(this.props, t) || xt(this.state, a);
   }, e;
 }
-var sn = /* @__PURE__ */ on(), ln = Symbol.for("react.forward_ref");
+var ln = /* @__PURE__ */ sn(), cn = Symbol.for("react.forward_ref");
 function G(e) {
-  function r(a) {
+  function t(a) {
     var n = rt({}, a);
     return delete n.ref, e(n, a.ref || null);
   }
-  return r.$$typeof = ln, r.render = e, r.prototype.isReactComponent = !0, r.displayName = "ForwardRef(" + (e.displayName || e.name) + ")", r;
-}
-function Rr(e) {
-  e();
+  return t.$$typeof = cn, t.render = e, t.prototype.isReactComponent = !0, t.displayName = "ForwardRef(" + (e.displayName || e.name) + ")", t;
 }
 function Vr(e) {
+  e();
+}
+function zr(e) {
   return e;
 }
-function zr() {
-  return [!1, Rr];
+function Pr() {
+  return [!1, Vr];
 }
-var Pr = He;
-function cn(e) {
-  var r = ne(e);
-  return r.current = e, function() {
-    return r.current.apply(void 0, arguments);
+var Hr = He;
+function dn(e) {
+  var t = ne(e);
+  return t.current = e, function() {
+    return t.current.apply(void 0, arguments);
   };
 }
-function dn(e, r) {
+function mn(e, t) {
   function a(o) {
     var s = this.props.ref;
-    return s != o.ref && s && (typeof s == "function" ? s(null) : s.current = null), r ? !r(this.props, o) || s != o.ref : xt(this.props, o);
+    return s != o.ref && s && (typeof s == "function" ? s(null) : s.current = null), t ? !t(this.props, o) || s != o.ref : xt(this.props, o);
   }
   function n(o) {
     return this.shouldComponentUpdate = a, ae(e, o);
   }
   return n.displayName = "Memo(" + (e.displayName || e.name) + ")", n.prototype.isReactComponent = !0, n.type = e, n;
 }
-function Hr(e, r) {
-  var a = Za(e, r);
-  return a.containerInfo = r, a;
+function Br(e, t) {
+  var a = Ja(e, t);
+  return a.containerInfo = t, a;
 }
-var ke, Xe, ar, Br = Symbol.for("react.element"), mn = /^(?:accent|alignment|arabic|baseline|cap|clip(?!PathU)|color|dominant|fill|flood|font|glyph(?!R)|horiz|image(?!S)|letter|lighting|marker(?!H|W|U)|overline|paint|pointer|shape|stop|strikethrough|stroke|text(?!L)|transform|underline|unicode|units|v|vector|vert|word|writing|x(?!C))[A-Z]/, un = /[A-Z0-9]/g, hn = typeof document < "u", Er = /* @__PURE__ */ jr(function(e, r, a) {
-  var n = z.__s || Xe ? (a || r)() : r(), o = D({ t: { __: n, u: r } }), s = o[0].t, i = o[1];
+var ke, Xe, nr, Er = Symbol.for("react.element"), un = /^(?:accent|alignment|arabic|baseline|cap|clip(?!PathU)|color|dominant|fill|flood|font|glyph(?!R)|horiz|image(?!S)|letter|lighting|marker(?!H|W|U)|overline|paint|pointer|shape|stop|strikethrough|stroke|text(?!L)|transform|underline|unicode|units|v|vector|vert|word|writing|x(?!C))[A-Z]/, hn = /[A-Z0-9]/g, pn = typeof document < "u", Or = /* @__PURE__ */ Ir(function(e, t, a) {
+  var n = z.__s || Xe ? (a || t)() : t(), o = D({ t: { __: n, u: t } }), s = o[0].t, i = o[1];
   return He(function() {
-    s.__ = n, s.u = r, mt(s) && i({ t: s });
-  }, [e, n, r]), X(function() {
+    s.__ = n, s.u = t, mt(s) && i({ t: s });
+  }, [e, n, t]), X(function() {
     return mt(s) && i({ t: s }), e(function() {
       mt(s) && i({ t: s });
     });
@@ -548,40 +548,40 @@ function mt(e) {
     return !0;
   }
 }
-var pn = function(e) {
+var fn = function(e) {
   return /fil|che|rad/.test(e);
 };
-function Or(e, r, a) {
-  return r.__k == null && (r.textContent = ""), Mt(e, r), typeof a == "function" && a(), e ? e.__c : null;
+function jr(e, t, a) {
+  return t.__k == null && (t.textContent = ""), $t(e, t), typeof a == "function" && a(), e ? e.__c : null;
 }
-function fn(e, r, a) {
-  return Xa(e, r), typeof a == "function" && a(), e ? e.__c : null;
+function bn(e, t, a) {
+  return Qa(e, t), typeof a == "function" && a(), e ? e.__c : null;
 }
 re.prototype.isReactComponent = !0, ["componentWillMount", "componentWillReceiveProps", "componentWillUpdate"].forEach(function(e) {
   Object.defineProperty(re.prototype, e, { configurable: !0, get: function() {
     return this["UNSAFE_" + e];
-  }, set: function(r) {
-    Object.defineProperty(this, e, { configurable: !0, writable: !0, value: r });
+  }, set: function(t) {
+    Object.defineProperty(this, e, { configurable: !0, writable: !0, value: t });
   } });
 });
-var nr = z.event;
+var or = z.event;
 z.event = function(e) {
-  return nr && (e = nr(e)), e.persist = function() {
+  return or && (e = or(e)), e.persist = function() {
   }, e.isPropagationStopped = function() {
     return this.cancelBubble;
   }, e.isDefaultPrevented = function() {
     return this.defaultPrevented;
   }, e.nativeEvent = e;
 };
-var bn = { configurable: !0, get: function() {
+var gn = { configurable: !0, get: function() {
   return this.class;
-} }, or = z.vnode;
-function jr(e) {
-  if (!ar) {
-    ar = !0;
-    var r = z.__r;
+} }, sr = z.vnode;
+function Ir(e) {
+  if (!nr) {
+    nr = !0;
+    var t = z.__r;
     z.__r = function(n) {
-      r && r(n), 32 & n.__u && (Xe = n), ke = n.__c;
+      t && t(n), 32 & n.__u && (Xe = n), ke = n.__c;
     };
     var a = z.diffed;
     z.diffed = function(n) {
@@ -595,17 +595,17 @@ z.vnode = function(e) {
     var o = n.props, s = n.type, i = {}, l = s.indexOf("-") == -1;
     for (var c in o) {
       var d = o[c];
-      if (!(c == "value" && "defaultValue" in o && d == null || hn && c == "children" && s == "noscript" || c == "class" || c == "className")) {
+      if (!(c == "value" && "defaultValue" in o && d == null || pn && c == "children" && s == "noscript" || c == "class" || c == "className")) {
         if (c == "style" && d && d.constructor == Object) {
           var m = void 0;
-          for (var h in d) typeof d[h] != "number" || nn.test(h) || (m || (m = d = rt({}, d)), d[h] += "px");
+          for (var h in d) typeof d[h] != "number" || on.test(h) || (m || (m = d = rt({}, d)), d[h] += "px");
         } else if (c == "defaultValue" && "value" in o && o.value == null) c = "value";
         else if (c == "download" && d === !0) d = "";
         else if (c == "translate" && d === "no") d = !1;
         else if (c[0] == "o" && c[1] == "n") {
           var p = c.toLowerCase();
-          p == "ondoubleclick" ? c = "ondblclick" : p != "onchange" || s != "input" && s != "textarea" || pn(o.type) ? p == "onfocus" ? c = "onfocusin" : p == "onblur" && (c = "onfocusout") : p = c = "oninput", p == "oninput" && i[c = p] && (c = "oninputCapture");
-        } else l && mn.test(c) ? c = c.replace(un, "-$&").toLowerCase() : d === null && (d = void 0);
+          p == "ondoubleclick" ? c = "ondblclick" : p != "onchange" || s != "input" && s != "textarea" || fn(o.type) ? p == "onfocus" ? c = "onfocusin" : p == "onblur" && (c = "onfocusout") : p = c = "oninput", p == "oninput" && i[c = p] && (c = "oninputCapture");
+        } else l && un.test(c) ? c = c.replace(hn, "-$&").toLowerCase() : d === null && (d = void 0);
         i[c] = d;
       }
     }
@@ -615,16 +615,16 @@ z.vnode = function(e) {
         f.props.selected = i.multiple ? u.indexOf(f.props.value) != -1 : u == f.props.value;
       }));
     }
-    o.class && !o.className ? (i.class = o.class, Object.defineProperty(i, "className", bn)) : o.className && (i.class = i.className = o.className), n.props = i;
+    o.class && !o.className ? (i.class = o.class, Object.defineProperty(i, "className", gn)) : o.className && (i.class = i.className = o.className), n.props = i;
   })(e);
   else if (typeof e.type == "function" && ("ref" in e.props && "prototype" in e.type && e.type.prototype.render && (e.ref = e.props.ref, delete e.props.ref), e.type.defaultProps)) {
-    var r = rt({}, e.props);
-    for (var a in e.type.defaultProps) r[a] === void 0 && (r[a] = e.type.defaultProps[a]);
-    e.props = r;
+    var t = rt({}, e.props);
+    for (var a in e.type.defaultProps) t[a] === void 0 && (t[a] = e.type.defaultProps[a]);
+    e.props = t;
   }
-  e.ref && !("ref" in e.props) && Object.defineProperty(e.props, "ref", { value: e.ref, configurable: !0, writable: !0 }), e.$$typeof = Br, or && or(e);
+  e.ref && !("ref" in e.props) && Object.defineProperty(e.props, "ref", { value: e.ref, configurable: !0, writable: !0 }), e.$$typeof = Er, sr && sr(e);
 };
-var Ir = /* @__PURE__ */ jr(function(e) {
+var Ur = /* @__PURE__ */ Ir(function(e) {
   if (e.then) {
     if (e.status == "fulfilled") return e.value;
     throw e.status == "rejected" ? e.reason : (e.status || (e.status = "pending", e.then(function(n) {
@@ -633,43 +633,43 @@ var Ir = /* @__PURE__ */ jr(function(e) {
       e.status = "rejected", e.reason = n;
     })), e);
   }
-  var r = e.__c, a = ke.__n[r];
-  return a ? (ke[r] || (ke[r] = !0, a.sub(ke)), a.props.value) : e.__;
-}), gn = { ReactCurrentDispatcher: { current: { readContext: Ir, useCallback: Y, useContext: ie, useDebugValue: Fr, useDeferredValue: Vr, useEffect: X, useId: Lr, useImperativeHandle: Tr, useInsertionEffect: Pr, useLayoutEffect: He, useMemo: te, useReducer: $t, useRef: ne, useState: D, useSyncExternalStore: Er, useTransition: zr } } }, xn = Symbol.for("pv");
-function Ur(e, r, a) {
+  var t = e.__c, a = ke.__n[t];
+  return a ? (ke[t] || (ke[t] = !0, a.sub(ke)), a.props.value) : e.__;
+}), xn = { ReactCurrentDispatcher: { current: { readContext: Ur, useCallback: Y, useContext: ie, useDebugValue: Lr, useDeferredValue: zr, useEffect: X, useId: Dr, useImperativeHandle: Fr, useInsertionEffect: Hr, useLayoutEffect: He, useMemo: te, useReducer: Tt, useRef: ne, useState: D, useSyncExternalStore: Or, useTransition: Pr } } }, vn = Symbol.for("pv");
+function qr(e, t, a) {
   if (e) {
     var n = e.__c && e.__c.__H;
     n && (n.__.forEach(function(o) {
       o.__P != null && (typeof o.__c == "function" && o.__c(), o.__c = o.__H = void 0);
-    }), n.__h = e.__c.__h = []), typeof e.type == "string" && (e.__u |= 8), (e = rt({ constructor: xn }, e)).__c != null && (e.__c.__P == a && (e.__c.__P = r), e.__c.__g |= 4, e.__c = e.ref = null), e.__k = e.__k && e.__k.map(function(o) {
-      return Ur(o, r, a);
+    }), n.__h = e.__c.__h = []), typeof e.type == "string" && (e.__u |= 8), (e = rt({ constructor: vn }, e)).__c != null && (e.__c.__P == a && (e.__c.__P = t), e.__c.__g |= 4, e.__c = e.ref = null), e.__k = e.__k && e.__k.map(function(o) {
+      return qr(o, t, a);
     });
   }
   return e;
 }
-function qr(e, r, a) {
+function Wr(e, t, a) {
   return e && a && (e.__v = null, e.__k = e.__k && e.__k.map(function(n) {
-    return qr(n, r, a);
-  }), e.__c && e.__c.__P == r && (e.__e && a.appendChild(e.__e), e.__c.__g |= 4, e.__c.__P = a)), e;
+    return Wr(n, t, a);
+  }), e.__c && e.__c.__P == t && (e.__e && a.appendChild(e.__e), e.__c.__g |= 4, e.__c.__P = a)), e;
 }
-function vn() {
+function _n() {
   function e() {
     this.__u = 0, this.i = null, this.__b = null;
   }
   return (function() {
-    var r = z.__e;
+    var t = z.__e;
     z.__e = function(n, o, s, i) {
       if (n && n.then) {
         for (var l, c = o; c = c.__; ) if ((l = c.__c) && l.__c) return s && !s.__c && (o.__c.__H = void 0), l.__c(n, o);
       }
-      r(n, o, s, i);
+      t(n, o, s, i);
     };
     var a = z.unmount;
     z.unmount = function(n) {
       var o = n.__c;
       o && o.__R && o.__R(), a && a(n);
     };
-  })(), (e.prototype = new re()).__c = function(r, a) {
+  })(), (e.prototype = new re()).__c = function(t, a) {
     var n = this, o = a.__c;
     this.i == null && (this.i = []), this.i.push(o);
     var s = !1, i = function() {
@@ -682,95 +682,95 @@ function vn() {
       if (!--n.__u) {
         if (n.state.__a) {
           var d = n.state.__a;
-          n.__v.__k[0] = qr(d, d.__c.__P, d.__c.__O);
+          n.__v.__k[0] = Wr(d, d.__c.__P, d.__c.__O);
         }
         var m;
         for (n.setState({ __a: n.__b = null }); m = n.i.pop(); ) m.__P = l, m.forceUpdate();
       }
     };
-    this.__u++ || 32 & a.__u || this.setState({ __a: this.__b = this.__v.__k[0] }), r.then(i, i);
+    this.__u++ || 32 & a.__u || this.setState({ __a: this.__b = this.__v.__k[0] }), t.then(i, i);
   }, e.prototype.componentWillUnmount = function() {
     this.i = [], this.state.__a && (this.__v.__k[0] = this.state.__a);
-  }, e.prototype.render = function(r, a) {
+  }, e.prototype.render = function(t, a) {
     if (this.__b) {
       if (this.__v.__k) {
         var n = document.createElement("div"), o = this.__v.__k[0].__c;
-        this.__v.__k[0] = Ur(this.__b, n, o.__O = o.__P);
+        this.__v.__k[0] = qr(this.__b, n, o.__O = o.__P);
       }
       this.__b = null;
     }
-    return [ae(B, null, a.__a ? null : r.children), a.__a && ae(B, null, r.fallback)];
+    return [ae(B, null, a.__a ? null : t.children), a.__a && ae(B, null, t.fallback)];
   }, e;
 }
-var _n = /* @__PURE__ */ vn();
-function yn(e) {
-  var r, a, n, o = null;
+var yn = /* @__PURE__ */ _n();
+function wn(e) {
+  var t, a, n, o = null;
   function s(i) {
-    if (r || (r = e()).then(function(l) {
+    if (t || (t = e()).then(function(l) {
       l && (o = l.default || l), n = !0;
     }, function(l) {
       a = l, n = !0;
     }), a) throw a;
-    if (!n) throw r;
+    if (!n) throw t;
     return o ? ae(o, i) : null;
   }
   return s.displayName = "Lazy", s;
 }
-function wn(e) {
+function kn(e) {
   return ae.bind(null, e);
 }
 function Se(e) {
-  return !!e && e.$$typeof === Br;
-}
-function kn(e) {
-  return Se(e) && e.type == B;
+  return !!e && e.$$typeof === Er;
 }
 function Nn(e) {
-  return !!e && typeof e.displayName == "string" && e.displayName.indexOf("Memo(") == 0;
+  return Se(e) && e.type == B;
 }
 function Cn(e) {
-  return Se(e) ? ja.apply(null, arguments) : e;
-}
-function Wr(e) {
-  return !!e.__k && (Mt(null, e), !0);
+  return !!e && typeof e.displayName == "string" && e.displayName.indexOf("Memo(") == 0;
 }
 function Sn(e) {
+  return Se(e) ? Ia.apply(null, arguments) : e;
+}
+function Kr(e) {
+  return !!e.__k && ($t(null, e), !0);
+}
+function An(e) {
   return e && (e.__v && e.__v.__e || e.nodeType == 1 && e) || null;
 }
-var An = function(e, r) {
+var Mn = function(e, t) {
   var a, n = z.debounceRendering;
   z.debounceRendering = function(s) {
     a = s;
   };
   try {
-    var o = e(r);
+    var o = e(t);
     return a && a(), o;
   } finally {
     z.debounceRendering = n;
   }
 };
-function Mn(e, r) {
-  return e(r);
+function $n(e, t) {
+  return e(t);
 }
-var Z = { useState: D, useId: Lr, useReducer: $t, useEffect: X, useLayoutEffect: He, useInsertionEffect: Pr, useTransition: zr, useDeferredValue: Vr, useSyncExternalStore: Er, useEffectEvent: cn, startTransition: Rr, useRef: ne, useImperativeHandle: Tr, useMemo: te, useCallback: Y, useContext: ie, use: Ir, useDebugValue: Fr, version: "19.0.0", Children: an, render: Or, hydrate: fn, unmountComponentAtNode: Wr, createPortal: Hr, createElement: ae, createContext: st, createFactory: wn, cloneElement: Cn, createRef: Ia, Fragment: B, isValidElement: Se, isElement: Se, isFragment: kn, isMemo: Nn, findDOMNode: Sn, Component: re, PureComponent: sn, memo: dn, forwardRef: G, flushSync: An, unstable_batchedUpdates: Mn, StrictMode: B, Suspense: _n, lazy: yn, __SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED: gn };
-function $n(e) {
+var Z = { useState: D, useId: Dr, useReducer: Tt, useEffect: X, useLayoutEffect: He, useInsertionEffect: Hr, useTransition: Pr, useDeferredValue: zr, useSyncExternalStore: Or, useEffectEvent: dn, startTransition: Vr, useRef: ne, useImperativeHandle: Fr, useMemo: te, useCallback: Y, useContext: ie, use: Ur, useDebugValue: Lr, version: "19.0.0", Children: nn, render: jr, hydrate: bn, unmountComponentAtNode: Kr, createPortal: Br, createElement: ae, createContext: st, createFactory: kn, cloneElement: Sn, createRef: Ua, Fragment: B, isValidElement: Se, isElement: Se, isFragment: Nn, isMemo: Cn, findDOMNode: An, Component: re, PureComponent: ln, memo: mn, forwardRef: G, flushSync: Mn, unstable_batchedUpdates: $n, StrictMode: B, Suspense: yn, lazy: wn, __SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED: xn };
+function Tn(e) {
   return {
     // eslint-disable-next-line
-    render: function(r) {
-      Or(r, e);
+    render: function(t) {
+      jr(t, e);
     },
     // eslint-disable-next-line
     unmount: function() {
-      Wr(e);
+      Kr(e);
     }
   };
 }
-const Kr = st(null);
-function Tn() {
-  return ie(Kr) ?? void 0;
+const Gr = st(null);
+function Fn() {
+  return ie(Gr) ?? void 0;
 }
-const Fn = ({ container: e, children: r }) => /* @__PURE__ */ t(Kr.Provider, { value: e, children: r });
-class Ln extends re {
+const Ln = ({ container: e, children: t }) => /* @__PURE__ */ r(Gr.Provider, { value: e, children: t });
+class Dn extends re {
   constructor() {
     super(...arguments), this.state = {
       hasError: !1,
@@ -779,29 +779,29 @@ class Ln extends re {
       this.setState({ hasError: !1, error: null });
     };
   }
-  static getDerivedStateFromError(r) {
-    return { hasError: !0, error: r };
+  static getDerivedStateFromError(t) {
+    return { hasError: !0, error: t };
   }
-  componentDidCatch(r, a) {
+  componentDidCatch(t, a) {
     console.error(
       `[OpenHVAC] React render exception caught in <${this.props.name || "HassComponent"}>:`,
-      r,
+      t,
       a
     );
   }
   render() {
     if (this.state.hasError) {
-      const r = this.props.name || "OpenHVAC Component", a = this.state.error?.message || "An unexpected rendering error occurred.";
-      return /* @__PURE__ */ t("div", { className: "p-4 rounded-xl border border-rose-500/30 bg-rose-950/40 text-rose-200 text-xs font-sans space-y-3 m-2 select-none", children: [
-        /* @__PURE__ */ t("div", { className: "flex items-center justify-between", children: [
-          /* @__PURE__ */ t("div", { className: "flex items-center gap-2 font-semibold text-rose-400", children: [
-            /* @__PURE__ */ t("span", { className: "text-sm", children: "⚠️" }),
-            /* @__PURE__ */ t("span", { children: [
-              r,
+      const t = this.props.name || "OpenHVAC Component", a = this.state.error?.message || "An unexpected rendering error occurred.";
+      return /* @__PURE__ */ r("div", { className: "p-4 rounded-xl border border-rose-500/30 bg-rose-950/40 text-rose-200 text-xs font-sans space-y-3 m-2 select-none", children: [
+        /* @__PURE__ */ r("div", { className: "flex items-center justify-between", children: [
+          /* @__PURE__ */ r("div", { className: "flex items-center gap-2 font-semibold text-rose-400", children: [
+            /* @__PURE__ */ r("span", { className: "text-sm", children: "⚠️" }),
+            /* @__PURE__ */ r("span", { children: [
+              t,
               " Render Failure"
             ] })
           ] }),
-          /* @__PURE__ */ t(
+          /* @__PURE__ */ r(
             "button",
             {
               onClick: this.handleRetry,
@@ -810,35 +810,35 @@ class Ln extends re {
             }
           )
         ] }),
-        /* @__PURE__ */ t("p", { className: "font-mono text-[11px] text-rose-300/80 bg-rose-950/60 p-2 rounded border border-rose-900/50 break-all", children: a }),
-        /* @__PURE__ */ t("p", { className: "text-[10px] text-rose-400/60", children: "The rest of your Home Assistant dashboard remains active. If this error persists, inspect your browser console logs for the full trace." })
+        /* @__PURE__ */ r("p", { className: "font-mono text-[11px] text-rose-300/80 bg-rose-950/60 p-2 rounded border border-rose-900/50 break-all", children: a }),
+        /* @__PURE__ */ r("p", { className: "text-[10px] text-rose-400/60", children: "The rest of your Home Assistant dashboard remains active. If this error persists, inspect your browser console logs for the full trace." })
       ] });
     }
     return this.props.children;
   }
 }
-function Dn(e) {
-  const r = new CSSStyleSheet();
+function Rn(e) {
+  const t = new CSSStyleSheet();
   try {
-    r.replaceSync(e);
+    t.replaceSync(e);
   } catch (a) {
     console.warn("[HassBridge] Failed to construct CSSStyleSheet synchronously:", a);
   }
-  return r;
+  return t;
 }
-function Rn(e, r, a) {
+function Vn(e, t, a) {
   if ("adoptedStyleSheets" in e && Array.isArray(e.adoptedStyleSheets))
-    e.adoptedStyleSheets = [...e.adoptedStyleSheets, r];
+    e.adoptedStyleSheets = [...e.adoptedStyleSheets, t];
   else {
     const n = document.createElement("style");
     n.textContent = a, e.appendChild(n);
   }
 }
-function Gr(e) {
-  const { component: r, styles: a, onHassChange: n, cardSize: o = 4, getStubConfig: s } = e, i = Dn(a);
+function Yr(e) {
+  const { component: t, styles: a, onHassChange: n, cardSize: o = 4, getStubConfig: s } = e, i = Rn(a);
   class l extends HTMLElement {
     constructor() {
-      super(), this._shadowRoot = this.attachShadow({ mode: "open" }), Rn(this._shadowRoot, i, a), this._appContainer = document.createElement("div"), this._appContainer.className = "ha-react-app-root w-full min-h-full dark", this._portalContainer = document.createElement("div"), this._portalContainer.className = "ha-react-portal-root dark", this._shadowRoot.appendChild(this._appContainer), this._shadowRoot.appendChild(this._portalContainer);
+      super(), this._shadowRoot = this.attachShadow({ mode: "open" }), Vn(this._shadowRoot, i, a), this._appContainer = document.createElement("div"), this._appContainer.className = "ha-react-app-root w-full min-h-full dark", this._portalContainer = document.createElement("div"), this._portalContainer.className = "ha-react-portal-root dark", this._shadowRoot.appendChild(this._appContainer), this._shadowRoot.appendChild(this._portalContainer);
     }
     // --- Home Assistant Card Lifecycle ---
     setConfig(d) {
@@ -862,7 +862,7 @@ function Gr(e) {
     }
     // --- Web Component Mount / Unmount ---
     connectedCallback() {
-      this._root || (this._root = $n(this._appContainer)), this._syncTheme(), this._render();
+      this._root || (this._root = Tn(this._appContainer)), this._syncTheme(), this._render();
     }
     disconnectedCallback() {
       this._root && (this._root.unmount(), this._root = void 0);
@@ -877,114 +877,219 @@ function Gr(e) {
         config: this._config,
         narrow: this._narrow,
         panel: this._panel
-      }, m = r.displayName || r.name || "OpenHVAC";
+      }, m = t.displayName || t.name || "OpenHVAC";
       this._root.render(
-        /* @__PURE__ */ t(Ln, { name: m, children: /* @__PURE__ */ t(Fn, { container: this._portalContainer, children: /* @__PURE__ */ t(r, { ...d }) }) })
+        /* @__PURE__ */ r(Dn, { name: m, children: /* @__PURE__ */ r(Ln, { container: this._portalContainer, children: /* @__PURE__ */ r(t, { ...d }) }) })
       );
     }
   }
   return l;
 }
-const sr = (e) => {
-  let r;
+const ir = (e) => {
+  let t;
   const a = /* @__PURE__ */ new Set(), n = (d, m) => {
-    const h = typeof d == "function" ? d(r) : d;
-    if (!Object.is(h, r)) {
-      const p = r;
-      r = m ?? (typeof h != "object" || h === null) ? h : Object.assign({}, r, h), a.forEach((u) => u(r, p));
+    const h = typeof d == "function" ? d(t) : d;
+    if (!Object.is(h, t)) {
+      const p = t;
+      t = m ?? (typeof h != "object" || h === null) ? h : Object.assign({}, t, h), a.forEach((u) => u(t, p));
     }
-  }, o = () => r, l = { setState: n, getState: o, getInitialState: () => c, subscribe: (d) => (a.add(d), () => a.delete(d)) }, c = r = e(n, o, l);
+  }, o = () => t, l = { setState: n, getState: o, getInitialState: () => c, subscribe: (d) => (a.add(d), () => a.delete(d)) }, c = t = e(n, o, l);
   return l;
-}, Vn = ((e) => e ? sr(e) : sr), zn = (e) => e;
-function Pn(e, r = zn) {
+}, zn = ((e) => e ? ir(e) : ir), Pn = (e) => e;
+function Hn(e, t = Pn) {
   const a = Z.useSyncExternalStore(
     e.subscribe,
-    Z.useCallback(() => r(e.getState()), [e, r]),
-    () => r(e.getInitialState())
+    Z.useCallback(() => t(e.getState()), [e, t]),
+    () => t(e.getInitialState())
   );
   return Z.useDebugValue(a), a;
 }
-const ir = (e) => {
-  const r = Vn(e), a = (n) => Pn(r, n);
-  return Object.assign(a, r), a;
-}, Hn = ((e) => e ? ir(e) : ir);
+const lr = (e) => {
+  const t = zn(e), a = (n) => Hn(t, n);
+  return Object.assign(a, t), a;
+}, Bn = ((e) => e ? lr(e) : lr);
+function Xr(e) {
+  if (e == null || e === "" || e === "unavailable" || e === "unknown") return null;
+  const t = typeof e == "number" ? e : parseInt(String(e), 10);
+  if (isNaN(t)) return null;
+  const a = Math.floor(t / 3600), n = Math.floor(t % 3600 / 60);
+  return a > 24 ? `${Math.floor(a / 24)}d ${a % 24}h` : `${a}h ${n}m`;
+}
+function Lt(e, t) {
+  if (!e || !t) return !1;
+  const a = e.replace(/^v/, "").split("(")[0].trim(), n = t.replace(/^v/, "").split("(")[0].trim();
+  return !a || !n || a === "unknown" || n === "unknown" || a.startsWith("202") ? !1 : a !== n;
+}
+function vt(e) {
+  return {
+    mitsubishi: "Mitsubishi Electric (CN105)",
+    daikin: "Daikin (S21)",
+    midea: "Midea / Carrier / Pioneer",
+    panasonic: "Panasonic (CZ-TACG1)",
+    hisense: "Hisense (UART)"
+  }[e.toLowerCase()] || e.replace(/_/g, " ").replace(/\b\w/g, (a) => a.toUpperCase());
+}
+function Qr(e) {
+  if (e == null || e === "" || e === "unavailable" || e === "unknown")
+    return { bars: 0, label: "", raw: null, color: "text-ha-muted" };
+  const t = String(e), a = typeof e == "number" ? e : parseInt(t, 10);
+  return isNaN(a) ? { bars: 0, label: "", raw: null, color: "text-ha-muted" } : a >= -60 ? { bars: 4, label: `${a} dBm (Excellent)`, raw: `${a} dBm`, color: "text-emerald-400" } : a >= -70 ? { bars: 3, label: `${a} dBm (Good)`, raw: `${a} dBm`, color: "text-emerald-400" } : a >= -80 ? { bars: 2, label: `${a} dBm (Fair)`, raw: `${a} dBm`, color: "text-amber-400" } : { bars: 1, label: `${a} dBm (Weak)`, raw: `${a} dBm`, color: "text-rose-400" };
+}
+function En(e, t) {
+  if (e == null || e === "" || e === "unavailable" || e === "unknown")
+    return { status: "normal", label: "", volts: null, badgeClass: "text-ha-muted" };
+  const a = typeof e == "number" ? e : parseFloat(String(e));
+  return isNaN(a) ? { status: "normal", label: "", volts: null, badgeClass: "text-ha-muted" } : t ? { status: "critical", label: "Fault", volts: a, badgeClass: "text-rose-400 font-bold" } : a >= 3.15 && a <= 3.45 ? { status: "normal", label: "OK", volts: a, badgeClass: "text-emerald-400 font-semibold" } : a >= 3 && a <= 3.6 ? { status: "warning", label: "Fault", volts: a, badgeClass: "text-rose-400 font-bold" } : a < 1 ? { status: "warning", label: "Bench", volts: a, badgeClass: "text-amber-400" } : { status: "critical", label: "Fault", volts: a, badgeClass: "text-rose-400 font-bold" };
+}
+function Zr(e, t, a = {}) {
+  const { withRelative: n = !1, withDatePrefix: o = !1, fallback: s = null } = a;
+  if (!e) return s;
+  try {
+    const i = new Date(e);
+    if (isNaN(i.getTime())) return s || e;
+    const l = t?.locale, c = l?.time_zone || t?.config?.time_zone || void 0, d = l?.language || void 0, m = l?.time_format;
+    let h, p;
+    m === "12" ? h = !0 : m === "24" && (h = !1, p = "h23");
+    const u = {
+      timeZone: c,
+      hour: m === "12" ? "numeric" : "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    };
+    h !== void 0 && (u.hour12 = h), p !== void 0 && (u.hourCycle = p);
+    const b = new Intl.DateTimeFormat(d, u).format(i), v = Date.now() - i.getTime(), _ = Math.max(0, Math.floor(v / 1e3));
+    let y = "";
+    _ < 60 ? y = "just now" : _ < 3600 ? y = `${Math.floor(_ / 60)}m ago` : _ < 86400 ? y = `${Math.floor(_ / 3600)}h ago` : y = `${Math.floor(_ / 86400)}d ago`;
+    let g = "";
+    if (o) {
+      const L = new Intl.DateTimeFormat(d, {
+        timeZone: c,
+        year: "numeric",
+        month: "numeric",
+        day: "numeric"
+      }), R = L.format(i), M = L.format(/* @__PURE__ */ new Date());
+      if (R === M)
+        g = "Today at ";
+      else {
+        const $ = new Date(Date.now() - 864e5), H = L.format($);
+        R === H ? g = "Yesterday at " : g = `${new Intl.DateTimeFormat(d, {
+          timeZone: c,
+          month: "short",
+          day: "numeric"
+        }).format(i)}, `;
+      }
+    }
+    const k = `${g}${b}`;
+    return n ? `${k} (${y})` : k;
+  } catch {
+    return s || e;
+  }
+}
+function cr(e) {
+  if (e === 0) return "0 Bytes";
+  const t = 1024, a = ["Bytes", "KB", "MB"], n = Math.floor(Math.log(e) / Math.log(t));
+  return `${parseFloat((e / Math.pow(t, n)).toFixed(2))} ${a[n]}`;
+}
+function _t(e) {
+  if (e == null) return;
+  let t = String(e).trim();
+  if (!t || t === "unknown" || t === "None" || t === "—" || t === "null" || t === "undefined")
+    return;
+  const a = /-dirty$/i.test(t);
+  t = t.replace(/-dirty$/i, ""), t.includes("@") && (t = t.split("@").pop() || t);
+  const n = t.match(/-g([0-9a-fA-F]{7,40})/);
+  if (n) {
+    const s = n[1].slice(0, 7).toLowerCase();
+    return a ? `${s}-dirty` : s;
+  }
+  /^g[0-9a-fA-F]{7,}$/i.test(t) && (t = t.slice(1));
+  const o = t.match(/^[0-9a-fA-F]{7,}/);
+  if (o) {
+    const s = o[0].slice(0, 7).toLowerCase();
+    return a ? `${s}-dirty` : s;
+  }
+  if (/^[0-9a-fA-F]{4,7}$/.test(t)) {
+    const s = t.toLowerCase();
+    return a ? `${s}-dirty` : s;
+  }
+}
 function q(e) {
   if (e == null || e === "" || e === "unknown" || e === "nan")
     return;
-  const r = typeof e == "number" ? e : parseFloat(String(e));
-  return isNaN(r) ? void 0 : r;
+  const t = typeof e == "number" ? e : parseFloat(String(e));
+  return isNaN(t) ? void 0 : t;
 }
 function U(e) {
   if (e == null || e === "" || e === "unknown" || e === "None" || e === "—")
     return;
-  const r = String(e).trim();
-  return r.length > 0 ? r : void 0;
+  const t = String(e).trim();
+  return t.length > 0 ? t : void 0;
 }
-function Bn(e) {
-  const r = e || {}, a = U(r.commit) || U(r.git_commit), n = {
-    identitySource: U(r.identity_source),
-    hwSku: U(r.hw_sku),
-    mfgBatch: U(r.mfg_batch),
-    identityCrc: U(r.identity_crc),
-    calVrefMv: q(r.cal_vref) ?? q(r.cal_vref_mv),
-    adcDivider: q(r.adc_divider),
-    boardRev: U(r.board_rev) || U(r.hw_rev),
-    flashSizeMb: q(r.flash_size_mb),
-    commitHash: a ? a.slice(0, 7) : void 0
+function On(e) {
+  const t = e || {}, a = U(t.commit) || U(t.git_commit), n = {
+    identitySource: U(t.identity_source),
+    hwSku: U(t.hw_sku),
+    mfgBatch: U(t.mfg_batch),
+    identityCrc: U(t.identity_crc),
+    calVrefMv: q(t.cal_vref) ?? q(t.cal_vref_mv),
+    adcDivider: q(t.adc_divider),
+    boardRev: U(t.board_rev) || U(t.hw_rev),
+    flashSizeMb: q(t.flash_size_mb),
+    commitHash: _t(a)
   }, o = {
-    runningSlot: U(r.running_slot) || U(r.active_slot) || U(r.slot),
-    targetSlot: U(r.target_slot),
-    otaState: U(r.ota_state),
-    flashStatus: r.flash_status,
-    rollbackReason: U(r.reason) || U(r.rollback_reason),
-    revertedSlot: U(r.reverted_slot),
-    attemptedVersion: U(r.attempted_version)
-  }, s = q(r.cold_voltage), i = q(r.v_cold_mv), l = s !== void 0 ? s : i !== void 0 ? i / 1e3 : void 0, c = U(r.hvac_lib_version) || U(r.driver_lib), d = U(r.hvac_driver) || U(r.driver_name), m = {
-    supplyVoltage: q(r.supply_voltage),
+    runningSlot: U(t.running_slot) || U(t.active_slot) || U(t.slot),
+    targetSlot: U(t.target_slot),
+    otaState: U(t.ota_state),
+    flashStatus: t.flash_status,
+    rollbackReason: U(t.reason) || U(t.rollback_reason),
+    revertedSlot: U(t.reverted_slot),
+    attemptedVersion: U(t.attempted_version)
+  }, s = q(t.cold_voltage), i = q(t.v_cold_mv), l = s !== void 0 ? s : i !== void 0 ? i / 1e3 : void 0, c = U(t.hvac_lib_version) || U(t.driver_lib), d = U(t.hvac_driver) || U(t.driver_name), m = {
+    supplyVoltage: q(t.supply_voltage),
     coldVoltage: l,
-    voltageDipMv: q(r.voltage_dip_mv),
-    powerFault: typeof r.power_fault == "boolean" ? r.power_fault : void 0,
-    brownouts: q(r.brownouts),
-    internalTempC: q(r.internal_temp_c),
-    freeHeapKb: q(r.free_heap_kb),
-    minHeapKb: q(r.min_heap_kb),
-    cableDisconnected: typeof r.cable_disconnected == "boolean" ? r.cable_disconnected : void 0,
-    polarityReversed: typeof r.polarity_reversed == "boolean" ? r.polarity_reversed : void 0,
-    framingErrors: q(r.framing_errors),
-    parityErrors: q(r.parity_errors),
-    profileMismatch: typeof r.profile_mismatch == "boolean" ? r.profile_mismatch : void 0,
-    safeRecovery: typeof r.safe_recovery == "boolean" ? r.safe_recovery : void 0,
-    unstableBoots: q(r.unstable_boots),
+    voltageDipMv: q(t.voltage_dip_mv),
+    powerFault: typeof t.power_fault == "boolean" ? t.power_fault : void 0,
+    brownouts: q(t.brownouts),
+    internalTempC: q(t.internal_temp_c),
+    freeHeapKb: q(t.free_heap_kb),
+    minHeapKb: q(t.min_heap_kb),
+    cableDisconnected: typeof t.cable_disconnected == "boolean" ? t.cable_disconnected : void 0,
+    polarityReversed: typeof t.polarity_reversed == "boolean" ? t.polarity_reversed : void 0,
+    framingErrors: q(t.framing_errors),
+    parityErrors: q(t.parity_errors),
+    profileMismatch: typeof t.profile_mismatch == "boolean" ? t.profile_mismatch : void 0,
+    safeRecovery: typeof t.safe_recovery == "boolean" ? t.safe_recovery : void 0,
+    unstableBoots: q(t.unstable_boots),
     hvacLibVersion: c,
     hvacDriver: d,
-    outdoorTempC: q(r.outdoor_temp_c),
-    compressorHz: q(r.compressor_frequency),
-    wifiRssi: q(r.wifi_rssi) ?? q(r.initial_rssi),
-    uptimeSeconds: q(r.uptime_s)
+    outdoorTempC: q(t.outdoor_temp_c),
+    compressorHz: q(t.compressor_frequency),
+    wifiRssi: q(t.wifi_rssi) ?? q(t.initial_rssi),
+    uptimeSeconds: q(t.uptime_s)
   };
   return {
     static: n,
     ota: o,
     live: m,
-    raw: r
+    raw: t
   };
 }
-async function W(e, r) {
+async function W(e, t) {
   if (!e?.connection) return null;
   try {
-    return await e.connection.sendMessagePromise(r);
+    return await e.connection.sendMessagePromise(t);
   } catch (a) {
-    return a?.code === "unknown_command" ? console.debug(`WebSocket RPC endpoint [${r.type}] not registered on backend.`) : console.error(`WebSocket RPC failed [${r.type}]:`, a), null;
+    return a?.code === "unknown_command" ? console.debug(`WebSocket RPC endpoint [${t.type}] not registered on backend.`) : console.error(`WebSocket RPC failed [${t.type}]:`, a), null;
   }
 }
 function De(e) {
   return {
     ...e,
-    telemetry: Bn(e.advanced_telemetry)
+    telemetry: On(e.advanced_telemetry)
   };
 }
-function lr(e, r, a) {
-  const n = { ...r }, o = { ...a };
+function dr(e, t, a) {
+  const n = { ...t }, o = { ...a };
   for (const s of e) {
     n[s.node_id] === void 0 && s.brand && (n[s.node_id] = s.brand);
     const i = s.latest_version || s.installed_version;
@@ -992,7 +1097,7 @@ function lr(e, r, a) {
   }
   return { brands: n, versions: o };
 }
-const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
+const we = /* @__PURE__ */ new Map(), jn = (e, t) => ({
   fleetNodes: [],
   unmanagedCandidates: [],
   fleetSummary: null,
@@ -1002,7 +1107,7 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
   isFetchingTelemetry: {},
   isTogglingVerboseDebug: {},
   subscribeFleet: async () => {
-    const { hass: a, fetchFleet: n } = r();
+    const { hass: a, fetchFleet: n } = t();
     if (!a?.connection) return () => {
     };
     e({ isLoading: !0 });
@@ -1015,7 +1120,7 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
               case "fleet_updated": {
                 const i = s.data, c = (i?.managed_nodes || s.managed_nodes || []).map(De), d = i?.unmanaged_candidates || s.unmanaged_candidates || [], m = i?.summary || null;
                 e((h) => {
-                  const { brands: p, versions: u } = lr(
+                  const { brands: p, versions: u } = dr(
                     c,
                     h.selectedBrands,
                     h.selectedVersions
@@ -1108,7 +1213,7 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
     }
   },
   fetchFleet: async (a = !1) => {
-    const { hass: n } = r();
+    const { hass: n } = t();
     if (!n) return;
     a || e({ isLoading: !0 });
     const o = await W(n, {
@@ -1117,7 +1222,7 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
     if (o) {
       const i = (o.managed_nodes || []).map(De), l = o.unmanaged_candidates || [], c = o.summary || null;
       e((d) => {
-        const { brands: m, versions: h } = lr(
+        const { brands: m, versions: h } = dr(
           i,
           d.selectedBrands,
           d.selectedVersions
@@ -1135,7 +1240,7 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
       e({ isLoading: !1 });
   },
   refreshFleet: async () => {
-    const { hass: a, fetchFleet: n } = r();
+    const { hass: a, fetchFleet: n } = t();
     if (a) {
       e({ isRefreshing: !0 });
       try {
@@ -1148,7 +1253,7 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
     }
   },
   probeNode: async (a) => {
-    const { hass: n, fetchFleet: o } = r();
+    const { hass: n, fetchFleet: o } = t();
     if (!n) return;
     const s = {
       type: "linkerlabs/fleet/probe_node"
@@ -1156,14 +1261,14 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
     a && (s.entry_id = a), await W(n, s), await o(!0);
   },
   restartNode: async (a) => {
-    const { hass: n } = r();
+    const { hass: n } = t();
     return n ? (await W(n, {
       type: "linkerlabs/fleet/restart_node",
       entry_id: a
     }))?.success ?? !1 : !1;
   },
   adoptCandidate: async (a) => {
-    const { hass: n, unmanagedCandidates: o, fetchFleet: s } = r(), i = o.find(
+    const { hass: n, unmanagedCandidates: o, fetchFleet: s } = t(), i = o.find(
       (c) => c.entry_id === a || c.mac === a
     );
     if (!i || !n) return !1;
@@ -1177,7 +1282,7 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
     return l && l.success !== !1 ? (await s(!0), !0) : !1;
   },
   requestDiagnostics: async (a, n) => {
-    const { minIntervalMs: o = 0, timeout: s = 4, subpath: i = "live" } = n || {}, l = r(), c = l.fleetNodes.find(
+    const { minIntervalMs: o = 0, timeout: s = 4, subpath: i = "live" } = n || {}, l = t(), c = l.fleetNodes.find(
       (f) => f.entry_id === a || f.node_id === a
     ), d = c?.node_id || a, m = c?.entry_id || a, h = l.telemetryTimestamps[m] || l.telemetryTimestamps[d] || 0;
     if (o > 0 && Date.now() - h < o && c?.advanced_telemetry && Object.keys(c.advanced_telemetry).length > 0)
@@ -1194,7 +1299,7 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
     }));
     const u = (async () => {
       try {
-        const { hass: f } = r(), b = new Promise((y, g) => {
+        const { hass: f } = t(), b = new Promise((y, g) => {
           setTimeout(() => g(new Error("Telemetry request timeout")), (s + 2) * 1e3);
         }), v = W(f, {
           type: "linkerlabs/node/request_diagnostics",
@@ -1231,7 +1336,7 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
     return we.set(m, u), we.set(d, u), u;
   },
   setVerboseDebug: async (a, n) => {
-    const { hass: o, fleetNodes: s } = r(), i = s.find(
+    const { hass: o, fleetNodes: s } = t(), i = s.find(
       (d) => d.entry_id === a || d.node_id === a
     ), l = i?.node_id || a, c = i?.entry_id || a;
     e((d) => ({
@@ -1266,7 +1371,7 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
     }
   },
   focusNode: async (a) => {
-    const { hass: n } = r();
+    const { hass: n } = t();
     if (n)
       try {
         await W(n, {
@@ -1277,7 +1382,7 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
       }
   },
   saveNodeMetadata: async (a, n) => {
-    const { hass: o } = r();
+    const { hass: o } = t();
     return (await W(o, {
       type: "linkerlabs/node/save_metadata",
       entry_id: a,
@@ -1288,7 +1393,7 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
       )
     })), !0) : !1;
   }
-}), On = (e, r) => ({
+}), In = (e, t) => ({
   selectedBrands: {},
   selectedVersions: {},
   submitting: {},
@@ -1315,7 +1420,7 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
     }));
   },
   flashNode: async (a) => {
-    const { hass: n, selectedBrands: o, selectedVersions: s, fetchFleet: i } = r();
+    const { hass: n, selectedBrands: o, selectedVersions: s, fetchFleet: i } = t();
     if (!n?.connection) return;
     const l = o[a.node_id] || a.brand, c = s[a.node_id] || a.latest_version;
     e((d) => ({
@@ -1349,7 +1454,7 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
     }
   },
   flashEntity: async (a, n, o) => {
-    const { hass: s } = r();
+    const { hass: s } = t();
     if (s) {
       e((i) => ({
         submitting: { ...i.submitting, [a]: !0 },
@@ -1374,7 +1479,7 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
     }
   },
   rollbackNode: async (a) => {
-    const { hass: n, fleetNodes: o, fetchFleet: s } = r(), i = o.find(
+    const { hass: n, fleetNodes: o, fetchFleet: s } = t(), i = o.find(
       (c) => c.node_id === a || c.entry_id === a
     );
     if (!i || !n) return !1;
@@ -1386,7 +1491,7 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
     return l && l.success !== !1 ? (await s(!0), !0) : !1;
   },
   dismissRollbackAlert: async (a) => {
-    const { hass: n, fleetNodes: o, fetchFleet: s } = r(), i = o.find(
+    const { hass: n, fleetNodes: o, fetchFleet: s } = t(), i = o.find(
       (c) => c.node_id === a || c.entry_id === a
     );
     if (!i || !n) return !1;
@@ -1410,7 +1515,7 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
     return l && l.success !== !1 ? (await s(!0), !0) : !1;
   },
   cancelFlash: async (a) => {
-    const { hass: n, fleetNodes: o, fetchFleet: s } = r(), i = o.find(
+    const { hass: n, fleetNodes: o, fetchFleet: s } = t(), i = o.find(
       (c) => c.node_id === a || c.entry_id === a
     );
     if (!i || !n) return !1;
@@ -1422,7 +1527,7 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
     return l && l.success !== !1 ? (await s(!0), !0) : !1;
   },
   batchFlash: async (a, n, o) => {
-    const { hass: s, fleetNodes: i, fetchFleet: l } = r();
+    const { hass: s, fleetNodes: i, fetchFleet: l } = t();
     if (!s) return;
     const c = o ? i.filter((m) => o.includes(m.node_id)) : i.filter((m) => m.is_online !== !1);
     if (c.length === 0) return;
@@ -1459,7 +1564,7 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
     await l(!0);
   },
   getReleaseNotes: async (a, n) => {
-    const { hass: o, changelogCache: s } = r(), i = a || "latest", l = n ? `${n}/${i}` : i;
+    const { hass: o, changelogCache: s } = t(), i = a || "latest", l = n ? `${n}/${i}` : i;
     if (s[l])
       return s[l];
     const c = await W(o, {
@@ -1474,9 +1579,9 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
       }
     })), c.release_notes) : null;
   }
-}), jn = (e, r) => ({
+}), Un = (e, t) => ({
   subscribeTerminal: async (a, n, o, s) => {
-    const { hass: i } = r();
+    const { hass: i } = t();
     if (!i?.connection) return () => {
     };
     try {
@@ -1495,12 +1600,12 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
       };
     }
   },
-  sendTerminalData: async (a, n) => (await W(r().hass, {
+  sendTerminalData: async (a, n) => (await W(t().hass, {
     type: "linkerlabs/terminal/send",
     entry_id: a,
     data: n
   }))?.success ?? !1
-}), In = (e, r) => ({
+}), qn = (e, t) => ({
   expandedNodes: /* @__PURE__ */ new Set(),
   searchQuery: "",
   filterStatus: "all",
@@ -1510,7 +1615,7 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
   setFilterStatus: (a) => e({ filterStatus: a }),
   toggleMockAllUpdates: () => e((a) => ({ mockAllUpdatesAvailable: !a.mockAllUpdatesAvailable })),
   toggleAccordion: (a) => {
-    const { expandedNodes: n, fleetNodes: o, probeNode: s } = r(), i = new Set(n);
+    const { expandedNodes: n, fleetNodes: o, probeNode: s } = t(), i = new Set(n);
     if (i.has(a))
       i.delete(a);
     else {
@@ -1521,112 +1626,30 @@ const we = /* @__PURE__ */ new Map(), En = (e, r) => ({
     e({ expandedNodes: i });
   },
   expandAll: () => {
-    const { fleetNodes: a, focusNode: n } = r();
+    const { fleetNodes: a, focusNode: n } = t();
     e({ expandedNodes: new Set(a.map((o) => o.node_id)) }), n(null);
   },
   collapseAll: () => {
-    const { focusNode: a } = r();
+    const { focusNode: a } = t();
     e({ expandedNodes: /* @__PURE__ */ new Set() }), a(null);
   },
   setActiveModal: (a, n = null, o) => {
     e({ activeModal: { type: a, node: n ?? null, targetVersion: o } });
   }
-}), w = Hn((e, r, a) => ({
+}), w = Bn((e, t, a) => ({
   hass: null,
   setHass: (n) => {
     e({ hass: n });
   },
-  ...En(e, r),
-  ...On(e, r),
-  ...jn(e, r),
-  ...In(e, r)
+  ...jn(e, t),
+  ...In(e, t),
+  ...Un(e, t),
+  ...qn(e, t)
 }));
-function Yr(e) {
-  if (e == null || e === "" || e === "unavailable" || e === "unknown") return null;
-  const r = typeof e == "number" ? e : parseInt(String(e), 10);
-  if (isNaN(r)) return null;
-  const a = Math.floor(r / 3600), n = Math.floor(r % 3600 / 60);
-  return a > 24 ? `${Math.floor(a / 24)}d ${a % 24}h` : `${a}h ${n}m`;
-}
-function Ft(e, r) {
-  if (!e || !r) return !1;
-  const a = e.replace(/^v/, "").split("(")[0].trim(), n = r.replace(/^v/, "").split("(")[0].trim();
-  return !a || !n || a === "unknown" || n === "unknown" || a.startsWith("202") ? !1 : a !== n;
-}
-function vt(e) {
-  return {
-    mitsubishi: "Mitsubishi Electric (CN105)",
-    daikin: "Daikin (S21)",
-    midea: "Midea / Carrier / Pioneer",
-    panasonic: "Panasonic (CZ-TACG1)",
-    hisense: "Hisense (UART)"
-  }[e.toLowerCase()] || e.replace(/_/g, " ").replace(/\b\w/g, (a) => a.toUpperCase());
-}
-function Xr(e) {
-  if (e == null || e === "" || e === "unavailable" || e === "unknown")
-    return { bars: 0, label: "", raw: null, color: "text-ha-muted" };
-  const r = String(e), a = typeof e == "number" ? e : parseInt(r, 10);
-  return isNaN(a) ? { bars: 0, label: "", raw: null, color: "text-ha-muted" } : a >= -60 ? { bars: 4, label: `${a} dBm (Excellent)`, raw: `${a} dBm`, color: "text-emerald-400" } : a >= -70 ? { bars: 3, label: `${a} dBm (Good)`, raw: `${a} dBm`, color: "text-emerald-400" } : a >= -80 ? { bars: 2, label: `${a} dBm (Fair)`, raw: `${a} dBm`, color: "text-amber-400" } : { bars: 1, label: `${a} dBm (Weak)`, raw: `${a} dBm`, color: "text-rose-400" };
-}
-function Un(e, r) {
-  if (e == null || e === "" || e === "unavailable" || e === "unknown")
-    return { status: "normal", label: "", volts: null, badgeClass: "text-ha-muted" };
-  const a = typeof e == "number" ? e : parseFloat(String(e));
-  return isNaN(a) ? { status: "normal", label: "", volts: null, badgeClass: "text-ha-muted" } : r ? { status: "critical", label: "Fault", volts: a, badgeClass: "text-rose-400 font-bold" } : a >= 3.15 && a <= 3.45 ? { status: "normal", label: "OK", volts: a, badgeClass: "text-emerald-400 font-semibold" } : a >= 3 && a <= 3.6 ? { status: "warning", label: "Fault", volts: a, badgeClass: "text-rose-400 font-bold" } : a < 1 ? { status: "warning", label: "Bench", volts: a, badgeClass: "text-amber-400" } : { status: "critical", label: "Fault", volts: a, badgeClass: "text-rose-400 font-bold" };
-}
-function Qr(e, r, a = {}) {
-  const { withRelative: n = !1, withDatePrefix: o = !1, fallback: s = null } = a;
-  if (!e) return s;
-  try {
-    const i = new Date(e);
-    if (isNaN(i.getTime())) return s || e;
-    const l = r?.locale, c = l?.time_zone || r?.config?.time_zone || void 0, d = l?.language || void 0, m = l?.time_format;
-    let h, p;
-    m === "12" ? h = !0 : m === "24" && (h = !1, p = "h23");
-    const u = {
-      timeZone: c,
-      hour: m === "12" ? "numeric" : "2-digit",
-      minute: "2-digit",
-      second: "2-digit"
-    };
-    h !== void 0 && (u.hour12 = h), p !== void 0 && (u.hourCycle = p);
-    const b = new Intl.DateTimeFormat(d, u).format(i), v = Date.now() - i.getTime(), _ = Math.max(0, Math.floor(v / 1e3));
-    let y = "";
-    _ < 60 ? y = "just now" : _ < 3600 ? y = `${Math.floor(_ / 60)}m ago` : _ < 86400 ? y = `${Math.floor(_ / 3600)}h ago` : y = `${Math.floor(_ / 86400)}d ago`;
-    let g = "";
-    if (o) {
-      const L = new Intl.DateTimeFormat(d, {
-        timeZone: c,
-        year: "numeric",
-        month: "numeric",
-        day: "numeric"
-      }), R = L.format(i), M = L.format(/* @__PURE__ */ new Date());
-      if (R === M)
-        g = "Today at ";
-      else {
-        const $ = new Date(Date.now() - 864e5), H = L.format($);
-        R === H ? g = "Yesterday at " : g = `${new Intl.DateTimeFormat(d, {
-          timeZone: c,
-          month: "short",
-          day: "numeric"
-        }).format(i)}, `;
-      }
-    }
-    const k = `${g}${b}`;
-    return n ? `${k} (${y})` : k;
-  } catch {
-    return s || e;
-  }
-}
-function cr(e) {
-  if (e === 0) return "0 Bytes";
-  const r = 1024, a = ["Bytes", "KB", "MB"], n = Math.floor(Math.log(e) / Math.log(r));
-  return `${parseFloat((e / Math.pow(r, n)).toFixed(2))} ${a[n]}`;
-}
-function Zr(e, r) {
+function Jr(e, t) {
   const n = w((o) => o.hass);
   return te(() => {
-    const o = e.is_online !== !1, s = e.advanced_telemetry || {}, i = s.supply_voltage != null ? Number(s.supply_voltage) : null, l = i == null, c = o && s.power_fault === !0, d = Un(i, c), m = i != null ? `${i.toFixed(2)} V` : null, h = typeof s.cable_disconnected == "boolean" || typeof s.polarity_reversed == "boolean", p = o && s.cable_disconnected === !0, u = o && s.polarity_reversed === !0, f = o && (s.safe_recovery === !0 || s.bus_status === "safe_recovery"), b = s.hvac_lib_version || s.driver_lib, v = s.hvac_driver || s.driver_name, _ = v ? `${v}${b ? ` (v${b})` : ""}` : b ? `v${b}` : null, y = o && h && !p && !u && !f, g = s.reset_reason || null, k = s.boot_count != null ? String(s.boot_count) : null, L = s.running_slot || e.active_slot || null, R = s.internal_temp_c != null ? `${Number(s.internal_temp_c).toFixed(1)} °C` : null, M = s.free_heap_kb != null ? Math.round(Number(s.free_heap_kb)) : null, $ = s.min_heap_kb != null ? Math.round(Number(s.min_heap_kb)) : null, H = s.outdoor_temp_c != null ? `${Number(s.outdoor_temp_c).toFixed(1)}°C` : null, S = s.compressor_frequency != null ? `${Math.round(Number(s.compressor_frequency))} Hz` : null, T = s.wifi_rssi == null && s.initial_rssi == null, N = s.wifi_rssi ?? s.initial_rssi ?? null, A = Xr(N), O = s.uptime_s != null ? s.uptime_s : null, x = Yr(O), F = [];
+    const o = e.is_online !== !1, s = e.advanced_telemetry || {}, i = s.supply_voltage != null ? Number(s.supply_voltage) : null, l = i == null, c = o && s.power_fault === !0, d = En(i, c), m = i != null ? `${i.toFixed(2)} V` : null, h = typeof s.cable_disconnected == "boolean" || typeof s.polarity_reversed == "boolean", p = o && s.cable_disconnected === !0, u = o && s.polarity_reversed === !0, f = o && (s.safe_recovery === !0 || s.bus_status === "safe_recovery"), b = s.hvac_lib_version || s.driver_lib, v = s.hvac_driver || s.driver_name, _ = v ? `${v}${b ? ` (v${b})` : ""}` : b ? `v${b}` : null, y = o && h && !p && !u && !f, g = s.reset_reason || null, k = s.boot_count != null ? String(s.boot_count) : null, L = s.running_slot || e.active_slot || null, R = s.internal_temp_c != null ? `${Number(s.internal_temp_c).toFixed(1)} °C` : null, M = s.free_heap_kb != null ? Math.round(Number(s.free_heap_kb)) : null, $ = s.min_heap_kb != null ? Math.round(Number(s.min_heap_kb)) : null, H = s.outdoor_temp_c != null ? `${Number(s.outdoor_temp_c).toFixed(1)}°C` : null, S = s.compressor_frequency != null ? `${Math.round(Number(s.compressor_frequency))} Hz` : null, T = s.wifi_rssi == null && s.initial_rssi == null, N = s.wifi_rssi ?? s.initial_rssi ?? null, A = Qr(N), O = s.uptime_s != null ? s.uptime_s : null, x = Xr(O), F = [];
     return c && F.push("24VAC / 3V3 Rail Power Fault Detected"), p && F.push("HVAC Comm Cable Disconnected or Silent"), u && F.push("HVAC UART Bus Polarity Reversed"), f && F.push(`Safe Recovery: HVAC Bus Isolated (${s.unstable_boots || 3} Crashes)`), {
       voltage: {
         raw: m,
@@ -1667,8 +1690,8 @@ function Zr(e, r) {
     };
   }, [e, n]);
 }
-function Lt(e, r) {
-  const a = w((d) => d.mockAllUpdatesAvailable), n = typeof e == "object" && e !== null ? e.installed_version : e, o = typeof e == "object" && e !== null ? e.latest_version : r, s = Ft(n, o), i = !!a;
+function Dt(e, t) {
+  const a = w((d) => d.mockAllUpdatesAvailable), n = typeof e == "object" && e !== null ? e.installed_version : e, o = typeof e == "object" && e !== null ? e.latest_version : t, s = Lt(n, o), i = !!a;
   return {
     hasUpdate: i || s,
     isRealUpdate: s,
@@ -1676,36 +1699,36 @@ function Lt(e, r) {
     targetVersion: s ? o || "" : i ? "v0.2.0-preview" : o || ""
   };
 }
-function dr(e, r, a) {
+function mr(e, t, a) {
   if (a) return !0;
-  const n = typeof e == "object" && e !== null ? e.installed_version : e, o = typeof e == "object" && e !== null ? e.latest_version : r;
-  return Ft(n, o);
+  const n = typeof e == "object" && e !== null ? e.installed_version : e, o = typeof e == "object" && e !== null ? e.latest_version : t;
+  return Lt(n, o);
 }
-function Jr(e) {
-  var r, a, n = "";
+function ea(e) {
+  var t, a, n = "";
   if (typeof e == "string" || typeof e == "number") n += e;
   else if (typeof e == "object") if (Array.isArray(e)) {
     var o = e.length;
-    for (r = 0; r < o; r++) e[r] && (a = Jr(e[r])) && (n && (n += " "), n += a);
+    for (t = 0; t < o; t++) e[t] && (a = ea(e[t])) && (n && (n += " "), n += a);
   } else for (a in e) e[a] && (n && (n += " "), n += a);
   return n;
 }
-function ea() {
-  for (var e, r, a = 0, n = "", o = arguments.length; a < o; a++) (e = arguments[a]) && (r = Jr(e)) && (n && (n += " "), n += r);
+function ta() {
+  for (var e, t, a = 0, n = "", o = arguments.length; a < o; a++) (e = arguments[a]) && (t = ea(e)) && (n && (n += " "), n += t);
   return n;
 }
-const mr = (e) => typeof e == "boolean" ? `${e}` : e === 0 ? "0" : e, ur = ea, ta = (e, r) => (a) => {
+const ur = (e) => typeof e == "boolean" ? `${e}` : e === 0 ? "0" : e, hr = ta, ra = (e, t) => (a) => {
   var n;
-  if (r?.variants == null) return ur(e, a?.class, a?.className);
-  const { variants: o, defaultVariants: s } = r, i = Object.keys(o).map((d) => {
+  if (t?.variants == null) return hr(e, a?.class, a?.className);
+  const { variants: o, defaultVariants: s } = t, i = Object.keys(o).map((d) => {
     const m = a?.[d], h = s?.[d];
     if (m === null) return null;
-    const p = mr(m) || mr(h);
+    const p = ur(m) || ur(h);
     return o[d][p];
   }), l = a && Object.entries(a).reduce((d, m) => {
     let [h, p] = m;
     return p === void 0 || (d[h] = p), d;
-  }, {}), c = r == null || (n = r.compoundVariants) === null || n === void 0 ? void 0 : n.reduce((d, m) => {
+  }, {}), c = t == null || (n = t.compoundVariants) === null || n === void 0 ? void 0 : n.reduce((d, m) => {
     let { class: h, className: p, ...u } = m;
     return Object.entries(u).every((f) => {
       let [b, v] = f;
@@ -1722,12 +1745,12 @@ const mr = (e) => typeof e == "boolean" ? `${e}` : e === 0 ? "0" : e, ur = ea, t
       p
     ] : d;
   }, []);
-  return ur(e, i, c, a?.class, a?.className);
+  return hr(e, i, c, a?.class, a?.className);
 };
 function C(...e) {
-  return ea(e);
+  return ta(e);
 }
-const qn = ta(
+const Wn = ra(
   "inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
   {
     variants: {
@@ -1749,8 +1772,8 @@ const qn = ta(
     }
   }
 );
-function Q({ className: e, variant: r, ...a }) {
-  return /* @__PURE__ */ t("div", { className: C(qn({ variant: r }), e), ...a });
+function Q({ className: e, variant: t, ...a }) {
+  return /* @__PURE__ */ r("div", { className: C(Wn({ variant: t }), e), ...a });
 }
 /**
  * @license lucide-react v0.475.0 - ISC
@@ -1758,14 +1781,14 @@ function Q({ className: e, variant: r, ...a }) {
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const Wn = (e) => e.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase(), ra = (...e) => e.filter((r, a, n) => !!r && r.trim() !== "" && n.indexOf(r) === a).join(" ").trim();
+const Kn = (e) => e.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase(), aa = (...e) => e.filter((t, a, n) => !!t && t.trim() !== "" && n.indexOf(t) === a).join(" ").trim();
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-var Kn = {
+var Gn = {
   xmlns: "http://www.w3.org/2000/svg",
   width: 24,
   height: 24,
@@ -1782,10 +1805,10 @@ var Kn = {
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const Gn = G(
+const Yn = G(
   ({
     color: e = "currentColor",
-    size: r = 24,
+    size: t = 24,
     strokeWidth: a = 2,
     absoluteStrokeWidth: n,
     className: o = "",
@@ -1796,12 +1819,12 @@ const Gn = G(
     "svg",
     {
       ref: c,
-      ...Kn,
-      width: r,
-      height: r,
+      ...Gn,
+      width: t,
+      height: t,
       stroke: e,
-      strokeWidth: n ? Number(a) * 24 / Number(r) : a,
-      className: ra("lucide", o),
+      strokeWidth: n ? Number(a) * 24 / Number(t) : a,
+      className: aa("lucide", o),
       ...l
     },
     [
@@ -1816,12 +1839,12 @@ const Gn = G(
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const V = (e, r) => {
+const V = (e, t) => {
   const a = G(
-    ({ className: n, ...o }, s) => ae(Gn, {
+    ({ className: n, ...o }, s) => ae(Yn, {
       ref: s,
-      iconNode: r,
-      className: ra(`lucide-${Wn(e)}`, n),
+      iconNode: t,
+      className: aa(`lucide-${Kn(e)}`, n),
       ...o
     })
   );
@@ -1833,7 +1856,7 @@ const V = (e, r) => {
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const Yn = [
+const Xn = [
   [
     "path",
     {
@@ -1841,17 +1864,7 @@ const Yn = [
       key: "169zse"
     }
   ]
-], _e = V("Activity", Yn);
-/**
- * @license lucide-react v0.475.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const Xn = [
-  ["path", { d: "M12 5v14", key: "s699le" }],
-  ["path", { d: "m19 12-7 7-7-7", key: "1idqje" }]
-], aa = V("ArrowDown", Xn);
+], _e = V("Activity", Xn);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
@@ -1859,16 +1872,26 @@ const Xn = [
  * See the LICENSE file in the root directory of this source tree.
  */
 const Qn = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["path", { d: "m4.9 4.9 14.2 14.2", key: "1m5liu" }]
-], Zn = V("Ban", Qn);
+  ["path", { d: "M12 5v14", key: "s699le" }],
+  ["path", { d: "m19 12-7 7-7-7", key: "1idqje" }]
+], na = V("ArrowDown", Qn);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const Jn = [
+const Zn = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["path", { d: "m4.9 4.9 14.2 14.2", key: "1m5liu" }]
+], Jn = V("Ban", Zn);
+/**
+ * @license lucide-react v0.475.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const eo = [
   ["path", { d: "m8 2 1.88 1.88", key: "fmnt4t" }],
   ["path", { d: "M14.12 3.88 16 2", key: "qol33r" }],
   ["path", { d: "M9 7.13v-1a3.003 3.003 0 1 1 6 0v1", key: "d7y7pr" }],
@@ -1886,14 +1909,14 @@ const Jn = [
   ["path", { d: "M20.97 5c0 2.1-1.6 3.8-3.5 4", key: "18gb23" }],
   ["path", { d: "M22 13h-4", key: "1jl80f" }],
   ["path", { d: "M17.2 17c2.1.1 3.8 1.9 3.8 4", key: "k3fwyw" }]
-], eo = V("Bug", Jn);
+], to = V("Bug", eo);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const to = [
+const ro = [
   [
     "path",
     {
@@ -1908,39 +1931,28 @@ const to = [
     "path",
     { d: "M7 5a1 1 0 0 1 1 1v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1V3", key: "ebdjd7" }
   ]
-], ro = V("Cable", to);
+], ao = V("Cable", ro);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const ao = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]], $e = V("Check", ao);
+const no = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]], $e = V("Check", no);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const no = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]], Dt = V("ChevronDown", no);
+const oo = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]], Rt = V("ChevronDown", oo);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const oo = [["path", { d: "m18 15-6-6-6 6", key: "153udz" }]], so = V("ChevronUp", oo);
-/**
- * @license lucide-react v0.475.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const io = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["line", { x1: "12", x2: "12", y1: "8", y2: "12", key: "1pkeuh" }],
-  ["line", { x1: "12", x2: "12.01", y1: "16", y2: "16", key: "4dfq90" }]
-], Rt = V("CircleAlert", io);
+const so = [["path", { d: "m18 15-6-6-6 6", key: "153udz" }]], io = V("ChevronUp", so);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
@@ -1949,36 +1961,37 @@ const io = [
  */
 const lo = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["line", { x1: "12", x2: "12", y1: "8", y2: "12", key: "1pkeuh" }],
+  ["line", { x1: "12", x2: "12.01", y1: "16", y2: "16", key: "4dfq90" }]
+], Vt = V("CircleAlert", lo);
+/**
+ * @license lucide-react v0.475.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const co = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["path", { d: "m16 12-4-4-4 4", key: "177agl" }],
   ["path", { d: "M12 16V8", key: "1sbj14" }]
-], co = V("CircleArrowUp", lo);
+], mo = V("CircleArrowUp", co);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const mo = [
+const uo = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
-], oe = V("CircleCheck", mo);
+], oe = V("CircleCheck", uo);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const uo = [["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]], hr = V("Circle", uo);
-/**
- * @license lucide-react v0.475.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const ho = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["polyline", { points: "12 6 12 12 16 14", key: "68esgv" }]
-], na = V("Clock", ho);
+const ho = [["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]], pr = V("Circle", ho);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
@@ -1986,10 +1999,9 @@ const ho = [
  * See the LICENSE file in the root directory of this source tree.
  */
 const po = [
-  ["path", { d: "M12 13v8", key: "1l5pq0" }],
-  ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", key: "1pljnt" }],
-  ["path", { d: "m8 17 4-4 4 4", key: "1quai1" }]
-], oa = V("CloudUpload", po);
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["polyline", { points: "12 6 12 12 16 14", key: "68esgv" }]
+], oa = V("Clock", po);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
@@ -1997,9 +2009,10 @@ const po = [
  * See the LICENSE file in the root directory of this source tree.
  */
 const fo = [
-  ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2", key: "17jyea" }],
-  ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
-], sa = V("Copy", fo);
+  ["path", { d: "M12 13v8", key: "1l5pq0" }],
+  ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", key: "1pljnt" }],
+  ["path", { d: "m8 17 4-4 4 4", key: "1quai1" }]
+], sa = V("CloudUpload", fo);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
@@ -2007,6 +2020,16 @@ const fo = [
  * See the LICENSE file in the root directory of this source tree.
  */
 const bo = [
+  ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2", key: "17jyea" }],
+  ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
+], ia = V("Copy", bo);
+/**
+ * @license lucide-react v0.475.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const go = [
   ["rect", { width: "16", height: "16", x: "4", y: "4", rx: "2", key: "14l7u7" }],
   ["rect", { width: "6", height: "6", x: "9", y: "9", rx: "1", key: "5aljv4" }],
   ["path", { d: "M15 2v2", key: "13l42r" }],
@@ -2017,31 +2040,18 @@ const bo = [
   ["path", { d: "M20 9h2", key: "19tzq7" }],
   ["path", { d: "M9 2v2", key: "165o2o" }],
   ["path", { d: "M9 20v2", key: "i2bqo8" }]
-], Te = V("Cpu", bo);
+], Te = V("Cpu", go);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const go = [
+const xo = [
   ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
   ["polyline", { points: "7 10 12 15 17 10", key: "2ggqvy" }],
   ["line", { x1: "12", x2: "12", y1: "15", y2: "3", key: "1vk2je" }]
-], xo = V("Download", go);
-/**
- * @license lucide-react v0.475.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const vo = [
-  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
-  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
-  ["path", { d: "M10 9H8", key: "b1mrlr" }],
-  ["path", { d: "M16 13H8", key: "t4e002" }],
-  ["path", { d: "M16 17H8", key: "z1uh3a" }]
-], Fe = V("FileText", vo);
+], vo = V("Download", xo);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
@@ -2051,9 +2061,10 @@ const vo = [
 const _o = [
   ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
   ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
-  ["path", { d: "M12 12v6", key: "3ahymv" }],
-  ["path", { d: "m15 15-3-3-3 3", key: "15xj92" }]
-], _t = V("FileUp", _o);
+  ["path", { d: "M10 9H8", key: "b1mrlr" }],
+  ["path", { d: "M16 13H8", key: "t4e002" }],
+  ["path", { d: "M16 17H8", key: "z1uh3a" }]
+], Fe = V("FileText", _o);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
@@ -2061,18 +2072,30 @@ const _o = [
  * See the LICENSE file in the root directory of this source tree.
  */
 const yo = [
-  ["line", { x1: "6", x2: "6", y1: "3", y2: "15", key: "17qcm7" }],
-  ["circle", { cx: "18", cy: "6", r: "3", key: "1h7g24" }],
-  ["circle", { cx: "6", cy: "18", r: "3", key: "fqmcym" }],
-  ["path", { d: "M18 9a9 9 0 0 1-9 9", key: "n2h4wq" }]
-], wo = V("GitBranch", yo);
+  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
+  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
+  ["path", { d: "M12 12v6", key: "3ahymv" }],
+  ["path", { d: "m15 15-3-3-3 3", key: "15xj92" }]
+], yt = V("FileUp", yo);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const ko = [
+const wo = [
+  ["line", { x1: "6", x2: "6", y1: "3", y2: "15", key: "17qcm7" }],
+  ["circle", { cx: "18", cy: "6", r: "3", key: "1h7g24" }],
+  ["circle", { cx: "6", cy: "18", r: "3", key: "fqmcym" }],
+  ["path", { d: "M18 9a9 9 0 0 1-9 9", key: "n2h4wq" }]
+], ko = V("GitBranch", wo);
+/**
+ * @license lucide-react v0.475.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const No = [
   ["line", { x1: "22", x2: "2", y1: "12", y2: "12", key: "1y58io" }],
   [
     "path",
@@ -2083,25 +2106,25 @@ const ko = [
   ],
   ["line", { x1: "6", x2: "6.01", y1: "16", y2: "16", key: "sgf278" }],
   ["line", { x1: "10", x2: "10.01", y1: "16", y2: "16", key: "1l4acy" }]
-], ia = V("HardDrive", ko);
+], la = V("HardDrive", No);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const No = [
+const Co = [
   ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
   ["path", { d: "M3 3v5h5", key: "1xhq8a" }],
   ["path", { d: "M12 7v5l4 2", key: "1fdv2h" }]
-], Co = V("History", No);
+], So = V("History", Co);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const So = [
+const Ao = [
   [
     "path",
     {
@@ -2123,45 +2146,45 @@ const So = [
       key: "kqbvx6"
     }
   ]
-], Pe = V("Layers", So);
+], Pe = V("Layers", Ao);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const Ao = [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]], se = V("LoaderCircle", Ao);
+const Mo = [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]], se = V("LoaderCircle", Mo);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const Mo = [
+const $o = [
   ["polyline", { points: "15 3 21 3 21 9", key: "mznyad" }],
   ["polyline", { points: "9 21 3 21 3 15", key: "1avn1i" }],
   ["line", { x1: "21", x2: "14", y1: "3", y2: "10", key: "ota7mn" }],
   ["line", { x1: "3", x2: "10", y1: "21", y2: "14", key: "1atl0r" }]
-], $o = V("Maximize2", Mo);
+], To = V("Maximize2", $o);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const To = [
+const Fo = [
   ["polyline", { points: "4 14 10 14 10 20", key: "11kfnr" }],
   ["polyline", { points: "20 10 14 10 14 4", key: "rlmsce" }],
   ["line", { x1: "14", x2: "21", y1: "10", y2: "3", key: "o5lafz" }],
   ["line", { x1: "3", x2: "10", y1: "21", y2: "14", key: "1atl0r" }]
-], Fo = V("Minimize2", To);
+], Lo = V("Minimize2", Fo);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const Lo = [
+const Do = [
   ["path", { d: "M12 16h.01", key: "1drbdi" }],
   ["path", { d: "M12 8v4", key: "1got3b" }],
   [
@@ -2171,49 +2194,37 @@ const Lo = [
       key: "1fd625"
     }
   ]
-], Ne = V("OctagonAlert", Lo);
+], Ne = V("OctagonAlert", Do);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const Do = [
+const Ro = [
   ["rect", { x: "14", y: "4", width: "4", height: "16", rx: "1", key: "zuxfzm" }],
   ["rect", { x: "6", y: "4", width: "4", height: "16", rx: "1", key: "1okwgv" }]
-], Ro = V("Pause", Do);
+], Vo = V("Pause", Ro);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const Vo = [["polygon", { points: "6 3 20 12 6 21 6 3", key: "1oa8hb" }]], zo = V("Play", Vo);
+const zo = [["polygon", { points: "6 3 20 12 6 21 6 3", key: "1oa8hb" }]], Po = V("Play", zo);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const Po = [
+const Ho = [
   ["path", { d: "M4.9 19.1C1 15.2 1 8.8 4.9 4.9", key: "1vaf9d" }],
   ["path", { d: "M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5", key: "u1ii0m" }],
   ["circle", { cx: "12", cy: "12", r: "2", key: "1c9p78" }],
   ["path", { d: "M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5", key: "1j5fej" }],
   ["path", { d: "M19.1 4.9C23 8.8 23 15.1 19.1 19", key: "10b0cb" }]
-], Ho = V("Radio", Po);
-/**
- * @license lucide-react v0.475.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const Bo = [
-  ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
-  ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
-  ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
-  ["path", { d: "M8 16H3v5", key: "1cv678" }]
-], la = V("RefreshCw", Bo);
+], Bo = V("Radio", Ho);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
@@ -2221,9 +2232,11 @@ const Bo = [
  * See the LICENSE file in the root directory of this source tree.
  */
 const Eo = [
-  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
-  ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
-], ca = V("RotateCcw", Eo);
+  ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
+  ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
+  ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
+  ["path", { d: "M8 16H3v5", key: "1cv678" }]
+], ca = V("RefreshCw", Eo);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
@@ -2231,16 +2244,26 @@ const Eo = [
  * See the LICENSE file in the root directory of this source tree.
  */
 const Oo = [
-  ["path", { d: "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8", key: "1p45f6" }],
-  ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
-], jo = V("RotateCw", Oo);
+  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
+  ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
+], da = V("RotateCcw", Oo);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const Io = [
+const jo = [
+  ["path", { d: "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8", key: "1p45f6" }],
+  ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
+], Io = V("RotateCw", jo);
+/**
+ * @license lucide-react v0.475.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const Uo = [
   [
     "path",
     {
@@ -2250,17 +2273,7 @@ const Io = [
   ],
   ["path", { d: "M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7", key: "1ydtos" }],
   ["path", { d: "M7 3v4a1 1 0 0 0 1 1h7", key: "t51u73" }]
-], Uo = V("Save", Io);
-/**
- * @license lucide-react v0.475.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const qo = [
-  ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }],
-  ["path", { d: "m21 21-4.3-4.3", key: "1qie3q" }]
-], Vt = V("Search", qo);
+], qo = V("Save", Uo);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
@@ -2268,6 +2281,16 @@ const qo = [
  * See the LICENSE file in the root directory of this source tree.
  */
 const Wo = [
+  ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }],
+  ["path", { d: "m21 21-4.3-4.3", key: "1qie3q" }]
+], zt = V("Search", Wo);
+/**
+ * @license lucide-react v0.475.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const Ko = [
   [
     "path",
     {
@@ -2276,23 +2299,7 @@ const Wo = [
     }
   ],
   ["path", { d: "m21.854 2.147-10.94 10.939", key: "12cjpa" }]
-], Ko = V("Send", Wo);
-/**
- * @license lucide-react v0.475.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const Go = [
-  [
-    "path",
-    {
-      d: "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z",
-      key: "1qme2f"
-    }
-  ],
-  ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
-], da = V("Settings", Go);
+], Go = V("Send", Ko);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
@@ -2303,13 +2310,12 @@ const Yo = [
   [
     "path",
     {
-      d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
-      key: "oel41y"
+      d: "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z",
+      key: "1qme2f"
     }
   ],
-  ["path", { d: "M12 8v4", key: "1got3b" }],
-  ["path", { d: "M12 16h.01", key: "1drbdi" }]
-], ma = V("ShieldAlert", Yo);
+  ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
+], ma = V("Settings", Yo);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
@@ -2324,8 +2330,9 @@ const Xo = [
       key: "oel41y"
     }
   ],
-  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
-], Ae = V("ShieldCheck", Xo);
+  ["path", { d: "M12 8v4", key: "1got3b" }],
+  ["path", { d: "M12 16h.01", key: "1drbdi" }]
+], ua = V("ShieldAlert", Xo);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
@@ -2333,6 +2340,22 @@ const Xo = [
  * See the LICENSE file in the root directory of this source tree.
  */
 const Qo = [
+  [
+    "path",
+    {
+      d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
+      key: "oel41y"
+    }
+  ],
+  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
+], Ae = V("ShieldCheck", Qo);
+/**
+ * @license lucide-react v0.475.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const Zo = [
   ["line", { x1: "4", x2: "4", y1: "21", y2: "14", key: "1p332r" }],
   ["line", { x1: "4", x2: "4", y1: "10", y2: "3", key: "gb41h5" }],
   ["line", { x1: "12", x2: "12", y1: "21", y2: "12", key: "hf2csr" }],
@@ -2342,14 +2365,14 @@ const Qo = [
   ["line", { x1: "2", x2: "6", y1: "14", y2: "14", key: "1uebub" }],
   ["line", { x1: "10", x2: "14", y1: "8", y2: "8", key: "1yglbp" }],
   ["line", { x1: "18", x2: "22", y1: "16", y2: "16", key: "1jxqpz" }]
-], Zo = V("SlidersVertical", Qo);
+], Jo = V("SlidersVertical", Zo);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const Jo = [
+const es = [
   [
     "path",
     {
@@ -2361,17 +2384,7 @@ const Jo = [
   ["path", { d: "M22 5h-4", key: "1gvqau" }],
   ["path", { d: "M4 17v2", key: "vumght" }],
   ["path", { d: "M5 18H3", key: "zchphs" }]
-], zt = V("Sparkles", Jo);
-/**
- * @license lucide-react v0.475.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const es = [
-  ["polyline", { points: "4 17 10 11 4 5", key: "akl6gq" }],
-  ["line", { x1: "12", x2: "20", y1: "19", y2: "19", key: "q2wloq" }]
-], Pt = V("Terminal", es);
+], Pt = V("Sparkles", es);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
@@ -2379,19 +2392,29 @@ const es = [
  * See the LICENSE file in the root directory of this source tree.
  */
 const ts = [
-  ["path", { d: "M3 6h18", key: "d0wm0j" }],
-  ["path", { d: "M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6", key: "4alrt4" }],
-  ["path", { d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2", key: "v07s0e" }],
-  ["line", { x1: "10", x2: "10", y1: "11", y2: "17", key: "1uufr5" }],
-  ["line", { x1: "14", x2: "14", y1: "11", y2: "17", key: "xtxkd" }]
-], rs = V("Trash2", ts);
+  ["polyline", { points: "4 17 10 11 4 5", key: "akl6gq" }],
+  ["line", { x1: "12", x2: "20", y1: "19", y2: "19", key: "q2wloq" }]
+], Ht = V("Terminal", ts);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const as = [
+const rs = [
+  ["path", { d: "M3 6h18", key: "d0wm0j" }],
+  ["path", { d: "M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6", key: "4alrt4" }],
+  ["path", { d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2", key: "v07s0e" }],
+  ["line", { x1: "10", x2: "10", y1: "11", y2: "17", key: "1uufr5" }],
+  ["line", { x1: "14", x2: "14", y1: "11", y2: "17", key: "xtxkd" }]
+], as = V("Trash2", rs);
+/**
+ * @license lucide-react v0.475.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const ns = [
   [
     "path",
     {
@@ -2401,14 +2424,14 @@ const as = [
   ],
   ["path", { d: "M12 9v4", key: "juzpu7" }],
   ["path", { d: "M12 17h.01", key: "p32p05" }]
-], Be = V("TriangleAlert", as);
+], Be = V("TriangleAlert", ns);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const ns = [
+const os = [
   ["path", { d: "M12 20h.01", key: "zekei9" }],
   ["path", { d: "M8.5 16.429a5 5 0 0 1 7 0", key: "1bycff" }],
   ["path", { d: "M5 12.859a10 10 0 0 1 5.17-2.69", key: "1dl1wf" }],
@@ -2416,41 +2439,31 @@ const ns = [
   ["path", { d: "M2 8.82a15 15 0 0 1 4.177-2.643", key: "1grhjp" }],
   ["path", { d: "M22 8.82a15 15 0 0 0-11.288-3.764", key: "z3jwby" }],
   ["path", { d: "m2 2 20 20", key: "1ooewy" }]
-], os = V("WifiOff", ns);
+], ss = V("WifiOff", os);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const ss = [
+const is = [
   ["path", { d: "M12 20h.01", key: "zekei9" }],
   ["path", { d: "M2 8.82a15 15 0 0 1 20 0", key: "dnpr2z" }],
   ["path", { d: "M5 12.859a10 10 0 0 1 14 0", key: "1x1e6c" }],
   ["path", { d: "M8.5 16.429a5 5 0 0 1 7 0", key: "1bycff" }]
-], is = V("Wifi", ss);
+], ls = V("Wifi", is);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const ls = [
+const cs = [
   ["line", { x1: "3", x2: "21", y1: "6", y2: "6", key: "4m8b97" }],
   ["path", { d: "M3 12h15a3 3 0 1 1 0 6h-4", key: "1cl7v7" }],
   ["polyline", { points: "16 16 14 18 16 20", key: "1jznyi" }],
   ["line", { x1: "3", x2: "10", y1: "18", y2: "18", key: "1h33wv" }]
-], cs = V("WrapText", ls);
-/**
- * @license lucide-react v0.475.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const ds = [
-  ["path", { d: "M18 6 6 18", key: "1bl5f8" }],
-  ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
-], Le = V("X", ds);
+], ds = V("WrapText", cs);
 /**
  * @license lucide-react v0.475.0 - ISC
  *
@@ -2458,6 +2471,16 @@ const ds = [
  * See the LICENSE file in the root directory of this source tree.
  */
 const ms = [
+  ["path", { d: "M18 6 6 18", key: "1bl5f8" }],
+  ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
+], Le = V("X", ms);
+/**
+ * @license lucide-react v0.475.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const us = [
   [
     "path",
     {
@@ -2465,8 +2488,8 @@ const ms = [
       key: "1xq2db"
     }
   ]
-], Ht = V("Zap", ms), Ee = G(
-  ({ className: e, variant: r = "default", padding: a = "default", ...n }, o) => {
+], Bt = V("Zap", us), Ee = G(
+  ({ className: e, variant: t = "default", padding: a = "default", ...n }, o) => {
     const s = {
       default: "bg-ha-card border-ha-border text-ha-text shadow-sm",
       subtle: "bg-ha-card-subtle border-ha-border/60 text-ha-text",
@@ -2479,13 +2502,13 @@ const ms = [
       default: "p-3.5 sm:p-4.5",
       lg: "p-4 sm:p-6"
     };
-    return /* @__PURE__ */ t(
+    return /* @__PURE__ */ r(
       "div",
       {
         ref: o,
         className: C(
           "rounded-xl border transition-all font-sans",
-          s[r],
+          s[t],
           i[a],
           e
         ),
@@ -2495,14 +2518,14 @@ const ms = [
   }
 );
 Ee.displayName = "OpenCard";
-const us = ({
+const hs = ({
   icon: e,
-  title: r,
+  title: t,
   subtitle: a,
   actions: n,
   className: o,
   onClick: s
-}) => /* @__PURE__ */ t(
+}) => /* @__PURE__ */ r(
   "div",
   {
     onClick: s,
@@ -2512,23 +2535,23 @@ const us = ({
       o
     ),
     children: [
-      /* @__PURE__ */ t("div", { className: "flex items-center gap-3 min-w-0 flex-1", children: [
-        e && /* @__PURE__ */ t("div", { className: "shrink-0", children: e }),
-        /* @__PURE__ */ t("div", { className: "min-w-0 flex-1", children: [
-          /* @__PURE__ */ t("div", { className: "text-sm sm:text-base font-semibold text-ha-text tracking-tight truncate", children: r }),
-          a && /* @__PURE__ */ t("div", { className: "text-[11px] sm:text-xs text-ha-muted mt-0.5 truncate", children: a })
+      /* @__PURE__ */ r("div", { className: "flex items-center gap-3 min-w-0 flex-1", children: [
+        e && /* @__PURE__ */ r("div", { className: "shrink-0", children: e }),
+        /* @__PURE__ */ r("div", { className: "min-w-0 flex-1", children: [
+          /* @__PURE__ */ r("div", { className: "text-sm sm:text-base font-semibold text-ha-text tracking-tight truncate", children: t }),
+          a && /* @__PURE__ */ r("div", { className: "text-[11px] sm:text-xs text-ha-muted mt-0.5 truncate", children: a })
         ] })
       ] }),
-      n && /* @__PURE__ */ t("div", { className: "flex items-center gap-2 shrink-0", children: n })
+      n && /* @__PURE__ */ r("div", { className: "flex items-center gap-2 shrink-0", children: n })
     ]
   }
-), yt = ({
+), wt = ({
   icon: e,
-  title: r,
+  title: t,
   badge: a,
   actions: n,
   className: o
-}) => /* @__PURE__ */ t(
+}) => /* @__PURE__ */ r(
   "div",
   {
     className: C(
@@ -2536,21 +2559,21 @@ const us = ({
       o
     ),
     children: [
-      /* @__PURE__ */ t("div", { className: "flex items-center gap-1.5 text-xs font-bold text-ha-muted uppercase tracking-wider", children: [
+      /* @__PURE__ */ r("div", { className: "flex items-center gap-1.5 text-xs font-bold text-ha-muted uppercase tracking-wider", children: [
         e,
-        /* @__PURE__ */ t("span", { children: r }),
+        /* @__PURE__ */ r("span", { children: t }),
         a
       ] }),
-      n && /* @__PURE__ */ t("div", { className: "flex items-center gap-2", children: n })
+      n && /* @__PURE__ */ r("div", { className: "flex items-center gap-2", children: n })
     ]
   }
 );
-function wt(e) {
+function kt(e) {
   return e == null || e === "" || e === "unknown" || e === "None" || e === "—" || e === "N/A" || typeof e == "number" && isNaN(e);
 }
 const K = ({
   value: e,
-  format: r,
+  format: t,
   unit: a,
   placeholder: n = "—",
   isMismatch: o = !1,
@@ -2559,8 +2582,8 @@ const K = ({
   placeholderClassName: l,
   title: c
 }) => {
-  if (wt(e))
-    return /* @__PURE__ */ t(
+  if (kt(e))
+    return /* @__PURE__ */ r(
       "span",
       {
         className: C("text-ha-muted/60 font-mono select-none tracking-widest", l, i),
@@ -2568,15 +2591,15 @@ const K = ({
         children: n
       }
     );
-  const d = r ? r(e) : e;
-  return wt(d) ? /* @__PURE__ */ t(
+  const d = t ? t(e) : e;
+  return kt(d) ? /* @__PURE__ */ r(
     "span",
     {
       className: C("text-ha-muted/60 font-mono select-none tracking-widest", l, i),
       title: c || "No telemetry received from node",
       children: n
     }
-  ) : /* @__PURE__ */ t(
+  ) : /* @__PURE__ */ r(
     "span",
     {
       className: C(
@@ -2586,11 +2609,11 @@ const K = ({
       ),
       title: o ? s || "Telemetry mismatch detected" : c,
       children: [
-        /* @__PURE__ */ t("span", { children: [
+        /* @__PURE__ */ r("span", { children: [
           d,
           a ? ` ${a}` : ""
         ] }),
-        o && /* @__PURE__ */ t(
+        o && /* @__PURE__ */ r(
           "span",
           {
             className: "inline-block w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse shrink-0",
@@ -2602,7 +2625,7 @@ const K = ({
   );
 }, pe = ({
   icon: e,
-  label: r,
+  label: t,
   value: a,
   format: n,
   unit: o,
@@ -2610,7 +2633,7 @@ const K = ({
   subValue: i,
   className: l,
   variant: c = "default"
-}) => /* @__PURE__ */ t(
+}) => /* @__PURE__ */ r(
   "div",
   {
     className: C(
@@ -2619,25 +2642,25 @@ const K = ({
       l
     ),
     children: [
-      /* @__PURE__ */ t("div", { className: "text-ha-muted text-xs font-medium flex items-center justify-between gap-1 mb-1", children: [
-        /* @__PURE__ */ t("span", { className: "flex items-center gap-1.5 truncate", children: [
+      /* @__PURE__ */ r("div", { className: "text-ha-muted text-xs font-medium flex items-center justify-between gap-1 mb-1", children: [
+        /* @__PURE__ */ r("span", { className: "flex items-center gap-1.5 truncate", children: [
           e,
-          /* @__PURE__ */ t("span", { className: "truncate", children: r })
+          /* @__PURE__ */ r("span", { className: "truncate", children: t })
         ] }),
         s
       ] }),
-      /* @__PURE__ */ t("div", { className: "text-ha-text font-semibold text-sm truncate", children: Se(a) && !o && !n ? a : /* @__PURE__ */ t(K, { value: a, format: n, unit: o }) }),
-      i && /* @__PURE__ */ t("div", { className: "text-[11px] text-ha-muted font-mono truncate mt-0.5", children: i })
+      /* @__PURE__ */ r("div", { className: "text-ha-text font-semibold text-sm truncate", children: Se(a) && !o && !n ? a : /* @__PURE__ */ r(K, { value: a, format: n, unit: o }) }),
+      i && /* @__PURE__ */ r("div", { className: "text-[11px] text-ha-muted font-mono truncate mt-0.5", children: i })
     ]
   }
 ), Oe = ({
   variant: e = "warning",
-  icon: r,
+  icon: t,
   title: a,
   description: n,
   actions: o,
   className: s
-}) => /* @__PURE__ */ t(
+}) => /* @__PURE__ */ r(
   "div",
   {
     className: C(
@@ -2651,43 +2674,43 @@ const K = ({
       s
     ),
     children: [
-      /* @__PURE__ */ t("div", { className: "flex items-start gap-3 min-w-0", children: [
-        r && /* @__PURE__ */ t("div", { className: "shrink-0 mt-0.5 sm:mt-0", children: r }),
-        /* @__PURE__ */ t("div", { className: "min-w-0 flex-1", children: [
-          /* @__PURE__ */ t("div", { className: "text-sm font-semibold", children: a }),
-          n && /* @__PURE__ */ t("div", { className: "text-xs opacity-90 mt-0.5", children: n })
+      /* @__PURE__ */ r("div", { className: "flex items-start gap-3 min-w-0", children: [
+        t && /* @__PURE__ */ r("div", { className: "shrink-0 mt-0.5 sm:mt-0", children: t }),
+        /* @__PURE__ */ r("div", { className: "min-w-0 flex-1", children: [
+          /* @__PURE__ */ r("div", { className: "text-sm font-semibold", children: a }),
+          n && /* @__PURE__ */ r("div", { className: "text-xs opacity-90 mt-0.5", children: n })
         ] })
       ] }),
-      o && /* @__PURE__ */ t("div", { className: "shrink-0 flex items-center gap-2 self-start sm:self-center", children: o })
+      o && /* @__PURE__ */ r("div", { className: "shrink-0 flex items-center gap-2 self-start sm:self-center", children: o })
     ]
   }
-), ua = ({
+), ha = ({
   source: e = "telemetry",
-  tooltip: r,
+  tooltip: t,
   className: a
-}) => e === "telemetry" || e === "config" ? null : e === "entity" ? /* @__PURE__ */ t(
+}) => e === "telemetry" || e === "config" ? null : e === "entity" ? /* @__PURE__ */ r(
   "span",
   {
     className: C(
       "inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-sans font-medium uppercase tracking-wider bg-amber-500/10 text-amber-300 border border-amber-500/25 shrink-0 select-none cursor-help",
       a
     ),
-    title: r || "Fallback: Sourced from Home Assistant periodic entity (not live RPC telemetry)",
+    title: t || "Fallback: Sourced from Home Assistant periodic entity (not live RPC telemetry)",
     children: "HA Entity"
   }
-) : e === "cached" ? /* @__PURE__ */ t(
+) : e === "cached" ? /* @__PURE__ */ r(
   "span",
   {
     className: C(
       "inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-sans font-medium uppercase tracking-wider bg-ha-card-subtle text-ha-muted border border-ha-border shrink-0 select-none cursor-help",
       a
     ),
-    title: r || "Cached: Sourced from previous telemetry snapshot",
+    title: t || "Cached: Sourced from previous telemetry snapshot",
     children: "Cached"
   }
-) : null, hs = ({
+) : null, ps = ({
   label: e,
-  value: r,
+  value: t,
   format: a,
   unit: n,
   isMismatch: o,
@@ -2707,7 +2730,7 @@ const K = ({
     info: "text-sky-300 font-semibold",
     muted: "text-ha-muted"
   };
-  return /* @__PURE__ */ t(
+  return /* @__PURE__ */ r(
     "div",
     {
       className: C(
@@ -2716,19 +2739,19 @@ const K = ({
       ),
       title: m,
       children: [
-        /* @__PURE__ */ t("span", { className: "text-ha-muted shrink-0 select-none", children: e }),
-        /* @__PURE__ */ t("div", { className: "flex items-center justify-end gap-1.5 max-w-[70%]", children: [
-          /* @__PURE__ */ t(
+        /* @__PURE__ */ r("span", { className: "text-ha-muted shrink-0 select-none", children: e }),
+        /* @__PURE__ */ r("div", { className: "flex items-center justify-end gap-1.5 max-w-[70%]", children: [
+          /* @__PURE__ */ r(
             "div",
             {
               className: C(
                 "font-mono text-right truncate",
                 p[l]
               ),
-              children: Se(r) && !n && !a ? r : /* @__PURE__ */ t(
+              children: Se(t) && !n && !a ? t : /* @__PURE__ */ r(
                 K,
                 {
-                  value: r,
+                  value: t,
                   format: a,
                   unit: n,
                   placeholder: i,
@@ -2738,14 +2761,14 @@ const K = ({
               )
             }
           ),
-          /* @__PURE__ */ t(ua, { source: c, tooltip: d })
+          /* @__PURE__ */ r(ha, { source: c, tooltip: d })
         ] })
       ]
     }
   );
-}, ha = ({
+}, pa = ({
   isOnline: e,
-  lastSeen: r,
+  lastSeen: t,
   lastSeenFormatted: a,
   showBanner: n = !0,
   bannerMessage: o = "Device is offline — Hardware actions, telemetry, and differential flashing are paused.",
@@ -2753,26 +2776,26 @@ const K = ({
   children: i,
   ...l
 }) => {
-  const c = w((m) => m.hass), d = te(() => !r && !a ? null : Qr(r, c, {
+  const c = w((m) => m.hass), d = te(() => !t && !a ? null : Zr(t, c, {
     withRelative: !0,
     withDatePrefix: !0,
     fallback: a
-  }), [r, a, c]);
-  return /* @__PURE__ */ t("div", { className: C("relative space-y-3", s), ...l, children: [
-    !e && n && /* @__PURE__ */ t("div", { className: "flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-lg bg-ha-card-subtle/90 border border-ha-border text-xs text-ha-muted select-none animate-in fade-in-50 duration-150", children: [
-      /* @__PURE__ */ t("div", { className: "flex items-center gap-2", children: [
-        /* @__PURE__ */ t(os, { className: "h-4 w-4 text-amber-400 shrink-0" }),
-        /* @__PURE__ */ t("span", { className: "font-sans leading-relaxed", children: o })
+  }), [t, a, c]);
+  return /* @__PURE__ */ r("div", { className: C("relative space-y-3", s), ...l, children: [
+    !e && n && /* @__PURE__ */ r("div", { className: "flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-lg bg-ha-card-subtle/90 border border-ha-border text-xs text-ha-muted select-none animate-in fade-in-50 duration-150", children: [
+      /* @__PURE__ */ r("div", { className: "flex items-center gap-2", children: [
+        /* @__PURE__ */ r(ss, { className: "h-4 w-4 text-amber-400 shrink-0" }),
+        /* @__PURE__ */ r("span", { className: "font-sans leading-relaxed", children: o })
       ] }),
-      d && /* @__PURE__ */ t("div", { className: "flex items-center gap-1.5 text-ha-muted shrink-0 font-mono text-[11px] bg-ha-card px-2.5 py-1 rounded-md border border-ha-border/70 self-start sm:self-auto", children: [
-        /* @__PURE__ */ t(na, { className: "h-3 w-3 text-amber-400 shrink-0" }),
-        /* @__PURE__ */ t("span", { children: [
+      d && /* @__PURE__ */ r("div", { className: "flex items-center gap-1.5 text-ha-muted shrink-0 font-mono text-[11px] bg-ha-card px-2.5 py-1 rounded-md border border-ha-border/70 self-start sm:self-auto", children: [
+        /* @__PURE__ */ r(oa, { className: "h-3 w-3 text-amber-400 shrink-0" }),
+        /* @__PURE__ */ r("span", { children: [
           "Last seen: ",
           d
         ] })
       ] })
     ] }),
-    /* @__PURE__ */ t(
+    /* @__PURE__ */ r(
       "div",
       {
         "data-device-offline": !e,
@@ -2781,9 +2804,9 @@ const K = ({
       }
     )
   ] });
-}, Bt = st({}), ps = ({ open: e, onOpenChange: r, children: a }) => /* @__PURE__ */ t(Bt.Provider, { value: { open: e, onOpenChange: r }, children: a }), pa = G(({ className: e, ...r }, a) => {
-  const { onOpenChange: n } = ie(Bt);
-  return /* @__PURE__ */ t(
+}, Et = st({}), fs = ({ open: e, onOpenChange: t, children: a }) => /* @__PURE__ */ r(Et.Provider, { value: { open: e, onOpenChange: t }, children: a }), fa = G(({ className: e, ...t }, a) => {
+  const { onOpenChange: n } = ie(Et);
+  return /* @__PURE__ */ r(
     "div",
     {
       ref: a,
@@ -2792,19 +2815,19 @@ const K = ({
         "fixed inset-0 z-50 bg-black/80 backdrop-blur-xs transition-opacity animate-in fade-in duration-150",
         e
       ),
-      ...r
+      ...t
     }
   );
 });
-pa.displayName = "DialogOverlay";
-const fs = {
+fa.displayName = "DialogOverlay";
+const bs = {
   sm: "max-w-sm",
   md: "max-w-lg",
   lg: "max-w-2xl",
   xl: "max-w-4xl",
   full: "max-w-6xl"
-}, fa = G(({ className: e, children: r, size: a = "md", overlayClassName: n, ...o }, s) => {
-  const { open: i, onOpenChange: l } = ie(Bt), c = Tn();
+}, ba = G(({ className: e, children: t, size: a = "md", overlayClassName: n, ...o }, s) => {
+  const { open: i, onOpenChange: l } = ie(Et), c = Fn();
   if (X(() => {
     if (!i) return;
     const m = (h) => {
@@ -2812,7 +2835,7 @@ const fs = {
     };
     return window.addEventListener("keydown", m), () => window.removeEventListener("keydown", m);
   }, [i, l]), !i) return null;
-  const d = /* @__PURE__ */ t(
+  const d = /* @__PURE__ */ r(
     "div",
     {
       className: C(
@@ -2820,8 +2843,8 @@ const fs = {
         n
       ),
       children: [
-        /* @__PURE__ */ t(pa, {}),
-        /* @__PURE__ */ t(
+        /* @__PURE__ */ r(fa, {}),
+        /* @__PURE__ */ r(
           "div",
           {
             ref: s,
@@ -2832,7 +2855,7 @@ const fs = {
               // Responsive max height preventing off-screen overflow on mobile
               "max-h-[calc(100vh-1.5rem)] max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100vh-3rem)] sm:max-h-[calc(100dvh-3rem)]",
               // Size tiers
-              fs[a],
+              bs[a],
               // Theme styling
               "border border-ha-border bg-ha-card text-ha-text shadow-2xl rounded-2xl sm:rounded-xl",
               // Internal spacing
@@ -2843,8 +2866,8 @@ const fs = {
             ),
             ...o,
             children: [
-              r,
-              /* @__PURE__ */ t(
+              t,
+              /* @__PURE__ */ r(
                 "button",
                 {
                   type: "button",
@@ -2852,8 +2875,8 @@ const fs = {
                   "aria-label": "Close dialog",
                   className: "absolute right-3 top-3 sm:right-4 sm:top-4 z-10 rounded-lg p-1.5 text-ha-muted hover:text-ha-text hover:bg-ha-card-subtle transition-colors focus:outline-none focus:ring-1 focus:ring-ha-primary",
                   children: [
-                    /* @__PURE__ */ t(Le, { className: "h-4 w-4" }),
-                    /* @__PURE__ */ t("span", { className: "sr-only", children: "Close" })
+                    /* @__PURE__ */ r(Le, { className: "h-4 w-4" }),
+                    /* @__PURE__ */ r("span", { className: "sr-only", children: "Close" })
                   ]
                 }
               )
@@ -2863,52 +2886,52 @@ const fs = {
       ]
     }
   );
-  return c ? Hr(d, c) : d;
+  return c ? Br(d, c) : d;
 });
-fa.displayName = "DialogContent";
-const ba = ({
+ba.displayName = "DialogContent";
+const ga = ({
   className: e,
-  ...r
-}) => /* @__PURE__ */ t(
+  ...t
+}) => /* @__PURE__ */ r(
   "div",
   {
     className: C(
       "flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1 -mr-1",
       e
     ),
-    ...r
+    ...t
   }
 );
-ba.displayName = "DialogBody";
-const ga = ({
+ga.displayName = "DialogBody";
+const xa = ({
   className: e,
-  ...r
-}) => /* @__PURE__ */ t(
+  ...t
+}) => /* @__PURE__ */ r(
   "div",
   {
     className: C(
       "flex flex-col space-y-1.5 text-center sm:text-left",
       e
     ),
-    ...r
+    ...t
   }
 );
-ga.displayName = "DialogHeader";
-const xa = ({
+xa.displayName = "DialogHeader";
+const va = ({
   className: e,
-  ...r
-}) => /* @__PURE__ */ t(
+  ...t
+}) => /* @__PURE__ */ r(
   "div",
   {
     className: C(
       "flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2",
       e
     ),
-    ...r
+    ...t
   }
 );
-xa.displayName = "DialogFooter";
-const va = G(({ className: e, ...r }, a) => /* @__PURE__ */ t(
+va.displayName = "DialogFooter";
+const _a = G(({ className: e, ...t }, a) => /* @__PURE__ */ r(
   "h2",
   {
     ref: a,
@@ -2916,22 +2939,22 @@ const va = G(({ className: e, ...r }, a) => /* @__PURE__ */ t(
       "text-lg font-semibold leading-none tracking-tight text-foreground",
       e
     ),
-    ...r
+    ...t
   }
 ));
-va.displayName = "DialogTitle";
-const _a = G(({ className: e, ...r }, a) => /* @__PURE__ */ t(
+_a.displayName = "DialogTitle";
+const ya = G(({ className: e, ...t }, a) => /* @__PURE__ */ r(
   "p",
   {
     ref: a,
     className: C("text-sm text-muted-foreground", e),
-    ...r
+    ...t
   }
 ));
-_a.displayName = "DialogDescription";
+ya.displayName = "DialogDescription";
 const je = ({
   open: e,
-  onOpenChange: r,
+  onOpenChange: t,
   size: a = "md",
   title: n,
   subtitle: o,
@@ -2943,10 +2966,10 @@ const je = ({
   children: m,
   className: h,
   bodyClassName: p
-}) => /* @__PURE__ */ t(ps, { open: e, onOpenChange: r, children: /* @__PURE__ */ t(fa, { size: a, className: C("overflow-hidden", h), children: [
-  (n || s || o || c) && /* @__PURE__ */ t(ga, { className: "border-b border-ha-border pb-3 sm:pb-4 text-left", children: /* @__PURE__ */ t("div", { className: "flex flex-wrap items-start justify-between gap-3 pr-8", children: [
-    /* @__PURE__ */ t("div", { className: "flex items-start gap-2.5 sm:gap-3 min-w-0", children: [
-      s && /* @__PURE__ */ t(
+}) => /* @__PURE__ */ r(fs, { open: e, onOpenChange: t, children: /* @__PURE__ */ r(ba, { size: a, className: C("overflow-hidden", h), children: [
+  (n || s || o || c) && /* @__PURE__ */ r(xa, { className: "border-b border-ha-border pb-3 sm:pb-4 text-left", children: /* @__PURE__ */ r("div", { className: "flex flex-wrap items-start justify-between gap-3 pr-8", children: [
+    /* @__PURE__ */ r("div", { className: "flex items-start gap-2.5 sm:gap-3 min-w-0", children: [
+      s && /* @__PURE__ */ r(
         "div",
         {
           className: C(
@@ -2956,21 +2979,21 @@ const je = ({
           children: s
         }
       ),
-      /* @__PURE__ */ t("div", { className: "min-w-0 space-y-0.5", children: [
-        n && /* @__PURE__ */ t(va, { className: "text-sm sm:text-base font-semibold text-ha-text flex flex-wrap items-center gap-2", children: [
-          /* @__PURE__ */ t("span", { children: n }),
+      /* @__PURE__ */ r("div", { className: "min-w-0 space-y-0.5", children: [
+        n && /* @__PURE__ */ r(_a, { className: "text-sm sm:text-base font-semibold text-ha-text flex flex-wrap items-center gap-2", children: [
+          /* @__PURE__ */ r("span", { children: n }),
           l
         ] }),
-        o && /* @__PURE__ */ t(_a, { className: "text-xs text-ha-muted leading-relaxed line-clamp-2 sm:line-clamp-none", children: o })
+        o && /* @__PURE__ */ r(ya, { className: "text-xs text-ha-muted leading-relaxed line-clamp-2 sm:line-clamp-none", children: o })
       ] })
     ] }),
-    c && /* @__PURE__ */ t("div", { className: "flex items-center gap-1.5 shrink-0 self-center", children: c })
+    c && /* @__PURE__ */ r("div", { className: "flex items-center gap-1.5 shrink-0 self-center", children: c })
   ] }) }),
-  m && /* @__PURE__ */ t(ba, { className: C("py-1", p), children: m }),
-  d && /* @__PURE__ */ t(xa, { className: "pt-2 sm:pt-3 border-t border-ha-border", children: d })
+  m && /* @__PURE__ */ r(ga, { className: C("py-1", p), children: m }),
+  d && /* @__PURE__ */ r(va, { className: "pt-2 sm:pt-3 border-t border-ha-border", children: d })
 ] }) }), Re = ({
   icon: e,
-  title: r,
+  title: t,
   description: a,
   badge: n,
   children: o,
@@ -2978,7 +3001,7 @@ const je = ({
   onClick: i,
   className: l,
   noBorder: c = !1
-}) => /* @__PURE__ */ t(
+}) => /* @__PURE__ */ r(
   "div",
   {
     onClick: s ? void 0 : i,
@@ -2990,65 +3013,65 @@ const je = ({
       l
     ),
     children: [
-      /* @__PURE__ */ t("div", { className: "flex items-start gap-3 min-w-0 flex-1", children: [
-        e && /* @__PURE__ */ t("div", { className: "h-8 w-8 rounded-lg shrink-0 flex items-center justify-center border border-ha-border bg-ha-card-subtle text-ha-primary mt-0.5", children: e }),
-        /* @__PURE__ */ t("div", { className: "min-w-0 space-y-0.5", children: [
-          /* @__PURE__ */ t("div", { className: "flex flex-wrap items-center gap-2", children: [
-            /* @__PURE__ */ t("span", { className: "text-xs sm:text-sm font-semibold text-ha-text tracking-tight", children: r }),
+      /* @__PURE__ */ r("div", { className: "flex items-start gap-3 min-w-0 flex-1", children: [
+        e && /* @__PURE__ */ r("div", { className: "h-8 w-8 rounded-lg shrink-0 flex items-center justify-center border border-ha-border bg-ha-card-subtle text-ha-primary mt-0.5", children: e }),
+        /* @__PURE__ */ r("div", { className: "min-w-0 space-y-0.5", children: [
+          /* @__PURE__ */ r("div", { className: "flex flex-wrap items-center gap-2", children: [
+            /* @__PURE__ */ r("span", { className: "text-xs sm:text-sm font-semibold text-ha-text tracking-tight", children: t }),
             n
           ] }),
-          a && /* @__PURE__ */ t("p", { className: "text-[11px] sm:text-xs text-ha-muted leading-relaxed", children: a })
+          a && /* @__PURE__ */ r("p", { className: "text-[11px] sm:text-xs text-ha-muted leading-relaxed", children: a })
         ] })
       ] }),
-      /* @__PURE__ */ t("div", { className: "shrink-0 flex items-center justify-end self-end sm:self-center", children: o })
+      /* @__PURE__ */ r("div", { className: "shrink-0 flex items-center justify-end self-end sm:self-center", children: o })
     ]
   }
-), ya = ({ isAuthentic: e, className: r = "" }) => /* @__PURE__ */ t(
+), wa = ({ isAuthentic: e, className: t = "" }) => /* @__PURE__ */ r(
   Q,
   {
     variant: "outline",
     className: C(
       "gap-1.5 font-mono uppercase font-semibold tracking-wide text-[10px] sm:text-[11px] px-2 sm:px-2.5 py-0.5 sm:py-1",
       e ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30" : "bg-rose-500/10 text-rose-400 border-rose-500/30",
-      r
+      t
     ),
     title: e ? "Verified Authentic LinkerLabs Hardware" : "Unverified Hardware",
     children: [
-      /* @__PURE__ */ t(Ae, { className: "h-3 sm:h-3.5 w-3 sm:w-3.5" }),
-      /* @__PURE__ */ t("span", { className: "hidden sm:inline", children: e ? "Genuine Hardware" : "Unverified HW" }),
-      /* @__PURE__ */ t("span", { className: "sm:hidden", children: e ? "Genuine" : "Unverified" })
+      /* @__PURE__ */ r(Ae, { className: "h-3 sm:h-3.5 w-3 sm:w-3.5" }),
+      /* @__PURE__ */ r("span", { className: "hidden sm:inline", children: e ? "Genuine Hardware" : "Unverified HW" }),
+      /* @__PURE__ */ r("span", { className: "sm:hidden", children: e ? "Genuine" : "Unverified" })
     ]
   }
 );
-function wa(e, r = {}) {
-  return r.explicitStatus ? r.explicitStatus : e ? r.hasError ? "error" : r.hasUpdate ? "update" : "online" : "offline";
+function ka(e, t = {}) {
+  return t.explicitStatus ? t.explicitStatus : e ? t.hasError ? "error" : t.hasUpdate ? "update" : "online" : "offline";
 }
-const ka = ({
+const Na = ({
   isOnline: e,
-  hasUpdate: r = !1,
+  hasUpdate: t = !1,
   hasError: a = !1,
   status: n,
   className: o = ""
 }) => {
-  const s = wa(e, {
+  const s = ka(e, {
     hasError: a,
-    hasUpdate: r,
+    hasUpdate: t,
     explicitStatus: n
   });
-  return /* @__PURE__ */ t("div", { className: `relative flex items-center justify-center shrink-0 ${o}`, children: [
-    s === "error" && /* @__PURE__ */ t("span", { className: "relative flex h-2.5 w-2.5", title: "Error / Diagnostic Fault", children: [
-      /* @__PURE__ */ t("span", { className: "animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" }),
-      /* @__PURE__ */ t("span", { className: "relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500 shadow-sm shadow-rose-500/50" })
+  return /* @__PURE__ */ r("div", { className: `relative flex items-center justify-center shrink-0 ${o}`, children: [
+    s === "error" && /* @__PURE__ */ r("span", { className: "relative flex h-2.5 w-2.5", title: "Error / Diagnostic Fault", children: [
+      /* @__PURE__ */ r("span", { className: "animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" }),
+      /* @__PURE__ */ r("span", { className: "relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500 shadow-sm shadow-rose-500/50" })
     ] }),
-    s === "update" && /* @__PURE__ */ t("span", { className: "relative flex h-2.5 w-2.5", title: "Firmware Update Available", children: [
-      /* @__PURE__ */ t("span", { className: "animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" }),
-      /* @__PURE__ */ t("span", { className: "relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500 shadow-sm shadow-amber-500/50" })
+    s === "update" && /* @__PURE__ */ r("span", { className: "relative flex h-2.5 w-2.5", title: "Firmware Update Available", children: [
+      /* @__PURE__ */ r("span", { className: "animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" }),
+      /* @__PURE__ */ r("span", { className: "relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500 shadow-sm shadow-amber-500/50" })
     ] }),
-    s === "online" && /* @__PURE__ */ t("span", { className: "relative flex h-2.5 w-2.5", title: "Online & Healthy", children: [
-      /* @__PURE__ */ t("span", { className: "animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" }),
-      /* @__PURE__ */ t("span", { className: "relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 shadow-sm shadow-emerald-500/50" })
+    s === "online" && /* @__PURE__ */ r("span", { className: "relative flex h-2.5 w-2.5", title: "Online & Healthy", children: [
+      /* @__PURE__ */ r("span", { className: "animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" }),
+      /* @__PURE__ */ r("span", { className: "relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 shadow-sm shadow-emerald-500/50" })
     ] }),
-    s === "offline" && /* @__PURE__ */ t(
+    s === "offline" && /* @__PURE__ */ r(
       "span",
       {
         className: "inline-flex rounded-full h-2.5 w-2.5 bg-ha-muted/80 border border-ha-muted/40",
@@ -3056,17 +3079,17 @@ const ka = ({
       }
     )
   ] });
-}, bs = ({
+}, gs = ({
   isOnline: e,
-  hasUpdate: r = !1,
+  hasUpdate: t = !1,
   hasError: a = !1,
   status: n,
   showLabel: o = !0,
   className: s = ""
 }) => {
-  const i = wa(e, {
+  const i = ka(e, {
     hasError: a,
-    hasUpdate: r,
+    hasUpdate: t,
     explicitStatus: n
   }), l = {
     error: {
@@ -3086,79 +3109,79 @@ const ka = ({
       label: "Offline"
     }
   }[i];
-  return /* @__PURE__ */ t(
+  return /* @__PURE__ */ r(
     "div",
     {
       className: `inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium border ${l.border} ${s}`,
       children: [
-        /* @__PURE__ */ t(
-          ka,
+        /* @__PURE__ */ r(
+          Na,
           {
             status: i,
             isOnline: e,
-            hasUpdate: r,
+            hasUpdate: t,
             hasError: a
           }
         ),
-        o && /* @__PURE__ */ t("span", { className: "font-sans text-[11px] font-medium", children: l.label })
+        o && /* @__PURE__ */ r("span", { className: "font-sans text-[11px] font-medium", children: l.label })
       ]
     }
   );
-}, gs = ({ brand: e, className: r = "" }) => /* @__PURE__ */ t(Q, { variant: "brand", className: r, children: /* @__PURE__ */ t(K, { value: e, format: (a) => String(a).toUpperCase() }) }), xs = ({ version: e, hasUpdate: r = !1, className: a = "" }) => {
-  const n = !wt(e);
-  return /* @__PURE__ */ t(
+}, xs = ({ brand: e, className: t = "" }) => /* @__PURE__ */ r(Q, { variant: "brand", className: t, children: /* @__PURE__ */ r(K, { value: e, format: (a) => String(a).toUpperCase() }) }), vs = ({ version: e, hasUpdate: t = !1, className: a = "" }) => {
+  const n = !kt(e);
+  return /* @__PURE__ */ r(
     Q,
     {
-      variant: n && r ? "version" : "outline",
+      variant: n && t ? "version" : "outline",
       className: C(
-        n && r ? "border-amber-500/40 text-amber-300 font-semibold" : "border-ha-border text-ha-text",
+        n && t ? "border-amber-500/40 text-amber-300 font-semibold" : "border-ha-border text-ha-text",
         a
       ),
-      children: /* @__PURE__ */ t(
+      children: /* @__PURE__ */ r(
         K,
         {
           value: e,
           format: (o) => {
             const s = String(o), l = (s.includes("/") ? s.split("/").pop() : s).replace(/^v/, "");
-            return /* @__PURE__ */ t(B, { children: [
-              r && /* @__PURE__ */ t(zt, { className: "h-2.5 w-2.5 mr-1 text-amber-400 inline" }),
+            return /* @__PURE__ */ r(B, { children: [
+              t && /* @__PURE__ */ r(Pt, { className: "h-2.5 w-2.5 mr-1 text-amber-400 inline" }),
               "v",
               l,
-              r && " (Update)"
+              t && " (Update)"
             ] });
           }
         }
       )
     }
   );
-}, vs = ({ scope: e = "brand", className: r = "" }) => {
+}, _s = ({ scope: e = "brand", className: t = "" }) => {
   const a = e === "brand";
-  return /* @__PURE__ */ t(
+  return /* @__PURE__ */ r(
     Q,
     {
       variant: "outline",
       className: C(
         "text-[10px] font-medium font-mono uppercase tracking-wide px-1.5 py-0.5",
         a ? "bg-violet-500/10 text-violet-300 border-violet-500/30" : "bg-sky-500/10 text-sky-300 border-sky-500/30",
-        r
+        t
       ),
       children: a ? "Brand Patch" : "Fleet Core"
     }
   );
-}, _s = ({ stage: e = "pre", className: r = "" }) => /* @__PURE__ */ t(
+}, ys = ({ stage: e = "pre", className: t = "" }) => /* @__PURE__ */ r(
   Q,
   {
     variant: "outline",
     className: C(
       "text-[10px] font-mono uppercase font-semibold px-1.5 py-0.5 bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30",
-      r
+      t
     ),
     children: (e || "pre").toLowerCase()
   }
-), ys = ({ slot: e, className: r = "" }) => /* @__PURE__ */ t(Q, { variant: "slot", className: r, children: [
-  /* @__PURE__ */ t(Pe, { className: "h-2.5 w-2.5 mr-1" }),
-  /* @__PURE__ */ t(K, { value: e })
-] }), ws = ({ progress: e, otaState: r, statusMessage: a, className: n = "" }) => r === "verifying_slot" || !!a && a.toLowerCase().includes("probation") ? /* @__PURE__ */ t(
+), ws = ({ slot: e, className: t = "" }) => /* @__PURE__ */ r(Q, { variant: "slot", className: t, children: [
+  /* @__PURE__ */ r(Pe, { className: "h-2.5 w-2.5 mr-1" }),
+  /* @__PURE__ */ r(K, { value: e })
+] }), ks = ({ progress: e, otaState: t, statusMessage: a, className: n = "" }) => t === "verifying_slot" || !!a && a.toLowerCase().includes("probation") ? /* @__PURE__ */ r(
   Q,
   {
     variant: "outline",
@@ -3167,38 +3190,38 @@ const ka = ({
       n
     ),
     children: [
-      /* @__PURE__ */ t("span", { className: "h-2 w-2 rounded-full bg-amber-400" }),
-      /* @__PURE__ */ t("span", { children: "Probation Trial" })
+      /* @__PURE__ */ r("span", { className: "h-2 w-2 rounded-full bg-amber-400" }),
+      /* @__PURE__ */ r("span", { children: "Probation Trial" })
     ]
   }
-) : /* @__PURE__ */ t(
+) : /* @__PURE__ */ r(
   Q,
   {
     variant: "flashing",
     className: C("flex items-center gap-1.5 animate-pulse", n),
-    children: /* @__PURE__ */ t("span", { children: [
+    children: /* @__PURE__ */ r("span", { children: [
       "Flashing ",
       Math.round(e),
       "%"
     ] })
   }
-), ks = ({ rev: e, className: r = "" }) => /* @__PURE__ */ t(Q, { variant: "version", className: C("px-2 py-0.5 font-normal", r), children: /* @__PURE__ */ t(K, { value: e }) }), Na = ({ label: e = "Updated Successfully", className: r = "" }) => /* @__PURE__ */ t(
+), Ns = ({ rev: e, className: t = "" }) => /* @__PURE__ */ r(Q, { variant: "version", className: C("px-2 py-0.5 font-normal", t), children: /* @__PURE__ */ r(K, { value: e }) }), Ca = ({ label: e = "Updated Successfully", className: t = "" }) => /* @__PURE__ */ r(
   Q,
   {
     variant: "outline",
     className: C(
       "bg-emerald-500/15 text-emerald-300 border-emerald-500/40 text-[11px] font-semibold flex items-center gap-1 animate-in fade-in",
-      r
+      t
     ),
     title: "Firmware update completed and stability sealed",
     children: [
-      /* @__PURE__ */ t(oe, { className: "h-3 w-3 text-emerald-400" }),
-      /* @__PURE__ */ t("span", { children: e })
+      /* @__PURE__ */ r(oe, { className: "h-3 w-3 text-emerald-400" }),
+      /* @__PURE__ */ r("span", { children: e })
     ]
   }
-), Et = ({ variant: e = "full", label: r, className: a = "" }) => {
+), Ot = ({ variant: e = "full", label: t, className: a = "" }) => {
   const n = e === "compact";
-  return /* @__PURE__ */ t(
+  return /* @__PURE__ */ r(
     Q,
     {
       variant: "outline",
@@ -3208,34 +3231,34 @@ const ka = ({
         a
       ),
       title: "ESP-IDF trial qualification window in progress",
-      children: r || (n ? "TRIAL" : "Trial Qualifying (~30s)")
+      children: t || (n ? "TRIAL" : "Trial Qualifying (~30s)")
     }
   );
-}, Ca = ({ label: e = "SEALED", className: r = "" }) => /* @__PURE__ */ t(
+}, Sa = ({ label: e = "SEALED", className: t = "" }) => /* @__PURE__ */ r(
   Q,
   {
     variant: "outline",
     className: C(
       "text-[10px] font-mono font-medium px-1.5 py-0.5 bg-emerald-500/15 text-emerald-300 border-emerald-500/30 animate-in fade-in",
-      r
+      t
     ),
     title: "Firmware stability confirmed and marked valid in otadata",
     children: e
   }
 ), Ke = ({
   id: e,
-  label: r,
+  label: t,
   count: a,
   active: n,
   onClick: o
-}) => /* @__PURE__ */ t(
+}) => /* @__PURE__ */ r(
   "button",
   {
     onClick: () => o(e),
     className: `px-3 py-1.5 text-sm rounded-lg font-medium transition-colors flex items-center gap-2 shrink-0 select-none ${n ? "bg-sky-500 text-white shadow-sm" : "bg-ha-bg text-ha-muted hover:text-ha-text border border-ha-border"}`,
     children: [
-      /* @__PURE__ */ t("span", { children: r }),
-      /* @__PURE__ */ t(
+      /* @__PURE__ */ r("span", { children: t }),
+      /* @__PURE__ */ r(
         "span",
         {
           className: `text-xs px-2 py-0.5 rounded-full ${n ? "bg-white/20 text-white font-semibold" : "bg-ha-card-subtle text-ha-text"}`,
@@ -3245,8 +3268,8 @@ const ka = ({
     ]
   }
 );
-function Ns(e) {
-  const r = e.telemetry, a = e.advanced_telemetry || {}, n = e.installed_version ? e.installed_version.startsWith("v") ? e.installed_version : `v${e.installed_version}` : void 0, o = r?.static?.commitHash || (a.commit && a.commit !== "unknown" ? String(a.commit).slice(0, 7) : a.git_commit && a.git_commit !== "unknown" ? String(a.git_commit).slice(0, 7) : void 0), s = e.brand ? vt(e.brand) : void 0, i = r?.live?.hvacLibVersion || a.hvac_lib_version || a.driver_lib, l = i ? `v${i}` : void 0, c = r?.live?.wifiRssi ?? a.wifi_rssi ?? a.initial_rssi ?? null, d = Xr(c), m = r?.live?.uptimeSeconds ?? a.uptime_s ?? null, h = Yr(m);
+function Cs(e) {
+  const t = e.telemetry, a = e.advanced_telemetry || {}, n = e.installed_version ? e.installed_version.startsWith("v") ? e.installed_version : `v${e.installed_version}` : void 0, o = t?.static?.commitHash || _t(a.commit) || _t(a.git_commit), s = e.brand ? vt(e.brand) : void 0, i = t?.live?.hvacLibVersion || a.hvac_lib_version || a.driver_lib, l = i ? `v${i}` : void 0, c = t?.live?.wifiRssi ?? a.wifi_rssi ?? a.initial_rssi ?? null, d = Qr(c), m = t?.live?.uptimeSeconds ?? a.uptime_s ?? null, h = Xr(m);
   return {
     displayVersion: n,
     commitHash: o,
@@ -3256,116 +3279,116 @@ function Ns(e) {
     uptime: h
   };
 }
-function Cs(e) {
-  return te(() => Ns(e), [e]);
+function Ss(e) {
+  return te(() => Cs(e), [e]);
 }
-const Ss = ({
+const As = ({
   node: e
 }) => {
-  const r = Zr(e), { voltage: a, bus: n, silicon: o, network: s, hasAlert: i, alertMessages: l } = r, c = Cs(e), { hasUpdate: d, targetVersion: m } = Lt(e);
-  return /* @__PURE__ */ t("div", { className: "space-y-4", children: [
-    i && /* @__PURE__ */ t(
+  const t = Jr(e), { voltage: a, bus: n, silicon: o, network: s, hasAlert: i, alertMessages: l } = t, c = Ss(e), { hasUpdate: d, targetVersion: m } = Dt(e);
+  return /* @__PURE__ */ r("div", { className: "space-y-4", children: [
+    i && /* @__PURE__ */ r(
       Oe,
       {
         variant: "error",
-        icon: /* @__PURE__ */ t(Be, { className: "h-4 w-4 text-rose-400" }),
+        icon: /* @__PURE__ */ r(Be, { className: "h-4 w-4 text-rose-400" }),
         title: "Hardware Diagnostics Alert:",
-        description: /* @__PURE__ */ t("div", { className: "flex flex-wrap gap-x-4 gap-y-1", children: l.map((h, p) => /* @__PURE__ */ t("span", { children: [
+        description: /* @__PURE__ */ r("div", { className: "flex flex-wrap gap-x-4 gap-y-1", children: l.map((h, p) => /* @__PURE__ */ r("span", { children: [
           "• ",
           h
         ] }, p)) })
       }
     ),
-    /* @__PURE__ */ t("div", { children: [
-      /* @__PURE__ */ t(
-        yt,
+    /* @__PURE__ */ r("div", { children: [
+      /* @__PURE__ */ r(
+        wt,
         {
-          icon: /* @__PURE__ */ t(Ae, { className: "h-3.5 w-3.5 text-sky-400" }),
+          icon: /* @__PURE__ */ r(Ae, { className: "h-3.5 w-3.5 text-sky-400" }),
           title: "Hardware & Firmware Identity"
         }
       ),
-      /* @__PURE__ */ t("div", { className: "grid grid-cols-1 md:grid-cols-3 gap-3", children: [
-        /* @__PURE__ */ t(
+      /* @__PURE__ */ r("div", { className: "grid grid-cols-1 md:grid-cols-3 gap-3", children: [
+        /* @__PURE__ */ r(
           pe,
           {
-            icon: /* @__PURE__ */ t(Te, { className: "h-3.5 w-3.5 text-sky-400" }),
+            icon: /* @__PURE__ */ r(Te, { className: "h-3.5 w-3.5 text-sky-400" }),
             label: "HVAC Firmware Engine",
-            badge: e.brand ? /* @__PURE__ */ t("span", { className: "font-mono text-[11px] uppercase font-semibold px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/25", children: e.brand }) : void 0,
-            value: /* @__PURE__ */ t("span", { className: "font-bold", children: /* @__PURE__ */ t(K, { value: c.friendlyBrand }) }),
-            subValue: /* @__PURE__ */ t("span", { children: [
+            badge: e.brand ? /* @__PURE__ */ r("span", { className: "font-mono text-[11px] uppercase font-semibold px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/25", children: e.brand }) : void 0,
+            value: /* @__PURE__ */ r("span", { className: "font-bold", children: /* @__PURE__ */ r(K, { value: c.friendlyBrand }) }),
+            subValue: /* @__PURE__ */ r("span", { children: [
               "Driver:",
               " ",
-              /* @__PURE__ */ t(
+              /* @__PURE__ */ r(
                 "span",
                 {
                   className: c.hvacDriverDisplay ? "text-sky-300 font-medium" : "text-ha-muted",
-                  children: /* @__PURE__ */ t(K, { value: c.hvacDriverDisplay })
+                  children: /* @__PURE__ */ r(K, { value: c.hvacDriverDisplay })
                 }
               )
             ] })
           }
         ),
-        /* @__PURE__ */ t(
+        /* @__PURE__ */ r(
           pe,
           {
-            icon: /* @__PURE__ */ t(wo, { className: "h-3.5 w-3.5 text-purple-400" }),
+            icon: /* @__PURE__ */ r(ko, { className: "h-3.5 w-3.5 text-purple-400" }),
             label: "OpenHVAC Firmware",
-            badge: /* @__PURE__ */ t("span", { className: "font-mono text-[11px] px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20 font-medium", children: e.latest_release_info?.is_prerelease ? "Pre-release" : "Release" }),
-            value: /* @__PURE__ */ t("div", { className: "flex items-baseline gap-1.5", children: [
-              /* @__PURE__ */ t("span", { className: "font-bold", children: /* @__PURE__ */ t(K, { value: c.displayVersion }) }),
-              d && /* @__PURE__ */ t("span", { className: "text-[11px] font-sans font-medium text-amber-400", children: [
+            badge: /* @__PURE__ */ r("span", { className: "font-mono text-[11px] px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20 font-medium", children: e.latest_release_info?.is_prerelease ? "Pre-release" : "Release" }),
+            value: /* @__PURE__ */ r("div", { className: "flex items-baseline gap-1.5", children: [
+              /* @__PURE__ */ r("span", { className: "font-bold", children: /* @__PURE__ */ r(K, { value: c.displayVersion }) }),
+              d && /* @__PURE__ */ r("span", { className: "text-[11px] font-sans font-medium text-amber-400", children: [
                 "(Update: ",
                 m,
                 ")"
               ] })
             ] }),
-            subValue: /* @__PURE__ */ t("span", { children: [
+            subValue: /* @__PURE__ */ r("span", { children: [
               "Commit: ",
-              /* @__PURE__ */ t("span", { className: "text-ha-text font-medium", children: /* @__PURE__ */ t(K, { value: c.commitHash }) })
+              /* @__PURE__ */ r("span", { className: "text-ha-text font-medium", children: /* @__PURE__ */ r(K, { value: c.commitHash }) })
             ] })
           }
         ),
-        /* @__PURE__ */ t(
+        /* @__PURE__ */ r(
           pe,
           {
-            icon: /* @__PURE__ */ t(Pe, { className: "h-3.5 w-3.5 text-emerald-400" }),
+            icon: /* @__PURE__ */ r(Pe, { className: "h-3.5 w-3.5 text-emerald-400" }),
             label: "PCB Revision",
-            badge: /* @__PURE__ */ t("span", { className: "font-mono text-[11px] px-2 py-0.5 rounded bg-ha-card-subtle text-ha-text border border-ha-border font-medium", children: /* @__PURE__ */ t(K, { value: e.board_rev }) }),
+            badge: /* @__PURE__ */ r("span", { className: "font-mono text-[11px] px-2 py-0.5 rounded bg-ha-card-subtle text-ha-text border border-ha-border font-medium", children: /* @__PURE__ */ r(K, { value: e.board_rev }) }),
             value: e.model,
-            subValue: /* @__PURE__ */ t("span", { children: [
+            subValue: /* @__PURE__ */ r("span", { children: [
               "MAC: ",
-              /* @__PURE__ */ t("span", { className: "text-ha-text font-medium", children: /* @__PURE__ */ t(K, { value: e.mac }) }),
-              o.dieTemp && /* @__PURE__ */ t(B, { children: [
+              /* @__PURE__ */ r("span", { className: "text-ha-text font-medium", children: /* @__PURE__ */ r(K, { value: e.mac }) }),
+              o.dieTemp && /* @__PURE__ */ r(B, { children: [
                 " • ",
-                /* @__PURE__ */ t("span", { className: "text-ha-text font-medium", children: o.dieTemp })
+                /* @__PURE__ */ r("span", { className: "text-ha-text font-medium", children: o.dieTemp })
               ] })
             ] })
           }
         )
       ] })
     ] }),
-    /* @__PURE__ */ t("div", { children: [
-      /* @__PURE__ */ t(
-        yt,
+    /* @__PURE__ */ r("div", { children: [
+      /* @__PURE__ */ r(
+        wt,
         {
-          icon: /* @__PURE__ */ t(_e, { className: "h-3.5 w-3.5 text-sky-400" }),
+          icon: /* @__PURE__ */ r(_e, { className: "h-3.5 w-3.5 text-sky-400" }),
           title: "Pre-Flight System & Safety Readiness"
         }
       ),
-      /* @__PURE__ */ t("div", { className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3", children: [
-        /* @__PURE__ */ t(
+      /* @__PURE__ */ r("div", { className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3", children: [
+        /* @__PURE__ */ r(
           pe,
           {
-            icon: /* @__PURE__ */ t(
-              Ht,
+            icon: /* @__PURE__ */ r(
+              Bt,
               {
                 className: `h-3.5 w-3.5 ${a.isFault || a.health.status === "critical" ? "text-rose-400" : "text-emerald-400"}`
               }
             ),
             label: "MCU Rail Voltage",
-            value: /* @__PURE__ */ t("div", { className: "flex items-center gap-2", children: [
-              /* @__PURE__ */ t(K, { value: a.raw }),
-              e.is_online !== !1 && a.raw && a.health.label && /* @__PURE__ */ t(
+            value: /* @__PURE__ */ r("div", { className: "flex items-center gap-2", children: [
+              /* @__PURE__ */ r(K, { value: a.raw }),
+              e.is_online !== !1 && a.raw && a.health.label && /* @__PURE__ */ r(
                 "span",
                 {
                   className: `text-[11px] px-1.5 py-0.5 rounded font-sans font-semibold border ${a.isFault || a.health.status === "critical" ? "bg-rose-500/20 text-rose-300 border-rose-500/30" : a.health.status === "warning" && a.health.label !== "OK" ? "bg-amber-500/20 text-amber-300 border-amber-500/30" : "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"}`,
@@ -3375,50 +3398,50 @@ const Ss = ({
             ] })
           }
         ),
-        /* @__PURE__ */ t(
+        /* @__PURE__ */ r(
           pe,
           {
-            icon: /* @__PURE__ */ t(is, { className: `h-3.5 w-3.5 ${s.wifiSignal.color}` }),
+            icon: /* @__PURE__ */ r(ls, { className: `h-3.5 w-3.5 ${s.wifiSignal.color}` }),
             label: "Wi-Fi & LAN",
-            badge: s.isWifiFallback ? /* @__PURE__ */ t(ua, { source: "entity" }) : void 0,
-            value: s.wifiSignal.raw ? /* @__PURE__ */ t("span", { className: s.wifiSignal.color, children: s.wifiSignal.label }) : /* @__PURE__ */ t(K, { value: null }),
+            badge: s.isWifiFallback ? /* @__PURE__ */ r(ha, { source: "entity" }) : void 0,
+            value: s.wifiSignal.raw ? /* @__PURE__ */ r("span", { className: s.wifiSignal.color, children: s.wifiSignal.label }) : /* @__PURE__ */ r(K, { value: null }),
             subValue: `${s.host}:${s.port}`
           }
         ),
-        /* @__PURE__ */ t(
+        /* @__PURE__ */ r(
           pe,
           {
-            icon: /* @__PURE__ */ t(Pe, { className: "h-3.5 w-3.5 text-sky-400" }),
+            icon: /* @__PURE__ */ r(Pe, { className: "h-3.5 w-3.5 text-sky-400" }),
             label: "Boot Partition",
-            value: /* @__PURE__ */ t("div", { className: "flex items-center gap-1.5", children: [
-              /* @__PURE__ */ t("span", { className: "text-sky-400 font-bold", children: /* @__PURE__ */ t(K, { value: o.activeSlot }) }),
-              e.flash_status === "verifying" && e.ota_state !== "completed" && /* @__PURE__ */ t(Et, { variant: "compact" }),
-              (e.ota_state === "completed" || !!e.status_message && e.status_message.includes("[Sealed]")) && /* @__PURE__ */ t(Ca, {})
+            value: /* @__PURE__ */ r("div", { className: "flex items-center gap-1.5", children: [
+              /* @__PURE__ */ r("span", { className: "text-sky-400 font-bold", children: /* @__PURE__ */ r(K, { value: o.activeSlot }) }),
+              e.flash_status === "verifying" && e.ota_state !== "completed" && /* @__PURE__ */ r(Ot, { variant: "compact" }),
+              (e.ota_state === "completed" || !!e.status_message && e.status_message.includes("[Sealed]")) && /* @__PURE__ */ r(Sa, {})
             ] }),
             subValue: o.activeSlot === "ota_0" ? "Target: ota_1" : o.activeSlot === "ota_1" ? "Target: ota_0" : void 0
           }
         ),
-        /* @__PURE__ */ t(
+        /* @__PURE__ */ r(
           pe,
           {
-            icon: /* @__PURE__ */ t(
-              ro,
+            icon: /* @__PURE__ */ r(
+              ao,
               {
                 className: `h-3.5 w-3.5 ${n.isHealthy ? "text-emerald-400" : n.cableDisconnected ? "text-rose-400" : "text-ha-muted"}`
               }
             ),
             label: "HVAC Bus Cable",
-            value: n.cableDisconnected ? /* @__PURE__ */ t("span", { className: "text-rose-400 font-semibold", children: "Disconnected" }) : n.polarityReversed ? /* @__PURE__ */ t("span", { className: "text-amber-400 font-semibold", children: "Inverted" }) : n.isHealthy ? /* @__PURE__ */ t("span", { className: "text-emerald-400 flex items-center gap-1 font-sans font-medium", children: [
-              /* @__PURE__ */ t(Ae, { className: "h-3.5 w-3.5" }),
+            value: n.cableDisconnected ? /* @__PURE__ */ r("span", { className: "text-rose-400 font-semibold", children: "Disconnected" }) : n.polarityReversed ? /* @__PURE__ */ r("span", { className: "text-amber-400 font-semibold", children: "Inverted" }) : n.isHealthy ? /* @__PURE__ */ r("span", { className: "text-emerald-400 flex items-center gap-1 font-sans font-medium", children: [
+              /* @__PURE__ */ r(Ae, { className: "h-3.5 w-3.5" }),
               "Active"
-            ] }) : /* @__PURE__ */ t(K, { value: null }),
+            ] }) : /* @__PURE__ */ r(K, { value: null }),
             subValue: n.port || s.uptime || void 0
           }
         )
       ] })
     ] })
   ] });
-}, As = ta(
+}, Ms = ra(
   "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 select-none",
   {
     variants: {
@@ -3446,7 +3469,7 @@ const Ss = ({
 ), E = G(
   ({
     className: e,
-    variant: r,
+    variant: t,
     size: a,
     isLoading: n = !1,
     loadingText: o,
@@ -3455,21 +3478,21 @@ const Ss = ({
     children: l,
     disabled: c,
     ...d
-  }, m) => /* @__PURE__ */ t(
+  }, m) => /* @__PURE__ */ r(
     "button",
     {
       ref: m,
       disabled: c || n,
       "aria-busy": n,
-      className: C(As({ variant: r, size: a, className: e })),
+      className: C(Ms({ variant: t, size: a, className: e })),
       ...d,
-      children: n ? /* @__PURE__ */ t(B, { children: [
-        /* @__PURE__ */ t(se, { className: "h-3.5 w-3.5 animate-spin shrink-0 mr-1.5" }),
-        /* @__PURE__ */ t("span", { children: o || l })
-      ] }) : /* @__PURE__ */ t(B, { children: [
-        s && /* @__PURE__ */ t("span", { className: "mr-1.5 shrink-0 inline-flex items-center", children: s }),
+      children: n ? /* @__PURE__ */ r(B, { children: [
+        /* @__PURE__ */ r(se, { className: "h-3.5 w-3.5 animate-spin shrink-0 mr-1.5" }),
+        /* @__PURE__ */ r("span", { children: o || l })
+      ] }) : /* @__PURE__ */ r(B, { children: [
+        s && /* @__PURE__ */ r("span", { className: "mr-1.5 shrink-0 inline-flex items-center", children: s }),
         l,
-        i && /* @__PURE__ */ t("span", { className: "ml-1.5 shrink-0 inline-flex items-center", children: i })
+        i && /* @__PURE__ */ r("span", { className: "ml-1.5 shrink-0 inline-flex items-center", children: i })
       ] })
     }
   )
@@ -3479,27 +3502,27 @@ const Ie = st({
   open: !1,
   setOpen: () => {
   }
-}), Ot = ({ value: e, onValueChange: r, disabled: a, children: n }) => {
+}), jt = ({ value: e, onValueChange: t, disabled: a, children: n }) => {
   const [o, s] = D(!1);
-  return /* @__PURE__ */ t(
+  return /* @__PURE__ */ r(
     Ie.Provider,
     {
       value: {
         value: e,
-        onValueChange: r,
+        onValueChange: t,
         open: o,
         setOpen: s,
         disabled: a
       },
-      children: /* @__PURE__ */ t("div", { className: "relative w-full", children: n })
+      children: /* @__PURE__ */ r("div", { className: "relative w-full", children: n })
     }
   );
-}, jt = ({ placeholder: e, children: r }) => {
+}, It = ({ placeholder: e, children: t }) => {
   const { value: a } = ie(Ie);
-  return /* @__PURE__ */ t("span", { className: "truncate block font-medium", children: r || a || e || "Select option..." });
-}, it = G(({ className: e, children: r, ...a }, n) => {
+  return /* @__PURE__ */ r("span", { className: "truncate block font-medium", children: t || a || e || "Select option..." });
+}, it = G(({ className: e, children: t, ...a }, n) => {
   const { open: o, setOpen: s, disabled: i } = ie(Ie);
-  return /* @__PURE__ */ t(
+  return /* @__PURE__ */ r(
     "button",
     {
       ref: n,
@@ -3512,9 +3535,9 @@ const Ie = st({
       ),
       ...a,
       children: [
-        /* @__PURE__ */ t("div", { className: "flex-1 text-left truncate", children: r }),
-        /* @__PURE__ */ t(
-          Dt,
+        /* @__PURE__ */ r("div", { className: "flex-1 text-left truncate", children: t }),
+        /* @__PURE__ */ r(
+          Rt,
           {
             className: C(
               "h-4 w-4 opacity-60 ml-2 shrink-0 transition-transform duration-150",
@@ -3527,7 +3550,7 @@ const Ie = st({
   );
 });
 it.displayName = "SelectTrigger";
-const lt = G(({ className: e, children: r, ...a }, n) => {
+const lt = G(({ className: e, children: t, ...a }, n) => {
   const { open: o, setOpen: s } = ie(Ie), i = ne(null);
   return X(() => {
     if (!o) return;
@@ -3543,7 +3566,7 @@ const lt = G(({ className: e, children: r, ...a }, n) => {
     return window.addEventListener("pointerdown", l), window.addEventListener("keydown", c), () => {
       window.removeEventListener("pointerdown", l), window.removeEventListener("keydown", c);
     };
-  }, [o, s]), o ? /* @__PURE__ */ t(
+  }, [o, s]), o ? /* @__PURE__ */ r(
     "div",
     {
       ref: (l) => {
@@ -3554,12 +3577,12 @@ const lt = G(({ className: e, children: r, ...a }, n) => {
         e
       ),
       ...a,
-      children: r
+      children: t
     }
   ) : null;
 });
 lt.displayName = "SelectContent";
-const Ms = G(({ className: e, ...r }, a) => /* @__PURE__ */ t(
+const $s = G(({ className: e, ...t }, a) => /* @__PURE__ */ r(
   "div",
   {
     ref: a,
@@ -3567,13 +3590,13 @@ const Ms = G(({ className: e, ...r }, a) => /* @__PURE__ */ t(
       "px-3 py-1.5 text-xs font-semibold text-ha-muted",
       e
     ),
-    ...r
+    ...t
   }
 ));
-Ms.displayName = "SelectLabel";
-const ve = G(({ className: e, children: r, value: a, ...n }, o) => {
+$s.displayName = "SelectLabel";
+const ve = G(({ className: e, children: t, value: a, ...n }, o) => {
   const { value: s, onValueChange: i, setOpen: l } = ie(Ie), c = s === a;
-  return /* @__PURE__ */ t(
+  return /* @__PURE__ */ r(
     "div",
     {
       ref: o,
@@ -3589,142 +3612,142 @@ const ve = G(({ className: e, children: r, value: a, ...n }, o) => {
       ),
       ...n,
       children: [
-        /* @__PURE__ */ t("span", { className: "truncate", children: r }),
-        c && /* @__PURE__ */ t("span", { className: "absolute right-2.5 flex h-4 w-4 items-center justify-center", children: /* @__PURE__ */ t($e, { className: "h-4 w-4 text-sky-400" }) })
+        /* @__PURE__ */ r("span", { className: "truncate", children: t }),
+        c && /* @__PURE__ */ r("span", { className: "absolute right-2.5 flex h-4 w-4 items-center justify-center", children: /* @__PURE__ */ r($e, { className: "h-4 w-4 text-sky-400" }) })
       ]
     }
   );
 });
 ve.displayName = "SelectItem";
-const $s = G(({ className: e, ...r }, a) => /* @__PURE__ */ t(
+const Ts = G(({ className: e, ...t }, a) => /* @__PURE__ */ r(
   "div",
   {
     ref: a,
     className: C("-mx-1 my-1 h-px bg-ha-border", e),
-    ...r
+    ...t
   }
 ));
-$s.displayName = "SelectSeparator";
-const Ts = ({
+Ts.displayName = "SelectSeparator";
+const Fs = ({
   selectedBrand: e,
-  availableBrands: r,
+  availableBrands: t,
   brandDescriptorsMap: a = {},
   disabled: n = !1,
   onBrandChange: o
 }) => {
   const s = Z.useMemo(() => {
-    const l = r.length > 0 ? r : [e];
+    const l = t.length > 0 ? t : [e];
     return Array.from(new Set(l));
-  }, [r, e]), i = a[e.toLowerCase()] || vt(e);
-  return /* @__PURE__ */ t("div", { children: [
-    /* @__PURE__ */ t("label", { className: "text-xs font-semibold text-ha-muted mb-1.5 block", children: "HVAC Protocol Engine" }),
-    /* @__PURE__ */ t(
-      Ot,
+  }, [t, e]), i = a[e.toLowerCase()] || vt(e);
+  return /* @__PURE__ */ r("div", { children: [
+    /* @__PURE__ */ r("label", { className: "text-xs font-semibold text-ha-muted mb-1.5 block", children: "HVAC Protocol Engine" }),
+    /* @__PURE__ */ r(
+      jt,
       {
         value: e,
         disabled: n,
         onValueChange: o,
         children: [
-          /* @__PURE__ */ t(it, { children: /* @__PURE__ */ t(jt, { placeholder: "Select HVAC brand", children: i }) }),
-          /* @__PURE__ */ t(lt, { children: s.map((l) => /* @__PURE__ */ t(ve, { value: l, children: a[l.toLowerCase()] || vt(l) }, l)) })
+          /* @__PURE__ */ r(it, { children: /* @__PURE__ */ r(It, { placeholder: "Select HVAC brand", children: i }) }),
+          /* @__PURE__ */ r(lt, { children: s.map((l) => /* @__PURE__ */ r(ve, { value: l, children: a[l.toLowerCase()] || vt(l) }, l)) })
         ]
       }
     )
   ] });
-}, Fs = ({
+}, Ls = ({
   selectedVersion: e,
-  versionOptions: r,
+  versionOptions: t,
   latestVersion: a,
   disabled: n = !1,
   onVersionChange: o,
   onViewChangelog: s
 }) => {
-  const i = r.length > 0, { stableVersions: l, prereleaseVersions: c } = Z.useMemo(() => {
+  const i = t.length > 0, { stableVersions: l, prereleaseVersions: c } = Z.useMemo(() => {
     const u = [], f = [];
-    return r.forEach((b) => {
+    return t.forEach((b) => {
       (b.includes("/") ? b.split("/").pop() : b).includes("-") ? f.push(b) : u.push(b);
     }), { stableVersions: u, prereleaseVersions: f };
-  }, [r]), d = e && r.includes(e) ? e : i ? r[0] : "", m = d.includes("/") ? d.split("/").pop() : d, h = m.includes("-");
-  return /* @__PURE__ */ t("div", { children: [
-    /* @__PURE__ */ t("div", { className: "flex items-center justify-between mb-1.5", children: [
-      /* @__PURE__ */ t("label", { className: "text-xs font-semibold text-ha-muted block", children: "Target Release" }),
-      i && s && /* @__PURE__ */ t(
+  }, [t]), d = e && t.includes(e) ? e : i ? t[0] : "", m = d.includes("/") ? d.split("/").pop() : d, h = m.includes("-");
+  return /* @__PURE__ */ r("div", { children: [
+    /* @__PURE__ */ r("div", { className: "flex items-center justify-between mb-1.5", children: [
+      /* @__PURE__ */ r("label", { className: "text-xs font-semibold text-ha-muted block", children: "Target Release" }),
+      i && s && /* @__PURE__ */ r(
         "button",
         {
           type: "button",
           onClick: () => s(d),
           className: "text-[11px] text-sky-400 hover:text-sky-300 font-medium flex items-center gap-1 transition-colors hover:underline cursor-pointer",
           children: [
-            /* @__PURE__ */ t(Fe, { className: "h-3 w-3" }),
-            /* @__PURE__ */ t("span", { children: "Changelog" })
+            /* @__PURE__ */ r(Fe, { className: "h-3 w-3" }),
+            /* @__PURE__ */ r("span", { children: "Changelog" })
           ]
         }
       )
     ] }),
-    /* @__PURE__ */ t(
-      Ot,
+    /* @__PURE__ */ r(
+      jt,
       {
         value: i ? d : "",
         disabled: n || !i,
         onValueChange: o,
         children: [
-          /* @__PURE__ */ t(it, { className: i ? "" : "opacity-60 bg-ha-bg/40", children: /* @__PURE__ */ t(jt, { placeholder: "No release on Git", children: i && m ? /* @__PURE__ */ t("span", { children: [
+          /* @__PURE__ */ r(it, { className: i ? "" : "opacity-60 bg-ha-bg/40", children: /* @__PURE__ */ r(It, { placeholder: "No release on Git", children: i && m ? /* @__PURE__ */ r("span", { children: [
             m,
             " ",
             h ? "(Pre-release)" : ""
-          ] }) : /* @__PURE__ */ t("span", { className: "text-ha-muted/50 italic font-normal", children: "No release available on Git" }) }) }),
-          /* @__PURE__ */ t(lt, { children: i ? /* @__PURE__ */ t(B, { children: [
-            l.length === 0 ? /* @__PURE__ */ t("div", { className: "px-2.5 py-1.5 text-[11px] text-ha-muted/50 font-mono italic border-b border-ha-border/40", children: "No major release yet" }) : l.map((u) => {
+          ] }) : /* @__PURE__ */ r("span", { className: "text-ha-muted/50 italic font-normal", children: "No release available on Git" }) }) }),
+          /* @__PURE__ */ r(lt, { children: i ? /* @__PURE__ */ r(B, { children: [
+            l.length === 0 ? /* @__PURE__ */ r("div", { className: "px-2.5 py-1.5 text-[11px] text-ha-muted/50 font-mono italic border-b border-ha-border/40", children: "No major release yet" }) : l.map((u) => {
               const f = u.includes("/") ? u.split("/").pop() : u;
-              return /* @__PURE__ */ t(ve, { value: u, children: [
-                /* @__PURE__ */ t("span", { className: "font-mono", children: f }),
-                /* @__PURE__ */ t("span", { className: "text-xs text-ha-muted ml-2 font-normal", children: "(Stable)" }),
-                (u === a || f === a) && /* @__PURE__ */ t("span", { className: "ml-1.5 text-[11px] text-emerald-400 font-semibold font-sans", children: "(Latest)" })
+              return /* @__PURE__ */ r(ve, { value: u, children: [
+                /* @__PURE__ */ r("span", { className: "font-mono", children: f }),
+                /* @__PURE__ */ r("span", { className: "text-xs text-ha-muted ml-2 font-normal", children: "(Stable)" }),
+                (u === a || f === a) && /* @__PURE__ */ r("span", { className: "ml-1.5 text-[11px] text-emerald-400 font-semibold font-sans", children: "(Latest)" })
               ] }, u);
             }),
-            c.length > 0 && /* @__PURE__ */ t(B, { children: [
-              /* @__PURE__ */ t("div", { className: "px-2.5 pt-2 pb-1 text-[10px] font-semibold text-fuchsia-400 uppercase tracking-wider font-mono", children: "Pre-releases" }),
+            c.length > 0 && /* @__PURE__ */ r(B, { children: [
+              /* @__PURE__ */ r("div", { className: "px-2.5 pt-2 pb-1 text-[10px] font-semibold text-fuchsia-400 uppercase tracking-wider font-mono", children: "Pre-releases" }),
               c.map((u) => {
                 const f = u.includes("/") ? u.split("/").pop() : u;
-                return /* @__PURE__ */ t(ve, { value: u, children: [
-                  /* @__PURE__ */ t("span", { className: "font-mono text-fuchsia-300", children: f }),
-                  /* @__PURE__ */ t("span", { className: "text-xs text-fuchsia-400/80 ml-2 font-normal", children: "(Pre-release)" }),
-                  (u === a || f === a) && /* @__PURE__ */ t("span", { className: "ml-1.5 text-[11px] text-emerald-400 font-semibold font-sans", children: "(Latest)" })
+                return /* @__PURE__ */ r(ve, { value: u, children: [
+                  /* @__PURE__ */ r("span", { className: "font-mono text-fuchsia-300", children: f }),
+                  /* @__PURE__ */ r("span", { className: "text-xs text-fuchsia-400/80 ml-2 font-normal", children: "(Pre-release)" }),
+                  (u === a || f === a) && /* @__PURE__ */ r("span", { className: "ml-1.5 text-[11px] text-emerald-400 font-semibold font-sans", children: "(Latest)" })
                 ] }, u);
               })
             ] })
-          ] }) : /* @__PURE__ */ t("div", { className: "p-3 text-center text-xs text-ha-muted/60 italic font-mono", children: "No firmware release published on Git yet" }) })
+          ] }) : /* @__PURE__ */ r("div", { className: "p-3 text-center text-xs text-ha-muted/60 italic font-mono", children: "No firmware release published on Git yet" }) })
         ]
       }
     )
   ] });
-}, It = G(
-  ({ className: e, value: r = 0, ...a }, n) => /* @__PURE__ */ t(
+}, Ut = G(
+  ({ className: e, value: t = 0, ...a }, n) => /* @__PURE__ */ r(
     "div",
     {
       ref: n,
       role: "progressbar",
       "aria-valuemin": 0,
       "aria-valuemax": 100,
-      "aria-valuenow": r,
+      "aria-valuenow": t,
       className: C(
         "relative h-2.5 w-full overflow-hidden rounded-full bg-ha-card-subtle border border-ha-border",
         e
       ),
       ...a,
-      children: /* @__PURE__ */ t(
+      children: /* @__PURE__ */ r(
         "div",
         {
           className: "h-full bg-ha-primary transition-all duration-300",
-          style: { width: `${Math.min(Math.max(r || 0, 0), 100)}%` }
+          style: { width: `${Math.min(Math.max(t || 0, 0), 100)}%` }
         }
       )
     }
   )
 );
-It.displayName = "Progress";
-function Ut(e, r, a = 5) {
-  const [n, o] = D(!1), [s, i] = D(a), l = ne(e), c = e === "completed" || !!r && (r.toLowerCase().includes("sealed") || r.toLowerCase().includes("completed"));
+Ut.displayName = "Progress";
+function qt(e, t, a = 5) {
+  const [n, o] = D(!1), [s, i] = D(a), l = ne(e), c = e === "completed" || !!t && (t.toLowerCase().includes("sealed") || t.toLowerCase().includes("completed"));
   X(() => {
     if (e === "flashing" || e === "downloading" || e === "verifying_slot" || e === "rebooting") {
       o(!1), i(a), l.current = e;
@@ -3737,7 +3760,7 @@ function Ut(e, r, a = 5) {
       return l.current = e, () => clearInterval(m);
     }
     c || (o(!1), i(a)), l.current = e;
-  }, [e, r, c, n, a]);
+  }, [e, t, c, n, a]);
   const d = () => {
     o(!0);
   };
@@ -3747,9 +3770,9 @@ function Ut(e, r, a = 5) {
     dismissNotice: d
   };
 }
-const Ls = ({
+const Ds = ({
   isOnline: e,
-  isFlashing: r,
+  isFlashing: t,
   isSubmitting: a,
   hasReleases: n,
   isIdentical: o,
@@ -3764,54 +3787,54 @@ const Ls = ({
     showNotice: h,
     countdown: p,
     dismissNotice: u
-  } = Ut(l, i, 5);
-  if (r)
-    return l === "verifying_slot" || !!i && i.toLowerCase().includes("probation") ? /* @__PURE__ */ t("div", { className: "rounded-lg bg-amber-500/10 border border-amber-500/40 p-3.5 space-y-2.5 animate-in fade-in-50", children: [
-      /* @__PURE__ */ t("div", { className: "flex items-center justify-between text-sm font-medium text-amber-300", children: [
-        /* @__PURE__ */ t("span", { className: "flex items-center gap-2", children: [
-          /* @__PURE__ */ t(ma, { className: "h-4 w-4 text-amber-400 animate-pulse shrink-0" }),
-          /* @__PURE__ */ t("span", { className: "font-semibold text-amber-200", children: i || "Probation: Qualifying stability (30s window)..." })
+  } = qt(l, i, 5);
+  if (t)
+    return l === "verifying_slot" || !!i && i.toLowerCase().includes("probation") ? /* @__PURE__ */ r("div", { className: "rounded-lg bg-amber-500/10 border border-amber-500/40 p-3.5 space-y-2.5 animate-in fade-in-50", children: [
+      /* @__PURE__ */ r("div", { className: "flex items-center justify-between text-sm font-medium text-amber-300", children: [
+        /* @__PURE__ */ r("span", { className: "flex items-center gap-2", children: [
+          /* @__PURE__ */ r(ua, { className: "h-4 w-4 text-amber-400 animate-pulse shrink-0" }),
+          /* @__PURE__ */ r("span", { className: "font-semibold text-amber-200", children: i || "Probation: Qualifying stability (30s window)..." })
         ] }),
-        /* @__PURE__ */ t(Et, { variant: "compact" })
+        /* @__PURE__ */ r(Ot, { variant: "compact" })
       ] }),
-      /* @__PURE__ */ t("div", { className: "text-xs text-amber-300/80", children: "Silicon watchdog observing runtime qualification gates. Rollback will self-trigger on crash." })
-    ] }) : /* @__PURE__ */ t("div", { className: "rounded-lg bg-ha-card border border-sky-500/30 p-3.5 space-y-2.5", children: [
-      /* @__PURE__ */ t("div", { className: "flex items-center justify-between text-sm font-medium text-sky-300", children: [
-        /* @__PURE__ */ t("span", { className: "flex items-center gap-2", children: [
-          /* @__PURE__ */ t("span", { className: "h-2.5 w-2.5 rounded-full bg-sky-400 animate-ping" }),
-          /* @__PURE__ */ t("span", { children: i || "Streaming binary over LAN..." })
+      /* @__PURE__ */ r("div", { className: "text-xs text-amber-300/80", children: "Silicon watchdog observing runtime qualification gates. Rollback will self-trigger on crash." })
+    ] }) : /* @__PURE__ */ r("div", { className: "rounded-lg bg-ha-card border border-sky-500/30 p-3.5 space-y-2.5", children: [
+      /* @__PURE__ */ r("div", { className: "flex items-center justify-between text-sm font-medium text-sky-300", children: [
+        /* @__PURE__ */ r("span", { className: "flex items-center gap-2", children: [
+          /* @__PURE__ */ r("span", { className: "h-2.5 w-2.5 rounded-full bg-sky-400 animate-ping" }),
+          /* @__PURE__ */ r("span", { children: i || "Streaming binary over LAN..." })
         ] }),
-        /* @__PURE__ */ t("span", { className: "font-mono font-semibold", children: [
+        /* @__PURE__ */ r("span", { className: "font-mono font-semibold", children: [
           Math.round(s),
           "%"
         ] })
       ] }),
-      /* @__PURE__ */ t(It, { value: s, className: "h-2.5" })
+      /* @__PURE__ */ r(Ut, { value: s, className: "h-2.5" })
     ] });
   if (h)
-    return /* @__PURE__ */ t("div", { className: "rounded-lg bg-emerald-500/10 border border-emerald-500/40 p-3.5 space-y-2 animate-in fade-in-50", children: [
-      /* @__PURE__ */ t("div", { className: "flex items-center justify-between text-sm font-medium text-emerald-300", children: [
-        /* @__PURE__ */ t("span", { className: "flex items-center gap-2 min-w-0", children: [
-          /* @__PURE__ */ t(oe, { className: "h-4 w-4 text-emerald-400 shrink-0" }),
-          /* @__PURE__ */ t("span", { className: "font-semibold text-emerald-200 truncate", children: i || "Firmware Stability Sealed (Probation Passed)" })
+    return /* @__PURE__ */ r("div", { className: "rounded-lg bg-emerald-500/10 border border-emerald-500/40 p-3.5 space-y-2 animate-in fade-in-50", children: [
+      /* @__PURE__ */ r("div", { className: "flex items-center justify-between text-sm font-medium text-emerald-300", children: [
+        /* @__PURE__ */ r("span", { className: "flex items-center gap-2 min-w-0", children: [
+          /* @__PURE__ */ r(oe, { className: "h-4 w-4 text-emerald-400 shrink-0" }),
+          /* @__PURE__ */ r("span", { className: "font-semibold text-emerald-200 truncate", children: i || "Firmware Stability Sealed (Probation Passed)" })
         ] }),
-        /* @__PURE__ */ t("div", { className: "flex items-center gap-2 shrink-0", children: [
-          /* @__PURE__ */ t(Ca, {}),
-          /* @__PURE__ */ t(
+        /* @__PURE__ */ r("div", { className: "flex items-center gap-2 shrink-0", children: [
+          /* @__PURE__ */ r(Sa, {}),
+          /* @__PURE__ */ r(
             "button",
             {
               type: "button",
               onClick: u,
               className: "p-1 rounded text-emerald-400 hover:text-emerald-100 hover:bg-emerald-500/20 transition",
               title: "Dismiss",
-              children: /* @__PURE__ */ t(Le, { className: "h-3.5 w-3.5" })
+              children: /* @__PURE__ */ r(Le, { className: "h-3.5 w-3.5" })
             }
           )
         ] })
       ] }),
-      /* @__PURE__ */ t("div", { className: "flex items-center justify-between text-xs text-emerald-300/80 pt-0.5", children: [
-        /* @__PURE__ */ t("span", { children: "Partition validated and committed to otadata. Rollback cancelled." }),
-        /* @__PURE__ */ t("span", { className: "font-mono text-[11px] text-emerald-400/90 shrink-0 ml-2", children: [
+      /* @__PURE__ */ r("div", { className: "flex items-center justify-between text-xs text-emerald-300/80 pt-0.5", children: [
+        /* @__PURE__ */ r("span", { children: "Partition validated and committed to otadata. Rollback cancelled." }),
+        /* @__PURE__ */ r("span", { className: "font-mono text-[11px] text-emerald-400/90 shrink-0 ml-2", children: [
           "Dismissing in ",
           p,
           "s"
@@ -3819,16 +3842,16 @@ const Ls = ({
       ] })
     ] });
   if (l === "failed" && i && i !== "Idle")
-    return /* @__PURE__ */ t("div", { className: "rounded-lg bg-rose-500/10 border border-rose-500/40 p-3.5 space-y-2 animate-in fade-in-50", children: /* @__PURE__ */ t("div", { className: "flex items-center justify-between text-sm font-medium text-rose-300", children: [
-      /* @__PURE__ */ t("span", { className: "flex items-center gap-2", children: [
-        /* @__PURE__ */ t(Ne, { className: "h-4 w-4 text-rose-400 shrink-0" }),
-        /* @__PURE__ */ t("span", { className: "font-semibold text-rose-200", children: i || "OTA Flashing / Verification Failed" })
+    return /* @__PURE__ */ r("div", { className: "rounded-lg bg-rose-500/10 border border-rose-500/40 p-3.5 space-y-2 animate-in fade-in-50", children: /* @__PURE__ */ r("div", { className: "flex items-center justify-between text-sm font-medium text-rose-300", children: [
+      /* @__PURE__ */ r("span", { className: "flex items-center gap-2", children: [
+        /* @__PURE__ */ r(Ne, { className: "h-4 w-4 text-rose-400 shrink-0" }),
+        /* @__PURE__ */ r("span", { className: "font-semibold text-rose-200", children: i || "OTA Flashing / Verification Failed" })
       ] }),
-      /* @__PURE__ */ t("span", { className: "text-[11px] font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-200 border border-rose-500/30 uppercase tracking-wider font-bold", children: "FAILED" })
+      /* @__PURE__ */ r("span", { className: "text-[11px] font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-200 border border-rose-500/30 uppercase tracking-wider font-bold", children: "FAILED" })
     ] }) });
   const b = d ? d.split("/").pop() : "", v = c || (e ? a ? "Initiating OTA..." : n ? o ? "Re-flash Selected Firmware" : b ? `Flash Firmware (${b})` : "Flash Differential Firmware" : "No Release Available" : "Device Offline");
-  return /* @__PURE__ */ t("div", { className: "space-y-2 pt-1", children: [
-    /* @__PURE__ */ t("div", { className: "flex items-center gap-3", children: /* @__PURE__ */ t(
+  return /* @__PURE__ */ r("div", { className: "space-y-2 pt-1", children: [
+    /* @__PURE__ */ r("div", { className: "flex items-center gap-3", children: /* @__PURE__ */ r(
       E,
       {
         size: "sm",
@@ -3836,43 +3859,43 @@ const Ls = ({
         disabled: !e || a || !n,
         className: "h-10 px-4 text-sm font-medium flex items-center gap-2 bg-sky-600 hover:bg-sky-500 text-white shadow-sm transition-all",
         children: [
-          /* @__PURE__ */ t(oa, { className: "h-4 w-4" }),
-          /* @__PURE__ */ t("span", { children: v })
+          /* @__PURE__ */ r(sa, { className: "h-4 w-4" }),
+          /* @__PURE__ */ r("span", { children: v })
         ]
       }
     ) }),
-    !n && /* @__PURE__ */ t("p", { className: "text-xs text-ha-muted/60 flex items-center gap-1.5 italic font-sans pt-0.5", children: [
-      /* @__PURE__ */ t(Rt, { className: "h-3.5 w-3.5 text-ha-muted/50 shrink-0" }),
-      /* @__PURE__ */ t("span", { children: "No compiled firmware binaries have been published on GitHub for this brand yet." })
+    !n && /* @__PURE__ */ r("p", { className: "text-xs text-ha-muted/60 flex items-center gap-1.5 italic font-sans pt-0.5", children: [
+      /* @__PURE__ */ r(Vt, { className: "h-3.5 w-3.5 text-ha-muted/50 shrink-0" }),
+      /* @__PURE__ */ r("span", { children: "No compiled firmware binaries have been published on GitHub for this brand yet." })
     ] })
   ] });
-}, Ds = ({
+}, Rs = ({
   isPrerelease: e,
-  errorMessage: r,
+  errorMessage: t,
   onViewChangelog: a
-}) => r ? /* @__PURE__ */ t("div", { className: "p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm flex items-center gap-2", children: [
-  /* @__PURE__ */ t(Rt, { className: "h-4 w-4 shrink-0 text-rose-400" }),
-  /* @__PURE__ */ t("span", { children: r })
-] }) : e ? /* @__PURE__ */ t("div", { className: "p-2.5 rounded-lg bg-fuchsia-500/10 border border-fuchsia-500/25 text-fuchsia-300 text-xs flex flex-wrap items-center justify-between gap-2 font-sans", children: [
-  /* @__PURE__ */ t("div", { className: "flex items-center gap-2", children: [
-    /* @__PURE__ */ t(Be, { className: "h-3.5 w-3.5 shrink-0 text-fuchsia-400" }),
-    /* @__PURE__ */ t("span", { children: "Experimental pre-release build. Active telemetry guards and dual-partition OTA rollback protection enabled." })
+}) => t ? /* @__PURE__ */ r("div", { className: "p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm flex items-center gap-2", children: [
+  /* @__PURE__ */ r(Vt, { className: "h-4 w-4 shrink-0 text-rose-400" }),
+  /* @__PURE__ */ r("span", { children: t })
+] }) : e ? /* @__PURE__ */ r("div", { className: "p-2.5 rounded-lg bg-fuchsia-500/10 border border-fuchsia-500/25 text-fuchsia-300 text-xs flex flex-wrap items-center justify-between gap-2 font-sans", children: [
+  /* @__PURE__ */ r("div", { className: "flex items-center gap-2", children: [
+    /* @__PURE__ */ r(Be, { className: "h-3.5 w-3.5 shrink-0 text-fuchsia-400" }),
+    /* @__PURE__ */ r("span", { children: "Experimental pre-release build. Active telemetry guards and dual-partition OTA rollback protection enabled." })
   ] }),
-  a && /* @__PURE__ */ t(
+  a && /* @__PURE__ */ r(
     "button",
     {
       type: "button",
       onClick: a,
       className: "inline-flex items-center gap-1 text-sky-400 hover:text-sky-300 font-medium underline underline-offset-2 shrink-0 cursor-pointer",
       children: [
-        /* @__PURE__ */ t(Fe, { className: "h-3.5 w-3.5" }),
-        /* @__PURE__ */ t("span", { children: "View Changelog" })
+        /* @__PURE__ */ r(Fe, { className: "h-3.5 w-3.5" }),
+        /* @__PURE__ */ r("span", { children: "View Changelog" })
       ]
     }
   )
-] }) : null, Rs = ({
+] }) : null, Vs = ({
   currentBrand: e,
-  currentVersion: r,
+  currentVersion: t,
   latestVersion: a,
   availableBrands: n,
   availableBrandDescriptors: o,
@@ -3894,7 +3917,7 @@ const Ls = ({
   buttonLabel: k,
   compact: L = !1
 }) => {
-  const R = !!(e && r && p.toLowerCase() === e.toLowerCase() && u.toLowerCase() === r.toLowerCase()), M = Z.useMemo(() => {
+  const R = !!(e && t && p.toLowerCase() === e.toLowerCase() && u.toLowerCase() === t.toLowerCase()), M = Z.useMemo(() => {
     const T = {};
     return o?.forEach((N) => {
       T[N.key.toLowerCase()] = N.label;
@@ -3905,18 +3928,18 @@ const Ls = ({
   }, [i, p, e, s]), H = $.length > 0, S = u ? u.includes("-") : !1;
   return Z.useEffect(() => {
     H && $.length > 0 && (!u || !$.includes(u)) && u !== $[0] && _($[0]);
-  }, [H, $, u, _]), /* @__PURE__ */ t("div", { className: "space-y-3.5 font-sans", children: [
-    !L && /* @__PURE__ */ t(
-      yt,
+  }, [H, $, u, _]), /* @__PURE__ */ r("div", { className: "space-y-3.5 font-sans", children: [
+    !L && /* @__PURE__ */ r(
+      wt,
       {
-        icon: /* @__PURE__ */ t(Te, { className: "h-4 w-4 text-sky-400" }),
+        icon: /* @__PURE__ */ r(Te, { className: "h-4 w-4 text-sky-400" }),
         title: "Firmware Lifecycle & Differential Flashing",
         className: "mb-1.5"
       }
     ),
-    /* @__PURE__ */ t("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-3", children: [
-      /* @__PURE__ */ t(
-        Ts,
+    /* @__PURE__ */ r("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-3", children: [
+      /* @__PURE__ */ r(
+        Fs,
         {
           selectedBrand: p,
           availableBrands: n,
@@ -3925,8 +3948,8 @@ const Ls = ({
           onBrandChange: v
         }
       ),
-      /* @__PURE__ */ t(
-        Fs,
+      /* @__PURE__ */ r(
+        Ls,
         {
           selectedVersion: u,
           versionOptions: $,
@@ -3937,16 +3960,16 @@ const Ls = ({
         }
       )
     ] }),
-    /* @__PURE__ */ t(
-      Ds,
+    /* @__PURE__ */ r(
+      Rs,
       {
         isPrerelease: S,
         errorMessage: b,
         onViewChangelog: g && u ? () => g(u) : void 0
       }
     ),
-    /* @__PURE__ */ t(
-      Ls,
+    /* @__PURE__ */ r(
+      Ds,
       {
         isOnline: l,
         isFlashing: c,
@@ -3962,15 +3985,15 @@ const Ls = ({
       }
     )
   ] });
-}, Sa = Rs, Vs = () => {
-  const e = w((g) => g.fleetSummary), r = w((g) => g.fleetNodes), a = w((g) => g.isRefreshing), n = w((g) => g.refreshFleet), o = w((g) => g.setActiveModal), s = w((g) => g.batchFlash);
+}, Aa = Vs, zs = () => {
+  const e = w((g) => g.fleetSummary), t = w((g) => g.fleetNodes), a = w((g) => g.isRefreshing), n = w((g) => g.refreshFleet), o = w((g) => g.setActiveModal), s = w((g) => g.batchFlash);
   e?.brand_versions;
-  const i = Object.keys(e?.brands || {}), l = i.length === 1, c = l ? i[0] : null, m = !!w((g) => g.mockAllUpdatesAvailable), h = !!(e?.has_stable_release || e?.latest_stable_version || r.some((g) => !!g.latest_stable_version) || m), p = e?.latest_stable_version || r.find((g) => !!g.latest_stable_version)?.latest_stable_version || (m ? "v1.0.0" : null), u = p ? p.includes("/") ? p.split("/").pop() : p : null, f = h || m ? r.filter(
-    (g) => m || !!g.latest_stable_version && Ft(g.installed_version, g.latest_stable_version)
-  ) : [], b = f.length, v = h && r.length > 0 && b === 0, _ = Array.from(
+  const i = Object.keys(e?.brands || {}), l = i.length === 1, c = l ? i[0] : null, m = !!w((g) => g.mockAllUpdatesAvailable), h = !!(e?.has_stable_release || e?.latest_stable_version || t.some((g) => !!g.latest_stable_version) || m), p = e?.latest_stable_version || t.find((g) => !!g.latest_stable_version)?.latest_stable_version || (m ? "v1.0.0" : null), u = p ? p.includes("/") ? p.split("/").pop() : p : null, f = h || m ? t.filter(
+    (g) => m || !!g.latest_stable_version && Lt(g.installed_version, g.latest_stable_version)
+  ) : [], b = f.length, v = h && t.length > 0 && b === 0, _ = Array.from(
     new Set(f.filter((g) => g.brand).map((g) => g.brand.toUpperCase()))
   ), y = () => {
-    const k = r[0] || {
+    const k = t[0] || {
       entry_id: "fleet_latest",
       node_id: "fleet_latest",
       name: "OpenHVAC Fleet",
@@ -3980,55 +4003,55 @@ const Ls = ({
     };
     o("changelog", k);
   };
-  return /* @__PURE__ */ t(
+  return /* @__PURE__ */ r(
     Ee,
     {
       variant: b > 0 ? "warning" : "default",
       padding: "default",
       className: "transition-all duration-200",
-      children: /* @__PURE__ */ t("div", { className: "flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4", children: [
-        /* @__PURE__ */ t("div", { className: "flex items-start sm:items-center gap-3 sm:gap-3.5 min-w-0", children: [
-          /* @__PURE__ */ t(
+      children: /* @__PURE__ */ r("div", { className: "flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4", children: [
+        /* @__PURE__ */ r("div", { className: "flex items-start sm:items-center gap-3 sm:gap-3.5 min-w-0", children: [
+          /* @__PURE__ */ r(
             "div",
             {
               className: `h-9 w-9 sm:h-11 sm:w-11 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 border ${b > 0 ? "bg-amber-500/15 border-amber-500/30 text-amber-400" : h ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400" : "bg-ha-card-subtle border-ha-border text-ha-muted"}`,
-              children: b > 0 ? /* @__PURE__ */ t(co, { className: "h-5 w-5 sm:h-6 sm:w-6" }) : /* @__PURE__ */ t(oe, { className: "h-5 w-5 sm:h-6 sm:w-6" })
+              children: b > 0 ? /* @__PURE__ */ r(mo, { className: "h-5 w-5 sm:h-6 sm:w-6" }) : /* @__PURE__ */ r(oe, { className: "h-5 w-5 sm:h-6 sm:w-6" })
             }
           ),
-          /* @__PURE__ */ t("div", { className: "min-w-0", children: [
-            /* @__PURE__ */ t("div", { className: "flex flex-wrap items-center gap-1.5 sm:gap-2", children: [
-              /* @__PURE__ */ t("h2", { className: "text-sm sm:text-base font-bold text-ha-text tracking-tight flex items-center gap-1.5 sm:gap-2", children: [
-                /* @__PURE__ */ t("span", { children: "Fleet Firmware" }),
-                h && u ? l && c && /* @__PURE__ */ t("span", { className: "font-mono text-[11px] sm:text-xs px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30 font-medium", children: [
+          /* @__PURE__ */ r("div", { className: "min-w-0", children: [
+            /* @__PURE__ */ r("div", { className: "flex flex-wrap items-center gap-1.5 sm:gap-2", children: [
+              /* @__PURE__ */ r("h2", { className: "text-sm sm:text-base font-bold text-ha-text tracking-tight flex items-center gap-1.5 sm:gap-2", children: [
+                /* @__PURE__ */ r("span", { children: "Fleet Firmware" }),
+                h && u ? l && c && /* @__PURE__ */ r("span", { className: "font-mono text-[11px] sm:text-xs px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30 font-medium", children: [
                   c.toUpperCase(),
                   " • ",
                   u
-                ] }) : /* @__PURE__ */ t("span", { className: "font-mono text-[11px] sm:text-xs px-2 py-0.5 rounded-full bg-ha-card-subtle text-ha-muted border border-ha-border font-medium", children: "No Stable Release" })
+                ] }) : /* @__PURE__ */ r("span", { className: "font-mono text-[11px] sm:text-xs px-2 py-0.5 rounded-full bg-ha-card-subtle text-ha-muted border border-ha-border font-medium", children: "No Stable Release" })
               ] }),
-              h ? /* @__PURE__ */ t("span", { className: "font-mono text-[11px] sm:text-xs px-2 py-0.5 rounded-full border font-medium bg-ha-card-subtle text-ha-text border-ha-border", children: "Stable Channel" }) : /* @__PURE__ */ t("span", { className: "font-mono text-[11px] sm:text-xs px-2 py-0.5 rounded-full border font-medium bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30", children: "Pre-release Testing" }),
-              b > 0 ? /* @__PURE__ */ t("span", { className: "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30", children: [
-                /* @__PURE__ */ t(Be, { className: "h-3 w-3" }),
-                /* @__PURE__ */ t("span", { children: [
+              h ? /* @__PURE__ */ r("span", { className: "font-mono text-[11px] sm:text-xs px-2 py-0.5 rounded-full border font-medium bg-ha-card-subtle text-ha-text border-ha-border", children: "Stable Channel" }) : /* @__PURE__ */ r("span", { className: "font-mono text-[11px] sm:text-xs px-2 py-0.5 rounded-full border font-medium bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30", children: "Pre-release Testing" }),
+              b > 0 ? /* @__PURE__ */ r("span", { className: "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30", children: [
+                /* @__PURE__ */ r(Be, { className: "h-3 w-3" }),
+                /* @__PURE__ */ r("span", { children: [
                   b,
                   " ",
                   b === 1 ? "Node" : "Nodes",
                   " Outdated"
                 ] })
-              ] }) : h && v ? /* @__PURE__ */ t("span", { className: "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30", children: [
-                /* @__PURE__ */ t(oe, { className: "h-3 w-3" }),
-                /* @__PURE__ */ t("span", { children: "All Up to Date" })
-              ] }) : /* @__PURE__ */ t("span", { className: "hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-ha-card-subtle text-ha-muted border border-ha-border", children: "No Major Release Yet" })
+              ] }) : h && v ? /* @__PURE__ */ r("span", { className: "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30", children: [
+                /* @__PURE__ */ r(oe, { className: "h-3 w-3" }),
+                /* @__PURE__ */ r("span", { children: "All Up to Date" })
+              ] }) : /* @__PURE__ */ r("span", { className: "hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-ha-card-subtle text-ha-muted border border-ha-border", children: "No Major Release Yet" })
             ] }),
-            /* @__PURE__ */ t("p", { className: "text-xs sm:text-sm text-ha-muted mt-1 leading-relaxed", children: b > 0 ? /* @__PURE__ */ t("span", { children: [
+            /* @__PURE__ */ r("p", { className: "text-xs sm:text-sm text-ha-muted mt-1 leading-relaxed", children: b > 0 ? /* @__PURE__ */ r("span", { children: [
               "Differential OTA update ready for",
               " ",
-              /* @__PURE__ */ t("strong", { className: "text-ha-text font-semibold", children: _.join(", ") }),
+              /* @__PURE__ */ r("strong", { className: "text-ha-text font-semibold", children: _.join(", ") }),
               ". Controllers can be updated over LAN without losing calibration."
-            ] }) : h ? /* @__PURE__ */ t("span", { children: "Your OpenHVAC controllers are running the verified stable release with active telemetry guards." }) : /* @__PURE__ */ t("span", { children: "No production stable release on GitHub yet. Individual controllers can be tested with pre-release builds below." }) })
+            ] }) : h ? /* @__PURE__ */ r("span", { children: "Your OpenHVAC controllers are running the verified stable release with active telemetry guards." }) : /* @__PURE__ */ r("span", { children: "No production stable release on GitHub yet. Individual controllers can be tested with pre-release builds below." }) })
           ] })
         ] }),
-        /* @__PURE__ */ t("div", { className: "grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:items-center sm:gap-2.5 shrink-0 pt-1 sm:pt-0", children: [
-          /* @__PURE__ */ t(
+        /* @__PURE__ */ r("div", { className: "grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:items-center sm:gap-2.5 shrink-0 pt-1 sm:pt-0", children: [
+          /* @__PURE__ */ r(
             E,
             {
               variant: "outline",
@@ -4036,12 +4059,12 @@ const Ls = ({
               onClick: y,
               className: "h-9 px-3 sm:px-3.5 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2",
               children: [
-                /* @__PURE__ */ t(Fe, { className: "h-4 w-4 text-sky-400 shrink-0" }),
-                /* @__PURE__ */ t("span", { className: "truncate", children: "Changelog" })
+                /* @__PURE__ */ r(Fe, { className: "h-4 w-4 text-sky-400 shrink-0" }),
+                /* @__PURE__ */ r("span", { className: "truncate", children: "Changelog" })
               ]
             }
           ),
-          /* @__PURE__ */ t(
+          /* @__PURE__ */ r(
             E,
             {
               variant: "outline",
@@ -4050,25 +4073,25 @@ const Ls = ({
               onClick: () => n(),
               className: "h-9 px-3 sm:px-3.5 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2",
               children: [
-                /* @__PURE__ */ t(
-                  la,
+                /* @__PURE__ */ r(
+                  ca,
                   {
                     className: `h-4 w-4 text-sky-400 shrink-0 ${a ? "animate-spin" : ""}`
                   }
                 ),
-                /* @__PURE__ */ t("span", { className: "truncate", children: a ? "Checking..." : "Check Updates" })
+                /* @__PURE__ */ r("span", { className: "truncate", children: a ? "Checking..." : "Check Updates" })
               ]
             }
           ),
-          b > 0 && u && /* @__PURE__ */ t(
+          b > 0 && u && /* @__PURE__ */ r(
             E,
             {
               size: "sm",
               onClick: () => s(u),
               className: "col-span-2 sm:col-span-1 h-9 px-4 text-xs sm:text-sm bg-amber-600 hover:bg-amber-500 text-white font-medium flex items-center justify-center gap-2 shadow-sm transition-colors",
               children: [
-                /* @__PURE__ */ t(zt, { className: "h-4 w-4 shrink-0" }),
-                /* @__PURE__ */ t("span", { children: [
+                /* @__PURE__ */ r(Pt, { className: "h-4 w-4 shrink-0" }),
+                /* @__PURE__ */ r("span", { children: [
                   "Update Fleet (",
                   b,
                   ")"
@@ -4080,26 +4103,26 @@ const Ls = ({
       ] })
     }
   );
-}, Aa = ({
+}, Ma = ({
   statusMessage: e,
-  countdown: r,
+  countdown: t,
   onDismiss: a,
   className: n
-}) => /* @__PURE__ */ t(
+}) => /* @__PURE__ */ r(
   Oe,
   {
     variant: "success",
-    icon: /* @__PURE__ */ t(oe, { className: "h-5 w-5 text-emerald-400 shrink-0 mt-0.5" }),
+    icon: /* @__PURE__ */ r(oe, { className: "h-5 w-5 text-emerald-400 shrink-0 mt-0.5" }),
     title: "Firmware Update Complete",
-    description: /* @__PURE__ */ t("span", { children: [
+    description: /* @__PURE__ */ r("span", { children: [
       e || "Active partition validated and committed to otadata. Rollback cancelled.",
-      r !== void 0 && r > 0 && /* @__PURE__ */ t("span", { className: "font-mono text-[11px] text-emerald-400/90 ml-2", children: [
+      t !== void 0 && t > 0 && /* @__PURE__ */ r("span", { className: "font-mono text-[11px] text-emerald-400/90 ml-2", children: [
         "(Dismissing in ",
-        r,
+        t,
         "s)"
       ] })
     ] }),
-    actions: /* @__PURE__ */ t(
+    actions: /* @__PURE__ */ r(
       "button",
       {
         type: "button",
@@ -4108,36 +4131,36 @@ const Ls = ({
         },
         className: "p-1 rounded text-emerald-300 hover:text-emerald-100 hover:bg-emerald-500/20 transition",
         title: "Dismiss",
-        children: /* @__PURE__ */ t(Le, { className: "h-4 w-4" })
+        children: /* @__PURE__ */ r(Le, { className: "h-4 w-4" })
       }
     ),
     className: n
   }
-), Ma = ({
+), $a = ({
   attemptedVersion: e,
-  revertedSlot: r,
+  revertedSlot: t,
   reason: a,
   onInspect: n,
   onDismiss: o,
   className: s
-}) => /* @__PURE__ */ t(
+}) => /* @__PURE__ */ r(
   Oe,
   {
     variant: "error",
-    icon: /* @__PURE__ */ t(Ne, { className: "h-5 w-5 text-rose-400 shrink-0 mt-0.5" }),
+    icon: /* @__PURE__ */ r(Ne, { className: "h-5 w-5 text-rose-400 shrink-0 mt-0.5" }),
     title: "Firmware Rollback Detected",
-    description: /* @__PURE__ */ t("span", { children: [
+    description: /* @__PURE__ */ r("span", { children: [
       "Version",
       " ",
-      /* @__PURE__ */ t("span", { className: "font-mono font-medium text-rose-100", children: /* @__PURE__ */ t(K, { value: e }) }),
+      /* @__PURE__ */ r("span", { className: "font-mono font-medium text-rose-100", children: /* @__PURE__ */ r(K, { value: e }) }),
       " ",
       "failed to boot and rolled back to",
       " ",
-      /* @__PURE__ */ t("span", { className: "font-mono font-medium text-rose-100", children: /* @__PURE__ */ t(K, { value: r }) }),
+      /* @__PURE__ */ r("span", { className: "font-mono font-medium text-rose-100", children: /* @__PURE__ */ r(K, { value: t }) }),
       a ? ` (${a}).` : "."
     ] }),
-    actions: /* @__PURE__ */ t(B, { children: [
-      /* @__PURE__ */ t(
+    actions: /* @__PURE__ */ r(B, { children: [
+      /* @__PURE__ */ r(
         E,
         {
           variant: "outline",
@@ -4149,7 +4172,7 @@ const Ls = ({
           children: "Inspect Diagnostics"
         }
       ),
-      /* @__PURE__ */ t(
+      /* @__PURE__ */ r(
         E,
         {
           variant: "outline",
@@ -4164,18 +4187,18 @@ const Ls = ({
     ] }),
     className: s
   }
-), pr = 233, fr = 2882360370, zs = 1330140739, Ps = 1984 * 1024, Hs = ["linkerlabs.openhvac", "openhvac"];
-function fe(e, r, a) {
+), fr = 233, br = 2882360370, Ps = 1330140739, Hs = 1984 * 1024, Bs = ["linkerlabs.openhvac", "openhvac"];
+function fe(e, t, a) {
   const n = [];
   for (let o = 0; o < a; o++) {
-    const s = e.getUint8(r + o);
+    const s = e.getUint8(t + o);
     if (s === 0) break;
     n.push(s);
   }
   return String.fromCharCode(...n).trim();
 }
-async function Bs(e) {
-  const r = e.size;
+async function Es(e) {
+  const t = e.size;
   if (!e.name.toLowerCase().endsWith(".ota.bin"))
     return {
       isValid: !1,
@@ -4185,10 +4208,10 @@ async function Bs(e) {
       buildTimestamp: "unknown",
       idfVersion: "unknown",
       elfSha256: "—",
-      fileSize: r,
+      fileSize: t,
       rejectionReason: `Invalid file extension ('${e.name}'). Only differential OTA images ending strictly in '.ota.bin' are permitted (e.g. 'openhvac-mitsubishi-0.1.0.ota.bin'). Factory binaries (.bin) cannot be flashed over LAN.`
     };
-  if (r < 256)
+  if (t < 256)
     return {
       isValid: !1,
       projectName: "unknown",
@@ -4197,10 +4220,10 @@ async function Bs(e) {
       buildTimestamp: "unknown",
       idfVersion: "unknown",
       elfSha256: "—",
-      fileSize: r,
+      fileSize: t,
       rejectionReason: "File is too small to be a valid ESP32 firmware binary."
     };
-  if (r > Ps)
+  if (t > Hs)
     return {
       isValid: !1,
       projectName: "unknown",
@@ -4209,11 +4232,11 @@ async function Bs(e) {
       buildTimestamp: "unknown",
       idfVersion: "unknown",
       elfSha256: "—",
-      fileSize: r,
-      rejectionReason: `File size (${(r / 1024 / 1024).toFixed(2)} MB) exceeds the 1.98 MB partition capacity limit.`
+      fileSize: t,
+      rejectionReason: `File size (${(t / 1024 / 1024).toFixed(2)} MB) exceeds the 1.98 MB partition capacity limit.`
     };
-  const a = Math.min(r, 256 * 1024), o = await e.slice(0, a).arrayBuffer(), s = new DataView(o), i = s.getUint8(0);
-  if (i !== pr)
+  const a = Math.min(t, 256 * 1024), o = await e.slice(0, a).arrayBuffer(), s = new DataView(o), i = s.getUint8(0);
+  if (i !== fr)
     return {
       isValid: !1,
       projectName: "unknown",
@@ -4222,19 +4245,19 @@ async function Bs(e) {
       buildTimestamp: "unknown",
       idfVersion: "unknown",
       elfSha256: "—",
-      fileSize: r,
-      rejectionReason: `Invalid ESP32 image header: expected magic byte 0x${pr.toString(16).toUpperCase()}, found 0x${i.toString(16).toUpperCase()}.`
+      fileSize: t,
+      rejectionReason: `Invalid ESP32 image header: expected magic byte 0x${fr.toString(16).toUpperCase()}, found 0x${i.toString(16).toUpperCase()}.`
     };
   let l = -1;
   const c = a - 176;
   for (let g = 32; g <= c; g += 4)
-    if (s.getUint32(g, !0) === fr) {
+    if (s.getUint32(g, !0) === br) {
       l = g;
       break;
     }
   if (l === -1) {
     for (let g = 0; g <= c; g++)
-      if (s.getUint32(g, !0) === fr) {
+      if (s.getUint32(g, !0) === br) {
         l = g;
         break;
       }
@@ -4248,7 +4271,7 @@ async function Bs(e) {
       buildTimestamp: "unknown",
       idfVersion: "unknown",
       elfSha256: "—",
-      fileSize: r,
+      fileSize: t,
       rejectionReason: "Missing ESP-IDF application descriptor (esp_app_desc_t). File is not a valid compiled ESP32 firmware image."
     };
   const d = fe(s, l + 16, 32), m = fe(s, l + 48, 32), h = fe(s, l + 80, 16), p = fe(s, l + 96, 16), u = fe(s, l + 112, 32);
@@ -4258,7 +4281,7 @@ async function Bs(e) {
     f += k.toString(16).padStart(2, "0");
   }
   const b = m.toLowerCase();
-  if (!Hs.some(
+  if (!Bs.some(
     (g) => b === g || b.startsWith(`${g}.`) || b.startsWith(`${g}-`)
   ))
     return {
@@ -4269,12 +4292,12 @@ async function Bs(e) {
       buildTimestamp: `${p} ${h}`.trim() || "unknown",
       idfVersion: u || "unknown",
       elfSha256: f,
-      fileSize: r,
+      fileSize: t,
       rejectionReason: `Foreign project binary rejected ('${m || "unknown"}'). Only official LinkerLabs OpenHVAC firmware ('linkerlabs.openhvac') is allowed.`
     };
   let _ = "universal", y = d;
   for (let g = 0; g <= a - 80; g += 4)
-    if (s.getUint32(g, !0) === zs) {
+    if (s.getUint32(g, !0) === Ps) {
       const k = fe(s, g + 8, 16), L = fe(s, g + 24, 16);
       k && (_ = k), L && (y = L);
       break;
@@ -4287,14 +4310,14 @@ async function Bs(e) {
     buildTimestamp: `${p} ${h}`.trim() || "unknown",
     idfVersion: u,
     elfSha256: f,
-    fileSize: r
+    fileSize: t
   };
 }
-function Es(e, r) {
+function Os(e, t) {
   const a = w((L) => L.hass), n = w((L) => L.fetchFleet), [o, s] = D(null), [i, l] = D(null), [c, d] = D(!1), [m, h] = D(!1), [p, u] = D(0), [f, b] = D(null), [v, _] = D(null), y = Y(async (L) => {
     s(L), b(null), _(null), d(!0);
     try {
-      const R = await Bs(L);
+      const R = await Es(L);
       l(R), R.isValid || b(R.rejectionReason || "Invalid firmware image.");
     } catch (R) {
       const M = R instanceof Error ? R.message : String(R);
@@ -4351,7 +4374,7 @@ function Es(e, r) {
         });
         if (!H || H.success === !1)
           throw new Error("Failed to initiate OTA flashing task on node");
-        await n(!0), r && r();
+        await n(!0), t && t();
       } catch (L) {
         const R = L instanceof Error ? L.message : String(L);
         b(R);
@@ -4359,7 +4382,7 @@ function Es(e, r) {
         h(!1);
       }
     }
-  }, [o, i, e, a, n, r]);
+  }, [o, i, e, a, n, t]);
   return {
     file: o,
     inspection: i,
@@ -4373,9 +4396,9 @@ function Es(e, r) {
     handleUploadAndFlash: k
   };
 }
-const Os = ({
+const js = ({
   open: e,
-  onClose: r,
+  onClose: t,
   node: a
 }) => {
   const n = ne(null), [o, s] = D(!1), i = w((M) => M.expandedNodes), l = w((M) => M.toggleAccordion), {
@@ -4389,8 +4412,8 @@ const Os = ({
     handleSelectFile: b,
     handleClear: v,
     handleUploadAndFlash: _
-  } = Es(a, () => {
-    a && !i.has(a.node_id) && l(a.node_id), v(), r();
+  } = Os(a, () => {
+    a && !i.has(a.node_id) && l(a.node_id), v(), t();
   });
   if (!a) return null;
   const y = (M) => {
@@ -4406,19 +4429,19 @@ const Os = ({
     const $ = M.target;
     $.files && $.files.length > 0 && b($.files[0]);
   }, R = !c || !d || !d.isValid || m || h || a.is_online === !1;
-  return /* @__PURE__ */ t(
+  return /* @__PURE__ */ r(
     je,
     {
       open: e,
       onOpenChange: (M) => {
-        !M && !h && (v(), r());
+        !M && !h && (v(), t());
       },
       size: "md",
-      icon: /* @__PURE__ */ t(_t, { className: "h-5 w-5" }),
+      icon: /* @__PURE__ */ r(yt, { className: "h-5 w-5" }),
       iconClassName: "bg-purple-500/10 text-purple-400 border border-purple-500/20",
-      title: /* @__PURE__ */ t("div", { className: "flex items-center gap-2", children: [
-        /* @__PURE__ */ t("span", { children: "Manual OTA Binary Flasher" }),
-        /* @__PURE__ */ t(
+      title: /* @__PURE__ */ r("div", { className: "flex items-center gap-2", children: [
+        /* @__PURE__ */ r("span", { children: "Manual OTA Binary Flasher" }),
+        /* @__PURE__ */ r(
           Q,
           {
             variant: "outline",
@@ -4427,29 +4450,29 @@ const Os = ({
           }
         )
       ] }),
-      subtitle: /* @__PURE__ */ t("span", { children: [
+      subtitle: /* @__PURE__ */ r("span", { children: [
         "Flash a custom or developer differential ",
-        /* @__PURE__ */ t("code", { className: "font-mono text-ha-text font-semibold", children: ".ota.bin" }),
+        /* @__PURE__ */ r("code", { className: "font-mono text-ha-text font-semibold", children: ".ota.bin" }),
         " directly to ",
-        /* @__PURE__ */ t("strong", { children: a.name }),
+        /* @__PURE__ */ r("strong", { children: a.name }),
         " over LAN port 3232."
       ] }),
-      footer: /* @__PURE__ */ t("div", { className: "flex items-center justify-between w-full", children: [
-        /* @__PURE__ */ t(
+      footer: /* @__PURE__ */ r("div", { className: "flex items-center justify-between w-full", children: [
+        /* @__PURE__ */ r(
           E,
           {
             type: "button",
             variant: "ghost",
             size: "sm",
             onClick: () => {
-              v(), r();
+              v(), t();
             },
             disabled: h,
             className: "text-ha-muted hover:text-ha-text",
             children: "Cancel"
           }
         ),
-        /* @__PURE__ */ t(
+        /* @__PURE__ */ r(
           E,
           {
             type: "button",
@@ -4457,26 +4480,26 @@ const Os = ({
             onClick: _,
             disabled: R,
             className: "bg-ha-primary hover:bg-ha-primary/90 text-white flex items-center gap-2",
-            children: h ? /* @__PURE__ */ t(B, { children: [
-              /* @__PURE__ */ t(se, { className: "h-4 w-4 animate-spin shrink-0" }),
-              /* @__PURE__ */ t("span", { children: [
+            children: h ? /* @__PURE__ */ r(B, { children: [
+              /* @__PURE__ */ r(se, { className: "h-4 w-4 animate-spin shrink-0" }),
+              /* @__PURE__ */ r("span", { children: [
                 "Uploading to Hub (",
                 p,
                 "%)..."
               ] })
-            ] }) : /* @__PURE__ */ t(B, { children: [
-              /* @__PURE__ */ t(_t, { className: "h-4 w-4 shrink-0" }),
-              /* @__PURE__ */ t("span", { children: "Upload & Flash Image" })
+            ] }) : /* @__PURE__ */ r(B, { children: [
+              /* @__PURE__ */ r(yt, { className: "h-4 w-4 shrink-0" }),
+              /* @__PURE__ */ r("span", { children: "Upload & Flash Image" })
             ] })
           }
         )
       ] }),
-      children: /* @__PURE__ */ t("div", { className: "space-y-4", children: [
-        a.is_online === !1 && /* @__PURE__ */ t("div", { className: "rounded-lg bg-rose-500/10 border border-rose-500/30 p-3 text-rose-300 text-xs sm:text-sm flex items-center gap-2.5", children: [
-          /* @__PURE__ */ t(Ne, { className: "h-4 w-4 text-rose-400 shrink-0" }),
-          /* @__PURE__ */ t("span", { children: "Target controller is currently offline. Power on the device to flash." })
+      children: /* @__PURE__ */ r("div", { className: "space-y-4", children: [
+        a.is_online === !1 && /* @__PURE__ */ r("div", { className: "rounded-lg bg-rose-500/10 border border-rose-500/30 p-3 text-rose-300 text-xs sm:text-sm flex items-center gap-2.5", children: [
+          /* @__PURE__ */ r(Ne, { className: "h-4 w-4 text-rose-400 shrink-0" }),
+          /* @__PURE__ */ r("span", { children: "Target controller is currently offline. Power on the device to flash." })
         ] }),
-        /* @__PURE__ */ t(
+        /* @__PURE__ */ r(
           "input",
           {
             ref: n,
@@ -4486,7 +4509,7 @@ const Os = ({
             className: "hidden"
           }
         ),
-        !c && /* @__PURE__ */ t(
+        !c && /* @__PURE__ */ r(
           "div",
           {
             onDragOver: y,
@@ -4495,36 +4518,36 @@ const Os = ({
             onClick: () => n.current?.click(),
             className: `border-2 border-dashed rounded-xl p-6 sm:p-8 flex flex-col items-center justify-center text-center cursor-pointer transition-colors ${o ? "border-ha-primary bg-ha-primary/10" : "border-ha-border hover:border-ha-primary/50 bg-ha-card-subtle/40 hover:bg-ha-card-subtle"}`,
             children: [
-              /* @__PURE__ */ t("div", { className: "h-12 w-12 rounded-xl bg-ha-card border border-ha-border flex items-center justify-center text-ha-primary mb-3 shadow-inner", children: /* @__PURE__ */ t(oa, { className: "h-6 w-6" }) }),
-              /* @__PURE__ */ t("div", { className: "text-sm font-semibold text-ha-text", children: [
+              /* @__PURE__ */ r("div", { className: "h-12 w-12 rounded-xl bg-ha-card border border-ha-border flex items-center justify-center text-ha-primary mb-3 shadow-inner", children: /* @__PURE__ */ r(sa, { className: "h-6 w-6" }) }),
+              /* @__PURE__ */ r("div", { className: "text-sm font-semibold text-ha-text", children: [
                 "Drag & drop your firmware image here, or",
                 " ",
-                /* @__PURE__ */ t("span", { className: "text-ha-primary underline underline-offset-2", children: "browse" })
+                /* @__PURE__ */ r("span", { className: "text-ha-primary underline underline-offset-2", children: "browse" })
               ] }),
-              /* @__PURE__ */ t("div", { className: "text-xs text-ha-muted mt-1.5 max-w-sm", children: [
+              /* @__PURE__ */ r("div", { className: "text-xs text-ha-muted mt-1.5 max-w-sm", children: [
                 "Supports ESP32 differential ",
-                /* @__PURE__ */ t("span", { className: "font-mono text-ha-text font-semibold", children: ".ota.bin" }),
+                /* @__PURE__ */ r("span", { className: "font-mono text-ha-text font-semibold", children: ".ota.bin" }),
                 " images only (maximum 1.98 MB)."
               ] }),
-              /* @__PURE__ */ t("div", { className: "mt-4 flex items-center gap-1.5 text-[11px] font-medium text-ha-muted bg-ha-card px-2.5 py-1 rounded-md border border-ha-border", children: [
-                /* @__PURE__ */ t(Ae, { className: "h-3.5 w-3.5 text-sky-400 shrink-0" }),
-                /* @__PURE__ */ t("span", { children: "Strict Silicon Gate: Only LinkerLabs OpenHVAC images accepted" })
+              /* @__PURE__ */ r("div", { className: "mt-4 flex items-center gap-1.5 text-[11px] font-medium text-ha-muted bg-ha-card px-2.5 py-1 rounded-md border border-ha-border", children: [
+                /* @__PURE__ */ r(Ae, { className: "h-3.5 w-3.5 text-sky-400 shrink-0" }),
+                /* @__PURE__ */ r("span", { children: "Strict Silicon Gate: Only LinkerLabs OpenHVAC images accepted" })
               ] })
             ]
           }
         ),
-        m && /* @__PURE__ */ t("div", { className: "rounded-xl border border-ha-border bg-ha-card-subtle/50 p-6 flex flex-col items-center justify-center text-center", children: [
-          /* @__PURE__ */ t(se, { className: "h-6 w-6 text-ha-primary animate-spin mb-2" }),
-          /* @__PURE__ */ t("div", { className: "text-sm font-medium text-ha-text", children: "Parsing ESP-IDF Binary Headers..." }),
-          /* @__PURE__ */ t("div", { className: "text-xs text-ha-muted mt-0.5", children: "Validating signature and partition bounds" })
+        m && /* @__PURE__ */ r("div", { className: "rounded-xl border border-ha-border bg-ha-card-subtle/50 p-6 flex flex-col items-center justify-center text-center", children: [
+          /* @__PURE__ */ r(se, { className: "h-6 w-6 text-ha-primary animate-spin mb-2" }),
+          /* @__PURE__ */ r("div", { className: "text-sm font-medium text-ha-text", children: "Parsing ESP-IDF Binary Headers..." }),
+          /* @__PURE__ */ r("div", { className: "text-xs text-ha-muted mt-0.5", children: "Validating signature and partition bounds" })
         ] }),
-        c && !m && d && !d.isValid && /* @__PURE__ */ t("div", { className: "space-y-3", children: [
-          /* @__PURE__ */ t("div", { className: "rounded-xl bg-rose-500/10 border border-rose-500/30 p-4 text-rose-300", children: /* @__PURE__ */ t("div", { className: "flex items-start gap-3", children: [
-            /* @__PURE__ */ t(Ne, { className: "h-5 w-5 text-rose-400 shrink-0 mt-0.5" }),
-            /* @__PURE__ */ t("div", { className: "min-w-0 flex-1", children: [
-              /* @__PURE__ */ t("div", { className: "text-sm font-semibold text-rose-200", children: "Firmware Image Rejected" }),
-              /* @__PURE__ */ t("div", { className: "text-xs mt-1 text-rose-300/90 leading-relaxed font-sans", children: d.rejectionReason }),
-              /* @__PURE__ */ t("div", { className: "text-[11px] text-rose-400 mt-2 font-mono", children: [
+        c && !m && d && !d.isValid && /* @__PURE__ */ r("div", { className: "space-y-3", children: [
+          /* @__PURE__ */ r("div", { className: "rounded-xl bg-rose-500/10 border border-rose-500/30 p-4 text-rose-300", children: /* @__PURE__ */ r("div", { className: "flex items-start gap-3", children: [
+            /* @__PURE__ */ r(Ne, { className: "h-5 w-5 text-rose-400 shrink-0 mt-0.5" }),
+            /* @__PURE__ */ r("div", { className: "min-w-0 flex-1", children: [
+              /* @__PURE__ */ r("div", { className: "text-sm font-semibold text-rose-200", children: "Firmware Image Rejected" }),
+              /* @__PURE__ */ r("div", { className: "text-xs mt-1 text-rose-300/90 leading-relaxed font-sans", children: d.rejectionReason }),
+              /* @__PURE__ */ r("div", { className: "text-[11px] text-rose-400 mt-2 font-mono", children: [
                 "File: ",
                 c.name,
                 " (",
@@ -4533,7 +4556,7 @@ const Os = ({
               ] })
             ] })
           ] }) }),
-          /* @__PURE__ */ t(
+          /* @__PURE__ */ r(
             E,
             {
               type: "button",
@@ -4545,85 +4568,85 @@ const Os = ({
             }
           )
         ] }),
-        c && !m && d && d.isValid && /* @__PURE__ */ t("div", { className: "space-y-3.5", children: [
-          /* @__PURE__ */ t("div", { className: "flex items-center justify-between p-3 rounded-lg bg-ha-card-subtle border border-ha-border", children: [
-            /* @__PURE__ */ t("div", { className: "flex items-center gap-2.5 min-w-0", children: [
-              /* @__PURE__ */ t("div", { className: "h-8 w-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0", children: /* @__PURE__ */ t(oe, { className: "h-4 w-4" }) }),
-              /* @__PURE__ */ t("div", { className: "min-w-0", children: [
-                /* @__PURE__ */ t("div", { className: "text-sm font-semibold text-ha-text truncate", children: c.name }),
-                /* @__PURE__ */ t("div", { className: "text-xs text-ha-muted font-mono", children: cr(d.fileSize) })
+        c && !m && d && d.isValid && /* @__PURE__ */ r("div", { className: "space-y-3.5", children: [
+          /* @__PURE__ */ r("div", { className: "flex items-center justify-between p-3 rounded-lg bg-ha-card-subtle border border-ha-border", children: [
+            /* @__PURE__ */ r("div", { className: "flex items-center gap-2.5 min-w-0", children: [
+              /* @__PURE__ */ r("div", { className: "h-8 w-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0", children: /* @__PURE__ */ r(oe, { className: "h-4 w-4" }) }),
+              /* @__PURE__ */ r("div", { className: "min-w-0", children: [
+                /* @__PURE__ */ r("div", { className: "text-sm font-semibold text-ha-text truncate", children: c.name }),
+                /* @__PURE__ */ r("div", { className: "text-xs text-ha-muted font-mono", children: cr(d.fileSize) })
               ] })
             ] }),
-            !h && /* @__PURE__ */ t(
+            !h && /* @__PURE__ */ r(
               "button",
               {
                 type: "button",
                 onClick: v,
                 className: "p-1 rounded-md text-ha-muted hover:text-ha-text hover:bg-ha-border/40 transition",
                 title: "Remove selected file",
-                children: /* @__PURE__ */ t(Le, { className: "h-4 w-4" })
+                children: /* @__PURE__ */ r(Le, { className: "h-4 w-4" })
               }
             )
           ] }),
-          /* @__PURE__ */ t("div", { className: "grid grid-cols-2 gap-2 text-xs font-sans", children: [
+          /* @__PURE__ */ r("div", { className: "grid grid-cols-2 gap-2 text-xs font-sans", children: [
             { label: "Project Signature", icon: Ae, color: "text-emerald-400", val: d.projectName, mono: !0, truncate: !0 },
             { label: "Target Chip", icon: Te, color: "text-sky-400", val: "ESP32 (WROOM-32UE)" },
             { label: "Embedded Version", icon: Pe, color: "text-amber-400", val: d.version, mono: !0 },
-            { label: "Detected Profile", icon: ia, color: "text-purple-400", val: d.brand, capitalize: !0 }
-          ].map(({ label: M, icon: $, color: H, val: S, mono: T, truncate: N, capitalize: A }) => /* @__PURE__ */ t("div", { className: "p-2.5 rounded-lg border border-ha-border bg-ha-card", children: [
-            /* @__PURE__ */ t("div", { className: "flex items-center gap-1.5 text-ha-muted mb-1", children: [
-              /* @__PURE__ */ t($, { className: `h-3.5 w-3.5 ${H}` }),
-              /* @__PURE__ */ t("span", { children: M })
+            { label: "Detected Profile", icon: la, color: "text-purple-400", val: d.brand, capitalize: !0 }
+          ].map(({ label: M, icon: $, color: H, val: S, mono: T, truncate: N, capitalize: A }) => /* @__PURE__ */ r("div", { className: "p-2.5 rounded-lg border border-ha-border bg-ha-card", children: [
+            /* @__PURE__ */ r("div", { className: "flex items-center gap-1.5 text-ha-muted mb-1", children: [
+              /* @__PURE__ */ r($, { className: `h-3.5 w-3.5 ${H}` }),
+              /* @__PURE__ */ r("span", { children: M })
             ] }),
-            /* @__PURE__ */ t("div", { className: `font-semibold text-ha-text ${T ? "font-mono" : ""} ${N ? "truncate" : ""} ${A ? "capitalize" : ""}`, children: S })
+            /* @__PURE__ */ r("div", { className: `font-semibold text-ha-text ${T ? "font-mono" : ""} ${N ? "truncate" : ""} ${A ? "capitalize" : ""}`, children: S })
           ] }, M)) }),
-          /* @__PURE__ */ t("div", { className: "p-2.5 rounded-lg border border-ha-border bg-ha-card-subtle/50 text-[11px] text-ha-muted space-y-1 font-mono", children: [
-            /* @__PURE__ */ t("div", { className: "flex items-center justify-between", children: [
-              /* @__PURE__ */ t("span", { children: "Build Date:" }),
-              /* @__PURE__ */ t("span", { className: "text-ha-text", children: d.buildTimestamp })
+          /* @__PURE__ */ r("div", { className: "p-2.5 rounded-lg border border-ha-border bg-ha-card-subtle/50 text-[11px] text-ha-muted space-y-1 font-mono", children: [
+            /* @__PURE__ */ r("div", { className: "flex items-center justify-between", children: [
+              /* @__PURE__ */ r("span", { children: "Build Date:" }),
+              /* @__PURE__ */ r("span", { className: "text-ha-text", children: d.buildTimestamp })
             ] }),
-            /* @__PURE__ */ t("div", { className: "flex items-center justify-between", children: [
-              /* @__PURE__ */ t("span", { children: "ELF SHA-256:" }),
-              /* @__PURE__ */ t("span", { className: "text-ha-text truncate max-w-[200px]", title: d.elfSha256, children: [
+            /* @__PURE__ */ r("div", { className: "flex items-center justify-between", children: [
+              /* @__PURE__ */ r("span", { children: "ELF SHA-256:" }),
+              /* @__PURE__ */ r("span", { className: "text-ha-text truncate max-w-[200px]", title: d.elfSha256, children: [
                 d.elfSha256.slice(0, 16),
                 "…"
               ] })
             ] })
           ] })
         ] }),
-        h && /* @__PURE__ */ t("div", { className: "space-y-2 pt-1 animate-in fade-in-50", children: [
-          /* @__PURE__ */ t("div", { className: "flex items-center justify-between text-xs", children: [
-            /* @__PURE__ */ t("span", { className: "text-ha-muted", children: "Uploading binary to Home Assistant hub..." }),
-            /* @__PURE__ */ t("span", { className: "font-mono font-semibold text-ha-primary", children: [
+        h && /* @__PURE__ */ r("div", { className: "space-y-2 pt-1 animate-in fade-in-50", children: [
+          /* @__PURE__ */ r("div", { className: "flex items-center justify-between text-xs", children: [
+            /* @__PURE__ */ r("span", { className: "text-ha-muted", children: "Uploading binary to Home Assistant hub..." }),
+            /* @__PURE__ */ r("span", { className: "font-mono font-semibold text-ha-primary", children: [
               p,
               "%"
             ] })
           ] }),
-          /* @__PURE__ */ t(It, { value: p, className: "h-2" })
+          /* @__PURE__ */ r(Ut, { value: p, className: "h-2" })
         ] }),
-        u && /* @__PURE__ */ t("div", { className: "rounded-lg bg-rose-500/10 border border-rose-500/30 p-3 text-rose-300 text-xs flex items-center gap-2", children: [
-          /* @__PURE__ */ t(Ne, { className: "h-4 w-4 text-rose-400 shrink-0" }),
-          /* @__PURE__ */ t("span", { children: u })
+        u && /* @__PURE__ */ r("div", { className: "rounded-lg bg-rose-500/10 border border-rose-500/30 p-3 text-rose-300 text-xs flex items-center gap-2", children: [
+          /* @__PURE__ */ r(Ne, { className: "h-4 w-4 text-rose-400 shrink-0" }),
+          /* @__PURE__ */ r("span", { children: u })
         ] }),
-        f && !u && /* @__PURE__ */ t("div", { className: "rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 text-emerald-300 text-xs flex items-center gap-2", children: [
-          /* @__PURE__ */ t(oe, { className: "h-4 w-4 text-emerald-400 shrink-0" }),
-          /* @__PURE__ */ t("span", { children: f })
+        f && !u && /* @__PURE__ */ r("div", { className: "rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 text-emerald-300 text-xs flex items-center gap-2", children: [
+          /* @__PURE__ */ r(oe, { className: "h-4 w-4 text-emerald-400 shrink-0" }),
+          /* @__PURE__ */ r("span", { children: f })
         ] })
       ] })
     }
   );
 };
-function js(e) {
+function Is(e) {
   if (e.telemetry_state === "off" || e.is_online === !1)
     return "0 Hz (Dormant Sleep)";
   if (typeof e.effective_interval_s == "number" && e.effective_interval_s > 0) {
-    const r = e.is_focused ? "Focused" : "Background";
-    return `${e.effective_interval_s.toFixed(1)}s (${r})`;
+    const t = e.is_focused ? "Focused" : "Background";
+    return `${e.effective_interval_s.toFixed(1)}s (${t})`;
   }
   return e.telemetry_state === "real" ? "1.0s (Real-Time)" : e.telemetry_state === "eco" ? "5.0s (Eco Background)" : "Unknown";
 }
-function Is(e, r) {
-  const a = e.telemetry, n = e.advanced_telemetry || {}, o = Qr(e.last_seen, r, {
+function Us(e, t) {
+  const a = e.telemetry, n = e.advanced_telemetry || {}, o = Zr(e.last_seen, t, {
     withDatePrefix: !1,
     fallback: e.last_seen_time || e.last_seen_formatted
   }), s = a?.static?.mfgBatch || n.mfg_batch, i = a?.static?.identityCrc || n.identity_crc, l = s && i ? `${s} (${i})` : s || i || void 0, c = a?.static?.calVrefMv ?? n.cal_vref ?? n.cal_vref_mv, d = a?.static?.adcDivider ?? n.adc_divider, m = c != null && d != null ? `${c} mV / ${d}` : c != null ? `${c} mV` : d != null ? `div ${d}` : void 0, h = a?.live?.freeHeapKb ?? n.free_heap_kb, p = a?.live?.minHeapKb ?? n.min_heap_kb, u = h != null && p != null ? `${Number(h).toFixed(0)} KB / ${Number(p).toFixed(0)} KB` : h != null ? `${Number(h).toFixed(0)} KB` : p != null ? `min ${Number(p).toFixed(0)} KB` : void 0, f = a?.live?.framingErrors ?? n.framing_errors, b = a?.live?.parityErrors ?? n.parity_errors, v = f != null || b != null ? `${f ?? 0} / ${b ?? 0}` : void 0;
@@ -4643,7 +4666,7 @@ function Is(e, r) {
         },
         {
           label: "Effective Interval",
-          value: js(e),
+          value: Is(e),
           status: "info"
         },
         {
@@ -4847,19 +4870,19 @@ function Is(e, r) {
     }
   ];
 }
-const Us = {
+const qs = {
   activity: _e,
   cpu: Te,
-  zap: Ht,
+  zap: Bt,
   layers: Pe,
-  radio: Ho,
+  radio: Bo,
   shield: Ae
-}, $a = ({
+}, Ta = ({
   node: e,
-  onClose: r
+  onClose: t
 }) => {
   const [a, n] = D(!1), o = w((l) => l.hass), s = Z.useMemo(
-    () => Is(e, o),
+    () => Us(e, o),
     [e, o]
   ), i = () => {
     const l = {
@@ -4883,17 +4906,17 @@ const Us = {
     };
     navigator.clipboard.writeText(JSON.stringify(l, null, 2)), n(!0), setTimeout(() => n(!1), 2e3);
   };
-  return /* @__PURE__ */ t("div", { className: "rounded-2xl bg-ha-card/90 backdrop-blur-md border border-white/[0.06] text-ha-text text-xs p-4 sm:p-5 space-y-4 shadow-xl animate-in fade-in-50 duration-150 select-text", children: [
-    /* @__PURE__ */ t("div", { className: "flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.05]", children: [
-      /* @__PURE__ */ t("div", { className: "flex items-center gap-3", children: [
-        /* @__PURE__ */ t("div", { className: "p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 shadow-xs shrink-0", children: /* @__PURE__ */ t(_e, { className: "h-4 w-4" }) }),
-        /* @__PURE__ */ t("div", { children: [
-          /* @__PURE__ */ t("div", { className: "font-semibold text-sm text-ha-text tracking-tight", children: "Hardware & Fleet Telemetry Inspector" }),
-          /* @__PURE__ */ t("div", { className: "text-[11px] text-ha-muted", children: "Live hardware calibration, timing cadences & protocol state engine" })
+  return /* @__PURE__ */ r("div", { className: "rounded-2xl bg-ha-card/90 backdrop-blur-md border border-white/[0.06] text-ha-text text-xs p-4 sm:p-5 space-y-4 shadow-xl animate-in fade-in-50 duration-150 select-text", children: [
+    /* @__PURE__ */ r("div", { className: "flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.05]", children: [
+      /* @__PURE__ */ r("div", { className: "flex items-center gap-3", children: [
+        /* @__PURE__ */ r("div", { className: "p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 shadow-xs shrink-0", children: /* @__PURE__ */ r(_e, { className: "h-4 w-4" }) }),
+        /* @__PURE__ */ r("div", { children: [
+          /* @__PURE__ */ r("div", { className: "font-semibold text-sm text-ha-text tracking-tight", children: "Hardware & Fleet Telemetry Inspector" }),
+          /* @__PURE__ */ r("div", { className: "text-[11px] text-ha-muted", children: "Live hardware calibration, timing cadences & protocol state engine" })
         ] })
       ] }),
-      /* @__PURE__ */ t("div", { className: "flex items-center gap-2", children: [
-        /* @__PURE__ */ t(
+      /* @__PURE__ */ r("div", { className: "flex items-center gap-2", children: [
+        /* @__PURE__ */ r(
           "span",
           {
             className: C(
@@ -4906,7 +4929,7 @@ const Us = {
             ]
           }
         ),
-        /* @__PURE__ */ t(
+        /* @__PURE__ */ r(
           E,
           {
             variant: "outline",
@@ -4915,32 +4938,32 @@ const Us = {
             className: "h-7 px-2.5 text-xs bg-ha-card-subtle/80 border border-white/[0.08] text-ha-text hover:bg-white/[0.06] rounded-lg gap-1.5 transition",
             title: "Copy full telemetry JSON payload for bug reporting and support",
             children: [
-              a ? /* @__PURE__ */ t($e, { className: "h-3.5 w-3.5 text-emerald-400" }) : /* @__PURE__ */ t(sa, { className: "h-3.5 w-3.5 text-ha-muted" }),
-              /* @__PURE__ */ t("span", { children: a ? "Copied" : "Copy Payload" })
+              a ? /* @__PURE__ */ r($e, { className: "h-3.5 w-3.5 text-emerald-400" }) : /* @__PURE__ */ r(ia, { className: "h-3.5 w-3.5 text-ha-muted" }),
+              /* @__PURE__ */ r("span", { children: a ? "Copied" : "Copy Payload" })
             ]
           }
         ),
-        /* @__PURE__ */ t(
+        /* @__PURE__ */ r(
           "button",
           {
             type: "button",
-            onClick: r,
+            onClick: t,
             className: "p-1.5 rounded-lg text-ha-muted hover:text-ha-text hover:bg-white/[0.06] transition",
             title: "Close Inspector",
-            children: /* @__PURE__ */ t(Le, { className: "h-4 w-4" })
+            children: /* @__PURE__ */ r(Le, { className: "h-4 w-4" })
           }
         )
       ] })
     ] }),
-    /* @__PURE__ */ t("div", { className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3", children: s.map((l) => {
-      const c = Us[l.iconType] || _e;
-      return /* @__PURE__ */ t(
+    /* @__PURE__ */ r("div", { className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3", children: s.map((l) => {
+      const c = qs[l.iconType] || _e;
+      return /* @__PURE__ */ r(
         "div",
         {
           className: "p-3.5 rounded-xl bg-ha-bg/60 border border-white/[0.04] hover:border-white/[0.08] transition-colors space-y-2",
           children: [
-            /* @__PURE__ */ t("div", { className: "flex items-center gap-2 text-xs font-semibold text-ha-text tracking-tight", children: [
-              /* @__PURE__ */ t(
+            /* @__PURE__ */ r("div", { className: "flex items-center gap-2 text-xs font-semibold text-ha-text tracking-tight", children: [
+              /* @__PURE__ */ r(
                 "span",
                 {
                   className: C(
@@ -4948,13 +4971,13 @@ const Us = {
                     l.badgeBg,
                     l.colorClass
                   ),
-                  children: /* @__PURE__ */ t(c, { className: "h-3.5 w-3.5" })
+                  children: /* @__PURE__ */ r(c, { className: "h-3.5 w-3.5" })
                 }
               ),
-              /* @__PURE__ */ t("span", { children: l.title })
+              /* @__PURE__ */ r("span", { children: l.title })
             ] }),
-            /* @__PURE__ */ t("div", { className: "space-y-0.5", children: l.rows.map((d) => /* @__PURE__ */ t(
-              hs,
+            /* @__PURE__ */ r("div", { className: "space-y-0.5", children: l.rows.map((d) => /* @__PURE__ */ r(
+              ps,
               {
                 label: d.label,
                 value: d.value,
@@ -4971,9 +4994,9 @@ const Us = {
       );
     }) })
   ] });
-}, qs = ({
+}, Ws = ({
   node: e,
-  isExpanded: r,
+  isExpanded: t,
   selectedBrand: a,
   selectedVersion: n,
   isSubmitting: o,
@@ -4987,7 +5010,7 @@ const Us = {
     showNotice: _,
     countdown: y,
     dismissNotice: g
-  } = Ut(e.ota_state, e.status_message, 5);
+  } = qt(e.ota_state, e.status_message, 5);
   Z.useEffect(() => {
     if (!b) return;
     const S = e.node_id || e.entry_id;
@@ -4995,53 +5018,53 @@ const Us = {
       u(null);
     };
   }, [b, e.node_id, e.entry_id, u, f]);
-  const k = Zr(e), L = e.is_online !== !1, { hasUpdate: R } = Lt(e), M = L && !!k.hasAlert, $ = Z.useMemo(
+  const k = Jr(e), L = e.is_online !== !1, { hasUpdate: R } = Dt(e), M = L && !!k.hasAlert, $ = Z.useMemo(
     () => e.available_brands && e.available_brands.length > 0 ? e.available_brands : e.brand ? [e.brand] : [],
     [e.available_brands, e.brand]
   ), H = Z.useMemo(
     () => e.available_versions && e.available_versions.length > 0 ? e.available_versions : e.installed_version ? [e.installed_version] : [],
     [e.available_versions, e.installed_version]
   );
-  return /* @__PURE__ */ t(
+  return /* @__PURE__ */ r(
     Ee,
     {
       padding: "none",
-      className: `mb-4 transition-all ${r ? "overflow-visible" : "overflow-hidden"}`,
+      className: `mb-4 transition-all ${t ? "overflow-visible" : "overflow-hidden"}`,
       children: [
-        /* @__PURE__ */ t(
+        /* @__PURE__ */ r(
           "div",
           {
             onClick: () => i(e.node_id),
             className: "flex items-center justify-between p-3.5 sm:p-4.5 cursor-pointer hover:bg-ha-card-subtle/50 transition-colors gap-2.5 sm:gap-3 select-none",
             children: [
-              /* @__PURE__ */ t("div", { className: "flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1", children: [
-                /* @__PURE__ */ t(
+              /* @__PURE__ */ r("div", { className: "flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1", children: [
+                /* @__PURE__ */ r(
                   "div",
                   {
-                    className: `p-1.5 sm:p-2 rounded-lg border transition-transform duration-200 shrink-0 ${r ? "bg-ha-card-subtle border-ha-border rotate-180" : "bg-ha-card border-ha-border"}`,
-                    children: /* @__PURE__ */ t(Dt, { className: "h-4 w-4 text-ha-muted" })
+                    className: `p-1.5 sm:p-2 rounded-lg border transition-transform duration-200 shrink-0 ${t ? "bg-ha-card-subtle border-ha-border rotate-180" : "bg-ha-card border-ha-border"}`,
+                    children: /* @__PURE__ */ r(Rt, { className: "h-4 w-4 text-ha-muted" })
                   }
                 ),
-                /* @__PURE__ */ t(
-                  ka,
+                /* @__PURE__ */ r(
+                  Na,
                   {
                     isOnline: L,
                     hasUpdate: R,
                     hasError: M
                   }
                 ),
-                /* @__PURE__ */ t("div", { className: "min-w-0 flex-1", children: [
-                  /* @__PURE__ */ t("div", { className: "text-sm sm:text-base font-semibold text-ha-text truncate", children: e.name || "OpenHVAC" }),
-                  /* @__PURE__ */ t("div", { className: "flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-ha-muted mt-0.5 font-mono", children: [
-                    /* @__PURE__ */ t("span", { className: "text-ha-text font-sans", children: e.area || "Unassigned" }),
-                    /* @__PURE__ */ t("span", { children: "•" }),
-                    /* @__PURE__ */ t("span", { className: "text-ha-muted", children: [
+                /* @__PURE__ */ r("div", { className: "min-w-0 flex-1", children: [
+                  /* @__PURE__ */ r("div", { className: "text-sm sm:text-base font-semibold text-ha-text truncate", children: e.name || "OpenHVAC" }),
+                  /* @__PURE__ */ r("div", { className: "flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-ha-muted mt-0.5 font-mono", children: [
+                    /* @__PURE__ */ r("span", { className: "text-ha-text font-sans", children: e.area || "Unassigned" }),
+                    /* @__PURE__ */ r("span", { children: "•" }),
+                    /* @__PURE__ */ r("span", { className: "text-ha-muted", children: [
                       e.host,
                       !L && " (Offline)"
                     ] }),
-                    e.serial_number && /* @__PURE__ */ t(B, { children: [
-                      /* @__PURE__ */ t("span", { children: "•" }),
-                      /* @__PURE__ */ t("span", { className: "text-ha-muted/80", children: [
+                    e.serial_number && /* @__PURE__ */ r(B, { children: [
+                      /* @__PURE__ */ r("span", { children: "•" }),
+                      /* @__PURE__ */ r("span", { className: "text-ha-muted/80", children: [
                         "SN: ",
                         e.serial_number
                       ] })
@@ -5049,69 +5072,69 @@ const Us = {
                   ] })
                 ] })
               ] }),
-              /* @__PURE__ */ t("div", { className: "flex items-center gap-1.5 sm:gap-2 shrink-0", children: [
-                (e.has_rollback_alert || e.rollback_alert?.active) && /* @__PURE__ */ t(
+              /* @__PURE__ */ r("div", { className: "flex items-center gap-1.5 sm:gap-2 shrink-0", children: [
+                (e.has_rollback_alert || e.rollback_alert?.active) && /* @__PURE__ */ r(
                   Q,
                   {
                     variant: "outline",
                     className: "bg-rose-500/15 text-rose-300 border-rose-500/40 text-[11px] font-semibold animate-pulse flex items-center gap-1",
                     title: `Rollback detected: reverted to ${e.rollback_alert?.reverted_slot || "previous slot"}`,
                     children: [
-                      /* @__PURE__ */ t(Ne, { className: "h-3 w-3 text-rose-400" }),
-                      /* @__PURE__ */ t("span", { className: "hidden xs:inline", children: "Rollback" })
+                      /* @__PURE__ */ r(Ne, { className: "h-3 w-3 text-rose-400" }),
+                      /* @__PURE__ */ r("span", { className: "hidden xs:inline", children: "Rollback" })
                     ]
                   }
                 ),
-                e.ota_in_progress && /* @__PURE__ */ t(
-                  ws,
+                e.ota_in_progress && /* @__PURE__ */ r(
+                  ks,
                   {
                     progress: e.ota_progress,
                     otaState: e.ota_state,
                     statusMessage: e.status_message
                   }
                 ),
-                _ && !e.ota_in_progress && /* @__PURE__ */ t(Na, {}),
-                e.flash_status === "verifying" && !e.ota_in_progress && !_ && /* @__PURE__ */ t(Et, { variant: "full", className: "hidden sm:inline-flex" }),
-                e.identity_status && /* @__PURE__ */ t(ya, { isAuthentic: e.identity_status === "genuine_calibrated" }),
-                (e.telemetry?.live?.safeRecovery || e.advanced_telemetry?.safe_recovery) && /* @__PURE__ */ t(
+                _ && !e.ota_in_progress && /* @__PURE__ */ r(Ca, {}),
+                e.flash_status === "verifying" && !e.ota_in_progress && !_ && /* @__PURE__ */ r(Ot, { variant: "full", className: "hidden sm:inline-flex" }),
+                e.identity_status && /* @__PURE__ */ r(wa, { isAuthentic: e.identity_status === "genuine_calibrated" }),
+                (e.telemetry?.live?.safeRecovery || e.advanced_telemetry?.safe_recovery) && /* @__PURE__ */ r(
                   Q,
                   {
                     variant: "outline",
                     className: "bg-amber-500/15 text-amber-300 border-amber-500/40 text-[11px] font-medium flex items-center gap-1.5 animate-pulse",
                     title: "Safe Recovery: HVAC bus isolated due to repeated crashes",
                     children: [
-                      /* @__PURE__ */ t(ma, { className: "h-3 w-3 text-amber-400" }),
-                      /* @__PURE__ */ t("span", { children: "Safe Recovery" })
+                      /* @__PURE__ */ r(ua, { className: "h-3 w-3 text-amber-400" }),
+                      /* @__PURE__ */ r("span", { children: "Safe Recovery" })
                     ]
                   }
                 ),
-                /* @__PURE__ */ t(
+                /* @__PURE__ */ r(
                   "button",
                   {
                     type: "button",
                     onClick: (S) => {
-                      S.stopPropagation(), !b && !r && i(e.node_id), v(!b);
+                      S.stopPropagation(), !b && !t && i(e.node_id), v(!b);
                     },
                     className: `p-1.5 rounded-lg border transition ${b ? "bg-amber-500/20 text-amber-300 border-amber-500/50" : "bg-ha-card text-ha-muted border-ha-border hover:bg-ha-border/40 hover:text-ha-text"}`,
                     title: "Toggle Live Hardware & Telemetry Inspector",
-                    children: /* @__PURE__ */ t(_e, { className: "h-4 w-4" })
+                    children: /* @__PURE__ */ r(_e, { className: "h-4 w-4" })
                   }
                 )
               ] })
             ]
           }
         ),
-        r && /* @__PURE__ */ t("div", { className: "p-3.5 sm:p-5 pt-3 border-t border-ha-border bg-ha-bg/60 space-y-4 sm:space-y-5 overflow-visible animate-in fade-in-50 duration-150", children: [
-          _ && /* @__PURE__ */ t(
-            Aa,
+        t && /* @__PURE__ */ r("div", { className: "p-3.5 sm:p-5 pt-3 border-t border-ha-border bg-ha-bg/60 space-y-4 sm:space-y-5 overflow-visible animate-in fade-in-50 duration-150", children: [
+          _ && /* @__PURE__ */ r(
+            Ma,
             {
               statusMessage: e.status_message,
               countdown: y,
               onDismiss: g
             }
           ),
-          (e.has_rollback_alert || e.rollback_alert?.active) && /* @__PURE__ */ t(
-            Ma,
+          (e.has_rollback_alert || e.rollback_alert?.active) && /* @__PURE__ */ r(
+            $a,
             {
               attemptedVersion: e.rollback_alert?.attempted_version,
               revertedSlot: e.rollback_alert?.reverted_slot,
@@ -5120,13 +5143,13 @@ const Us = {
               onDismiss: () => p(e.node_id)
             }
           ),
-          (e.telemetry?.live?.safeRecovery || e.advanced_telemetry?.safe_recovery) && /* @__PURE__ */ t(
+          (e.telemetry?.live?.safeRecovery || e.advanced_telemetry?.safe_recovery) && /* @__PURE__ */ r(
             Oe,
             {
               variant: "warning",
-              icon: /* @__PURE__ */ t(Be, { className: "h-5 w-5 text-amber-400 shrink-0 mt-0.5" }),
+              icon: /* @__PURE__ */ r(Be, { className: "h-5 w-5 text-amber-400 shrink-0 mt-0.5" }),
               title: "Safe Recovery Mode Active",
-              description: /* @__PURE__ */ t("span", { children: [
+              description: /* @__PURE__ */ r("span", { children: [
                 "HVAC serial bus communication is halted to isolate the equipment after",
                 " ",
                 e.telemetry?.live?.unstableBoots || e.advanced_telemetry?.unstable_boots || "3",
@@ -5135,7 +5158,7 @@ const Us = {
                 e.advanced_telemetry?.reset_reason || "Panic",
                 "). Wi-Fi and OTA management remain online for diagnosis. Safe Recovery will self-heal after 30 seconds of stable runtime."
               ] }),
-              actions: /* @__PURE__ */ t(
+              actions: /* @__PURE__ */ r(
                 E,
                 {
                   variant: "outline",
@@ -5149,22 +5172,22 @@ const Us = {
               )
             }
           ),
-          /* @__PURE__ */ t(
-            ha,
+          /* @__PURE__ */ r(
+            pa,
             {
               isOnline: L,
               lastSeen: e.last_seen,
               lastSeenFormatted: e.last_seen_formatted,
               children: [
-                /* @__PURE__ */ t("div", { className: "flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-ha-border", children: [
-                  /* @__PURE__ */ t("div", { className: "grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-2.5 w-full sm:w-auto", children: [
-                    { type: "restart", label: "Restart", icon: ca, color: "text-amber-400" },
-                    { type: "rollback", label: "Slot Rollback", icon: Co, color: "text-sky-400" },
+                /* @__PURE__ */ r("div", { className: "flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-ha-border", children: [
+                  /* @__PURE__ */ r("div", { className: "grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-2.5 w-full sm:w-auto", children: [
+                    { type: "restart", label: "Restart", icon: da, color: "text-amber-400" },
+                    { type: "rollback", label: "Slot Rollback", icon: So, color: "text-sky-400" },
                     { type: "changelog", label: "Changelog", icon: Fe, color: "text-ha-muted", allowOffline: !0 },
-                    { type: "terminal", label: "Live Terminal", icon: Pt, color: "text-emerald-400", title: "Open live on-demand diagnostic stream and bus sniffer" },
-                    { type: "manual_ota", label: "Manual Flash", icon: _t, color: "text-purple-400", title: "Upload and flash a custom or local .bin / .ota.bin image directly over LAN" },
-                    { type: "settings", label: "Settings", icon: da, color: "text-sky-400", title: "Configure controller settings, debug mode, and installation metadata" }
-                  ].map(({ type: S, label: T, icon: N, color: A, allowOffline: O, title: x }) => /* @__PURE__ */ t(
+                    { type: "terminal", label: "Live Terminal", icon: Ht, color: "text-emerald-400", title: "Open live on-demand diagnostic stream and bus sniffer" },
+                    { type: "manual_ota", label: "Manual Flash", icon: yt, color: "text-purple-400", title: "Upload and flash a custom or local .bin / .ota.bin image directly over LAN" },
+                    { type: "settings", label: "Settings", icon: ma, color: "text-sky-400", title: "Configure controller settings, debug mode, and installation metadata" }
+                  ].map(({ type: S, label: T, icon: N, color: A, allowOffline: O, title: x }) => /* @__PURE__ */ r(
                     E,
                     {
                       variant: "outline",
@@ -5175,13 +5198,13 @@ const Us = {
                       title: x,
                       className: `h-10 sm:h-9 px-3 text-xs sm:text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center justify-center gap-2 ${O ? "allow-offline" : ""}`,
                       children: [
-                        /* @__PURE__ */ t(N, { className: `h-4 w-4 shrink-0 ${A}` }),
-                        /* @__PURE__ */ t("span", { className: "truncate", children: T })
+                        /* @__PURE__ */ r(N, { className: `h-4 w-4 shrink-0 ${A}` }),
+                        /* @__PURE__ */ r("span", { className: "truncate", children: T })
                       ]
                     },
                     S
                   )) }),
-                  e.ota_in_progress && /* @__PURE__ */ t(
+                  e.ota_in_progress && /* @__PURE__ */ r(
                     E,
                     {
                       variant: "destructive",
@@ -5191,22 +5214,22 @@ const Us = {
                       },
                       className: "h-10 sm:h-9 px-3 text-xs sm:text-sm bg-rose-600/20 text-rose-300 border border-rose-500/30 hover:bg-rose-600/40 flex items-center justify-center gap-1.5 w-full sm:w-auto",
                       children: [
-                        /* @__PURE__ */ t(Zn, { className: "h-4 w-4" }),
-                        /* @__PURE__ */ t("span", { children: "Cancel OTA" })
+                        /* @__PURE__ */ r(Jn, { className: "h-4 w-4" }),
+                        /* @__PURE__ */ r("span", { children: "Cancel OTA" })
                       ]
                     }
                   )
                 ] }),
-                b && /* @__PURE__ */ t(
-                  $a,
+                b && /* @__PURE__ */ r(
+                  Ta,
                   {
                     node: e,
                     onClose: () => v(!1)
                   }
                 ),
-                /* @__PURE__ */ t(Ss, { node: e }),
-                /* @__PURE__ */ t("div", { className: "pt-3 border-t border-ha-border overflow-visible", children: /* @__PURE__ */ t(
-                  Sa,
+                /* @__PURE__ */ r(As, { node: e }),
+                /* @__PURE__ */ r("div", { className: "pt-3 border-t border-ha-border overflow-visible", children: /* @__PURE__ */ r(
+                  Aa,
                   {
                     id: e.node_id,
                     currentBrand: e.brand,
@@ -5238,40 +5261,40 @@ const Us = {
       ]
     }
   );
-}, Ws = ({ candidates: e }) => {
-  const r = w((l) => l.adoptCandidate), [a, n] = D(null), [o, s] = D(/* @__PURE__ */ new Set());
+}, Ks = ({ candidates: e }) => {
+  const t = w((l) => l.adoptCandidate), [a, n] = D(null), [o, s] = D(/* @__PURE__ */ new Set());
   if (!e || e.length === 0) return null;
   const i = async (l) => {
     n(l.entry_id);
     try {
-      await r(l.entry_id) && s((d) => /* @__PURE__ */ new Set([...d, l.entry_id]));
+      await t(l.entry_id) && s((d) => /* @__PURE__ */ new Set([...d, l.entry_id]));
     } finally {
       n(null);
     }
   };
-  return /* @__PURE__ */ t("div", { className: "mb-6 space-y-2", children: e.map((l) => {
+  return /* @__PURE__ */ r("div", { className: "mb-6 space-y-2", children: e.map((l) => {
     const c = a === l.entry_id, d = o.has(l.entry_id);
-    return /* @__PURE__ */ t(
+    return /* @__PURE__ */ r(
       Oe,
       {
         variant: "warning",
-        icon: /* @__PURE__ */ t("div", { className: "p-2 rounded-lg bg-amber-500/20 text-amber-400", children: /* @__PURE__ */ t(Ht, { className: "h-4 w-4" }) }),
-        title: /* @__PURE__ */ t("div", { className: "flex items-center gap-2", children: [
-          /* @__PURE__ */ t("span", { children: [
+        icon: /* @__PURE__ */ r("div", { className: "p-2 rounded-lg bg-amber-500/20 text-amber-400", children: /* @__PURE__ */ r(Bt, { className: "h-4 w-4" }) }),
+        title: /* @__PURE__ */ r("div", { className: "flex items-center gap-2", children: [
+          /* @__PURE__ */ r("span", { children: [
             "Unmanaged Controller Detected: ",
             l.title
           ] }),
-          /* @__PURE__ */ t("span", { className: "font-mono text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200", children: l.brand.toUpperCase() })
+          /* @__PURE__ */ r("span", { className: "font-mono text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200", children: l.brand.toUpperCase() })
         ] }),
-        description: /* @__PURE__ */ t("div", { children: [
+        description: /* @__PURE__ */ r("div", { children: [
           "Host: ",
-          /* @__PURE__ */ t("span", { className: "font-mono text-amber-100", children: l.host }),
+          /* @__PURE__ */ r("span", { className: "font-mono text-amber-100", children: l.host }),
           " • MAC:",
           " ",
-          /* @__PURE__ */ t("span", { className: "font-mono text-amber-100", children: l.mac }),
+          /* @__PURE__ */ r("span", { className: "font-mono text-amber-100", children: l.mac }),
           ". Ready for LinkerLabs supervisor adoption."
         ] }),
-        actions: /* @__PURE__ */ t(
+        actions: /* @__PURE__ */ r(
           E,
           {
             size: "sm",
@@ -5279,8 +5302,8 @@ const Us = {
             onClick: () => i(l),
             className: "text-xs bg-amber-600 hover:bg-amber-500 text-white shrink-0 font-medium flex items-center gap-1.5",
             children: [
-              c ? /* @__PURE__ */ t(se, { className: "h-3.5 w-3.5 animate-spin" }) : d ? /* @__PURE__ */ t($e, { className: "h-3.5 w-3.5 text-emerald-300" }) : null,
-              /* @__PURE__ */ t("span", { children: d ? "Adopted" : c ? "Adopting..." : "Adopt into LinkerLabs" })
+              c ? /* @__PURE__ */ r(se, { className: "h-3.5 w-3.5 animate-spin" }) : d ? /* @__PURE__ */ r($e, { className: "h-3.5 w-3.5 text-emerald-300" }) : null,
+              /* @__PURE__ */ r("span", { children: d ? "Adopted" : c ? "Adopting..." : "Adopt into LinkerLabs" })
             ]
           }
         )
@@ -5288,9 +5311,9 @@ const Us = {
       l.entry_id
     );
   }) });
-}, Ks = ({
+}, Gs = ({
   open: e,
-  onClose: r,
+  onClose: t,
   title: a,
   description: n,
   icon: o,
@@ -5302,9 +5325,9 @@ const Us = {
   onConfirm: m
 }) => {
   const [h, p] = D(!1), [u, f] = D(!1), b = () => {
-    h || (f(!1), r());
+    h || (f(!1), t());
   };
-  return /* @__PURE__ */ t(
+  return /* @__PURE__ */ r(
     je,
     {
       open: e,
@@ -5314,8 +5337,8 @@ const Us = {
       iconClassName: s,
       title: a,
       subtitle: n,
-      footer: /* @__PURE__ */ t("div", { className: "flex items-center justify-end gap-2 w-full", children: [
-        /* @__PURE__ */ t(
+      footer: /* @__PURE__ */ r("div", { className: "flex items-center justify-end gap-2 w-full", children: [
+        /* @__PURE__ */ r(
           E,
           {
             variant: "outline",
@@ -5326,7 +5349,7 @@ const Us = {
             children: "Cancel"
           }
         ),
-        /* @__PURE__ */ t(
+        /* @__PURE__ */ r(
           E,
           {
             size: "sm",
@@ -5343,8 +5366,8 @@ const Us = {
             },
             className: `text-xs font-medium flex items-center gap-1.5 transition-colors ${d}`,
             children: [
-              h ? /* @__PURE__ */ t(se, { className: "h-3.5 w-3.5 animate-spin" }) : u ? /* @__PURE__ */ t($e, { className: "h-3.5 w-3.5 text-emerald-300" }) : null,
-              /* @__PURE__ */ t("span", { children: u ? c : h ? l : i })
+              h ? /* @__PURE__ */ r(se, { className: "h-3.5 w-3.5 animate-spin" }) : u ? /* @__PURE__ */ r($e, { className: "h-3.5 w-3.5 text-emerald-300" }) : null,
+              /* @__PURE__ */ r("span", { children: u ? c : h ? l : i })
             ]
           }
         )
@@ -5352,17 +5375,17 @@ const Us = {
     }
   );
 };
-var Gs = { "": ["<em>", "</em>"], _: ["<strong>", "</strong>"], "*": ["<strong>", "</strong>"], "~": ["<s>", "</s>"], "\n": ["<br />"], " ": ["<br />"], "-": ["<hr />"] };
-function br(e) {
+var Ys = { "": ["<em>", "</em>"], _: ["<strong>", "</strong>"], "*": ["<strong>", "</strong>"], "~": ["<s>", "</s>"], "\n": ["<br />"], " ": ["<br />"], "-": ["<hr />"] };
+function gr(e) {
   return e.replace(RegExp("^" + (e.match(/^(\t| )+/) || "")[0], "gm"), "");
 }
 function Ve(e) {
   return (e + "").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
-function kt(e, r) {
-  var a, n, o, s, i, l = /((?:^|\n+)(?:\n---+|\* \*(?: \*)+)\n)|(?:^``` *(\w*)\n([\s\S]*?)\n```$)|((?:(?:^|\n+)(?:\t|  {2,}).+)+\n*)|((?:(?:^|\n)([>*+-]|\d+\.)\s+.*)+)|(?:!\[([^\]]*?)\]\(([^)]+?)\))|(\[)|(\](?:\(([^)]+?)\))?)|(?:(?:^|\n+)([^\s].*)\n(-{3,}|={3,})(?:\n+|$))|(?:(?:^|\n+)(#{1,6})\s*(.+)(?:\n+|$))|(?:`([^`].*?)`)|(  \n\n*|\n{2,}|__|\*\*|[_*]|~~)/gm, c = [], d = "", m = r || {}, h = 0;
+function Nt(e, t) {
+  var a, n, o, s, i, l = /((?:^|\n+)(?:\n---+|\* \*(?: \*)+)\n)|(?:^``` *(\w*)\n([\s\S]*?)\n```$)|((?:(?:^|\n+)(?:\t|  {2,}).+)+\n*)|((?:(?:^|\n)([>*+-]|\d+\.)\s+.*)+)|(?:!\[([^\]]*?)\]\(([^)]+?)\))|(\[)|(\](?:\(([^)]+?)\))?)|(?:(?:^|\n+)([^\s].*)\n(-{3,}|={3,})(?:\n+|$))|(?:(?:^|\n+)(#{1,6})\s*(.+)(?:\n+|$))|(?:`([^`].*?)`)|(  \n\n*|\n{2,}|__|\*\*|[_*]|~~)/gm, c = [], d = "", m = t || {}, h = 0;
   function p(f) {
-    var b = Gs[f[1] || ""], v = c[c.length - 1] == f;
+    var b = Ys[f[1] || ""], v = c[c.length - 1] == f;
     return b ? b[1] ? (v ? c.pop() : c.push(f), b[0 | v]) : b[0] : f;
   }
   function u() {
@@ -5371,13 +5394,13 @@ function kt(e, r) {
   }
   for (e = e.replace(/^\[(.+?)\]:\s*(.+)$/gm, function(f, b, v) {
     return m[b.toLowerCase()] = v, "";
-  }).replace(/^\n+|\n+$/g, ""); o = l.exec(e); ) n = e.substring(h, o.index), h = l.lastIndex, a = o[0], n.match(/[^\\](\\\\)*\\$/) || ((i = o[3] || o[4]) ? a = '<pre class="code ' + (o[4] ? "poetry" : o[2].toLowerCase()) + '"><code' + (o[2] ? ' class="language-' + o[2].toLowerCase() + '"' : "") + ">" + br(Ve(i).replace(/^\n+|\n+$/g, "")) + "</code></pre>" : (i = o[6]) ? (i.match(/\./) && (o[5] = o[5].replace(/^\d+/gm, "")), s = kt(br(o[5].replace(/^\s*[>*+.-]/gm, ""))), i == ">" ? i = "blockquote" : (i = i.match(/\./) ? "ol" : "ul", s = s.replace(/^(.*)(\n|$)/gm, "<li>$1</li>")), a = "<" + i + ">" + s + "</" + i + ">") : o[8] ? a = '<img src="' + Ve(o[8]) + '" alt="' + Ve(o[7]) + '">' : o[10] ? (d = d.replace("<a>", '<a href="' + Ve(o[11] || m[n.toLowerCase()]) + '">'), a = u() + "</a>") : o[9] ? a = "<a>" : o[12] || o[14] ? a = "<" + (i = "h" + (o[14] ? o[14].length : o[13] > "=" ? 1 : 2)) + ">" + kt(o[12] || o[15], m) + "</" + i + ">" : o[16] ? a = "<code>" + Ve(o[16]) + "</code>" : (o[17] || o[1]) && (a = p(o[17] || "--"))), d += n, d += a;
+  }).replace(/^\n+|\n+$/g, ""); o = l.exec(e); ) n = e.substring(h, o.index), h = l.lastIndex, a = o[0], n.match(/[^\\](\\\\)*\\$/) || ((i = o[3] || o[4]) ? a = '<pre class="code ' + (o[4] ? "poetry" : o[2].toLowerCase()) + '"><code' + (o[2] ? ' class="language-' + o[2].toLowerCase() + '"' : "") + ">" + gr(Ve(i).replace(/^\n+|\n+$/g, "")) + "</code></pre>" : (i = o[6]) ? (i.match(/\./) && (o[5] = o[5].replace(/^\d+/gm, "")), s = Nt(gr(o[5].replace(/^\s*[>*+.-]/gm, ""))), i == ">" ? i = "blockquote" : (i = i.match(/\./) ? "ol" : "ul", s = s.replace(/^(.*)(\n|$)/gm, "<li>$1</li>")), a = "<" + i + ">" + s + "</" + i + ">") : o[8] ? a = '<img src="' + Ve(o[8]) + '" alt="' + Ve(o[7]) + '">' : o[10] ? (d = d.replace("<a>", '<a href="' + Ve(o[11] || m[n.toLowerCase()]) + '">'), a = u() + "</a>") : o[9] ? a = "<a>" : o[12] || o[14] ? a = "<" + (i = "h" + (o[14] ? o[14].length : o[13] > "=" ? 1 : 2)) + ">" + Nt(o[12] || o[15], m) + "</" + i + ">" : o[16] ? a = "<code>" + Ve(o[16]) + "</code>" : (o[17] || o[1]) && (a = p(o[17] || "--"))), d += n, d += a;
   return (d + e.substring(h) + u()).replace(/^\n+|\n+$/g, "");
 }
-const Ta = G(
+const Fa = G(
   ({
     checked: e = !1,
-    onCheckedChange: r,
+    onCheckedChange: t,
     disabled: a = !1,
     id: n,
     size: o = "default",
@@ -5386,11 +5409,11 @@ const Ta = G(
     "aria-label": l
   }, c) => {
     const d = () => {
-      a || r?.(!e);
+      a || t?.(!e);
     }, m = (p) => {
-      a || (p.key === " " || p.key === "Enter") && (p.preventDefault(), r?.(!e));
+      a || (p.key === " " || p.key === "Enter") && (p.preventDefault(), t?.(!e));
     }, h = o === "sm";
-    return /* @__PURE__ */ t(
+    return /* @__PURE__ */ r(
       "button",
       {
         ref: c,
@@ -5411,7 +5434,7 @@ const Ta = G(
           a && "cursor-not-allowed opacity-50",
           i
         ),
-        children: /* @__PURE__ */ t(
+        children: /* @__PURE__ */ r(
           "span",
           {
             className: C(
@@ -5424,11 +5447,11 @@ const Ta = G(
     );
   }
 );
-Ta.displayName = "Switch";
+Fa.displayName = "Switch";
 const Qe = G(
   ({
     checked: e = !1,
-    onCheckedChange: r,
+    onCheckedChange: t,
     disabled: a = !1,
     id: n,
     label: o,
@@ -5438,8 +5461,8 @@ const Qe = G(
     "aria-label": c
   }, d) => {
     const m = () => {
-      a || r?.(!e);
-    }, p = /* @__PURE__ */ t(
+      a || t?.(!e);
+    }, p = /* @__PURE__ */ r(
       "div",
       {
         ref: d,
@@ -5451,7 +5474,7 @@ const Qe = G(
         tabIndex: a ? -1 : 0,
         onClick: m,
         onKeyDown: (u) => {
-          a || (u.key === " " || u.key === "Enter") && (u.preventDefault(), r?.(!e));
+          a || (u.key === " " || u.key === "Enter") && (u.preventDefault(), t?.(!e));
         },
         className: C(
           "h-4 w-4 shrink-0 rounded border transition-colors select-none",
@@ -5461,7 +5484,7 @@ const Qe = G(
           a && "cursor-not-allowed opacity-50 border-ha-border bg-ha-card-subtle",
           l
         ),
-        children: /* @__PURE__ */ t(
+        children: /* @__PURE__ */ r(
           $e,
           {
             className: C(
@@ -5472,7 +5495,7 @@ const Qe = G(
         )
       }
     );
-    return !o && !s ? p : /* @__PURE__ */ t(
+    return !o && !s ? p : /* @__PURE__ */ r(
       "div",
       {
         onClick: m,
@@ -5482,10 +5505,10 @@ const Qe = G(
           i
         ),
         children: [
-          /* @__PURE__ */ t("div", { className: "pt-0.5", children: p }),
-          /* @__PURE__ */ t("div", { className: "space-y-0.5", children: [
-            o && /* @__PURE__ */ t("label", { className: "text-xs font-medium text-ha-text leading-tight block cursor-pointer", children: o }),
-            s && /* @__PURE__ */ t("p", { className: "text-[11px] text-ha-muted leading-relaxed block", children: s })
+          /* @__PURE__ */ r("div", { className: "pt-0.5", children: p }),
+          /* @__PURE__ */ r("div", { className: "space-y-0.5", children: [
+            o && /* @__PURE__ */ r("label", { className: "text-xs font-medium text-ha-text leading-tight block cursor-pointer", children: o }),
+            s && /* @__PURE__ */ r("p", { className: "text-[11px] text-ha-muted leading-relaxed block", children: s })
           ] })
         ]
       }
@@ -5493,9 +5516,9 @@ const Qe = G(
   }
 );
 Qe.displayName = "Checkbox";
-const Ys = ({
+const Xs = ({
   indoorModel: e,
-  setIndoorModel: r,
+  setIndoorModel: t,
   outdoorModel: a,
   setOutdoorModel: n,
   locationTag: o,
@@ -5503,24 +5526,24 @@ const Ys = ({
   customNotes: i,
   setCustomNotes: l,
   rows: c = 3
-}) => /* @__PURE__ */ t("div", { className: "space-y-3", children: [
-  /* @__PURE__ */ t("div", { className: "grid grid-cols-1 sm:grid-cols-3 gap-3", children: [
-    /* @__PURE__ */ t("div", { className: "space-y-1", children: [
-      /* @__PURE__ */ t("label", { className: "text-[11px] font-medium text-ha-muted block", children: "Indoor Unit Model" }),
-      /* @__PURE__ */ t(
+}) => /* @__PURE__ */ r("div", { className: "space-y-3", children: [
+  /* @__PURE__ */ r("div", { className: "grid grid-cols-1 sm:grid-cols-3 gap-3", children: [
+    /* @__PURE__ */ r("div", { className: "space-y-1", children: [
+      /* @__PURE__ */ r("label", { className: "text-[11px] font-medium text-ha-muted block", children: "Indoor Unit Model" }),
+      /* @__PURE__ */ r(
         "input",
         {
           type: "text",
           value: e,
-          onChange: (d) => r(d.target.value),
+          onChange: (d) => t(d.target.value),
           placeholder: "e.g. MSZ-AP25VGK",
           className: "w-full px-2.5 py-1.5 rounded-lg bg-ha-bg border border-ha-border text-ha-text text-xs focus:outline-none focus:border-ha-primary transition-colors"
         }
       )
     ] }),
-    /* @__PURE__ */ t("div", { className: "space-y-1", children: [
-      /* @__PURE__ */ t("label", { className: "text-[11px] font-medium text-ha-muted block", children: "Outdoor Condenser Model" }),
-      /* @__PURE__ */ t(
+    /* @__PURE__ */ r("div", { className: "space-y-1", children: [
+      /* @__PURE__ */ r("label", { className: "text-[11px] font-medium text-ha-muted block", children: "Outdoor Condenser Model" }),
+      /* @__PURE__ */ r(
         "input",
         {
           type: "text",
@@ -5531,9 +5554,9 @@ const Ys = ({
         }
       )
     ] }),
-    /* @__PURE__ */ t("div", { className: "space-y-1", children: [
-      /* @__PURE__ */ t("label", { className: "text-[11px] font-medium text-ha-muted block", children: "Location / Breaker Tag" }),
-      /* @__PURE__ */ t(
+    /* @__PURE__ */ r("div", { className: "space-y-1", children: [
+      /* @__PURE__ */ r("label", { className: "text-[11px] font-medium text-ha-muted block", children: "Location / Breaker Tag" }),
+      /* @__PURE__ */ r(
         "input",
         {
           type: "text",
@@ -5545,9 +5568,9 @@ const Ys = ({
       )
     ] })
   ] }),
-  /* @__PURE__ */ t("div", { className: "space-y-1", children: [
-    /* @__PURE__ */ t("label", { className: "text-[11px] font-medium text-ha-muted block", children: "Technician Field & Maintenance Notes" }),
-    /* @__PURE__ */ t(
+  /* @__PURE__ */ r("div", { className: "space-y-1", children: [
+    /* @__PURE__ */ r("label", { className: "text-[11px] font-medium text-ha-muted block", children: "Technician Field & Maintenance Notes" }),
+    /* @__PURE__ */ r(
       "textarea",
       {
         value: i,
@@ -5559,8 +5582,8 @@ const Ys = ({
     )
   ] })
 ] });
-function Xs(e) {
-  const r = w((_) => _.saveNodeMetadata), [a, n] = D(""), [o, s] = D(""), [i, l] = D(""), [c, d] = D(""), [m, h] = D(!1), [p, u] = D(!1), [f, b] = D(null);
+function Qs(e) {
+  const t = w((_) => _.saveNodeMetadata), [a, n] = D(""), [o, s] = D(""), [i, l] = D(""), [c, d] = D(""), [m, h] = D(!1), [p, u] = D(!1), [f, b] = D(null);
   X(() => {
     e && (n(e.indoor_model || ""), s(e.outdoor_model || ""), l(e.location_tag || ""), d(e.custom_notes || ""), u(!1), b(null));
   }, [e]);
@@ -5568,7 +5591,7 @@ function Xs(e) {
     if (!e) return !1;
     h(!0), u(!1), b(null);
     try {
-      const _ = await r(e.entry_id, {
+      const _ = await t(e.entry_id, {
         indoor_model: a.trim(),
         outdoor_model: o.trim(),
         location_tag: i.trim(),
@@ -5580,7 +5603,7 @@ function Xs(e) {
     } finally {
       h(!1);
     }
-  }, [e, a, o, i, c, r]);
+  }, [e, a, o, i, c, t]);
   return {
     indoorModel: a,
     setIndoorModel: n,
@@ -5596,9 +5619,9 @@ function Xs(e) {
     saveMetadata: v
   };
 }
-const Qs = ({
+const Zs = ({
   open: e,
-  onClose: r,
+  onClose: t,
   node: a
 }) => {
   const n = w((x) => x.hass), o = w(
@@ -5615,7 +5638,7 @@ const Qs = ({
     customNotes: p,
     setCustomNotes: u,
     saveMetadata: f
-  } = Xs(a), [b, v] = D("responsive"), [_, y] = D(!0), [g, k] = D(!1), [L, R] = D(!1), [M, $] = D(!1), [H, S] = D(!1), [T, N] = D(null);
+  } = Qs(a), [b, v] = D("responsive"), [_, y] = D(!0), [g, k] = D(!1), [L, R] = D(!1), [M, $] = D(!1), [H, S] = D(!1), [T, N] = D(null);
   if (X(() => {
     N(null), S(!1);
   }, [a, e]), !e || !a) return null;
@@ -5641,7 +5664,7 @@ const Qs = ({
         } catch {
         }
       x ? (S(!0), setTimeout(() => {
-        S(!1), r();
+        S(!1), t();
       }, 1200)) : N("Failed to save configuration to Home Assistant backend.");
     } catch (x) {
       N(x?.message || "An unexpected error occurred while saving.");
@@ -5649,71 +5672,71 @@ const Qs = ({
       $(!1);
     }
   };
-  return /* @__PURE__ */ t(
+  return /* @__PURE__ */ r(
     je,
     {
       open: e,
-      onOpenChange: r,
+      onOpenChange: t,
       size: "lg",
-      icon: /* @__PURE__ */ t(da, { className: "h-5 w-5 text-sky-400" }),
+      icon: /* @__PURE__ */ r(ma, { className: "h-5 w-5 text-sky-400" }),
       title: `Controller Settings (${a.mac_suffix})`,
       subtitle: `${a.name || "OpenHVAC Controller"} • IP: ${a.host || "Unknown"}`,
-      badge: /* @__PURE__ */ t("span", { className: "font-mono text-xs px-2 py-0.5 rounded-full bg-ha-card-subtle text-ha-text border border-ha-border", children: a.brand ? a.brand.toUpperCase() : "UNASSIGNED" }),
-      footer: /* @__PURE__ */ t("div", { className: "w-full flex flex-col sm:flex-row items-center justify-between gap-3", children: [
-        /* @__PURE__ */ t("div", { className: "text-xs min-h-5 flex items-center", children: [
-          H && /* @__PURE__ */ t("span", { className: "text-emerald-400 flex items-center gap-1.5 font-medium animate-in fade-in", children: [
-            /* @__PURE__ */ t(oe, { className: "h-4 w-4" }),
+      badge: /* @__PURE__ */ r("span", { className: "font-mono text-xs px-2 py-0.5 rounded-full bg-ha-card-subtle text-ha-text border border-ha-border", children: a.brand ? a.brand.toUpperCase() : "UNASSIGNED" }),
+      footer: /* @__PURE__ */ r("div", { className: "w-full flex flex-col sm:flex-row items-center justify-between gap-3", children: [
+        /* @__PURE__ */ r("div", { className: "text-xs min-h-5 flex items-center", children: [
+          H && /* @__PURE__ */ r("span", { className: "text-emerald-400 flex items-center gap-1.5 font-medium animate-in fade-in", children: [
+            /* @__PURE__ */ r(oe, { className: "h-4 w-4" }),
             "Settings saved permanently to Home Assistant host."
           ] }),
-          T && /* @__PURE__ */ t("span", { className: "text-rose-400 flex items-center gap-1.5 font-medium animate-in fade-in", children: [
-            /* @__PURE__ */ t(Rt, { className: "h-4 w-4 shrink-0" }),
+          T && /* @__PURE__ */ r("span", { className: "text-rose-400 flex items-center gap-1.5 font-medium animate-in fade-in", children: [
+            /* @__PURE__ */ r(Vt, { className: "h-4 w-4 shrink-0" }),
             T
           ] })
         ] }),
-        /* @__PURE__ */ t("div", { className: "flex items-center gap-2 self-end sm:self-center", children: [
-          /* @__PURE__ */ t(
+        /* @__PURE__ */ r("div", { className: "flex items-center gap-2 self-end sm:self-center", children: [
+          /* @__PURE__ */ r(
             E,
             {
               variant: "outline",
               size: "sm",
               disabled: M,
-              onClick: r,
+              onClick: t,
               className: "border-ha-border bg-ha-card text-ha-muted hover:text-ha-text",
               children: "Cancel"
             }
           ),
-          /* @__PURE__ */ t(
+          /* @__PURE__ */ r(
             E,
             {
               size: "sm",
               isLoading: M,
               loadingText: "Saving...",
               onClick: O,
-              leftIcon: /* @__PURE__ */ t(Uo, { className: "h-4 w-4" }),
+              leftIcon: /* @__PURE__ */ r(qo, { className: "h-4 w-4" }),
               className: "bg-ha-primary hover:bg-sky-500 text-white font-medium",
               children: "Save Settings"
             }
           )
         ] })
       ] }),
-      children: /* @__PURE__ */ t("div", { className: "space-y-6 py-2 select-text", children: [
-        /* @__PURE__ */ t("div", { className: "space-y-1", children: [
-          /* @__PURE__ */ t("div", { className: "flex items-center gap-2 pb-2 border-b border-ha-border", children: [
-            /* @__PURE__ */ t(_e, { className: "h-4 w-4 text-sky-400" }),
-            /* @__PURE__ */ t("h3", { className: "text-xs font-semibold text-ha-text uppercase tracking-wider", children: "Telemetry & Protocol Diagnostics" })
+      children: /* @__PURE__ */ r("div", { className: "space-y-6 py-2 select-text", children: [
+        /* @__PURE__ */ r("div", { className: "space-y-1", children: [
+          /* @__PURE__ */ r("div", { className: "flex items-center gap-2 pb-2 border-b border-ha-border", children: [
+            /* @__PURE__ */ r(_e, { className: "h-4 w-4 text-sky-400" }),
+            /* @__PURE__ */ r("h3", { className: "text-xs font-semibold text-ha-text uppercase tracking-wider", children: "Telemetry & Protocol Diagnostics" })
           ] }),
-          /* @__PURE__ */ t(
+          /* @__PURE__ */ r(
             Re,
             {
-              icon: /* @__PURE__ */ t(Te, { className: "h-4 w-4 text-amber-400" }),
+              icon: /* @__PURE__ */ r(Te, { className: "h-4 w-4 text-amber-400" }),
               title: "Verbose Protocol Debugging",
               description: "Stream raw UART packet frames, byte dumps, and internal state transitions over TCP port 8888. Automatically reverts to OFF when panel closes.",
-              badge: a.is_verbose_debug ? /* @__PURE__ */ t("span", { className: "text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1", children: [
-                /* @__PURE__ */ t("span", { className: "h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" }),
+              badge: a.is_verbose_debug ? /* @__PURE__ */ r("span", { className: "text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1", children: [
+                /* @__PURE__ */ r("span", { className: "h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" }),
                 "Active"
               ] }) : void 0,
-              children: /* @__PURE__ */ t(
-                Ta,
+              children: /* @__PURE__ */ r(
+                Fa,
                 {
                   checked: !!a.is_verbose_debug,
                   disabled: o || a.is_online === !1,
@@ -5724,30 +5747,30 @@ const Qs = ({
               )
             }
           ),
-          /* @__PURE__ */ t(
+          /* @__PURE__ */ r(
             Re,
             {
-              icon: /* @__PURE__ */ t(Zo, { className: "h-4 w-4 text-sky-400" }),
+              icon: /* @__PURE__ */ r(Jo, { className: "h-4 w-4 text-sky-400" }),
               title: "Telemetry Stream Cadence",
               description: "Sampling frequency for live HVAC temperatures, power rails, and silicon diagnostics.",
-              children: /* @__PURE__ */ t("div", { className: "w-56", children: /* @__PURE__ */ t(Ot, { value: b, onValueChange: v, children: [
-                /* @__PURE__ */ t(it, { className: "h-8 text-xs bg-ha-bg", children: /* @__PURE__ */ t(jt, { placeholder: "Select mode" }) }),
-                /* @__PURE__ */ t(lt, { children: [
-                  /* @__PURE__ */ t(ve, { value: "responsive", children: "Responsive (1.0s focused / 15s fleet)" }),
-                  /* @__PURE__ */ t(ve, { value: "balanced", children: "Balanced (2.0s focused / 20s fleet)" }),
-                  /* @__PURE__ */ t(ve, { value: "eco", children: "Eco Mode (5.0s focused / 30s fleet)" })
+              children: /* @__PURE__ */ r("div", { className: "w-56", children: /* @__PURE__ */ r(jt, { value: b, onValueChange: v, children: [
+                /* @__PURE__ */ r(it, { className: "h-8 text-xs bg-ha-bg", children: /* @__PURE__ */ r(It, { placeholder: "Select mode" }) }),
+                /* @__PURE__ */ r(lt, { children: [
+                  /* @__PURE__ */ r(ve, { value: "responsive", children: "Responsive (1.0s focused / 15s fleet)" }),
+                  /* @__PURE__ */ r(ve, { value: "balanced", children: "Balanced (2.0s focused / 20s fleet)" }),
+                  /* @__PURE__ */ r(ve, { value: "eco", children: "Eco Mode (5.0s focused / 30s fleet)" })
                 ] })
               ] }) })
             }
           ),
-          /* @__PURE__ */ t(
+          /* @__PURE__ */ r(
             Re,
             {
-              icon: /* @__PURE__ */ t(jo, { className: "h-4 w-4 text-emerald-400" }),
+              icon: /* @__PURE__ */ r(Io, { className: "h-4 w-4 text-emerald-400" }),
               title: "Auto-Query On Expansion",
               description: "Automatically trigger on-demand hardware diagnostics when expanding this controller card.",
               noBorder: !0,
-              children: /* @__PURE__ */ t(
+              children: /* @__PURE__ */ r(
                 Qe,
                 {
                   checked: _,
@@ -5758,17 +5781,17 @@ const Qs = ({
             }
           )
         ] }),
-        /* @__PURE__ */ t("div", { className: "space-y-1", children: [
-          /* @__PURE__ */ t("div", { className: "flex items-center gap-2 pb-2 border-b border-ha-border", children: [
-            /* @__PURE__ */ t(ia, { className: "h-4 w-4 text-purple-400" }),
-            /* @__PURE__ */ t("h3", { className: "text-xs font-semibold text-ha-text uppercase tracking-wider", children: "HVAC Bus Signal & Polarity" })
+        /* @__PURE__ */ r("div", { className: "space-y-1", children: [
+          /* @__PURE__ */ r("div", { className: "flex items-center gap-2 pb-2 border-b border-ha-border", children: [
+            /* @__PURE__ */ r(la, { className: "h-4 w-4 text-purple-400" }),
+            /* @__PURE__ */ r("h3", { className: "text-xs font-semibold text-ha-text uppercase tracking-wider", children: "HVAC Bus Signal & Polarity" })
           ] }),
-          /* @__PURE__ */ t(
+          /* @__PURE__ */ r(
             Re,
             {
               title: "Invert UART RX Signal",
               description: "Invert receiver logic levels (active-low vs active-high). Required for optocoupler-isolated CN105/S21 adapter boards.",
-              children: /* @__PURE__ */ t(
+              children: /* @__PURE__ */ r(
                 Qe,
                 {
                   checked: g,
@@ -5778,13 +5801,13 @@ const Qs = ({
               )
             }
           ),
-          /* @__PURE__ */ t(
+          /* @__PURE__ */ r(
             Re,
             {
               title: "Invert UART TX Signal",
               description: "Invert transmitter logic levels. Leave unchecked for standard direct 3.3V UART connections.",
               noBorder: !0,
-              children: /* @__PURE__ */ t(
+              children: /* @__PURE__ */ r(
                 Qe,
                 {
                   checked: L,
@@ -5795,13 +5818,13 @@ const Qs = ({
             }
           )
         ] }),
-        /* @__PURE__ */ t("div", { className: "space-y-3", children: [
-          /* @__PURE__ */ t("div", { className: "flex items-center gap-2 pb-2 border-b border-ha-border", children: [
-            /* @__PURE__ */ t(Fe, { className: "h-4 w-4 text-sky-400" }),
-            /* @__PURE__ */ t("h3", { className: "text-xs font-semibold text-ha-text uppercase tracking-wider", children: "Physical Installation & Field Notes" })
+        /* @__PURE__ */ r("div", { className: "space-y-3", children: [
+          /* @__PURE__ */ r("div", { className: "flex items-center gap-2 pb-2 border-b border-ha-border", children: [
+            /* @__PURE__ */ r(Fe, { className: "h-4 w-4 text-sky-400" }),
+            /* @__PURE__ */ r("h3", { className: "text-xs font-semibold text-ha-text uppercase tracking-wider", children: "Physical Installation & Field Notes" })
           ] }),
-          /* @__PURE__ */ t(
-            Ys,
+          /* @__PURE__ */ r(
+            Xs,
             {
               indoorModel: i,
               setIndoorModel: l,
@@ -5817,8 +5840,8 @@ const Qs = ({
       ] })
     }
   );
-}, Zs = () => {
-  const e = w((y) => y.activeModal), r = w((y) => y.setActiveModal), a = w((y) => y.restartNode), n = w((y) => y.rollbackNode), o = w((y) => y.getReleaseNotes), s = w((y) => y.selectedBrands), i = w((y) => y.selectedVersions), [l, c] = D(!1), [d, m] = D(null), h = e.node, p = e.type !== null && h !== null, u = e.targetVersion || (h ? i[h.node_id] : void 0) || h?.latest_version || h?.installed_version, f = te(() => d ? kt(d) : "", [d]);
+}, Js = () => {
+  const e = w((y) => y.activeModal), t = w((y) => y.setActiveModal), a = w((y) => y.restartNode), n = w((y) => y.rollbackNode), o = w((y) => y.getReleaseNotes), s = w((y) => y.selectedBrands), i = w((y) => y.selectedVersions), [l, c] = D(!1), [d, m] = D(null), h = e.node, p = e.type !== null && h !== null, u = e.targetVersion || (h ? i[h.node_id] : void 0) || h?.latest_version || h?.installed_version, f = te(() => d ? Nt(d) : "", [d]);
   X(() => {
     if (e.type === "changelog" && h) {
       c(!0);
@@ -5839,30 +5862,30 @@ const Qs = ({
     o
   ]);
   const b = () => {
-    r(null);
+    t(null);
   };
   if (!p || !h) return null;
   const v = e.type === "restart" || e.type === "rollback", _ = e.type === "rollback";
-  return /* @__PURE__ */ t(B, { children: [
-    v && /* @__PURE__ */ t(
-      Ks,
+  return /* @__PURE__ */ r(B, { children: [
+    v && /* @__PURE__ */ r(
+      Gs,
       {
         open: !0,
         onClose: b,
-        icon: _ ? /* @__PURE__ */ t(Be, { className: "h-5 w-5" }) : /* @__PURE__ */ t(ca, { className: "h-5 w-5" }),
+        icon: _ ? /* @__PURE__ */ r(Be, { className: "h-5 w-5" }) : /* @__PURE__ */ r(da, { className: "h-5 w-5" }),
         iconContainerClass: _ ? "bg-rose-500/10 text-rose-400 border border-rose-500/20" : "bg-amber-500/10 text-amber-400 border border-amber-500/20",
         title: _ ? "Rollback Active Boot Partition?" : `Restart Controller (${h.mac_suffix})?`,
-        description: _ ? /* @__PURE__ */ t(B, { children: [
+        description: _ ? /* @__PURE__ */ r(B, { children: [
           "The controller will immediately toggle its active partition from",
           " ",
-          /* @__PURE__ */ t("span", { className: "font-mono text-sky-400 font-semibold", children: h.active_slot }),
+          /* @__PURE__ */ r("span", { className: "font-mono text-sky-400 font-semibold", children: h.active_slot }),
           " to the alternate slot",
           " ",
-          /* @__PURE__ */ t("span", { className: "font-mono text-sky-400 font-semibold", children: h.active_slot === "ota_0" ? "ota_1" : "ota_0" }),
+          /* @__PURE__ */ r("span", { className: "font-mono text-sky-400 font-semibold", children: h.active_slot === "ota_0" ? "ota_1" : "ota_0" }),
           ". Use this if a recent firmware or brand change resulted in communication errors."
-        ] }) : /* @__PURE__ */ t(B, { children: [
+        ] }) : /* @__PURE__ */ r(B, { children: [
           "This triggers a software reboot of ",
-          /* @__PURE__ */ t("strong", { children: h.name }),
+          /* @__PURE__ */ r("strong", { children: h.name }),
           " on IP ",
           h.host,
           ". HVAC communication will momentarily pause and resume in ~5 seconds."
@@ -5876,17 +5899,17 @@ const Qs = ({
         }
       }
     ),
-    e.type === "changelog" && /* @__PURE__ */ t(
+    e.type === "changelog" && /* @__PURE__ */ r(
       je,
       {
         open: !0,
         onOpenChange: b,
         size: "lg",
-        icon: /* @__PURE__ */ t(Fe, { className: "h-5 w-5 text-sky-400" }),
+        icon: /* @__PURE__ */ r(Fe, { className: "h-5 w-5 text-sky-400" }),
         title: "Firmware Changelog",
-        badge: u ? /* @__PURE__ */ t("span", { className: "font-mono text-xs px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30 font-medium", children: u }) : void 0,
+        badge: u ? /* @__PURE__ */ r("span", { className: "font-mono text-xs px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30 font-medium", children: u }) : void 0,
         subtitle: "Official release notes and differential update summary from GitHub Releases.",
-        footer: /* @__PURE__ */ t(
+        footer: /* @__PURE__ */ r(
           E,
           {
             variant: "outline",
@@ -5896,22 +5919,22 @@ const Qs = ({
             children: "Close"
           }
         ),
-        children: /* @__PURE__ */ t("div", { className: "prose-ha p-3 sm:p-4 rounded-lg bg-ha-bg border border-ha-border select-text shadow-inner", children: l ? /* @__PURE__ */ t("div", { className: "flex items-center justify-center p-8 gap-2 text-ha-muted", children: [
-          /* @__PURE__ */ t(se, { className: "h-4 w-4 animate-spin text-sky-400" }),
-          /* @__PURE__ */ t("span", { children: "Loading release notes..." })
-        ] }) : d ? /* @__PURE__ */ t("div", { dangerouslySetInnerHTML: { __html: f } }) : /* @__PURE__ */ t("span", { className: "text-ha-muted italic", children: "No release notes available for this version." }) })
+        children: /* @__PURE__ */ r("div", { className: "prose-ha p-3 sm:p-4 rounded-lg bg-ha-bg border border-ha-border select-text shadow-inner", children: l ? /* @__PURE__ */ r("div", { className: "flex items-center justify-center p-8 gap-2 text-ha-muted", children: [
+          /* @__PURE__ */ r(se, { className: "h-4 w-4 animate-spin text-sky-400" }),
+          /* @__PURE__ */ r("span", { children: "Loading release notes..." })
+        ] }) : d ? /* @__PURE__ */ r("div", { dangerouslySetInnerHTML: { __html: f } }) : /* @__PURE__ */ r("span", { className: "text-ha-muted italic", children: "No release notes available for this version." }) })
       }
     ),
-    /* @__PURE__ */ t(
-      Os,
+    /* @__PURE__ */ r(
+      js,
       {
         open: e.type === "manual_ota",
         onClose: b,
         node: h
       }
     ),
-    /* @__PURE__ */ t(
-      Qs,
+    /* @__PURE__ */ r(
+      Zs,
       {
         open: e.type === "settings",
         onClose: b,
@@ -5919,7 +5942,7 @@ const Qs = ({
       }
     )
   ] });
-}, gr = {
+}, xr = {
   // Standard Foreground
   30: "text-slate-500",
   // Black / Dark Gray
@@ -5955,15 +5978,15 @@ const Qs = ({
   97: "text-white font-semibold"
   // Bright White
 }, Ze = /(?:\u001b\[|(?<=\s|^|\(|\[)\[)(\d{1,2}(?:;\d{1,2})*)m/g;
-function xr(e) {
+function vr(e) {
   return e ? e.replace(Ze, "") : "";
 }
-function Js(e, r = "text-ha-text") {
+function ei(e, t = "text-ha-text") {
   if (!e) return [];
   if (!e.includes("m") || !/\[\d/.test(e))
-    return [{ text: e, className: r }];
+    return [{ text: e, className: t }];
   const a = [];
-  let n = r, o = !1, s = 0;
+  let n = t, o = !1, s = 0;
   Ze.lastIndex = 0;
   let i;
   for (; (i = Ze.exec(e)) !== null; ) {
@@ -5974,22 +5997,22 @@ function Js(e, r = "text-ha-text") {
     });
     const d = i[1].split(";").map((m) => parseInt(m, 10));
     for (const m of d)
-      m === 0 ? (n = r, o = !1) : m === 1 ? o = !0 : m === 2 ? n = "text-ha-muted" : gr[m] && (n = gr[m]);
+      m === 0 ? (n = t, o = !1) : m === 1 ? o = !0 : m === 2 ? n = "text-ha-muted" : xr[m] && (n = xr[m]);
     s = Ze.lastIndex;
   }
   return s < e.length && a.push({
     text: e.slice(s),
     className: n + (o ? " font-bold" : "")
-  }), a.length > 0 ? a : [{ text: e, className: r }];
+  }), a.length > 0 ? a : [{ text: e, className: t }];
 }
-function ei(e = /* @__PURE__ */ new Date()) {
-  const r = (a, n = 2) => String(a).padStart(n, "0");
-  return `${r(e.getHours())}:${r(e.getMinutes())}:${r(e.getSeconds())}.${r(e.getMilliseconds(), 3)}`;
+function ti(e = /* @__PURE__ */ new Date()) {
+  const t = (a, n = 2) => String(a).padStart(n, "0");
+  return `${t(e.getHours())}:${t(e.getMinutes())}:${t(e.getSeconds())}.${t(e.getMilliseconds(), 3)}`;
 }
-function ti(e, r) {
+function ri(e, t) {
   const a = w((T) => T.subscribeTerminal), n = w((T) => T.sendTerminalData), [o, s] = D([]), [i, l] = D("connecting"), [c, d] = D(""), [m, h] = D(!1), [p, u] = D(!1), [f, b] = D(""), [v, _] = D([]), [y, g] = D(-1), [k, L] = D(!1);
   X(() => {
-    if (!r || !e) return;
+    if (!t || !e) return;
     s([]), l("connecting"), d(""), h(!1);
     let T, N = !0;
     return a(
@@ -6008,14 +6031,14 @@ function ti(e, r) {
     }), () => {
       N = !1, T && T();
     };
-  }, [r, e, a]);
+  }, [t, e, a]);
   const R = Y(() => {
     s([]);
   }, []), M = Y(
     (T, N = !1) => {
       if (T.length === 0) return;
       const A = T.map((O) => {
-        const x = xr(O.text);
+        const x = vr(O.text);
         return N ? `[${O.timestamp}] ${x}` : x;
       }).join(`
 `);
@@ -6025,7 +6048,7 @@ function ti(e, r) {
   ), $ = Y(() => {
     if (o.length === 0) return;
     const N = o.map(
-      (le) => `[${le.timestamp}] ${xr(le.text)}`
+      (le) => `[${le.timestamp}] ${vr(le.text)}`
     ).join(`
 `), A = new Blob([N], { type: "text/plain;charset=utf-8" }), O = URL.createObjectURL(A), x = document.createElement("a");
     x.href = O;
@@ -6037,7 +6060,7 @@ function ti(e, r) {
       if (!(!N || !e || k)) {
         L(!0);
         try {
-          const A = ei();
+          const A = ti();
           s((O) => [
             ...O.slice(-499),
             { timestamp: A, text: `> ${N}`, level: "tx" }
@@ -6079,8 +6102,8 @@ function ti(e, r) {
     handleInputKeyDown: S
   };
 }
-function ri(e) {
-  const [r, a] = D(""), [n, o] = D("all"), s = te(() => {
+function ai(e) {
+  const [t, a] = D(""), [n, o] = D("all"), s = te(() => {
     let l = e;
     if (n === "errors" ? l = l.filter(
       (c) => c.level === "error" || c.level === "warn" || c.text.includes("[E]") || c.text.includes("[W]") || c.text.includes("ERROR") || c.text.includes("TIMEOUT")
@@ -6088,14 +6111,14 @@ function ri(e) {
       (c) => c.level === "tx" || c.level === "rx" || c.text.includes("TX ->") || c.text.includes("RX <-") || c.text.includes("CN105") || c.text.includes("UART")
     ) : n === "system" && (l = l.filter(
       (c) => c.level === "system" || c.text.includes("SYS-HEALTH") || c.text.includes("OPENHVAC:BOOT") || c.text.includes("Uptime") || c.text.includes("Heap") || c.text.includes("Rail") || c.text.includes("Reset Reason")
-    )), r.trim()) {
-      const c = r.toLowerCase().trim();
+    )), t.trim()) {
+      const c = t.toLowerCase().trim();
       l = l.filter((d) => d.text.toLowerCase().includes(c));
     }
     return l;
-  }, [e, n, r]);
+  }, [e, n, t]);
   return {
-    searchQuery: r,
+    searchQuery: t,
     setSearchQuery: a,
     activeFilter: n,
     setActiveFilter: o,
@@ -6105,9 +6128,9 @@ function ri(e) {
     }
   };
 }
-function ai({
+function ni({
   dependency: e,
-  isPaused: r = !1,
+  isPaused: t = !1,
   initialAutoScroll: a = !0
 }) {
   const [n, o] = D(a), s = ne(null), i = ne(null), l = Y(() => {
@@ -6117,8 +6140,8 @@ function ai({
     }));
   }, []);
   X(() => {
-    n && !r && l();
-  }, [e, n, r, l]);
+    n && !t && l();
+  }, [e, n, t, l]);
   const c = Y((p) => {
     const u = s.current;
     if (u) {
@@ -6158,9 +6181,9 @@ function ai({
     toggleAutoScroll: h
   };
 }
-const ni = ({
+const oi = ({
   connectionState: e,
-  statusDetail: r,
+  statusDetail: t,
   isPaused: a,
   onTogglePause: n,
   autoScroll: o,
@@ -6176,32 +6199,32 @@ const ni = ({
   onClear: f,
   isMaximized: b,
   onToggleMaximize: v
-}) => /* @__PURE__ */ t("div", { className: "flex flex-wrap items-center gap-1 sm:gap-1.5", children: [
-  /* @__PURE__ */ t("div", { className: "flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-mono border border-ha-border bg-ha-card-subtle", children: [
-    e === "connected" && /* @__PURE__ */ t(B, { children: [
-      /* @__PURE__ */ t("span", { className: "relative flex h-2 w-2", children: [
-        /* @__PURE__ */ t("span", { className: "animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" }),
-        /* @__PURE__ */ t("span", { className: "relative inline-flex rounded-full h-2 w-2 bg-emerald-500" })
+}) => /* @__PURE__ */ r("div", { className: "flex flex-wrap items-center gap-1 sm:gap-1.5", children: [
+  /* @__PURE__ */ r("div", { className: "flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-mono border border-ha-border bg-ha-card-subtle", children: [
+    e === "connected" && /* @__PURE__ */ r(B, { children: [
+      /* @__PURE__ */ r("span", { className: "relative flex h-2 w-2", children: [
+        /* @__PURE__ */ r("span", { className: "animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" }),
+        /* @__PURE__ */ r("span", { className: "relative inline-flex rounded-full h-2 w-2 bg-emerald-500" })
       ] }),
-      /* @__PURE__ */ t("span", { className: "text-emerald-400 text-[11px] sm:text-xs", children: "Online" })
+      /* @__PURE__ */ r("span", { className: "text-emerald-400 text-[11px] sm:text-xs", children: "Online" })
     ] }),
-    (e === "connecting" || e === "reconnecting") && /* @__PURE__ */ t(B, { children: [
-      /* @__PURE__ */ t(se, { className: "h-3 w-3 animate-spin text-amber-400" }),
-      /* @__PURE__ */ t("span", { className: "text-amber-400 capitalize text-[11px] sm:text-xs", children: [
+    (e === "connecting" || e === "reconnecting") && /* @__PURE__ */ r(B, { children: [
+      /* @__PURE__ */ r(se, { className: "h-3 w-3 animate-spin text-amber-400" }),
+      /* @__PURE__ */ r("span", { className: "text-amber-400 capitalize text-[11px] sm:text-xs", children: [
         e,
         "..."
       ] })
     ] }),
-    e === "disconnected" && /* @__PURE__ */ t(B, { children: [
-      /* @__PURE__ */ t(hr, { className: "h-2 w-2 text-ha-muted" }),
-      /* @__PURE__ */ t("span", { className: "text-ha-muted text-[11px] sm:text-xs", children: "Disconnected" })
+    e === "disconnected" && /* @__PURE__ */ r(B, { children: [
+      /* @__PURE__ */ r(pr, { className: "h-2 w-2 text-ha-muted" }),
+      /* @__PURE__ */ r("span", { className: "text-ha-muted text-[11px] sm:text-xs", children: "Disconnected" })
     ] }),
-    e === "error" && /* @__PURE__ */ t(B, { children: [
-      /* @__PURE__ */ t(hr, { className: "h-2 w-2 text-rose-500" }),
-      /* @__PURE__ */ t("span", { className: "text-rose-400 text-[11px] sm:text-xs", title: r, children: "Error" })
+    e === "error" && /* @__PURE__ */ r(B, { children: [
+      /* @__PURE__ */ r(pr, { className: "h-2 w-2 text-rose-500" }),
+      /* @__PURE__ */ r("span", { className: "text-rose-400 text-[11px] sm:text-xs", title: t, children: "Error" })
     ] })
   ] }),
-  /* @__PURE__ */ t(
+  /* @__PURE__ */ r(
     E,
     {
       variant: "outline",
@@ -6213,12 +6236,12 @@ const ni = ({
       ),
       title: o ? "Following newest lines (click to lock position)" : "Follow OFF (click to auto-scroll to newest lines)",
       children: [
-        /* @__PURE__ */ t(aa, { className: C("h-3.5 w-3.5", o && "animate-pulse") }),
-        /* @__PURE__ */ t("span", { className: "hidden sm:inline font-medium", children: o ? "Follow ON" : "Follow OFF" })
+        /* @__PURE__ */ r(na, { className: C("h-3.5 w-3.5", o && "animate-pulse") }),
+        /* @__PURE__ */ r("span", { className: "hidden sm:inline font-medium", children: o ? "Follow ON" : "Follow OFF" })
       ]
     }
   ),
-  /* @__PURE__ */ t(
+  /* @__PURE__ */ r(
     E,
     {
       variant: "outline",
@@ -6230,12 +6253,12 @@ const ni = ({
       ),
       title: a ? "Resume stream" : "Freeze stream for inspection",
       children: [
-        a ? /* @__PURE__ */ t(zo, { className: "h-3.5 w-3.5" }) : /* @__PURE__ */ t(Ro, { className: "h-3.5 w-3.5" }),
-        /* @__PURE__ */ t("span", { className: "hidden md:inline", children: a ? "Resume" : "Pause" })
+        a ? /* @__PURE__ */ r(Po, { className: "h-3.5 w-3.5" }) : /* @__PURE__ */ r(Vo, { className: "h-3.5 w-3.5" }),
+        /* @__PURE__ */ r("span", { className: "hidden md:inline", children: a ? "Resume" : "Pause" })
       ]
     }
   ),
-  /* @__PURE__ */ t(
+  /* @__PURE__ */ r(
     E,
     {
       variant: "outline",
@@ -6247,12 +6270,12 @@ const ni = ({
       ),
       title: "Toggle word wrap (keep disabled for aligned tables and hex frames)",
       children: [
-        /* @__PURE__ */ t(cs, { className: "h-3.5 w-3.5" }),
-        /* @__PURE__ */ t("span", { className: "hidden md:inline", children: i ? "Wrap ON" : "No Wrap" })
+        /* @__PURE__ */ r(ds, { className: "h-3.5 w-3.5" }),
+        /* @__PURE__ */ r("span", { className: "hidden md:inline", children: i ? "Wrap ON" : "No Wrap" })
       ]
     }
   ),
-  /* @__PURE__ */ t(
+  /* @__PURE__ */ r(
     E,
     {
       variant: "outline",
@@ -6264,12 +6287,12 @@ const ni = ({
       ),
       title: "Toggle Home Assistant arrival timestamps",
       children: [
-        /* @__PURE__ */ t(na, { className: "h-3.5 w-3.5" }),
-        /* @__PURE__ */ t("span", { className: "hidden lg:inline", children: c ? "HA Time ON" : "HA Time OFF" })
+        /* @__PURE__ */ r(oa, { className: "h-3.5 w-3.5" }),
+        /* @__PURE__ */ r("span", { className: "hidden lg:inline", children: c ? "HA Time ON" : "HA Time OFF" })
       ]
     }
   ),
-  /* @__PURE__ */ t(
+  /* @__PURE__ */ r(
     E,
     {
       variant: "outline",
@@ -6278,16 +6301,16 @@ const ni = ({
       disabled: !p,
       className: "h-7 sm:h-8 px-2 sm:px-2.5 text-xs border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center gap-1",
       title: "Copy clean logs (ANSI escape codes stripped)",
-      children: m ? /* @__PURE__ */ t(B, { children: [
-        /* @__PURE__ */ t($e, { className: "h-3.5 w-3.5 text-emerald-400" }),
-        /* @__PURE__ */ t("span", { className: "text-emerald-400 hidden sm:inline", children: "Copied" })
-      ] }) : /* @__PURE__ */ t(B, { children: [
-        /* @__PURE__ */ t(sa, { className: "h-3.5 w-3.5" }),
-        /* @__PURE__ */ t("span", { className: "hidden sm:inline", children: "Copy" })
+      children: m ? /* @__PURE__ */ r(B, { children: [
+        /* @__PURE__ */ r($e, { className: "h-3.5 w-3.5 text-emerald-400" }),
+        /* @__PURE__ */ r("span", { className: "text-emerald-400 hidden sm:inline", children: "Copied" })
+      ] }) : /* @__PURE__ */ r(B, { children: [
+        /* @__PURE__ */ r(ia, { className: "h-3.5 w-3.5" }),
+        /* @__PURE__ */ r("span", { className: "hidden sm:inline", children: "Copy" })
       ] })
     }
   ),
-  /* @__PURE__ */ t(
+  /* @__PURE__ */ r(
     E,
     {
       variant: "outline",
@@ -6297,12 +6320,12 @@ const ni = ({
       className: "h-7 sm:h-8 px-2 sm:px-2.5 text-xs border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center gap-1",
       title: "Download full log session file",
       children: [
-        /* @__PURE__ */ t(xo, { className: "h-3.5 w-3.5" }),
-        /* @__PURE__ */ t("span", { className: "hidden md:inline", children: "Export" })
+        /* @__PURE__ */ r(vo, { className: "h-3.5 w-3.5" }),
+        /* @__PURE__ */ r("span", { className: "hidden md:inline", children: "Export" })
       ]
     }
   ),
-  /* @__PURE__ */ t(
+  /* @__PURE__ */ r(
     E,
     {
       variant: "outline",
@@ -6312,12 +6335,12 @@ const ni = ({
       className: "h-7 sm:h-8 px-2 sm:px-2.5 text-xs border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center gap-1",
       title: "Clear terminal buffer",
       children: [
-        /* @__PURE__ */ t(rs, { className: "h-3.5 w-3.5" }),
-        /* @__PURE__ */ t("span", { className: "hidden sm:inline", children: "Clear" })
+        /* @__PURE__ */ r(as, { className: "h-3.5 w-3.5" }),
+        /* @__PURE__ */ r("span", { className: "hidden sm:inline", children: "Clear" })
       ]
     }
   ),
-  /* @__PURE__ */ t(
+  /* @__PURE__ */ r(
     E,
     {
       variant: "outline",
@@ -6325,25 +6348,25 @@ const ni = ({
       onClick: v,
       className: "h-7 sm:h-8 px-2 sm:px-2.5 text-xs border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center gap-1",
       title: b ? "Restore default window" : "Expand to fullscreen",
-      children: b ? /* @__PURE__ */ t(Fo, { className: "h-3.5 w-3.5" }) : /* @__PURE__ */ t($o, { className: "h-3.5 w-3.5" })
+      children: b ? /* @__PURE__ */ r(Lo, { className: "h-3.5 w-3.5" }) : /* @__PURE__ */ r(To, { className: "h-3.5 w-3.5" })
     }
   )
-] }), oi = ({
+] }), si = ({
   totalCount: e,
-  activeFilter: r,
+  activeFilter: t,
   onFilterChange: a,
   searchQuery: n,
   onSearchChange: o
-}) => /* @__PURE__ */ t("div", { className: "flex flex-wrap items-center justify-between gap-2 px-1", children: [
-  /* @__PURE__ */ t("div", { className: "flex items-center gap-1 text-xs", children: [
-    /* @__PURE__ */ t(
+}) => /* @__PURE__ */ r("div", { className: "flex flex-wrap items-center justify-between gap-2 px-1", children: [
+  /* @__PURE__ */ r("div", { className: "flex items-center gap-1 text-xs", children: [
+    /* @__PURE__ */ r(
       "button",
       {
         type: "button",
         onClick: () => a("all"),
         className: C(
           "px-2 py-0.5 rounded text-[11px] font-medium transition-colors",
-          r === "all" ? "bg-ha-primary text-white" : "bg-ha-card-subtle text-ha-muted hover:text-ha-text hover:bg-ha-border"
+          t === "all" ? "bg-ha-primary text-white" : "bg-ha-card-subtle text-ha-muted hover:text-ha-text hover:bg-ha-border"
         ),
         children: [
           "All (",
@@ -6352,46 +6375,46 @@ const ni = ({
         ]
       }
     ),
-    /* @__PURE__ */ t(
+    /* @__PURE__ */ r(
       "button",
       {
         type: "button",
         onClick: () => a("errors"),
         className: C(
           "px-2 py-0.5 rounded text-[11px] font-medium transition-colors",
-          r === "errors" ? "bg-rose-500/20 text-rose-300 border border-rose-500/40" : "bg-ha-card-subtle text-ha-muted hover:text-rose-400 hover:bg-ha-border"
+          t === "errors" ? "bg-rose-500/20 text-rose-300 border border-rose-500/40" : "bg-ha-card-subtle text-ha-muted hover:text-rose-400 hover:bg-ha-border"
         ),
         children: "Errors"
       }
     ),
-    /* @__PURE__ */ t(
+    /* @__PURE__ */ r(
       "button",
       {
         type: "button",
         onClick: () => a("bus"),
         className: C(
           "px-2 py-0.5 rounded text-[11px] font-medium transition-colors",
-          r === "bus" ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40" : "bg-ha-card-subtle text-ha-muted hover:text-cyan-400 hover:bg-ha-border"
+          t === "bus" ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40" : "bg-ha-card-subtle text-ha-muted hover:text-cyan-400 hover:bg-ha-border"
         ),
         children: "HVAC Bus"
       }
     ),
-    /* @__PURE__ */ t(
+    /* @__PURE__ */ r(
       "button",
       {
         type: "button",
         onClick: () => a("system"),
         className: C(
           "px-2 py-0.5 rounded text-[11px] font-medium transition-colors",
-          r === "system" ? "bg-purple-500/20 text-purple-300 border border-purple-500/40" : "bg-ha-card-subtle text-ha-muted hover:text-purple-400 hover:bg-ha-border"
+          t === "system" ? "bg-purple-500/20 text-purple-300 border border-purple-500/40" : "bg-ha-card-subtle text-ha-muted hover:text-purple-400 hover:bg-ha-border"
         ),
         children: "System"
       }
     )
   ] }),
-  /* @__PURE__ */ t("div", { className: "relative min-w-[140px] sm:min-w-[200px]", children: [
-    /* @__PURE__ */ t(Vt, { className: "absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-ha-muted pointer-events-none" }),
-    /* @__PURE__ */ t(
+  /* @__PURE__ */ r("div", { className: "relative min-w-[140px] sm:min-w-[200px]", children: [
+    /* @__PURE__ */ r(zt, { className: "absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-ha-muted pointer-events-none" }),
+    /* @__PURE__ */ r(
       "input",
       {
         type: "text",
@@ -6401,40 +6424,40 @@ const ni = ({
         className: "w-full pl-7 pr-6 py-1 bg-ha-card-subtle border border-ha-border rounded text-[11px] font-terminal text-ha-text placeholder:text-ha-muted/60 focus:outline-none focus:border-ha-primary"
       }
     ),
-    n && /* @__PURE__ */ t(
+    n && /* @__PURE__ */ r(
       "button",
       {
         type: "button",
         onClick: () => o(""),
         className: "absolute right-1.5 top-1/2 -translate-y-1/2 text-ha-muted hover:text-ha-text",
-        children: /* @__PURE__ */ t(Le, { className: "h-3 w-3" })
+        children: /* @__PURE__ */ r(Le, { className: "h-3 w-3" })
       }
     )
   ] })
-] }), Fa = Z.memo(
-  ({ line: e, wrapLines: r, showHaTimestamp: a }) => {
+] }), La = Z.memo(
+  ({ line: e, wrapLines: t, showHaTimestamp: a }) => {
     let n = "text-ha-text";
     e.level === "rx" ? n = "text-emerald-400" : e.level === "tx" ? n = "text-cyan-400" : e.level === "error" ? n = "text-rose-400 font-semibold" : e.level === "warn" ? n = "text-amber-400" : e.level === "system" && (n = "text-purple-400");
-    const o = Js(e.text, n);
-    return /* @__PURE__ */ t(
+    const o = ei(e.text, n);
+    return /* @__PURE__ */ r(
       "div",
       {
         className: C(
           "flex items-start gap-2 py-0.25 hover:bg-white/[0.04] rounded px-1 group",
-          r ? "whitespace-pre-wrap break-words" : "whitespace-pre"
+          t ? "whitespace-pre-wrap break-words" : "whitespace-pre"
         ),
         children: [
-          a && /* @__PURE__ */ t("span", { className: "text-ha-muted/50 select-none shrink-0 font-terminal text-[11px] leading-tight pt-0.5", children: e.timestamp }),
-          /* @__PURE__ */ t("div", { className: "flex-1 font-terminal text-[11.5px] sm:text-[12px] leading-tight tracking-tight", children: o.map((s, i) => /* @__PURE__ */ t("span", { className: s.className, children: s.text }, i)) })
+          a && /* @__PURE__ */ r("span", { className: "text-ha-muted/50 select-none shrink-0 font-terminal text-[11px] leading-tight pt-0.5", children: e.timestamp }),
+          /* @__PURE__ */ r("div", { className: "flex-1 font-terminal text-[11.5px] sm:text-[12px] leading-tight tracking-tight", children: o.map((s, i) => /* @__PURE__ */ r("span", { className: s.className, children: s.text }, i)) })
         ]
       }
     );
   }
 );
-Fa.displayName = "TerminalLineRow";
-const si = ({
+La.displayName = "TerminalLineRow";
+const ii = ({
   scrollRef: e,
-  onWheel: r,
+  onWheel: t,
   onTouchStart: a,
   onTouchMove: n,
   lines: o,
@@ -6446,11 +6469,11 @@ const si = ({
   showHaTimestamp: m,
   hasFilterActive: h,
   onResetFilters: p
-}) => /* @__PURE__ */ t(
+}) => /* @__PURE__ */ r(
   "div",
   {
     ref: e,
-    onWheel: r,
+    onWheel: t,
     onTouchStart: a,
     onTouchMove: n,
     className: C(
@@ -6458,20 +6481,20 @@ const si = ({
       "bg-[#070a11] text-slate-100",
       c ? "min-h-[380px] max-h-none h-full" : "min-h-[260px] sm:min-h-[360px] max-h-[50vh] sm:max-h-[56vh]"
     ),
-    children: o.length === 0 ? /* @__PURE__ */ t("div", { className: "h-full flex flex-col items-center justify-center text-ha-muted py-12 sm:py-16", children: s === "connecting" ? /* @__PURE__ */ t(B, { children: [
-      /* @__PURE__ */ t(se, { className: "h-6 w-6 animate-spin text-amber-400 mb-2" }),
-      /* @__PURE__ */ t("p", { className: "font-terminal text-xs", children: [
+    children: o.length === 0 ? /* @__PURE__ */ r("div", { className: "h-full flex flex-col items-center justify-center text-ha-muted py-12 sm:py-16", children: s === "connecting" ? /* @__PURE__ */ r(B, { children: [
+      /* @__PURE__ */ r(se, { className: "h-6 w-6 animate-spin text-amber-400 mb-2" }),
+      /* @__PURE__ */ r("p", { className: "font-terminal text-xs", children: [
         "Connecting to ",
         i,
         ":",
         l,
         "..."
       ] }),
-      /* @__PURE__ */ t("p", { className: "text-[11px] text-ha-muted/70 mt-1", children: "Opening raw TCP diagnostic stream socket on demand" })
-    ] }) : h ? /* @__PURE__ */ t(B, { children: [
-      /* @__PURE__ */ t(Vt, { className: "h-7 w-7 text-ha-muted/60 mb-2" }),
-      /* @__PURE__ */ t("p", { className: "font-terminal text-xs", children: "No matching log lines found" }),
-      /* @__PURE__ */ t(
+      /* @__PURE__ */ r("p", { className: "text-[11px] text-ha-muted/70 mt-1", children: "Opening raw TCP diagnostic stream socket on demand" })
+    ] }) : h ? /* @__PURE__ */ r(B, { children: [
+      /* @__PURE__ */ r(zt, { className: "h-7 w-7 text-ha-muted/60 mb-2" }),
+      /* @__PURE__ */ r("p", { className: "font-terminal text-xs", children: "No matching log lines found" }),
+      /* @__PURE__ */ r(
         "button",
         {
           type: "button",
@@ -6480,11 +6503,11 @@ const si = ({
           children: "Reset filters"
         }
       )
-    ] }) : /* @__PURE__ */ t(B, { children: [
-      /* @__PURE__ */ t(Pt, { className: "h-8 w-8 text-ha-muted/70 mb-2" }),
-      /* @__PURE__ */ t("p", { className: "font-terminal text-xs", children: "Stream connected. Awaiting HVAC frames or telemetry..." })
-    ] }) }) : /* @__PURE__ */ t("div", { className: "space-y-0.5", children: o.map((u, f) => /* @__PURE__ */ t(
-      Fa,
+    ] }) : /* @__PURE__ */ r(B, { children: [
+      /* @__PURE__ */ r(Ht, { className: "h-8 w-8 text-ha-muted/70 mb-2" }),
+      /* @__PURE__ */ r("p", { className: "font-terminal text-xs", children: "Stream connected. Awaiting HVAC frames or telemetry..." })
+    ] }) }) : /* @__PURE__ */ r("div", { className: "space-y-0.5", children: o.map((u, f) => /* @__PURE__ */ r(
+      La,
       {
         line: u,
         wrapLines: d,
@@ -6493,33 +6516,33 @@ const si = ({
       f
     )) })
   }
-), ii = ({
+), li = ({
   filteredCount: e,
-  totalCount: r,
+  totalCount: t,
   isPaused: a,
   autoScroll: n,
   onToggleAutoScroll: o,
   port: s = 8888
-}) => /* @__PURE__ */ t("div", { className: "flex items-center justify-between px-1 text-[11px] font-terminal text-ha-muted/80", children: [
-  /* @__PURE__ */ t("div", { className: "flex items-center gap-3", children: [
-    /* @__PURE__ */ t("span", { children: [
+}) => /* @__PURE__ */ r("div", { className: "flex items-center justify-between px-1 text-[11px] font-terminal text-ha-muted/80", children: [
+  /* @__PURE__ */ r("div", { className: "flex items-center gap-3", children: [
+    /* @__PURE__ */ r("span", { children: [
       "Lines:",
       " ",
-      /* @__PURE__ */ t("strong", { className: "text-ha-text font-medium", children: e }),
-      e !== r && /* @__PURE__ */ t("span", { className: "text-ha-muted/60", children: [
+      /* @__PURE__ */ r("strong", { className: "text-ha-text font-medium", children: e }),
+      e !== t && /* @__PURE__ */ r("span", { className: "text-ha-muted/60", children: [
         " (of ",
-        r,
+        t,
         ")"
       ] })
     ] }),
-    a && /* @__PURE__ */ t("span", { className: "text-amber-400 font-medium animate-pulse", children: "[PAUSED]" })
+    a && /* @__PURE__ */ r("span", { className: "text-amber-400 font-medium animate-pulse", children: "[PAUSED]" })
   ] }),
-  /* @__PURE__ */ t("div", { className: "flex items-center gap-3", children: [
-    /* @__PURE__ */ t("span", { children: [
+  /* @__PURE__ */ r("div", { className: "flex items-center gap-3", children: [
+    /* @__PURE__ */ r("span", { children: [
       "TCP ",
       s
     ] }),
-    /* @__PURE__ */ t(
+    /* @__PURE__ */ r(
       "button",
       {
         type: "button",
@@ -6529,23 +6552,23 @@ const si = ({
           n ? "text-sky-400" : "text-ha-muted"
         ),
         children: [
-          /* @__PURE__ */ t(aa, { className: "h-3 w-3" }),
-          /* @__PURE__ */ t("span", { children: n ? "Follow ON" : "Follow OFF" })
+          /* @__PURE__ */ r(na, { className: "h-3 w-3" }),
+          /* @__PURE__ */ r("span", { children: n ? "Follow ON" : "Follow OFF" })
         ]
       }
     )
   ] })
-] }), li = ({
+] }), ci = ({
   commandInput: e,
-  onCommandInputChange: r,
+  onCommandInputChange: t,
   onKeyDown: a,
   onSendCommand: n,
   isConnected: o,
   isSending: s
-}) => /* @__PURE__ */ t("div", { className: "w-full space-y-2", children: [
-  /* @__PURE__ */ t("div", { className: "flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs", children: [
-    /* @__PURE__ */ t("span", { className: "text-ha-muted select-none text-[11px] sm:text-xs", children: "Quick commands:" }),
-    /* @__PURE__ */ t(
+}) => /* @__PURE__ */ r("div", { className: "w-full space-y-2", children: [
+  /* @__PURE__ */ r("div", { className: "flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs", children: [
+    /* @__PURE__ */ r("span", { className: "text-ha-muted select-none text-[11px] sm:text-xs", children: "Quick commands:" }),
+    /* @__PURE__ */ r(
       "button",
       {
         type: "button",
@@ -6554,7 +6577,7 @@ const si = ({
         children: "status"
       }
     ),
-    /* @__PURE__ */ t(
+    /* @__PURE__ */ r(
       "button",
       {
         type: "button",
@@ -6563,7 +6586,7 @@ const si = ({
         children: "info"
       }
     ),
-    /* @__PURE__ */ t(
+    /* @__PURE__ */ r(
       "button",
       {
         type: "button",
@@ -6572,9 +6595,9 @@ const si = ({
         children: "reboot"
       }
     ),
-    /* @__PURE__ */ t("span", { className: "text-ha-muted/60 text-[10px] hidden md:inline ml-auto", children: "Tip: Use ↑ / ↓ arrow keys in input for command history" })
+    /* @__PURE__ */ r("span", { className: "text-ha-muted/60 text-[10px] hidden md:inline ml-auto", children: "Tip: Use ↑ / ↓ arrow keys in input for command history" })
   ] }),
-  /* @__PURE__ */ t(
+  /* @__PURE__ */ r(
     "form",
     {
       onSubmit: (i) => {
@@ -6582,14 +6605,14 @@ const si = ({
       },
       className: "flex items-center gap-2",
       children: [
-        /* @__PURE__ */ t("div", { className: "relative flex-1 min-w-0", children: [
-          /* @__PURE__ */ t("span", { className: "absolute left-3 top-1/2 -translate-y-1/2 text-emerald-400 font-terminal text-sm select-none", children: ">" }),
-          /* @__PURE__ */ t(
+        /* @__PURE__ */ r("div", { className: "relative flex-1 min-w-0", children: [
+          /* @__PURE__ */ r("span", { className: "absolute left-3 top-1/2 -translate-y-1/2 text-emerald-400 font-terminal text-sm select-none", children: ">" }),
+          /* @__PURE__ */ r(
             "input",
             {
               type: "text",
               value: e,
-              onChange: (i) => r(i.target.value),
+              onChange: (i) => t(i.target.value),
               onKeyDown: a,
               placeholder: "Type command (e.g. status) and press Enter...",
               disabled: !o || s,
@@ -6597,7 +6620,7 @@ const si = ({
             }
           )
         ] }),
-        /* @__PURE__ */ t(
+        /* @__PURE__ */ r(
           E,
           {
             type: "submit",
@@ -6605,16 +6628,16 @@ const si = ({
             disabled: !o || !e.trim() || s,
             className: "h-9 px-3 sm:px-4 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium rounded-lg shrink-0 flex items-center gap-1.5",
             children: [
-              s ? /* @__PURE__ */ t(se, { className: "h-3.5 w-3.5 animate-spin" }) : /* @__PURE__ */ t(Ko, { className: "h-3.5 w-3.5" }),
-              /* @__PURE__ */ t("span", { className: "hidden sm:inline", children: "Send" })
+              s ? /* @__PURE__ */ r(se, { className: "h-3.5 w-3.5 animate-spin" }) : /* @__PURE__ */ r(Go, { className: "h-3.5 w-3.5" }),
+              /* @__PURE__ */ r("span", { className: "hidden sm:inline", children: "Send" })
             ]
           }
         )
       ]
     }
   )
-] }), ci = () => {
-  const { activeModal: e, setActiveModal: r } = w(), a = e.type === "terminal" ? e.node : null, n = e.type === "terminal" && a !== null, {
+] }), di = () => {
+  const { activeModal: e, setActiveModal: t } = w(), a = e.type === "terminal" ? e.node : null, n = e.type === "terminal" && a !== null, {
     lines: o,
     connectionState: s,
     statusDetail: i,
@@ -6629,41 +6652,41 @@ const si = ({
     handleExportLogs: b,
     handleSendCommand: v,
     handleInputKeyDown: _
-  } = ti(a, n), {
+  } = ri(a, n), {
     searchQuery: y,
     setSearchQuery: g,
     activeFilter: k,
     setActiveFilter: L,
     filteredLines: R,
     resetFilters: M
-  } = ri(o), [$, H] = D(!1), [S, T] = D(!1), [N, A] = D(!1), {
+  } = ai(o), [$, H] = D(!1), [S, T] = D(!1), [N, A] = D(!1), {
     scrollContainerRef: O,
     autoScroll: x,
     handleWheel: F,
     handleTouchStart: J,
     handleTouchMove: le,
     toggleAutoScroll: ye
-  } = ai({
+  } = ni({
     dependency: R.length,
     isPaused: l,
     initialAutoScroll: !0
   });
-  return !n || !a ? null : /* @__PURE__ */ t(
+  return !n || !a ? null : /* @__PURE__ */ r(
     je,
     {
       open: !0,
-      onOpenChange: () => r(null),
+      onOpenChange: () => t(null),
       size: $ ? "full" : "xl",
       bodyClassName: "overflow-hidden flex flex-col flex-1 min-h-0",
       className: C(
         "flex flex-col transition-all duration-150 ease-out",
         $ ? "max-w-[96vw] sm:max-w-[96vw] w-[96vw] h-[92vh] sm:h-[94vh] max-h-[96vh] p-3 sm:p-5" : "max-h-[88vh]"
       ),
-      icon: /* @__PURE__ */ t(Pt, { className: "h-5 w-5" }),
+      icon: /* @__PURE__ */ r(Ht, { className: "h-5 w-5" }),
       iconClassName: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-      title: /* @__PURE__ */ t("div", { className: "flex items-center gap-2", children: [
-        /* @__PURE__ */ t("span", { children: "Diagnostic Console" }),
-        /* @__PURE__ */ t("span", { className: "font-mono text-xs font-normal text-ha-muted hidden sm:inline", children: [
+      title: /* @__PURE__ */ r("div", { className: "flex items-center gap-2", children: [
+        /* @__PURE__ */ r("span", { children: "Diagnostic Console" }),
+        /* @__PURE__ */ r("span", { className: "font-mono text-xs font-normal text-ha-muted hidden sm:inline", children: [
           "(",
           a.name || "OpenHVAC",
           " • ",
@@ -6674,8 +6697,8 @@ const si = ({
         ] })
       ] }),
       subtitle: "Raw TCP diagnostic stream, RS-485/UART bus sniffer & silicon health monitor",
-      headerActions: /* @__PURE__ */ t(
-        ni,
+      headerActions: /* @__PURE__ */ r(
+        oi,
         {
           connectionState: s,
           statusDetail: i,
@@ -6696,8 +6719,8 @@ const si = ({
           onToggleMaximize: () => H((ee) => !ee)
         }
       ),
-      footer: /* @__PURE__ */ t(
-        li,
+      footer: /* @__PURE__ */ r(
+        ci,
         {
           commandInput: m,
           onCommandInputChange: h,
@@ -6707,9 +6730,9 @@ const si = ({
           isSending: p
         }
       ),
-      children: /* @__PURE__ */ t("div", { className: "flex flex-col flex-1 min-h-0 space-y-2", children: [
-        /* @__PURE__ */ t(
-          oi,
+      children: /* @__PURE__ */ r("div", { className: "flex flex-col flex-1 min-h-0 space-y-2", children: [
+        /* @__PURE__ */ r(
+          si,
           {
             totalCount: o.length,
             activeFilter: k,
@@ -6718,8 +6741,8 @@ const si = ({
             onSearchChange: g
           }
         ),
-        /* @__PURE__ */ t(
-          si,
+        /* @__PURE__ */ r(
+          ii,
           {
             scrollRef: O,
             onWheel: F,
@@ -6736,8 +6759,8 @@ const si = ({
             onResetFilters: M
           }
         ),
-        /* @__PURE__ */ t(
-          ii,
+        /* @__PURE__ */ r(
+          li,
           {
             filteredCount: R.length,
             totalCount: o.length,
@@ -6750,29 +6773,29 @@ const si = ({
       ] })
     }
   );
-}, La = ({
+}, Da = ({
   className: e = "h-5 w-auto",
-  size: r
-}) => /* @__PURE__ */ t(
+  size: t
+}) => /* @__PURE__ */ r(
   "svg",
   {
     xmlns: "http://www.w3.org/2000/svg",
     viewBox: "0 0 244.311 176.777",
-    width: r,
-    height: r,
+    width: t,
+    height: t,
     className: e,
     fill: "none",
     role: "img",
     "aria-label": "LinkerLabs",
-    children: /* @__PURE__ */ t("g", { id: "linkerlabs-logo", children: [
-      /* @__PURE__ */ t(
+    children: /* @__PURE__ */ r("g", { id: "linkerlabs-logo", children: [
+      /* @__PURE__ */ r(
         "polygon",
         {
           points: "88.388,176.777 0,88.388 88.388,0 117.913,29.525 100.235,47.202 88.388,35.355 35.355,88.388 88.388,141.421 141.421,88.388 126.398,73.365 144.076,55.688 176.777,88.388",
           fill: "#ffffff"
         }
       ),
-      /* @__PURE__ */ t(
+      /* @__PURE__ */ r(
         "polygon",
         {
           points: "244.311,88.388 155.923,176.777 126.398,147.252 144.076,129.574 155.923,141.421 208.956,88.388 155.923,35.355 102.89,88.388 117.913,103.411 100.235,121.089 67.535,88.388 155.923,0",
@@ -6781,8 +6804,8 @@ const si = ({
       )
     ] })
   }
-), di = () => {
-  const e = w((x) => x.fleetNodes), r = w((x) => x.unmanagedCandidates), a = w((x) => x.isRefreshing), n = w((x) => x.expandedNodes), o = w((x) => x.searchQuery), s = w((x) => x.filterStatus), i = w((x) => x.selectedBrands), l = w((x) => x.selectedVersions), c = w((x) => x.submitting), d = w((x) => x.errors), m = w((x) => x.setSearchQuery), h = w((x) => x.setFilterStatus), p = w((x) => x.expandAll), u = w((x) => x.collapseAll), f = w((x) => x.subscribeFleet), b = w((x) => x.refreshFleet), v = w((x) => x.probeNode), _ = w((x) => x.toggleAccordion), y = w((x) => x.setSelectedBrand), g = w((x) => x.setSelectedVersion), k = w((x) => x.flashNode), L = w((x) => x.batchFlash), R = w((x) => x.mockAllUpdatesAvailable), M = w((x) => x.toggleMockAllUpdates), $ = ne(null);
+), mi = () => {
+  const e = w((x) => x.fleetNodes), t = w((x) => x.unmanagedCandidates), a = w((x) => x.isRefreshing), n = w((x) => x.expandedNodes), o = w((x) => x.searchQuery), s = w((x) => x.filterStatus), i = w((x) => x.selectedBrands), l = w((x) => x.selectedVersions), c = w((x) => x.submitting), d = w((x) => x.errors), m = w((x) => x.setSearchQuery), h = w((x) => x.setFilterStatus), p = w((x) => x.expandAll), u = w((x) => x.collapseAll), f = w((x) => x.subscribeFleet), b = w((x) => x.refreshFleet), v = w((x) => x.probeNode), _ = w((x) => x.toggleAccordion), y = w((x) => x.setSelectedBrand), g = w((x) => x.setSelectedVersion), k = w((x) => x.flashNode), L = w((x) => x.batchFlash), R = w((x) => x.mockAllUpdatesAvailable), M = w((x) => x.toggleMockAllUpdates), $ = ne(null);
   X(() => {
     let x;
     return f().then((F) => {
@@ -6801,7 +6824,7 @@ const si = ({
   const H = te(() => {
     const x = o.toLowerCase().trim();
     return e.filter((F) => {
-      if (s === "online" && F.is_online === !1 || s === "offline" && F.is_online !== !1 || s === "outdated" && !dr(F, void 0, R))
+      if (s === "online" && F.is_online === !1 || s === "offline" && F.is_online !== !1 || s === "outdated" && !mr(F, void 0, R))
         return !1;
       if (x) {
         const J = (F.name || "").toLowerCase().includes(x), le = (F.area || "").toLowerCase().includes(x), ye = (F.host || "").toLowerCase().includes(x), he = (F.mac || "").toLowerCase().includes(x), ee = (F.brand || "").toLowerCase().includes(x), Ue = (F.mac_suffix || "").toLowerCase().includes(x);
@@ -6810,36 +6833,36 @@ const si = ({
       return !0;
     });
   }, [e, o, s, R]), S = e.length, T = e.filter((x) => x.is_online !== !1).length, N = S - T, A = e.filter(
-    (x) => dr(x, void 0, R)
+    (x) => mr(x, void 0, R)
   ).length, O = e.length > 0 && n.size === e.length;
-  return /* @__PURE__ */ t("div", { className: "h-full w-full flex flex-col bg-ha-bg text-ha-text font-sans selection:bg-sky-500/30 overflow-hidden", children: [
-    /* @__PURE__ */ t(Zs, {}),
-    /* @__PURE__ */ t(ci, {}),
-    /* @__PURE__ */ t("header", { className: "shrink-0 flex items-center justify-between border-b border-ha-border bg-ha-card px-4 sm:px-6 lg:px-8 py-3.5 shadow-sm z-10", children: [
-      /* @__PURE__ */ t("div", { className: "flex items-center gap-3.5", children: [
-        /* @__PURE__ */ t(
+  return /* @__PURE__ */ r("div", { className: "h-full w-full flex flex-col bg-ha-bg text-ha-text font-sans selection:bg-sky-500/30 overflow-hidden", children: [
+    /* @__PURE__ */ r(Js, {}),
+    /* @__PURE__ */ r(di, {}),
+    /* @__PURE__ */ r("header", { className: "shrink-0 flex items-center justify-between border-b border-ha-border bg-ha-card px-4 sm:px-6 lg:px-8 py-3.5 shadow-sm z-10", children: [
+      /* @__PURE__ */ r("div", { className: "flex items-center gap-3.5", children: [
+        /* @__PURE__ */ r(
           "div",
           {
             ref: $,
             className: "flex items-center md:hidden"
           }
         ),
-        /* @__PURE__ */ t("div", { className: "h-10 w-10 rounded-xl bg-ha-card-subtle border border-ha-border flex items-center justify-center p-2 shrink-0 shadow-inner", children: /* @__PURE__ */ t(La, { className: "h-5 w-auto" }) }),
-        /* @__PURE__ */ t("div", { children: [
-          /* @__PURE__ */ t("h1", { className: "text-lg sm:text-xl font-bold text-ha-text tracking-tight", children: "LinkerLabs Firmware Supervisory" }),
-          /* @__PURE__ */ t("p", { className: "text-sm text-ha-muted hidden sm:block", children: "OpenHVAC controller fleet & differential firmware manager" })
+        /* @__PURE__ */ r("div", { className: "h-10 w-10 rounded-xl bg-ha-card-subtle border border-ha-border flex items-center justify-center p-2 shrink-0 shadow-inner", children: /* @__PURE__ */ r(Da, { className: "h-5 w-auto" }) }),
+        /* @__PURE__ */ r("div", { children: [
+          /* @__PURE__ */ r("h1", { className: "text-lg sm:text-xl font-bold text-ha-text tracking-tight", children: "LinkerLabs Firmware Supervisory" }),
+          /* @__PURE__ */ r("p", { className: "text-sm text-ha-muted hidden sm:block", children: "OpenHVAC controller fleet & differential firmware manager" })
         ] })
       ] }),
-      /* @__PURE__ */ t("div", { className: "flex items-center gap-2.5", children: [
-        A > 0 && /* @__PURE__ */ t(
+      /* @__PURE__ */ r("div", { className: "flex items-center gap-2.5", children: [
+        A > 0 && /* @__PURE__ */ r(
           E,
           {
             size: "sm",
             onClick: () => L(),
             className: "hidden md:flex text-sm bg-amber-600 hover:bg-amber-500 text-white font-medium items-center gap-2 h-9 px-3.5",
             children: [
-              /* @__PURE__ */ t(zt, { className: "h-4 w-4" }),
-              /* @__PURE__ */ t("span", { children: [
+              /* @__PURE__ */ r(Pt, { className: "h-4 w-4" }),
+              /* @__PURE__ */ r("span", { children: [
                 "Update All (",
                 A,
                 ")"
@@ -6847,7 +6870,7 @@ const si = ({
             ]
           }
         ),
-        /* @__PURE__ */ t(
+        /* @__PURE__ */ r(
           E,
           {
             variant: "outline",
@@ -6856,17 +6879,17 @@ const si = ({
             onClick: () => b(),
             className: "flex items-center gap-2 text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle h-9 px-3.5",
             children: [
-              /* @__PURE__ */ t(
-                la,
+              /* @__PURE__ */ r(
+                ca,
                 {
                   className: `h-4 w-4 text-sky-400 ${a ? "animate-spin" : ""}`
                 }
               ),
-              /* @__PURE__ */ t("span", { className: "hidden sm:inline", children: a ? "Checking Fleet..." : "Refresh" })
+              /* @__PURE__ */ r("span", { className: "hidden sm:inline", children: a ? "Checking Fleet..." : "Refresh" })
             ]
           }
         ),
-        /* @__PURE__ */ t(
+        /* @__PURE__ */ r(
           E,
           {
             variant: "outline",
@@ -6875,8 +6898,8 @@ const si = ({
             className: `flex items-center gap-1.5 text-xs border h-9 px-3 transition ${R ? "bg-amber-500/20 text-amber-300 border-amber-500/50" : "border-ha-border bg-ha-card text-ha-muted hover:text-ha-text"}`,
             title: "Dev: Simulate pending updates on all entities for cosmetic testing",
             children: [
-              /* @__PURE__ */ t(eo, { className: "h-4 w-4 text-amber-400" }),
-              /* @__PURE__ */ t("span", { className: "hidden lg:inline", children: [
+              /* @__PURE__ */ r(to, { className: "h-4 w-4 text-amber-400" }),
+              /* @__PURE__ */ r("span", { className: "hidden lg:inline", children: [
                 "Mock Updates: ",
                 R ? "ON" : "OFF"
               ] })
@@ -6885,18 +6908,18 @@ const si = ({
         )
       ] })
     ] }),
-    /* @__PURE__ */ t("main", { className: "flex-1 w-full overflow-y-auto overflow-x-hidden p-3 sm:p-5 lg:p-8 space-y-3.5 sm:space-y-5 pb-24 sm:pb-32", children: [
-      /* @__PURE__ */ t(Vs, {}),
-      /* @__PURE__ */ t(Ws, { candidates: r }),
-      /* @__PURE__ */ t(
+    /* @__PURE__ */ r("main", { className: "flex-1 w-full overflow-y-auto overflow-x-hidden p-3 sm:p-5 lg:p-8 space-y-3.5 sm:space-y-5 pb-24 sm:pb-32", children: [
+      /* @__PURE__ */ r(zs, {}),
+      /* @__PURE__ */ r(Ks, { candidates: t }),
+      /* @__PURE__ */ r(
         Ee,
         {
           padding: "sm",
           className: "flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3",
           children: [
-            /* @__PURE__ */ t("div", { className: "relative flex-1 min-w-[220px]", children: [
-              /* @__PURE__ */ t(Vt, { className: "absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ha-muted" }),
-              /* @__PURE__ */ t(
+            /* @__PURE__ */ r("div", { className: "relative flex-1 min-w-[220px]", children: [
+              /* @__PURE__ */ r(zt, { className: "absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ha-muted" }),
+              /* @__PURE__ */ r(
                 "input",
                 {
                   type: "text",
@@ -6907,8 +6930,8 @@ const si = ({
                 }
               )
             ] }),
-            /* @__PURE__ */ t("div", { className: "flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 select-none", children: [
-              /* @__PURE__ */ t(
+            /* @__PURE__ */ r("div", { className: "flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 select-none", children: [
+              /* @__PURE__ */ r(
                 Ke,
                 {
                   id: "all",
@@ -6918,7 +6941,7 @@ const si = ({
                   onClick: h
                 }
               ),
-              /* @__PURE__ */ t(
+              /* @__PURE__ */ r(
                 Ke,
                 {
                   id: "outdated",
@@ -6928,7 +6951,7 @@ const si = ({
                   onClick: h
                 }
               ),
-              /* @__PURE__ */ t(
+              /* @__PURE__ */ r(
                 Ke,
                 {
                   id: "online",
@@ -6938,7 +6961,7 @@ const si = ({
                   onClick: h
                 }
               ),
-              /* @__PURE__ */ t(
+              /* @__PURE__ */ r(
                 Ke,
                 {
                   id: "offline",
@@ -6948,20 +6971,20 @@ const si = ({
                   onClick: h
                 }
               ),
-              /* @__PURE__ */ t("div", { className: "h-5 w-px bg-ha-border mx-1 shrink-0" }),
-              /* @__PURE__ */ t(
+              /* @__PURE__ */ r("div", { className: "h-5 w-px bg-ha-border mx-1 shrink-0" }),
+              /* @__PURE__ */ r(
                 E,
                 {
                   variant: "outline",
                   size: "sm",
                   onClick: O ? u : p,
                   className: "h-8 px-2.5 text-xs border-ha-border bg-ha-bg text-ha-muted hover:text-white shrink-0 flex items-center gap-1.5",
-                  children: O ? /* @__PURE__ */ t(B, { children: [
-                    /* @__PURE__ */ t(so, { className: "h-4 w-4" }),
-                    /* @__PURE__ */ t("span", { className: "hidden md:inline", children: "Collapse" })
-                  ] }) : /* @__PURE__ */ t(B, { children: [
-                    /* @__PURE__ */ t(Dt, { className: "h-4 w-4" }),
-                    /* @__PURE__ */ t("span", { className: "hidden md:inline", children: "Expand" })
+                  children: O ? /* @__PURE__ */ r(B, { children: [
+                    /* @__PURE__ */ r(io, { className: "h-4 w-4" }),
+                    /* @__PURE__ */ r("span", { className: "hidden md:inline", children: "Collapse" })
+                  ] }) : /* @__PURE__ */ r(B, { children: [
+                    /* @__PURE__ */ r(Rt, { className: "h-4 w-4" }),
+                    /* @__PURE__ */ r("span", { className: "hidden md:inline", children: "Expand" })
                   ] })
                 }
               )
@@ -6969,12 +6992,12 @@ const si = ({
           ]
         }
       ),
-      H.length === 0 ? /* @__PURE__ */ t("div", { className: "text-center py-16 border border-dashed border-ha-border rounded-xl bg-ha-card/40 p-8", children: [
-        /* @__PURE__ */ t(Te, { className: "h-10 w-10 text-ha-muted mx-auto mb-3 opacity-50" }),
-        /* @__PURE__ */ t("p", { className: "text-base font-medium text-ha-text", children: "No matching OpenHVAC controllers found" }),
-        /* @__PURE__ */ t("p", { className: "text-sm text-ha-muted mt-1", children: "Try adjusting your search query or filter status." })
-      ] }) : /* @__PURE__ */ t("div", { className: "space-y-4", children: H.map((x) => /* @__PURE__ */ t(
-        qs,
+      H.length === 0 ? /* @__PURE__ */ r("div", { className: "text-center py-16 border border-dashed border-ha-border rounded-xl bg-ha-card/40 p-8", children: [
+        /* @__PURE__ */ r(Te, { className: "h-10 w-10 text-ha-muted mx-auto mb-3 opacity-50" }),
+        /* @__PURE__ */ r("p", { className: "text-base font-medium text-ha-text", children: "No matching OpenHVAC controllers found" }),
+        /* @__PURE__ */ r("p", { className: "text-sm text-ha-muted mt-1", children: "Try adjusting your search query or filter status." })
+      ] }) : /* @__PURE__ */ r("div", { className: "space-y-4", children: H.map((x) => /* @__PURE__ */ r(
+        Ws,
         {
           node: x,
           isExpanded: n.has(x.node_id),
@@ -6991,26 +7014,26 @@ const si = ({
       )) })
     ] })
   ] });
-}, Da = '*,:before,:after{--tw-border-spacing-x: 0;--tw-border-spacing-y: 0;--tw-translate-x: 0;--tw-translate-y: 0;--tw-rotate: 0;--tw-skew-x: 0;--tw-skew-y: 0;--tw-scale-x: 1;--tw-scale-y: 1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness: proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width: 0px;--tw-ring-offset-color: #fff;--tw-ring-color: rgb(59 130 246 / .5);--tw-ring-offset-shadow: 0 0 #0000;--tw-ring-shadow: 0 0 #0000;--tw-shadow: 0 0 #0000;--tw-shadow-colored: 0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x: 0;--tw-border-spacing-y: 0;--tw-translate-x: 0;--tw-translate-y: 0;--tw-rotate: 0;--tw-skew-x: 0;--tw-skew-y: 0;--tw-scale-x: 1;--tw-scale-y: 1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness: proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width: 0px;--tw-ring-offset-color: #fff;--tw-ring-color: rgb(59 130 246 / .5);--tw-ring-offset-shadow: 0 0 #0000;--tw-ring-shadow: 0 0 #0000;--tw-shadow: 0 0 #0000;--tw-shadow-colored: 0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }*,:before,:after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}:before,:after{--tw-content: ""}html,:host{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,"Apple Color Emoji","Segoe UI Emoji",Segoe UI Symbol,"Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,samp,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dl,dd,h1,h2,h3,h4,h5,h6,hr,figure,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}ol,ul,menu{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}button,[role=button]{cursor:pointer}:disabled{cursor:default}img,svg,video,canvas,audio,iframe,embed,object{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.\\!container{width:100%!important}.container{width:100%}@media(min-width:640px){.\\!container{max-width:640px!important}.container{max-width:640px}}@media(min-width:768px){.\\!container{max-width:768px!important}.container{max-width:768px}}@media(min-width:1024px){.\\!container{max-width:1024px!important}.container{max-width:1024px}}@media(min-width:1280px){.\\!container{max-width:1280px!important}.container{max-width:1280px}}@media(min-width:1536px){.\\!container{max-width:1536px!important}.container{max-width:1536px}}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border-width:0}.pointer-events-none{pointer-events:none}.static{position:static}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0}.left-0{left:0}.left-2{left:.5rem}.left-3{left:.75rem}.left-3\\.5{left:.875rem}.right-1\\.5{right:.375rem}.right-2\\.5{right:.625rem}.right-3{right:.75rem}.top-1\\/2{top:50%}.top-3{top:.75rem}.top-full{top:100%}.isolate{isolation:isolate}.z-10{z-index:10}.z-50{z-index:50}.col-span-2{grid-column:span 2 / span 2}.m-0{margin:0}.m-2{margin:.5rem}.-mx-1{margin-left:-.25rem;margin-right:-.25rem}.-mx-2{margin-left:-.5rem;margin-right:-.5rem}.mx-1{margin-left:.25rem;margin-right:.25rem}.mx-auto{margin-left:auto;margin-right:auto}.my-1{margin-top:.25rem;margin-bottom:.25rem}.my-auto{margin-top:auto;margin-bottom:auto}.-mr-1{margin-right:-.25rem}.mb-1{margin-bottom:.25rem}.mb-1\\.5{margin-bottom:.375rem}.mb-2{margin-bottom:.5rem}.mb-2\\.5{margin-bottom:.625rem}.mb-3{margin-bottom:.75rem}.mb-4{margin-bottom:1rem}.mb-6{margin-bottom:1.5rem}.ml-1\\.5{margin-left:.375rem}.ml-2{margin-left:.5rem}.ml-3{margin-left:.75rem}.ml-auto{margin-left:auto}.mr-1{margin-right:.25rem}.mr-1\\.5{margin-right:.375rem}.mt-0\\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-1\\.5{margin-top:.375rem}.mt-2{margin-top:.5rem}.mt-4{margin-top:1rem}.mt-6{margin-top:1.5rem}.line-clamp-2{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.block{display:block}.inline-block{display:inline-block}.inline{display:inline}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-1\\.5{height:.375rem}.h-10{height:2.5rem}.h-12{height:3rem}.h-2{height:.5rem}.h-2\\.5{height:.625rem}.h-3{height:.75rem}.h-3\\.5{height:.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-7{height:1.75rem}.h-8{height:2rem}.h-9{height:2.25rem}.h-\\[92vh\\]{height:92vh}.h-full{height:100%}.h-px{height:1px}.max-h-64{max-height:16rem}.max-h-\\[50vh\\]{max-height:50vh}.max-h-\\[88vh\\]{max-height:88vh}.max-h-\\[96vh\\]{max-height:96vh}.max-h-\\[calc\\(100dvh-1\\.5rem\\)\\]{max-height:calc(100dvh - 1.5rem)}.max-h-\\[calc\\(100vh-1\\.5rem\\)\\]{max-height:calc(100vh - 1.5rem)}.max-h-none{max-height:none}.min-h-0{min-height:0px}.min-h-5{min-height:1.25rem}.min-h-\\[260px\\]{min-height:260px}.min-h-\\[380px\\]{min-height:380px}.min-h-full{min-height:100%}.min-h-screen{min-height:100vh}.w-1\\.5{width:.375rem}.w-10{width:2.5rem}.w-12{width:3rem}.w-2{width:.5rem}.w-2\\.5{width:.625rem}.w-3{width:.75rem}.w-3\\.5{width:.875rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-56{width:14rem}.w-6{width:1.5rem}.w-7{width:1.75rem}.w-8{width:2rem}.w-9{width:2.25rem}.w-\\[96vw\\]{width:96vw}.w-auto{width:auto}.w-full{width:100%}.w-px{width:1px}.min-w-0{min-width:0px}.min-w-\\[140px\\]{min-width:140px}.min-w-\\[220px\\]{min-width:220px}.min-w-\\[8rem\\]{min-width:8rem}.max-w-2xl{max-width:42rem}.max-w-4xl{max-width:56rem}.max-w-6xl{max-width:72rem}.max-w-\\[200px\\]{max-width:200px}.max-w-\\[70\\%\\]{max-width:70%}.max-w-\\[96vw\\]{max-width:96vw}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-y-1\\/2{--tw-translate-y: -50%;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-x-0\\.5{--tw-translate-x: .125rem;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-x-3\\.5{--tw-translate-x: .875rem;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.rotate-180{--tw-rotate: 180deg;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.scale-100{--tw-scale-x: 1;--tw-scale-y: 1;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.scale-50{--tw-scale-x: .5;--tw-scale-y: .5;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes ping{75%,to{transform:scale(2);opacity:0}}.animate-ping{animation:ping 1s cubic-bezier(0,0,.2,1) infinite}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite}@keyframes spin{to{transform:rotate(360deg)}}.animate-spin{animation:spin 1s linear infinite}.cursor-help{cursor:help}.cursor-not-allowed{cursor:not-allowed}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;-moz-user-select:none;user-select:none}.select-text{-webkit-user-select:text;-moz-user-select:text;user-select:text}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-col-reverse{flex-direction:column-reverse}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.items-baseline{align-items:baseline}.items-stretch{align-items:stretch}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-3\\.5{gap:.875rem}.gap-x-4{-moz-column-gap:1rem;column-gap:1rem}.gap-y-1{row-gap:.25rem}.space-y-0\\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(.125rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.125rem * var(--tw-space-y-reverse))}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem * var(--tw-space-y-reverse))}.space-y-1\\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem * var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem * var(--tw-space-y-reverse))}.space-y-2\\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem * var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem * var(--tw-space-y-reverse))}.space-y-3\\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.875rem * var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-6>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(1.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem * var(--tw-space-y-reverse))}.self-start{align-self:flex-start}.self-end{align-self:flex-end}.self-center{align-self:center}.overflow-auto{overflow:auto}.overflow-hidden{overflow:hidden}.overflow-visible{overflow:visible}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.overflow-x-hidden{overflow-x:hidden}.overscroll-contain{overscroll-behavior:contain}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}.whitespace-pre{white-space:pre}.whitespace-pre-wrap{white-space:pre-wrap}.break-words{overflow-wrap:break-word}.break-all{word-break:break-all}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:var(--radius)}.rounded-md{border-radius:calc(var(--radius) - 2px)}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-amber-500{--tw-border-opacity: 1;border-color:rgb(245 158 11 / var(--tw-border-opacity, 1))}.border-amber-500\\/20{border-color:#f59e0b33}.border-amber-500\\/25{border-color:#f59e0b40}.border-amber-500\\/30{border-color:#f59e0b4d}.border-amber-500\\/40{border-color:#f59e0b66}.border-amber-500\\/50{border-color:#f59e0b80}.border-border{border-color:var(--ha-card-border)}.border-cyan-500\\/30{border-color:#06b6d44d}.border-cyan-500\\/40{border-color:#06b6d466}.border-emerald-500\\/20{border-color:#10b98133}.border-emerald-500\\/25{border-color:#10b98140}.border-emerald-500\\/30{border-color:#10b9814d}.border-emerald-500\\/40{border-color:#10b98166}.border-fuchsia-500\\/25{border-color:#d946ef40}.border-fuchsia-500\\/30{border-color:#d946ef4d}.border-ha-border{border-color:var(--ha-card-border)}.border-ha-primary{border-color:var(--ha-primary)}.border-indigo-500\\/30{border-color:#6366f14d}.border-purple-500\\/20{border-color:#a855f733}.border-purple-500\\/40{border-color:#a855f766}.border-rose-500\\/20{border-color:#f43f5e33}.border-rose-500\\/30{border-color:#f43f5e4d}.border-rose-500\\/40{border-color:#f43f5e66}.border-rose-900\\/50{border-color:#88133780}.border-sky-500\\/25{border-color:#0ea5e940}.border-sky-500\\/30{border-color:#0ea5e94d}.border-sky-500\\/40{border-color:#0ea5e966}.border-slate-700{--tw-border-opacity: 1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.border-slate-800{--tw-border-opacity: 1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.border-transparent{border-color:transparent}.border-violet-500\\/30{border-color:#8b5cf64d}.border-white\\/\\[0\\.04\\]{border-color:#ffffff0a}.border-white\\/\\[0\\.05\\]{border-color:#ffffff0d}.border-white\\/\\[0\\.06\\]{border-color:#ffffff0f}.border-white\\/\\[0\\.08\\]{border-color:#ffffff14}.bg-\\[\\#070a11\\]{--tw-bg-opacity: 1;background-color:rgb(7 10 17 / var(--tw-bg-opacity, 1))}.bg-amber-400{--tw-bg-opacity: 1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.bg-amber-500{--tw-bg-opacity: 1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.bg-amber-500\\/10{background-color:#f59e0b1a}.bg-amber-500\\/15{background-color:#f59e0b26}.bg-amber-500\\/20{background-color:#f59e0b33}.bg-amber-600{--tw-bg-opacity: 1;background-color:rgb(217 119 6 / var(--tw-bg-opacity, 1))}.bg-amber-950\\/40{background-color:#451a0366}.bg-black\\/80{background-color:#000c}.bg-card{background-color:var(--ha-card)}.bg-cyan-500\\/10{background-color:#06b6d41a}.bg-cyan-500\\/20{background-color:#06b6d433}.bg-destructive{background-color:var(--ha-error)}.bg-emerald-400{--tw-bg-opacity: 1;background-color:rgb(52 211 153 / var(--tw-bg-opacity, 1))}.bg-emerald-500{--tw-bg-opacity: 1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.bg-emerald-500\\/10{background-color:#10b9811a}.bg-emerald-500\\/15{background-color:#10b98126}.bg-emerald-600{--tw-bg-opacity: 1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-fuchsia-500\\/10{background-color:#d946ef1a}.bg-fuchsia-500\\/15{background-color:#d946ef26}.bg-ha-bg{background-color:var(--ha-bg)}.bg-ha-border{background-color:var(--ha-card-border)}.bg-ha-card{background-color:var(--ha-card)}.bg-ha-card-subtle{background-color:var(--ha-card-subtle)}.bg-ha-muted{background-color:var(--ha-text-secondary)}.bg-ha-primary{background-color:var(--ha-primary)}.bg-indigo-500\\/10{background-color:#6366f11a}.bg-primary{background-color:var(--ha-primary)}.bg-purple-500\\/10{background-color:#a855f71a}.bg-purple-500\\/20{background-color:#a855f733}.bg-rose-400{--tw-bg-opacity: 1;background-color:rgb(251 113 133 / var(--tw-bg-opacity, 1))}.bg-rose-500{--tw-bg-opacity: 1;background-color:rgb(244 63 94 / var(--tw-bg-opacity, 1))}.bg-rose-500\\/10{background-color:#f43f5e1a}.bg-rose-500\\/15{background-color:#f43f5e26}.bg-rose-500\\/20{background-color:#f43f5e33}.bg-rose-600{--tw-bg-opacity: 1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.bg-rose-600\\/20{background-color:#e11d4833}.bg-rose-950\\/40{background-color:#4c051966}.bg-rose-950\\/60{background-color:#4c051999}.bg-secondary{background-color:var(--ha-card-subtle)}.bg-sky-400{--tw-bg-opacity: 1;background-color:rgb(56 189 248 / var(--tw-bg-opacity, 1))}.bg-sky-500{--tw-bg-opacity: 1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}.bg-sky-500\\/10{background-color:#0ea5e91a}.bg-sky-500\\/15{background-color:#0ea5e926}.bg-sky-600{--tw-bg-opacity: 1;background-color:rgb(2 132 199 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity: 1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity: 1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-950{--tw-bg-opacity: 1;background-color:rgb(2 6 23 / var(--tw-bg-opacity, 1))}.bg-teal-500\\/10{background-color:#14b8a61a}.bg-transparent{background-color:transparent}.bg-violet-500\\/10{background-color:#8b5cf61a}.bg-white{--tw-bg-opacity: 1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\\/20{background-color:#fff3}.bg-gradient-to-br{background-image:linear-gradient(to bottom right,var(--tw-gradient-stops))}.from-amber-500\\/10{--tw-gradient-from: rgb(245 158 11 / .1) var(--tw-gradient-from-position);--tw-gradient-to: rgb(245 158 11 / 0) var(--tw-gradient-to-position);--tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to)}.via-ha-card{--tw-gradient-to: rgb(255 255 255 / 0) var(--tw-gradient-to-position);--tw-gradient-stops: var(--tw-gradient-from), var(--ha-card) var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-ha-card{--tw-gradient-to: var(--ha-card) var(--tw-gradient-to-position)}.stroke-\\[3\\]{stroke-width:3}.p-0{padding:0}.p-0\\.5{padding:.125rem}.p-1{padding:.25rem}.p-1\\.5{padding:.375rem}.p-2{padding:.5rem}.p-2\\.5{padding:.625rem}.p-3{padding:.75rem}.p-3\\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-8{padding:2rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\\.5{padding-left:.375rem;padding-right:.375rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-8{padding-left:2rem;padding-right:2rem}.py-0\\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\\.5{padding-top:.375rem;padding-bottom:.375rem}.py-12{padding-top:3rem;padding-bottom:3rem}.py-16{padding-top:4rem;padding-bottom:4rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-3\\.5{padding-top:.875rem;padding-bottom:.875rem}.pb-1{padding-bottom:.25rem}.pb-2{padding-bottom:.5rem}.pb-24{padding-bottom:6rem}.pb-3{padding-bottom:.75rem}.pl-10{padding-left:2.5rem}.pl-3{padding-left:.75rem}.pl-7{padding-left:1.75rem}.pr-1{padding-right:.25rem}.pr-3{padding-right:.75rem}.pr-3\\.5{padding-right:.875rem}.pr-6{padding-right:1.5rem}.pr-8{padding-right:2rem}.pt-0{padding-top:0}.pt-0\\.5{padding-top:.125rem}.pt-1{padding-top:.25rem}.pt-2{padding-top:.5rem}.pt-3{padding-top:.75rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.font-sans{font-family:ui-sans-serif,system-ui,sans-serif,"Apple Color Emoji","Segoe UI Emoji",Segoe UI Symbol,"Noto Color Emoji"}.text-\\[10px\\]{font-size:10px}.text-\\[11\\.5px\\]{font-size:11.5px}.text-\\[11px\\]{font-size:11px}.text-\\[9px\\]{font-size:9px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.capitalize{text-transform:capitalize}.italic{font-style:italic}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-.025em}.tracking-wide{letter-spacing:.025em}.tracking-wider{letter-spacing:.05em}.tracking-widest{letter-spacing:.1em}.text-amber-100{--tw-text-opacity: 1;color:rgb(254 243 199 / var(--tw-text-opacity, 1))}.text-amber-200{--tw-text-opacity: 1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-amber-300{--tw-text-opacity: 1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-amber-300\\/80{color:#fcd34dcc}.text-amber-400{--tw-text-opacity: 1;color:rgb(251 191 36 / var(--tw-text-opacity, 1))}.text-card-foreground{color:var(--ha-text-primary)}.text-cyan-300{--tw-text-opacity: 1;color:rgb(103 232 249 / var(--tw-text-opacity, 1))}.text-cyan-400{--tw-text-opacity: 1;color:rgb(34 211 238 / var(--tw-text-opacity, 1))}.text-destructive-foreground{--tw-text-opacity: 1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-emerald-200{--tw-text-opacity: 1;color:rgb(167 243 208 / var(--tw-text-opacity, 1))}.text-emerald-300{--tw-text-opacity: 1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.text-emerald-300\\/80{color:#6ee7b7cc}.text-emerald-400{--tw-text-opacity: 1;color:rgb(52 211 153 / var(--tw-text-opacity, 1))}.text-emerald-400\\/90{color:#34d399e6}.text-foreground{color:var(--ha-text-primary)}.text-fuchsia-300{--tw-text-opacity: 1;color:rgb(240 171 252 / var(--tw-text-opacity, 1))}.text-fuchsia-400{--tw-text-opacity: 1;color:rgb(232 121 249 / var(--tw-text-opacity, 1))}.text-fuchsia-400\\/80{color:#e879f9cc}.text-ha-muted{color:var(--ha-text-secondary)}.text-ha-primary{color:var(--ha-primary)}.text-ha-text{color:var(--ha-text-primary)}.text-indigo-300{--tw-text-opacity: 1;color:rgb(165 180 252 / var(--tw-text-opacity, 1))}.text-muted-foreground{color:var(--ha-text-secondary)}.text-primary{color:var(--ha-primary)}.text-primary-foreground{--tw-text-opacity: 1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-purple-300{--tw-text-opacity: 1;color:rgb(216 180 254 / var(--tw-text-opacity, 1))}.text-purple-400{--tw-text-opacity: 1;color:rgb(192 132 252 / var(--tw-text-opacity, 1))}.text-rose-100{--tw-text-opacity: 1;color:rgb(255 228 230 / var(--tw-text-opacity, 1))}.text-rose-200{--tw-text-opacity: 1;color:rgb(254 205 211 / var(--tw-text-opacity, 1))}.text-rose-300{--tw-text-opacity: 1;color:rgb(253 164 175 / var(--tw-text-opacity, 1))}.text-rose-300\\/80{color:#fda4afcc}.text-rose-300\\/90{color:#fda4afe6}.text-rose-400{--tw-text-opacity: 1;color:rgb(251 113 133 / var(--tw-text-opacity, 1))}.text-rose-400\\/60{color:#fb718599}.text-rose-500{--tw-text-opacity: 1;color:rgb(244 63 94 / var(--tw-text-opacity, 1))}.text-secondary-foreground{color:var(--ha-text-primary)}.text-sky-300{--tw-text-opacity: 1;color:rgb(125 211 252 / var(--tw-text-opacity, 1))}.text-sky-400{--tw-text-opacity: 1;color:rgb(56 189 248 / var(--tw-text-opacity, 1))}.text-slate-100{--tw-text-opacity: 1;color:rgb(241 245 249 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity: 1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity: 1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity: 1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity: 1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-teal-400{--tw-text-opacity: 1;color:rgb(45 212 191 / var(--tw-text-opacity, 1))}.text-transparent{color:transparent}.text-violet-300{--tw-text-opacity: 1;color:rgb(196 181 253 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity: 1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.underline{text-decoration-line:underline}.underline-offset-2{text-underline-offset:2px}.underline-offset-4{text-underline-offset:4px}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.opacity-0{opacity:0}.opacity-100{opacity:1}.opacity-50{opacity:.5}.opacity-60{opacity:.6}.opacity-75{opacity:.75}.opacity-90{opacity:.9}.shadow{--tw-shadow: 0 1px 3px 0 rgb(0 0 0 / .1), 0 1px 2px -1px rgb(0 0 0 / .1);--tw-shadow-colored: 0 1px 3px 0 var(--tw-shadow-color), 0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000),var(--tw-ring-shadow, 0 0 #0000),var(--tw-shadow)}.shadow-2xl{--tw-shadow: 0 25px 50px -12px rgb(0 0 0 / .25);--tw-shadow-colored: 0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000),var(--tw-ring-shadow, 0 0 #0000),var(--tw-shadow)}.shadow-inner{--tw-shadow: inset 0 2px 4px 0 rgb(0 0 0 / .05);--tw-shadow-colored: inset 0 2px 4px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000),var(--tw-ring-shadow, 0 0 #0000),var(--tw-shadow)}.shadow-sm{--tw-shadow: 0 1px 2px 0 rgb(0 0 0 / .05);--tw-shadow-colored: 0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000),var(--tw-ring-shadow, 0 0 #0000),var(--tw-shadow)}.shadow-xl{--tw-shadow: 0 20px 25px -5px rgb(0 0 0 / .1), 0 8px 10px -6px rgb(0 0 0 / .1);--tw-shadow-colored: 0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000),var(--tw-ring-shadow, 0 0 #0000),var(--tw-shadow)}.shadow-amber-500\\/50{--tw-shadow-color: rgb(245 158 11 / .5);--tw-shadow: var(--tw-shadow-colored)}.shadow-emerald-500\\/50{--tw-shadow-color: rgb(16 185 129 / .5);--tw-shadow: var(--tw-shadow-colored)}.shadow-rose-500\\/50{--tw-shadow-color: rgb(244 63 94 / .5);--tw-shadow: var(--tw-shadow-colored)}.outline-none{outline:2px solid transparent;outline-offset:2px}.outline{outline-style:solid}.ring-0{--tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow, 0 0 #0000)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-md{--tw-backdrop-blur: blur(12px);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-colors{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-100{transition-duration:.1s}.duration-150{transition-duration:.15s}.duration-200{transition-duration:.2s}.duration-300{transition-duration:.3s}.ease-in-out{transition-timing-function:cubic-bezier(.4,0,.2,1)}.ease-out{transition-timing-function:cubic-bezier(0,0,.2,1)}@keyframes enter{0%{opacity:var(--tw-enter-opacity, 1);transform:translate3d(var(--tw-enter-translate-x, 0),var(--tw-enter-translate-y, 0),0) scale3d(var(--tw-enter-scale, 1),var(--tw-enter-scale, 1),var(--tw-enter-scale, 1)) rotate(var(--tw-enter-rotate, 0))}}@keyframes exit{to{opacity:var(--tw-exit-opacity, 1);transform:translate3d(var(--tw-exit-translate-x, 0),var(--tw-exit-translate-y, 0),0) scale3d(var(--tw-exit-scale, 1),var(--tw-exit-scale, 1),var(--tw-exit-scale, 1)) rotate(var(--tw-exit-rotate, 0))}}.animate-in{animation-name:enter;animation-duration:.15s;--tw-enter-opacity: initial;--tw-enter-scale: initial;--tw-enter-rotate: initial;--tw-enter-translate-x: initial;--tw-enter-translate-y: initial}.fade-in{--tw-enter-opacity: 0}.fade-in-50{--tw-enter-opacity: .5}.zoom-in-95{--tw-enter-scale: .95}.duration-100{animation-duration:.1s}.duration-150{animation-duration:.15s}.duration-200{animation-duration:.2s}.duration-300{animation-duration:.3s}.ease-in-out{animation-timing-function:cubic-bezier(.4,0,.2,1)}.ease-out{animation-timing-function:cubic-bezier(0,0,.2,1)}.running{animation-play-state:running}.paused{animation-play-state:paused}:host{display:block;box-sizing:border-box}:host(openhvac-panel){display:flex;flex-direction:column;width:100%;height:100%;height:100dvh;overflow:hidden;box-sizing:border-box}:host(openhvac-card){display:block;width:100%;box-sizing:border-box}:host,:root,.ha-react-app-root,.ha-react-portal-root,.openhvac-scope,#ha-portal-root{--radius: .5rem;--ha-bg: var(--primary-background-color, #0b0f19);--ha-card: var(--card-background-color, var(--ha-card-background, #111827));--ha-card-subtle: var(--secondary-background-color, #1a2234);--ha-card-border: var(--ha-card-border-color, rgba(255, 255, 255, .08));--ha-border-subtle: rgba(255, 255, 255, .04);--ha-primary: var(--primary-color, #0284c7);--ha-text-primary: var(--primary-text-color, #f3f4f6);--ha-text-secondary: var(--secondary-text-color, #9ca3af);--ha-success: var(--success-color, #10b981);--ha-warning: var(--warning-color, #f59e0b);--ha-error: var(--error-color, #ef4444);font-size:14px;line-height:1.5;font-family:var(--ha-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);color:var(--ha-text-primary);background-color:var(--ha-bg)}.ha-react-app-root{width:100%;min-height:100%;box-sizing:border-box}:host(openhvac-panel) .ha-react-app-root{height:100%;display:flex;flex-direction:column;overflow:hidden}*,*:before,*:after{box-sizing:border-box}:host,.ha-react-app-root,main{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent}.font-terminal{font-family:ui-monospace,SFMono-Regular,SF Mono,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:"liga" 0,"calt" 0;letter-spacing:-.01em}::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#fff3;border-radius:4px}::-webkit-scrollbar-thumb:hover{background:#ffffff61}.prose-ha{color:var(--ha-text-primary);line-height:1.6}.prose-ha h1{font-size:.95rem;font-weight:700;color:var(--ha-text-primary);margin-bottom:.5rem}.prose-ha h2{font-size:.85rem;font-weight:700;color:var(--ha-primary);margin-top:.75rem;margin-bottom:.35rem}.prose-ha h3{font-size:.8rem;font-weight:600;color:var(--ha-text-primary);margin-top:.5rem;margin-bottom:.25rem}.prose-ha p{margin-bottom:.5rem;color:var(--ha-text-secondary);font-size:.75rem}.prose-ha ul{list-style-type:disc;padding-left:1.25rem;margin-bottom:.5rem;display:flex;flex-direction:column;gap:.25rem}.prose-ha li{font-size:.75rem;color:var(--ha-text-secondary)}.prose-ha code{padding:.15rem .35rem;border-radius:.25rem;background:var(--ha-card-subtle);color:#f59e0b;font-family:monospace;font-size:.75rem}.prose-ha pre{padding:.75rem;border-radius:.5rem;background:var(--ha-card-subtle);border:1px solid var(--ha-card-border);overflow-x:auto;margin:.5rem 0;font-family:monospace;font-size:.75rem}.prose-ha a{color:var(--ha-primary);text-decoration:underline}.prose-ha strong{color:var(--ha-text-primary);font-weight:600}[data-device-offline=true]{opacity:.52;filter:grayscale(65%);pointer-events:none;-webkit-user-select:none;-moz-user-select:none;user-select:none;cursor:not-allowed;transition:opacity .2s ease,filter .2s ease}[data-device-offline=true] .allow-offline{pointer-events:auto;filter:none;opacity:1;cursor:pointer}.selection\\:bg-sky-500 *::-moz-selection{--tw-bg-opacity: 1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}.selection\\:bg-sky-500 *::selection{--tw-bg-opacity: 1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}.selection\\:bg-sky-500\\/30 *::-moz-selection{background-color:#0ea5e94d}.selection\\:bg-sky-500\\/30 *::selection{background-color:#0ea5e94d}.selection\\:text-white *::-moz-selection{--tw-text-opacity: 1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.selection\\:text-white *::selection{--tw-text-opacity: 1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.selection\\:bg-sky-500::-moz-selection{--tw-bg-opacity: 1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}.selection\\:bg-sky-500::selection{--tw-bg-opacity: 1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}.selection\\:bg-sky-500\\/30::-moz-selection{background-color:#0ea5e94d}.selection\\:bg-sky-500\\/30::selection{background-color:#0ea5e94d}.selection\\:text-white::-moz-selection{--tw-text-opacity: 1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.selection\\:text-white::selection{--tw-text-opacity: 1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\\:border-white\\/\\[0\\.08\\]:hover{border-color:#ffffff14}.hover\\:border-white\\/\\[0\\.12\\]:hover{border-color:#ffffff1f}.hover\\:bg-amber-500:hover{--tw-bg-opacity: 1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.hover\\:bg-amber-500\\/30:hover{background-color:#f59e0b4d}.hover\\:bg-amber-900\\/60:hover{background-color:#78350f99}.hover\\:bg-emerald-500:hover{--tw-bg-opacity: 1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.hover\\:bg-emerald-500\\/20:hover{background-color:#10b98133}.hover\\:bg-ha-border:hover{background-color:var(--ha-card-border)}.hover\\:bg-ha-card-subtle:hover{background-color:var(--ha-card-subtle)}.hover\\:bg-rose-500:hover{--tw-bg-opacity: 1;background-color:rgb(244 63 94 / var(--tw-bg-opacity, 1))}.hover\\:bg-rose-500\\/30:hover{background-color:#f43f5e4d}.hover\\:bg-rose-600\\/40:hover{background-color:#e11d4866}.hover\\:bg-rose-900\\/60:hover{background-color:#88133799}.hover\\:bg-sky-500:hover{--tw-bg-opacity: 1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}.hover\\:bg-slate-700:hover{--tw-bg-opacity: 1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.hover\\:bg-white\\/\\[0\\.02\\]:hover{background-color:#ffffff05}.hover\\:bg-white\\/\\[0\\.04\\]:hover{background-color:#ffffff0a}.hover\\:bg-white\\/\\[0\\.06\\]:hover{background-color:#ffffff0f}.hover\\:text-cyan-400:hover{--tw-text-opacity: 1;color:rgb(34 211 238 / var(--tw-text-opacity, 1))}.hover\\:text-emerald-100:hover{--tw-text-opacity: 1;color:rgb(209 250 229 / var(--tw-text-opacity, 1))}.hover\\:text-ha-text:hover{color:var(--ha-text-primary)}.hover\\:text-purple-400:hover{--tw-text-opacity: 1;color:rgb(192 132 252 / var(--tw-text-opacity, 1))}.hover\\:text-rose-400:hover{--tw-text-opacity: 1;color:rgb(251 113 133 / var(--tw-text-opacity, 1))}.hover\\:text-sky-300:hover{--tw-text-opacity: 1;color:rgb(125 211 252 / var(--tw-text-opacity, 1))}.hover\\:text-white:hover{--tw-text-opacity: 1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\\:underline:hover{text-decoration-line:underline}.hover\\:opacity-90:hover{opacity:.9}.focus\\:border-ha-primary:focus{border-color:var(--ha-primary)}.focus\\:border-sky-500\\/50:focus{border-color:#0ea5e980}.focus\\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\\:ring-1:focus{--tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow, 0 0 #0000)}.focus\\:ring-2:focus{--tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow, 0 0 #0000)}.focus\\:ring-ha-primary:focus{--tw-ring-color: var(--ha-primary)}.focus\\:ring-ring:focus{--tw-ring-color: var(--ha-primary)}.focus\\:ring-sky-500:focus{--tw-ring-opacity: 1;--tw-ring-color: rgb(14 165 233 / var(--tw-ring-opacity, 1))}.focus\\:ring-offset-2:focus{--tw-ring-offset-width: 2px}.focus-visible\\:outline-none:focus-visible{outline:2px solid transparent;outline-offset:2px}.focus-visible\\:ring-1:focus-visible{--tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow, 0 0 #0000)}.focus-visible\\:ring-2:focus-visible{--tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow, 0 0 #0000)}.focus-visible\\:ring-ha-primary:focus-visible{--tw-ring-color: var(--ha-primary)}.focus-visible\\:ring-ring:focus-visible{--tw-ring-color: var(--ha-primary)}.focus-visible\\:ring-offset-1:focus-visible{--tw-ring-offset-width: 1px}.focus-visible\\:ring-offset-ha-card:focus-visible{--tw-ring-offset-color: var(--ha-card)}.active\\:bg-rose-500\\/40:active{background-color:#f43f5e66}.disabled\\:pointer-events-none:disabled{pointer-events:none}.disabled\\:cursor-not-allowed:disabled{cursor:not-allowed}.disabled\\:opacity-50:disabled{opacity:.5}@media(min-width:640px){.sm\\:right-4{right:1rem}.sm\\:top-4{top:1rem}.sm\\:col-span-1{grid-column:span 1 / span 1}.sm\\:col-span-3{grid-column:span 3 / span 3}.sm\\:mt-0{margin-top:0}.sm\\:line-clamp-none{overflow:visible;display:block;-webkit-box-orient:horizontal;-webkit-line-clamp:none}.sm\\:block{display:block}.sm\\:inline{display:inline}.sm\\:flex{display:flex}.sm\\:inline-flex{display:inline-flex}.sm\\:hidden{display:none}.sm\\:h-10{height:2.5rem}.sm\\:h-11{height:2.75rem}.sm\\:h-3\\.5{height:.875rem}.sm\\:h-6{height:1.5rem}.sm\\:h-8{height:2rem}.sm\\:h-9{height:2.25rem}.sm\\:h-\\[94vh\\]{height:94vh}.sm\\:max-h-\\[56vh\\]{max-height:56vh}.sm\\:max-h-\\[calc\\(100dvh-3rem\\)\\]{max-height:calc(100dvh - 3rem)}.sm\\:max-h-\\[calc\\(100vh-3rem\\)\\]{max-height:calc(100vh - 3rem)}.sm\\:min-h-\\[360px\\]{min-height:360px}.sm\\:w-10{width:2.5rem}.sm\\:w-11{width:2.75rem}.sm\\:w-3\\.5{width:.875rem}.sm\\:w-6{width:1.5rem}.sm\\:w-auto{width:auto}.sm\\:min-w-\\[200px\\]{min-width:200px}.sm\\:max-w-\\[96vw\\]{max-width:96vw}.sm\\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\\:flex-row{flex-direction:row}.sm\\:items-center{align-items:center}.sm\\:justify-end{justify-content:flex-end}.sm\\:gap-1\\.5{gap:.375rem}.sm\\:gap-2{gap:.5rem}.sm\\:gap-2\\.5{gap:.625rem}.sm\\:gap-3{gap:.75rem}.sm\\:gap-3\\.5{gap:.875rem}.sm\\:gap-4{gap:1rem}.sm\\:space-x-2>:not([hidden])~:not([hidden]){--tw-space-x-reverse: 0;margin-right:calc(.5rem * var(--tw-space-x-reverse));margin-left:calc(.5rem * calc(1 - var(--tw-space-x-reverse)))}.sm\\:space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.sm\\:self-auto{align-self:auto}.sm\\:self-center{align-self:center}.sm\\:rounded-xl{border-radius:.75rem}.sm\\:p-2{padding:.5rem}.sm\\:p-3{padding:.75rem}.sm\\:p-4{padding:1rem}.sm\\:p-5{padding:1.25rem}.sm\\:p-6{padding:1.5rem}.sm\\:p-8{padding:2rem}.sm\\:px-2\\.5{padding-left:.625rem;padding-right:.625rem}.sm\\:px-3\\.5{padding-left:.875rem;padding-right:.875rem}.sm\\:px-4{padding-left:1rem;padding-right:1rem}.sm\\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\\:py-1{padding-top:.25rem;padding-bottom:.25rem}.sm\\:py-16{padding-top:4rem;padding-bottom:4rem}.sm\\:py-3\\.5{padding-top:.875rem;padding-bottom:.875rem}.sm\\:pb-0{padding-bottom:0}.sm\\:pb-32{padding-bottom:8rem}.sm\\:pb-4{padding-bottom:1rem}.sm\\:pt-0{padding-top:0}.sm\\:pt-3{padding-top:.75rem}.sm\\:text-left{text-align:left}.sm\\:text-\\[11px\\]{font-size:11px}.sm\\:text-\\[12px\\]{font-size:12px}.sm\\:text-base{font-size:1rem;line-height:1.5rem}.sm\\:text-sm{font-size:.875rem;line-height:1.25rem}.sm\\:text-xl{font-size:1.25rem;line-height:1.75rem}.sm\\:text-xs{font-size:.75rem;line-height:1rem}}@media(min-width:768px){.md\\:inline{display:inline}.md\\:flex{display:flex}.md\\:hidden{display:none}.md\\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.md\\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.md\\:flex-row{flex-direction:row}.md\\:items-center{align-items:center}.md\\:p-6{padding:1.5rem}}@media(min-width:1024px){.lg\\:inline{display:inline}.lg\\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.lg\\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.lg\\:p-8{padding:2rem}.lg\\:px-8{padding-left:2rem;padding-right:2rem}}', mi = Gr({
-  component: di,
-  styles: Da,
+}, Ra = '*,:before,:after{--tw-border-spacing-x: 0;--tw-border-spacing-y: 0;--tw-translate-x: 0;--tw-translate-y: 0;--tw-rotate: 0;--tw-skew-x: 0;--tw-skew-y: 0;--tw-scale-x: 1;--tw-scale-y: 1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness: proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width: 0px;--tw-ring-offset-color: #fff;--tw-ring-color: rgb(59 130 246 / .5);--tw-ring-offset-shadow: 0 0 #0000;--tw-ring-shadow: 0 0 #0000;--tw-shadow: 0 0 #0000;--tw-shadow-colored: 0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x: 0;--tw-border-spacing-y: 0;--tw-translate-x: 0;--tw-translate-y: 0;--tw-rotate: 0;--tw-skew-x: 0;--tw-skew-y: 0;--tw-scale-x: 1;--tw-scale-y: 1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness: proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width: 0px;--tw-ring-offset-color: #fff;--tw-ring-color: rgb(59 130 246 / .5);--tw-ring-offset-shadow: 0 0 #0000;--tw-ring-shadow: 0 0 #0000;--tw-shadow: 0 0 #0000;--tw-shadow-colored: 0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }*,:before,:after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}:before,:after{--tw-content: ""}html,:host{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,"Apple Color Emoji","Segoe UI Emoji",Segoe UI Symbol,"Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,samp,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dl,dd,h1,h2,h3,h4,h5,h6,hr,figure,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}ol,ul,menu{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}button,[role=button]{cursor:pointer}:disabled{cursor:default}img,svg,video,canvas,audio,iframe,embed,object{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.\\!container{width:100%!important}.container{width:100%}@media(min-width:640px){.\\!container{max-width:640px!important}.container{max-width:640px}}@media(min-width:768px){.\\!container{max-width:768px!important}.container{max-width:768px}}@media(min-width:1024px){.\\!container{max-width:1024px!important}.container{max-width:1024px}}@media(min-width:1280px){.\\!container{max-width:1280px!important}.container{max-width:1280px}}@media(min-width:1536px){.\\!container{max-width:1536px!important}.container{max-width:1536px}}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border-width:0}.pointer-events-none{pointer-events:none}.static{position:static}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0}.left-0{left:0}.left-2{left:.5rem}.left-3{left:.75rem}.left-3\\.5{left:.875rem}.right-1\\.5{right:.375rem}.right-2\\.5{right:.625rem}.right-3{right:.75rem}.top-1\\/2{top:50%}.top-3{top:.75rem}.top-full{top:100%}.isolate{isolation:isolate}.z-10{z-index:10}.z-50{z-index:50}.col-span-2{grid-column:span 2 / span 2}.m-0{margin:0}.m-2{margin:.5rem}.-mx-1{margin-left:-.25rem;margin-right:-.25rem}.-mx-2{margin-left:-.5rem;margin-right:-.5rem}.mx-1{margin-left:.25rem;margin-right:.25rem}.mx-auto{margin-left:auto;margin-right:auto}.my-1{margin-top:.25rem;margin-bottom:.25rem}.my-auto{margin-top:auto;margin-bottom:auto}.-mr-1{margin-right:-.25rem}.mb-1{margin-bottom:.25rem}.mb-1\\.5{margin-bottom:.375rem}.mb-2{margin-bottom:.5rem}.mb-2\\.5{margin-bottom:.625rem}.mb-3{margin-bottom:.75rem}.mb-4{margin-bottom:1rem}.mb-6{margin-bottom:1.5rem}.ml-1\\.5{margin-left:.375rem}.ml-2{margin-left:.5rem}.ml-3{margin-left:.75rem}.ml-auto{margin-left:auto}.mr-1{margin-right:.25rem}.mr-1\\.5{margin-right:.375rem}.mt-0\\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-1\\.5{margin-top:.375rem}.mt-2{margin-top:.5rem}.mt-4{margin-top:1rem}.mt-6{margin-top:1.5rem}.line-clamp-2{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.block{display:block}.inline-block{display:inline-block}.inline{display:inline}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-1\\.5{height:.375rem}.h-10{height:2.5rem}.h-12{height:3rem}.h-2{height:.5rem}.h-2\\.5{height:.625rem}.h-3{height:.75rem}.h-3\\.5{height:.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-7{height:1.75rem}.h-8{height:2rem}.h-9{height:2.25rem}.h-\\[92vh\\]{height:92vh}.h-full{height:100%}.h-px{height:1px}.max-h-64{max-height:16rem}.max-h-\\[50vh\\]{max-height:50vh}.max-h-\\[88vh\\]{max-height:88vh}.max-h-\\[96vh\\]{max-height:96vh}.max-h-\\[calc\\(100dvh-1\\.5rem\\)\\]{max-height:calc(100dvh - 1.5rem)}.max-h-\\[calc\\(100vh-1\\.5rem\\)\\]{max-height:calc(100vh - 1.5rem)}.max-h-none{max-height:none}.min-h-0{min-height:0px}.min-h-5{min-height:1.25rem}.min-h-\\[260px\\]{min-height:260px}.min-h-\\[380px\\]{min-height:380px}.min-h-full{min-height:100%}.min-h-screen{min-height:100vh}.w-1\\.5{width:.375rem}.w-10{width:2.5rem}.w-12{width:3rem}.w-2{width:.5rem}.w-2\\.5{width:.625rem}.w-3{width:.75rem}.w-3\\.5{width:.875rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-56{width:14rem}.w-6{width:1.5rem}.w-7{width:1.75rem}.w-8{width:2rem}.w-9{width:2.25rem}.w-\\[96vw\\]{width:96vw}.w-auto{width:auto}.w-full{width:100%}.w-px{width:1px}.min-w-0{min-width:0px}.min-w-\\[140px\\]{min-width:140px}.min-w-\\[220px\\]{min-width:220px}.min-w-\\[8rem\\]{min-width:8rem}.max-w-2xl{max-width:42rem}.max-w-4xl{max-width:56rem}.max-w-6xl{max-width:72rem}.max-w-\\[200px\\]{max-width:200px}.max-w-\\[70\\%\\]{max-width:70%}.max-w-\\[96vw\\]{max-width:96vw}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-y-1\\/2{--tw-translate-y: -50%;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-x-0\\.5{--tw-translate-x: .125rem;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-x-3\\.5{--tw-translate-x: .875rem;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.rotate-180{--tw-rotate: 180deg;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.scale-100{--tw-scale-x: 1;--tw-scale-y: 1;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.scale-50{--tw-scale-x: .5;--tw-scale-y: .5;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skew(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes ping{75%,to{transform:scale(2);opacity:0}}.animate-ping{animation:ping 1s cubic-bezier(0,0,.2,1) infinite}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite}@keyframes spin{to{transform:rotate(360deg)}}.animate-spin{animation:spin 1s linear infinite}.cursor-help{cursor:help}.cursor-not-allowed{cursor:not-allowed}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;-moz-user-select:none;user-select:none}.select-text{-webkit-user-select:text;-moz-user-select:text;user-select:text}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-col-reverse{flex-direction:column-reverse}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.items-baseline{align-items:baseline}.items-stretch{align-items:stretch}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-3\\.5{gap:.875rem}.gap-x-4{-moz-column-gap:1rem;column-gap:1rem}.gap-y-1{row-gap:.25rem}.space-y-0\\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(.125rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.125rem * var(--tw-space-y-reverse))}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem * var(--tw-space-y-reverse))}.space-y-1\\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem * var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem * var(--tw-space-y-reverse))}.space-y-2\\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem * var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem * var(--tw-space-y-reverse))}.space-y-3\\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.875rem * var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-6>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(1.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem * var(--tw-space-y-reverse))}.self-start{align-self:flex-start}.self-end{align-self:flex-end}.self-center{align-self:center}.overflow-auto{overflow:auto}.overflow-hidden{overflow:hidden}.overflow-visible{overflow:visible}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.overflow-x-hidden{overflow-x:hidden}.overscroll-contain{overscroll-behavior:contain}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}.whitespace-pre{white-space:pre}.whitespace-pre-wrap{white-space:pre-wrap}.break-words{overflow-wrap:break-word}.break-all{word-break:break-all}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:var(--radius)}.rounded-md{border-radius:calc(var(--radius) - 2px)}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-amber-500{--tw-border-opacity: 1;border-color:rgb(245 158 11 / var(--tw-border-opacity, 1))}.border-amber-500\\/20{border-color:#f59e0b33}.border-amber-500\\/25{border-color:#f59e0b40}.border-amber-500\\/30{border-color:#f59e0b4d}.border-amber-500\\/40{border-color:#f59e0b66}.border-amber-500\\/50{border-color:#f59e0b80}.border-border{border-color:var(--ha-card-border)}.border-cyan-500\\/30{border-color:#06b6d44d}.border-cyan-500\\/40{border-color:#06b6d466}.border-emerald-500\\/20{border-color:#10b98133}.border-emerald-500\\/25{border-color:#10b98140}.border-emerald-500\\/30{border-color:#10b9814d}.border-emerald-500\\/40{border-color:#10b98166}.border-fuchsia-500\\/25{border-color:#d946ef40}.border-fuchsia-500\\/30{border-color:#d946ef4d}.border-ha-border{border-color:var(--ha-card-border)}.border-ha-primary{border-color:var(--ha-primary)}.border-indigo-500\\/30{border-color:#6366f14d}.border-purple-500\\/20{border-color:#a855f733}.border-purple-500\\/40{border-color:#a855f766}.border-rose-500\\/20{border-color:#f43f5e33}.border-rose-500\\/30{border-color:#f43f5e4d}.border-rose-500\\/40{border-color:#f43f5e66}.border-rose-900\\/50{border-color:#88133780}.border-sky-500\\/25{border-color:#0ea5e940}.border-sky-500\\/30{border-color:#0ea5e94d}.border-sky-500\\/40{border-color:#0ea5e966}.border-slate-700{--tw-border-opacity: 1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.border-slate-800{--tw-border-opacity: 1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.border-transparent{border-color:transparent}.border-violet-500\\/30{border-color:#8b5cf64d}.border-white\\/\\[0\\.04\\]{border-color:#ffffff0a}.border-white\\/\\[0\\.05\\]{border-color:#ffffff0d}.border-white\\/\\[0\\.06\\]{border-color:#ffffff0f}.border-white\\/\\[0\\.08\\]{border-color:#ffffff14}.bg-\\[\\#070a11\\]{--tw-bg-opacity: 1;background-color:rgb(7 10 17 / var(--tw-bg-opacity, 1))}.bg-amber-400{--tw-bg-opacity: 1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.bg-amber-500{--tw-bg-opacity: 1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.bg-amber-500\\/10{background-color:#f59e0b1a}.bg-amber-500\\/15{background-color:#f59e0b26}.bg-amber-500\\/20{background-color:#f59e0b33}.bg-amber-600{--tw-bg-opacity: 1;background-color:rgb(217 119 6 / var(--tw-bg-opacity, 1))}.bg-amber-950\\/40{background-color:#451a0366}.bg-black\\/80{background-color:#000c}.bg-card{background-color:var(--ha-card)}.bg-cyan-500\\/10{background-color:#06b6d41a}.bg-cyan-500\\/20{background-color:#06b6d433}.bg-destructive{background-color:var(--ha-error)}.bg-emerald-400{--tw-bg-opacity: 1;background-color:rgb(52 211 153 / var(--tw-bg-opacity, 1))}.bg-emerald-500{--tw-bg-opacity: 1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.bg-emerald-500\\/10{background-color:#10b9811a}.bg-emerald-500\\/15{background-color:#10b98126}.bg-emerald-600{--tw-bg-opacity: 1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-fuchsia-500\\/10{background-color:#d946ef1a}.bg-fuchsia-500\\/15{background-color:#d946ef26}.bg-ha-bg{background-color:var(--ha-bg)}.bg-ha-border{background-color:var(--ha-card-border)}.bg-ha-card{background-color:var(--ha-card)}.bg-ha-card-subtle{background-color:var(--ha-card-subtle)}.bg-ha-muted{background-color:var(--ha-text-secondary)}.bg-ha-primary{background-color:var(--ha-primary)}.bg-indigo-500\\/10{background-color:#6366f11a}.bg-primary{background-color:var(--ha-primary)}.bg-purple-500\\/10{background-color:#a855f71a}.bg-purple-500\\/20{background-color:#a855f733}.bg-rose-400{--tw-bg-opacity: 1;background-color:rgb(251 113 133 / var(--tw-bg-opacity, 1))}.bg-rose-500{--tw-bg-opacity: 1;background-color:rgb(244 63 94 / var(--tw-bg-opacity, 1))}.bg-rose-500\\/10{background-color:#f43f5e1a}.bg-rose-500\\/15{background-color:#f43f5e26}.bg-rose-500\\/20{background-color:#f43f5e33}.bg-rose-600{--tw-bg-opacity: 1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.bg-rose-600\\/20{background-color:#e11d4833}.bg-rose-950\\/40{background-color:#4c051966}.bg-rose-950\\/60{background-color:#4c051999}.bg-secondary{background-color:var(--ha-card-subtle)}.bg-sky-400{--tw-bg-opacity: 1;background-color:rgb(56 189 248 / var(--tw-bg-opacity, 1))}.bg-sky-500{--tw-bg-opacity: 1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}.bg-sky-500\\/10{background-color:#0ea5e91a}.bg-sky-500\\/15{background-color:#0ea5e926}.bg-sky-600{--tw-bg-opacity: 1;background-color:rgb(2 132 199 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity: 1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity: 1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-950{--tw-bg-opacity: 1;background-color:rgb(2 6 23 / var(--tw-bg-opacity, 1))}.bg-teal-500\\/10{background-color:#14b8a61a}.bg-transparent{background-color:transparent}.bg-violet-500\\/10{background-color:#8b5cf61a}.bg-white{--tw-bg-opacity: 1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\\/20{background-color:#fff3}.bg-gradient-to-br{background-image:linear-gradient(to bottom right,var(--tw-gradient-stops))}.from-amber-500\\/10{--tw-gradient-from: rgb(245 158 11 / .1) var(--tw-gradient-from-position);--tw-gradient-to: rgb(245 158 11 / 0) var(--tw-gradient-to-position);--tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to)}.via-ha-card{--tw-gradient-to: rgb(255 255 255 / 0) var(--tw-gradient-to-position);--tw-gradient-stops: var(--tw-gradient-from), var(--ha-card) var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-ha-card{--tw-gradient-to: var(--ha-card) var(--tw-gradient-to-position)}.stroke-\\[3\\]{stroke-width:3}.p-0{padding:0}.p-0\\.5{padding:.125rem}.p-1{padding:.25rem}.p-1\\.5{padding:.375rem}.p-2{padding:.5rem}.p-2\\.5{padding:.625rem}.p-3{padding:.75rem}.p-3\\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-8{padding:2rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\\.5{padding-left:.375rem;padding-right:.375rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-8{padding-left:2rem;padding-right:2rem}.py-0\\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\\.5{padding-top:.375rem;padding-bottom:.375rem}.py-12{padding-top:3rem;padding-bottom:3rem}.py-16{padding-top:4rem;padding-bottom:4rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-3\\.5{padding-top:.875rem;padding-bottom:.875rem}.pb-1{padding-bottom:.25rem}.pb-2{padding-bottom:.5rem}.pb-24{padding-bottom:6rem}.pb-3{padding-bottom:.75rem}.pl-10{padding-left:2.5rem}.pl-3{padding-left:.75rem}.pl-7{padding-left:1.75rem}.pr-1{padding-right:.25rem}.pr-3{padding-right:.75rem}.pr-3\\.5{padding-right:.875rem}.pr-6{padding-right:1.5rem}.pr-8{padding-right:2rem}.pt-0{padding-top:0}.pt-0\\.5{padding-top:.125rem}.pt-1{padding-top:.25rem}.pt-2{padding-top:.5rem}.pt-3{padding-top:.75rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.font-sans{font-family:ui-sans-serif,system-ui,sans-serif,"Apple Color Emoji","Segoe UI Emoji",Segoe UI Symbol,"Noto Color Emoji"}.text-\\[10px\\]{font-size:10px}.text-\\[11\\.5px\\]{font-size:11.5px}.text-\\[11px\\]{font-size:11px}.text-\\[9px\\]{font-size:9px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.capitalize{text-transform:capitalize}.italic{font-style:italic}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-.025em}.tracking-wide{letter-spacing:.025em}.tracking-wider{letter-spacing:.05em}.tracking-widest{letter-spacing:.1em}.text-amber-100{--tw-text-opacity: 1;color:rgb(254 243 199 / var(--tw-text-opacity, 1))}.text-amber-200{--tw-text-opacity: 1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-amber-300{--tw-text-opacity: 1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-amber-300\\/80{color:#fcd34dcc}.text-amber-400{--tw-text-opacity: 1;color:rgb(251 191 36 / var(--tw-text-opacity, 1))}.text-card-foreground{color:var(--ha-text-primary)}.text-cyan-300{--tw-text-opacity: 1;color:rgb(103 232 249 / var(--tw-text-opacity, 1))}.text-cyan-400{--tw-text-opacity: 1;color:rgb(34 211 238 / var(--tw-text-opacity, 1))}.text-destructive-foreground{--tw-text-opacity: 1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-emerald-200{--tw-text-opacity: 1;color:rgb(167 243 208 / var(--tw-text-opacity, 1))}.text-emerald-300{--tw-text-opacity: 1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.text-emerald-300\\/80{color:#6ee7b7cc}.text-emerald-400{--tw-text-opacity: 1;color:rgb(52 211 153 / var(--tw-text-opacity, 1))}.text-emerald-400\\/90{color:#34d399e6}.text-foreground{color:var(--ha-text-primary)}.text-fuchsia-300{--tw-text-opacity: 1;color:rgb(240 171 252 / var(--tw-text-opacity, 1))}.text-fuchsia-400{--tw-text-opacity: 1;color:rgb(232 121 249 / var(--tw-text-opacity, 1))}.text-fuchsia-400\\/80{color:#e879f9cc}.text-ha-muted{color:var(--ha-text-secondary)}.text-ha-primary{color:var(--ha-primary)}.text-ha-text{color:var(--ha-text-primary)}.text-indigo-300{--tw-text-opacity: 1;color:rgb(165 180 252 / var(--tw-text-opacity, 1))}.text-muted-foreground{color:var(--ha-text-secondary)}.text-primary{color:var(--ha-primary)}.text-primary-foreground{--tw-text-opacity: 1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-purple-300{--tw-text-opacity: 1;color:rgb(216 180 254 / var(--tw-text-opacity, 1))}.text-purple-400{--tw-text-opacity: 1;color:rgb(192 132 252 / var(--tw-text-opacity, 1))}.text-rose-100{--tw-text-opacity: 1;color:rgb(255 228 230 / var(--tw-text-opacity, 1))}.text-rose-200{--tw-text-opacity: 1;color:rgb(254 205 211 / var(--tw-text-opacity, 1))}.text-rose-300{--tw-text-opacity: 1;color:rgb(253 164 175 / var(--tw-text-opacity, 1))}.text-rose-300\\/80{color:#fda4afcc}.text-rose-300\\/90{color:#fda4afe6}.text-rose-400{--tw-text-opacity: 1;color:rgb(251 113 133 / var(--tw-text-opacity, 1))}.text-rose-400\\/60{color:#fb718599}.text-rose-500{--tw-text-opacity: 1;color:rgb(244 63 94 / var(--tw-text-opacity, 1))}.text-secondary-foreground{color:var(--ha-text-primary)}.text-sky-300{--tw-text-opacity: 1;color:rgb(125 211 252 / var(--tw-text-opacity, 1))}.text-sky-400{--tw-text-opacity: 1;color:rgb(56 189 248 / var(--tw-text-opacity, 1))}.text-slate-100{--tw-text-opacity: 1;color:rgb(241 245 249 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity: 1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity: 1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity: 1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity: 1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-teal-400{--tw-text-opacity: 1;color:rgb(45 212 191 / var(--tw-text-opacity, 1))}.text-transparent{color:transparent}.text-violet-300{--tw-text-opacity: 1;color:rgb(196 181 253 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity: 1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.underline{text-decoration-line:underline}.underline-offset-2{text-underline-offset:2px}.underline-offset-4{text-underline-offset:4px}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.opacity-0{opacity:0}.opacity-100{opacity:1}.opacity-50{opacity:.5}.opacity-60{opacity:.6}.opacity-75{opacity:.75}.opacity-90{opacity:.9}.shadow{--tw-shadow: 0 1px 3px 0 rgb(0 0 0 / .1), 0 1px 2px -1px rgb(0 0 0 / .1);--tw-shadow-colored: 0 1px 3px 0 var(--tw-shadow-color), 0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000),var(--tw-ring-shadow, 0 0 #0000),var(--tw-shadow)}.shadow-2xl{--tw-shadow: 0 25px 50px -12px rgb(0 0 0 / .25);--tw-shadow-colored: 0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000),var(--tw-ring-shadow, 0 0 #0000),var(--tw-shadow)}.shadow-inner{--tw-shadow: inset 0 2px 4px 0 rgb(0 0 0 / .05);--tw-shadow-colored: inset 0 2px 4px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000),var(--tw-ring-shadow, 0 0 #0000),var(--tw-shadow)}.shadow-sm{--tw-shadow: 0 1px 2px 0 rgb(0 0 0 / .05);--tw-shadow-colored: 0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000),var(--tw-ring-shadow, 0 0 #0000),var(--tw-shadow)}.shadow-xl{--tw-shadow: 0 20px 25px -5px rgb(0 0 0 / .1), 0 8px 10px -6px rgb(0 0 0 / .1);--tw-shadow-colored: 0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000),var(--tw-ring-shadow, 0 0 #0000),var(--tw-shadow)}.shadow-amber-500\\/50{--tw-shadow-color: rgb(245 158 11 / .5);--tw-shadow: var(--tw-shadow-colored)}.shadow-emerald-500\\/50{--tw-shadow-color: rgb(16 185 129 / .5);--tw-shadow: var(--tw-shadow-colored)}.shadow-rose-500\\/50{--tw-shadow-color: rgb(244 63 94 / .5);--tw-shadow: var(--tw-shadow-colored)}.outline-none{outline:2px solid transparent;outline-offset:2px}.outline{outline-style:solid}.ring-0{--tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow, 0 0 #0000)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-md{--tw-backdrop-blur: blur(12px);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-colors{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-100{transition-duration:.1s}.duration-150{transition-duration:.15s}.duration-200{transition-duration:.2s}.duration-300{transition-duration:.3s}.ease-in-out{transition-timing-function:cubic-bezier(.4,0,.2,1)}.ease-out{transition-timing-function:cubic-bezier(0,0,.2,1)}@keyframes enter{0%{opacity:var(--tw-enter-opacity, 1);transform:translate3d(var(--tw-enter-translate-x, 0),var(--tw-enter-translate-y, 0),0) scale3d(var(--tw-enter-scale, 1),var(--tw-enter-scale, 1),var(--tw-enter-scale, 1)) rotate(var(--tw-enter-rotate, 0))}}@keyframes exit{to{opacity:var(--tw-exit-opacity, 1);transform:translate3d(var(--tw-exit-translate-x, 0),var(--tw-exit-translate-y, 0),0) scale3d(var(--tw-exit-scale, 1),var(--tw-exit-scale, 1),var(--tw-exit-scale, 1)) rotate(var(--tw-exit-rotate, 0))}}.animate-in{animation-name:enter;animation-duration:.15s;--tw-enter-opacity: initial;--tw-enter-scale: initial;--tw-enter-rotate: initial;--tw-enter-translate-x: initial;--tw-enter-translate-y: initial}.fade-in{--tw-enter-opacity: 0}.fade-in-50{--tw-enter-opacity: .5}.zoom-in-95{--tw-enter-scale: .95}.duration-100{animation-duration:.1s}.duration-150{animation-duration:.15s}.duration-200{animation-duration:.2s}.duration-300{animation-duration:.3s}.ease-in-out{animation-timing-function:cubic-bezier(.4,0,.2,1)}.ease-out{animation-timing-function:cubic-bezier(0,0,.2,1)}.running{animation-play-state:running}.paused{animation-play-state:paused}:host{display:block;box-sizing:border-box}:host(openhvac-panel){display:flex;flex-direction:column;width:100%;height:100%;height:100dvh;overflow:hidden;box-sizing:border-box}:host(openhvac-card){display:block;width:100%;box-sizing:border-box}:host,:root,.ha-react-app-root,.ha-react-portal-root,.openhvac-scope,#ha-portal-root{--radius: .5rem;--ha-bg: var(--primary-background-color, #0b0f19);--ha-card: var(--card-background-color, var(--ha-card-background, #111827));--ha-card-subtle: var(--secondary-background-color, #1a2234);--ha-card-border: var(--ha-card-border-color, rgba(255, 255, 255, .08));--ha-border-subtle: rgba(255, 255, 255, .04);--ha-primary: var(--primary-color, #0284c7);--ha-text-primary: var(--primary-text-color, #f3f4f6);--ha-text-secondary: var(--secondary-text-color, #9ca3af);--ha-success: var(--success-color, #10b981);--ha-warning: var(--warning-color, #f59e0b);--ha-error: var(--error-color, #ef4444);font-size:14px;line-height:1.5;font-family:var(--ha-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);color:var(--ha-text-primary);background-color:var(--ha-bg)}.ha-react-app-root{width:100%;min-height:100%;box-sizing:border-box}:host(openhvac-panel) .ha-react-app-root{height:100%;display:flex;flex-direction:column;overflow:hidden}*,*:before,*:after{box-sizing:border-box}:host,.ha-react-app-root,main{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent}.font-terminal{font-family:ui-monospace,SFMono-Regular,SF Mono,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:"liga" 0,"calt" 0;letter-spacing:-.01em}::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#fff3;border-radius:4px}::-webkit-scrollbar-thumb:hover{background:#ffffff61}.prose-ha{color:var(--ha-text-primary);line-height:1.6}.prose-ha h1{font-size:.95rem;font-weight:700;color:var(--ha-text-primary);margin-bottom:.5rem}.prose-ha h2{font-size:.85rem;font-weight:700;color:var(--ha-primary);margin-top:.75rem;margin-bottom:.35rem}.prose-ha h3{font-size:.8rem;font-weight:600;color:var(--ha-text-primary);margin-top:.5rem;margin-bottom:.25rem}.prose-ha p{margin-bottom:.5rem;color:var(--ha-text-secondary);font-size:.75rem}.prose-ha ul{list-style-type:disc;padding-left:1.25rem;margin-bottom:.5rem;display:flex;flex-direction:column;gap:.25rem}.prose-ha li{font-size:.75rem;color:var(--ha-text-secondary)}.prose-ha code{padding:.15rem .35rem;border-radius:.25rem;background:var(--ha-card-subtle);color:#f59e0b;font-family:monospace;font-size:.75rem}.prose-ha pre{padding:.75rem;border-radius:.5rem;background:var(--ha-card-subtle);border:1px solid var(--ha-card-border);overflow-x:auto;margin:.5rem 0;font-family:monospace;font-size:.75rem}.prose-ha a{color:var(--ha-primary);text-decoration:underline}.prose-ha strong{color:var(--ha-text-primary);font-weight:600}[data-device-offline=true]{opacity:.52;filter:grayscale(65%);pointer-events:none;-webkit-user-select:none;-moz-user-select:none;user-select:none;cursor:not-allowed;transition:opacity .2s ease,filter .2s ease}[data-device-offline=true] .allow-offline{pointer-events:auto;filter:none;opacity:1;cursor:pointer}.selection\\:bg-sky-500 *::-moz-selection{--tw-bg-opacity: 1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}.selection\\:bg-sky-500 *::selection{--tw-bg-opacity: 1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}.selection\\:bg-sky-500\\/30 *::-moz-selection{background-color:#0ea5e94d}.selection\\:bg-sky-500\\/30 *::selection{background-color:#0ea5e94d}.selection\\:text-white *::-moz-selection{--tw-text-opacity: 1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.selection\\:text-white *::selection{--tw-text-opacity: 1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.selection\\:bg-sky-500::-moz-selection{--tw-bg-opacity: 1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}.selection\\:bg-sky-500::selection{--tw-bg-opacity: 1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}.selection\\:bg-sky-500\\/30::-moz-selection{background-color:#0ea5e94d}.selection\\:bg-sky-500\\/30::selection{background-color:#0ea5e94d}.selection\\:text-white::-moz-selection{--tw-text-opacity: 1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.selection\\:text-white::selection{--tw-text-opacity: 1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\\:border-white\\/\\[0\\.08\\]:hover{border-color:#ffffff14}.hover\\:border-white\\/\\[0\\.12\\]:hover{border-color:#ffffff1f}.hover\\:bg-amber-500:hover{--tw-bg-opacity: 1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.hover\\:bg-amber-500\\/30:hover{background-color:#f59e0b4d}.hover\\:bg-amber-900\\/60:hover{background-color:#78350f99}.hover\\:bg-emerald-500:hover{--tw-bg-opacity: 1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.hover\\:bg-emerald-500\\/20:hover{background-color:#10b98133}.hover\\:bg-ha-border:hover{background-color:var(--ha-card-border)}.hover\\:bg-ha-card-subtle:hover{background-color:var(--ha-card-subtle)}.hover\\:bg-rose-500:hover{--tw-bg-opacity: 1;background-color:rgb(244 63 94 / var(--tw-bg-opacity, 1))}.hover\\:bg-rose-500\\/30:hover{background-color:#f43f5e4d}.hover\\:bg-rose-600\\/40:hover{background-color:#e11d4866}.hover\\:bg-rose-900\\/60:hover{background-color:#88133799}.hover\\:bg-sky-500:hover{--tw-bg-opacity: 1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}.hover\\:bg-slate-700:hover{--tw-bg-opacity: 1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.hover\\:bg-white\\/\\[0\\.02\\]:hover{background-color:#ffffff05}.hover\\:bg-white\\/\\[0\\.04\\]:hover{background-color:#ffffff0a}.hover\\:bg-white\\/\\[0\\.06\\]:hover{background-color:#ffffff0f}.hover\\:text-cyan-400:hover{--tw-text-opacity: 1;color:rgb(34 211 238 / var(--tw-text-opacity, 1))}.hover\\:text-emerald-100:hover{--tw-text-opacity: 1;color:rgb(209 250 229 / var(--tw-text-opacity, 1))}.hover\\:text-ha-text:hover{color:var(--ha-text-primary)}.hover\\:text-purple-400:hover{--tw-text-opacity: 1;color:rgb(192 132 252 / var(--tw-text-opacity, 1))}.hover\\:text-rose-400:hover{--tw-text-opacity: 1;color:rgb(251 113 133 / var(--tw-text-opacity, 1))}.hover\\:text-sky-300:hover{--tw-text-opacity: 1;color:rgb(125 211 252 / var(--tw-text-opacity, 1))}.hover\\:text-white:hover{--tw-text-opacity: 1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\\:underline:hover{text-decoration-line:underline}.hover\\:opacity-90:hover{opacity:.9}.focus\\:border-ha-primary:focus{border-color:var(--ha-primary)}.focus\\:border-sky-500\\/50:focus{border-color:#0ea5e980}.focus\\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\\:ring-1:focus{--tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow, 0 0 #0000)}.focus\\:ring-2:focus{--tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow, 0 0 #0000)}.focus\\:ring-ha-primary:focus{--tw-ring-color: var(--ha-primary)}.focus\\:ring-ring:focus{--tw-ring-color: var(--ha-primary)}.focus\\:ring-sky-500:focus{--tw-ring-opacity: 1;--tw-ring-color: rgb(14 165 233 / var(--tw-ring-opacity, 1))}.focus\\:ring-offset-2:focus{--tw-ring-offset-width: 2px}.focus-visible\\:outline-none:focus-visible{outline:2px solid transparent;outline-offset:2px}.focus-visible\\:ring-1:focus-visible{--tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow, 0 0 #0000)}.focus-visible\\:ring-2:focus-visible{--tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow, 0 0 #0000)}.focus-visible\\:ring-ha-primary:focus-visible{--tw-ring-color: var(--ha-primary)}.focus-visible\\:ring-ring:focus-visible{--tw-ring-color: var(--ha-primary)}.focus-visible\\:ring-offset-1:focus-visible{--tw-ring-offset-width: 1px}.focus-visible\\:ring-offset-ha-card:focus-visible{--tw-ring-offset-color: var(--ha-card)}.active\\:bg-rose-500\\/40:active{background-color:#f43f5e66}.disabled\\:pointer-events-none:disabled{pointer-events:none}.disabled\\:cursor-not-allowed:disabled{cursor:not-allowed}.disabled\\:opacity-50:disabled{opacity:.5}@media(min-width:640px){.sm\\:right-4{right:1rem}.sm\\:top-4{top:1rem}.sm\\:col-span-1{grid-column:span 1 / span 1}.sm\\:col-span-3{grid-column:span 3 / span 3}.sm\\:mt-0{margin-top:0}.sm\\:line-clamp-none{overflow:visible;display:block;-webkit-box-orient:horizontal;-webkit-line-clamp:none}.sm\\:block{display:block}.sm\\:inline{display:inline}.sm\\:flex{display:flex}.sm\\:inline-flex{display:inline-flex}.sm\\:hidden{display:none}.sm\\:h-10{height:2.5rem}.sm\\:h-11{height:2.75rem}.sm\\:h-3\\.5{height:.875rem}.sm\\:h-6{height:1.5rem}.sm\\:h-8{height:2rem}.sm\\:h-9{height:2.25rem}.sm\\:h-\\[94vh\\]{height:94vh}.sm\\:max-h-\\[56vh\\]{max-height:56vh}.sm\\:max-h-\\[calc\\(100dvh-3rem\\)\\]{max-height:calc(100dvh - 3rem)}.sm\\:max-h-\\[calc\\(100vh-3rem\\)\\]{max-height:calc(100vh - 3rem)}.sm\\:min-h-\\[360px\\]{min-height:360px}.sm\\:w-10{width:2.5rem}.sm\\:w-11{width:2.75rem}.sm\\:w-3\\.5{width:.875rem}.sm\\:w-6{width:1.5rem}.sm\\:w-auto{width:auto}.sm\\:min-w-\\[200px\\]{min-width:200px}.sm\\:max-w-\\[96vw\\]{max-width:96vw}.sm\\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\\:flex-row{flex-direction:row}.sm\\:items-center{align-items:center}.sm\\:justify-end{justify-content:flex-end}.sm\\:gap-1\\.5{gap:.375rem}.sm\\:gap-2{gap:.5rem}.sm\\:gap-2\\.5{gap:.625rem}.sm\\:gap-3{gap:.75rem}.sm\\:gap-3\\.5{gap:.875rem}.sm\\:gap-4{gap:1rem}.sm\\:space-x-2>:not([hidden])~:not([hidden]){--tw-space-x-reverse: 0;margin-right:calc(.5rem * var(--tw-space-x-reverse));margin-left:calc(.5rem * calc(1 - var(--tw-space-x-reverse)))}.sm\\:space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse: 0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.sm\\:self-auto{align-self:auto}.sm\\:self-center{align-self:center}.sm\\:rounded-xl{border-radius:.75rem}.sm\\:p-2{padding:.5rem}.sm\\:p-3{padding:.75rem}.sm\\:p-4{padding:1rem}.sm\\:p-5{padding:1.25rem}.sm\\:p-6{padding:1.5rem}.sm\\:p-8{padding:2rem}.sm\\:px-2\\.5{padding-left:.625rem;padding-right:.625rem}.sm\\:px-3\\.5{padding-left:.875rem;padding-right:.875rem}.sm\\:px-4{padding-left:1rem;padding-right:1rem}.sm\\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\\:py-1{padding-top:.25rem;padding-bottom:.25rem}.sm\\:py-16{padding-top:4rem;padding-bottom:4rem}.sm\\:py-3\\.5{padding-top:.875rem;padding-bottom:.875rem}.sm\\:pb-0{padding-bottom:0}.sm\\:pb-32{padding-bottom:8rem}.sm\\:pb-4{padding-bottom:1rem}.sm\\:pt-0{padding-top:0}.sm\\:pt-3{padding-top:.75rem}.sm\\:text-left{text-align:left}.sm\\:text-\\[11px\\]{font-size:11px}.sm\\:text-\\[12px\\]{font-size:12px}.sm\\:text-base{font-size:1rem;line-height:1.5rem}.sm\\:text-sm{font-size:.875rem;line-height:1.25rem}.sm\\:text-xl{font-size:1.25rem;line-height:1.75rem}.sm\\:text-xs{font-size:.75rem;line-height:1rem}}@media(min-width:768px){.md\\:inline{display:inline}.md\\:flex{display:flex}.md\\:hidden{display:none}.md\\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.md\\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.md\\:flex-row{flex-direction:row}.md\\:items-center{align-items:center}.md\\:p-6{padding:1.5rem}}@media(min-width:1024px){.lg\\:inline{display:inline}.lg\\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.lg\\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.lg\\:p-8{padding:2rem}.lg\\:px-8{padding-left:2rem;padding-right:2rem}}', ui = Yr({
+  component: mi,
+  styles: Ra,
   onHassChange: (e) => w.getState().setHass(e)
 });
-function ui(e, r = [], a, n = {}) {
+function hi(e, t = [], a, n = {}) {
   return te(() => {
     let o;
-    if (r.length > 0) {
+    if (t.length > 0) {
       if (e?.mac) {
         const $ = e.mac.replace(/[:-]/g, "").toLowerCase();
-        o = r.find((H) => H.clean_mac.toLowerCase() === $);
+        o = t.find((H) => H.clean_mac.toLowerCase() === $);
       }
       if (!o && e?.entity) {
         const $ = e.entity;
-        o = r.find(
+        o = t.find(
           (H) => H.entry_id === $ || $.includes(H.clean_mac)
         );
       }
-      o || (o = r[0]);
+      o || (o = t[0]);
     }
     let s = e?.entity;
     if (!s && o && (s = o.node_id), !s && a?.states) {
@@ -7072,11 +7095,11 @@ function ui(e, r = [], a, n = {}) {
       subtitleParts: L,
       probeTargetId: M
     };
-  }, [e?.title, e?.mac, e?.entity, r, a?.states, n]);
+  }, [e?.title, e?.mac, e?.entity, t, a?.states, n]);
 }
-const hi = ({
+const pi = ({
   hass: e,
-  config: r
+  config: t
 }) => {
   const a = w((P) => P.hass), n = w((P) => P.selectedBrands), o = w((P) => P.selectedVersions), s = w((P) => P.submitting), i = w((P) => P.errors), l = w((P) => P.subscribeFleet), c = w((P) => P.setSelectedBrand), d = w((P) => P.setSelectedVersion), m = w((P) => P.fleetNodes), h = w((P) => P.flashNode), p = w((P) => P.flashEntity), u = w((P) => P.focusNode), f = w((P) => P.probeNode), b = w((P) => P.dismissRollbackAlert), [v, _] = D(!1), y = e || a, {
     nodeKey: g,
@@ -7097,11 +7120,11 @@ const hi = ({
     deviceTitle: le,
     subtitleParts: ye,
     probeTargetId: he
-  } = ui(r, m, y, s);
+  } = hi(t, m, y, s);
   if (X(() => {
     let P;
-    return l().then((Ea) => {
-      P = Ea;
+    return l().then((Oa) => {
+      P = Oa;
     }), () => {
       P && P();
     };
@@ -7132,48 +7155,48 @@ const hi = ({
     c,
     d
   ]), !y)
-    return /* @__PURE__ */ t("div", { className: "p-4 text-xs text-ha-muted", children: "Connecting to Home Assistant..." });
+    return /* @__PURE__ */ r("div", { className: "p-4 text-xs text-ha-muted", children: "Connecting to Home Assistant..." });
   if (!x && !J)
-    return /* @__PURE__ */ t("div", { className: "p-4 text-xs text-ha-muted", children: "Searching for OpenHVAC controllers..." });
-  const ee = n[g] ?? (M || ""), Ue = o[g] ?? (H || $ || ""), Ra = !!s[g], Va = i[g], za = () => {
+    return /* @__PURE__ */ r("div", { className: "p-4 text-xs text-ha-muted", children: "Searching for OpenHVAC controllers..." });
+  const ee = n[g] ?? (M || ""), Ue = o[g] ?? (H || $ || ""), Va = !!s[g], za = i[g], Pa = () => {
     x ? h(x) : J && p(J, ee, Ue || "");
-  }, { hasUpdate: qe } = Lt($, H), {
-    showNotice: qt,
-    countdown: Pa,
-    dismissNotice: Ha
-  } = Ut(F?.ota_state, F?.status_message, 5), Ba = !!(F?.has_rollback_alert || F?.rollback_alert?.active), ct = F?.rollback_alert || {};
-  return /* @__PURE__ */ t(Ee, { padding: "default", className: "space-y-4 select-none overflow-hidden", children: [
-    /* @__PURE__ */ t(
-      us,
+  }, { hasUpdate: qe } = Dt($, H), {
+    showNotice: Wt,
+    countdown: Ha,
+    dismissNotice: Ba
+  } = qt(F?.ota_state, F?.status_message, 5), Ea = !!(F?.has_rollback_alert || F?.rollback_alert?.active), ct = F?.rollback_alert || {};
+  return /* @__PURE__ */ r(Ee, { padding: "default", className: "space-y-4 select-none overflow-hidden", children: [
+    /* @__PURE__ */ r(
+      hs,
       {
-        icon: /* @__PURE__ */ t("div", { className: "h-8 w-8 rounded-lg bg-ha-card-subtle border border-ha-border flex items-center justify-center p-1.5 shrink-0 shadow-inner", children: /* @__PURE__ */ t(La, { className: "h-4 w-auto" }) }),
+        icon: /* @__PURE__ */ r("div", { className: "h-8 w-8 rounded-lg bg-ha-card-subtle border border-ha-border flex items-center justify-center p-1.5 shrink-0 shadow-inner", children: /* @__PURE__ */ r(Da, { className: "h-4 w-auto" }) }),
         title: le,
         subtitle: ye.join(" • "),
-        actions: /* @__PURE__ */ t(B, { children: [
-          /* @__PURE__ */ t(ks, { rev: S }),
-          /* @__PURE__ */ t(
+        actions: /* @__PURE__ */ r(B, { children: [
+          /* @__PURE__ */ r(Ns, { rev: S }),
+          /* @__PURE__ */ r(
             "button",
             {
               type: "button",
               onClick: () => _(!v),
               className: `p-1.5 rounded-lg border transition ${v ? "bg-amber-500/20 text-amber-300 border-amber-500/50" : "bg-ha-card text-ha-muted border-ha-border hover:bg-ha-border/40 hover:text-ha-text"}`,
               title: "Toggle Live Hardware & Telemetry Inspector",
-              children: /* @__PURE__ */ t(_e, { className: "h-4 w-4" })
+              children: /* @__PURE__ */ r(_e, { className: "h-4 w-4" })
             }
           )
         ] })
       }
     ),
-    qt && /* @__PURE__ */ t(
-      Aa,
+    Wt && /* @__PURE__ */ r(
+      Ma,
       {
         statusMessage: F?.status_message,
-        countdown: Pa,
-        onDismiss: Ha
+        countdown: Ha,
+        onDismiss: Ba
       }
     ),
-    Ba && /* @__PURE__ */ t(
-      Ma,
+    Ea && /* @__PURE__ */ r(
+      $a,
       {
         attemptedVersion: ct.attempted_version,
         revertedSlot: ct.reverted_slot,
@@ -7185,51 +7208,51 @@ const hi = ({
         }
       }
     ),
-    /* @__PURE__ */ t("div", { className: "flex flex-wrap items-center gap-1.5", children: [
-      qt && /* @__PURE__ */ t(Na, {}),
-      F?.mac_suffix && /* @__PURE__ */ t("span", { className: "text-[11px] font-mono px-2 py-0.5 rounded bg-ha-card-subtle text-ha-text border border-ha-border", children: [
+    /* @__PURE__ */ r("div", { className: "flex flex-wrap items-center gap-1.5", children: [
+      Wt && /* @__PURE__ */ r(Ca, {}),
+      F?.mac_suffix && /* @__PURE__ */ r("span", { className: "text-[11px] font-mono px-2 py-0.5 rounded bg-ha-card-subtle text-ha-text border border-ha-border", children: [
         "SN: ",
         F.mac_suffix
       ] }),
-      /* @__PURE__ */ t(
-        bs,
+      /* @__PURE__ */ r(
+        gs,
         {
           isOnline: k,
           hasUpdate: qe,
           hasError: k && !!(F?.advanced_telemetry?.power_fault || F?.advanced_telemetry?.cable_disconnected || F?.advanced_telemetry?.polarity_reversed)
         }
       ),
-      /* @__PURE__ */ t(gs, { brand: M }),
-      /* @__PURE__ */ t(ys, { slot: T }),
-      /* @__PURE__ */ t(xs, { version: $, hasUpdate: qe }),
-      qe && F?.latest_release_info?.scope && /* @__PURE__ */ t(vs, { scope: F.latest_release_info.scope }),
-      qe && F?.latest_release_info?.is_prerelease && /* @__PURE__ */ t(_s, {}),
-      !!(F?.telemetry?.static.identityCrc || F?.advanced_telemetry?.identity_crc) && /* @__PURE__ */ t("span", { className: "text-[11px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center gap-1 font-medium", children: [
-        /* @__PURE__ */ t(oe, { className: "h-3 w-3" }),
+      /* @__PURE__ */ r(xs, { brand: M }),
+      /* @__PURE__ */ r(ws, { slot: T }),
+      /* @__PURE__ */ r(vs, { version: $, hasUpdate: qe }),
+      qe && F?.latest_release_info?.scope && /* @__PURE__ */ r(_s, { scope: F.latest_release_info.scope }),
+      qe && F?.latest_release_info?.is_prerelease && /* @__PURE__ */ r(ys, {}),
+      !!(F?.telemetry?.static.identityCrc || F?.advanced_telemetry?.identity_crc) && /* @__PURE__ */ r("span", { className: "text-[11px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center gap-1 font-medium", children: [
+        /* @__PURE__ */ r(oe, { className: "h-3 w-3" }),
         " CRC-32 OK"
       ] }),
-      F?.identity_status && /* @__PURE__ */ t(
-        ya,
+      F?.identity_status && /* @__PURE__ */ r(
+        wa,
         {
           isAuthentic: F.identity_status === "genuine_calibrated"
         }
       )
     ] }),
-    v && /* @__PURE__ */ t(
-      $a,
+    v && /* @__PURE__ */ r(
+      Ta,
       {
         node: F,
         onClose: () => _(!1)
       }
     ),
-    /* @__PURE__ */ t(
-      ha,
+    /* @__PURE__ */ r(
+      pa,
       {
         isOnline: k,
         lastSeen: F?.last_seen,
         lastSeenFormatted: F?.last_seen_formatted,
-        children: /* @__PURE__ */ t(
-          Sa,
+        children: /* @__PURE__ */ r(
+          Aa,
           {
             id: g,
             currentBrand: M,
@@ -7246,11 +7269,11 @@ const hi = ({
             otaState: F?.ota_state,
             selectedBrand: ee,
             selectedVersion: Ue || "",
-            isSubmitting: Ra,
-            errorMessage: Va,
+            isSubmitting: Va,
+            errorMessage: za,
             onBrandChange: (P) => c(g, P),
             onVersionChange: (P) => d(g, P),
-            onFlash: za,
+            onFlash: Pa,
             buttonLabel: "Flash Engine via LAN",
             compact: !0
           }
@@ -7258,16 +7281,16 @@ const hi = ({
       }
     )
   ] });
-}, pi = Gr({
-  component: hi,
-  styles: Da,
+}, fi = Yr({
+  component: pi,
+  styles: Ra,
   cardSize: 4,
-  getStubConfig: (e, r) => {
-    if (r && r.length > 0) {
-      const a = r.find(
+  getStubConfig: (e, t) => {
+    if (t && t.length > 0) {
+      const a = t.find(
         (n) => n.includes("openhvac") || n.startsWith("sensor.openhvac_")
       );
-      return a ? { entity: a } : { entity: r[0] };
+      return a ? { entity: a } : { entity: t[0] };
     }
     return { entity: "" };
   }
@@ -7278,11 +7301,11 @@ window.customIconsets.openhvac = async () => ({
   viewBox: "0 0 24 24"
 });
 try {
-  customElements.get("openhvac-card") || customElements.define("openhvac-card", pi);
+  customElements.get("openhvac-card") || customElements.define("openhvac-card", fi);
 } catch {
 }
 try {
-  customElements.get("openhvac-panel") || customElements.define("openhvac-panel", mi);
+  customElements.get("openhvac-panel") || customElements.define("openhvac-panel", ui);
 } catch {
 }
 window.customCards = window.customCards || [];
@@ -7299,13 +7322,13 @@ console.info(
   "color: #0284c7; background: #09090b; font-weight: 700; border-radius: 0 3px 3px 0;"
 );
 export {
-  Ln as HassErrorBoundary,
-  pi as OpenHVACCard,
-  mi as OpenHVACPanel,
-  Kr as PortalContext,
-  Fn as PortalProvider,
-  Rn as adoptStylesheet,
-  Dn as createAdoptedStylesheet,
-  Gr as createHassElement,
-  Tn as usePortalContainer
+  Dn as HassErrorBoundary,
+  fi as OpenHVACCard,
+  ui as OpenHVACPanel,
+  Gr as PortalContext,
+  Ln as PortalProvider,
+  Vn as adoptStylesheet,
+  Rn as createAdoptedStylesheet,
+  Yr as createHassElement,
+  Fn as usePortalContainer
 };

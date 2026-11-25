@@ -1,3 +1,5 @@
+import { formatCommitSha } from "../utils/formatters";
+
 /**
  * Authoritative ingestion-time telemetry normalizer.
  * Maps raw backend 3-tier payloads (Static, Ota, Live) into strictly typed SI units
@@ -96,7 +98,7 @@ export function normalizeTelemetry(raw: Record<string, any> | undefined | null):
     adcDivider: toNum(data.adc_divider),
     boardRev: toStr(data.board_rev) || toStr(data.hw_rev),
     flashSizeMb: toNum(data.flash_size_mb),
-    commitHash: commit ? commit.slice(0, 7) : undefined,
+    commitHash: formatCommitSha(commit),
   };
 
   // 2. OTA Partition State

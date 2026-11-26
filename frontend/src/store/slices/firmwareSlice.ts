@@ -180,4 +180,31 @@ export const createFirmwareSlice: StateCreator<RootStore, [], [], FirmwareSlice>
     }
     return null;
   },
+
+  applyRecipe: async (node, target) => {
+    const msg: Record<string, unknown> = { type: "linkerlabs/node/apply_recipe", entry_id: node.entry_id };
+    if ("recipeId" in target) msg.recipe_id = target.recipeId;
+    else msg.custom = target.custom;
+    return sendRecipeCommand(get, msg);
+  },
+
+  revertRecipe: async (node) =>
+    sendRecipeCommand(get, { type: "linkerlabs/node/revert_recipe", entry_id: node.entry_id }),
+
+  useDefaultRecipe: async (node) =>
+    sendRecipeCommand(get, { type: "linkerlabs/node/use_default_recipe", entry_id: node.entry_id }),
 });
+
+/** Recipe commands return at once; progress arrives via node_updated. Resolves to an error or null. */
+async function sendRecipeCommand(get: () => RootStore, msg: Record<string, unknown>): Promise<string | null> {
+  const { hass, fetchFleet } = get();
+  if (!hass?.connection) return "Not connected to Home Assistant";
+  try {
+    await hass.connection.sendMessagePromise(msg);
+    await fetchFleet(true);
+    return null;
+  } catch (err: unknown) {
+    const e = err as { message?: string };
+    return e?.message || String(err);
+  }
+}

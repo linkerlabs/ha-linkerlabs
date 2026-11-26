@@ -191,6 +191,99 @@ class ChannelRelease:
     published_at: str | None = None
 
 
+# ---------------------------------------------------------------------------
+# HVAC connection recipes (channels.json `brands.<brand>.uart` / `.recipes`)
+# ---------------------------------------------------------------------------
+
+# Firmware NVS record stores the recipe id in a 20-byte, NUL-terminated field.
+MAX_RECIPE_ID_LEN = 19
+# Mirrors firmware `is_valid_hvac_baud()`.
+VALID_HVAC_BAUDS = frozenset({1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200})
+PARITY_VALUES = ("none", "even", "odd")
+_RECIPE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]*$")
+
+
+@dataclass(frozen=True)
+class UartProfile:
+    """UART settings. In a recipe every field is optional: only set fields override the brand."""
+
+    baud: int | None = None
+    parity: str | None = None  # "none" | "even" | "odd"
+    stop_bits: int | None = None  # 1 | 2
+    inv_rx: bool | None = None
+    inv_tx: bool | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        """Only the fields that are set."""
+        return {k: v for k, v in self.__dict__.items() if v is not None}
+
+
+@dataclass(frozen=True)
+class HvacRecipe:
+    """A model-specific override of a brand's UART profile (data/recipes/<brand>/<id>.yaml)."""
+
+    id: str
+    name: str
+    models: tuple[str, ...]
+    uart: UartProfile
+    notes: str = ""
+    verified: bool = False
+
+
+def parse_uart_profile(data: Any, *, strict_complete: bool = False) -> UartProfile | None:
+    """Parse and validate a UART profile. Returns None if any present value is invalid."""
+    if not isinstance(data, dict):
+        return None
+    baud = data.get("baud", data.get("baud_rate"))
+    parity = data.get("parity")
+    stop_bits = data.get("stop_bits")
+    inv_rx = data.get("inv_rx")
+    inv_tx = data.get("inv_tx")
+
+    if baud is not None:
+        if isinstance(baud, bool) or not isinstance(baud, int) or baud not in VALID_HVAC_BAUDS:
+            return None
+    if parity is not None:
+        parity = str(parity).lower()
+        if parity not in PARITY_VALUES:
+            return None
+    if stop_bits is not None:
+        if isinstance(stop_bits, bool) or stop_bits not in (1, 2):
+            return None
+    for flag in (inv_rx, inv_tx):
+        if flag is not None and not isinstance(flag, bool):
+            return None
+
+    profile = UartProfile(baud=baud, parity=parity, stop_bits=stop_bits, inv_rx=inv_rx, inv_tx=inv_tx)
+    if strict_complete and None in (profile.baud, profile.parity, profile.stop_bits):
+        return None
+    return profile
+
+
+def parse_hvac_recipe(data: Any) -> HvacRecipe | None:
+    """Parse one published recipe; invalid entries are dropped rather than guessed at."""
+    if not isinstance(data, dict):
+        return None
+    recipe_id = str(data.get("id") or "").strip()
+    if not recipe_id or len(recipe_id) > MAX_RECIPE_ID_LEN or not _RECIPE_ID_RE.match(recipe_id):
+        return None
+    uart = parse_uart_profile(data.get("uart"))
+    if uart is None or not uart.as_dict():
+        return None
+    raw_models = data.get("models") or [recipe_id]
+    if not isinstance(raw_models, list):
+        return None
+    models = tuple(str(m).strip() for m in raw_models if str(m).strip())
+    return HvacRecipe(
+        id=recipe_id,
+        name=str(data.get("name") or recipe_id),
+        models=models or (recipe_id,),
+        uart=uart,
+        notes=str(data.get("notes") or ""),
+        verified=data.get("verified") is True,
+    )
+
+
 @dataclass(frozen=True)
 class BrandChannelData:
     """Brand metadata and release tracks from channels.json."""
@@ -202,6 +295,15 @@ class BrandChannelData:
     stable: ChannelRelease | None
     prerelease: ChannelRelease | None
     history: list[ChannelRelease]
+    # Compiled UART profile of the brand firmware (the base a recipe overrides).
+    uart: UartProfile | None = None
+    recipes: tuple[HvacRecipe, ...] = ()
+
+    def find_recipe(self, recipe_id: str | None) -> HvacRecipe | None:
+        """Look up a published recipe by id (case-sensitive, as stored on the board)."""
+        if not recipe_id:
+            return None
+        return next((r for r in self.recipes if r.id == recipe_id), None)
 
     @property
     def label(self) -> str:
@@ -268,6 +370,15 @@ def parse_channels_catalog(data: dict[str, Any]) -> ChannelsCatalog:
                     if rel and rel not in history_list:
                         history_list.append(rel)
 
+            recipes: list[HvacRecipe] = []
+            seen_ids: set[str] = set()
+            raw_recipes = b_val.get("recipes")
+            for raw_recipe in raw_recipes if isinstance(raw_recipes, list) else []:
+                recipe = parse_hvac_recipe(raw_recipe)
+                if recipe and recipe.id not in seen_ids:
+                    seen_ids.add(recipe.id)
+                    recipes.append(recipe)
+
             brands_map[canonical_brand] = BrandChannelData(
                 brand=canonical_brand,
                 brand_name=str(b_val.get("brand_name", canonical_brand.title())),
@@ -276,6 +387,8 @@ def parse_channels_catalog(data: dict[str, Any]) -> ChannelsCatalog:
                 stable=stable_rel,
                 prerelease=pre_rel,
                 history=history_list,
+                uart=parse_uart_profile(b_val.get("uart"), strict_complete=True),
+                recipes=tuple(recipes),
             )
 
     return ChannelsCatalog(

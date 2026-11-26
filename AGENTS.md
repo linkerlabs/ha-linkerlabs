@@ -110,6 +110,7 @@ All asynchronous subsystems must be governed by explicit, strictly-typed Finite 
    * **OTA Firmware Engine (`core/node_ota.py`)**: `OtaState` (`IDLE`, `PREFLIGHT`, `DOWNLOADING`, `VERIFYING`, `FLASHING`, `REBOOTING`, `VERIFYING_SLOT`, `AWAITING_AC`, `COMPLETED`, `FAILED`).
    * **Hardware Actions Engine (`core/node_actions.py`)**: `ActionState` (`IDLE`, `RESTARTING`, `ROLLING_BACK`, `REBOOTING`, `VERIFYING`, `COMPLETED`, `FAILED`).
    * **DiagStream Terminal (`net/terminal.py`)**: `TerminalState` (`DISCONNECTED`, `CONNECTING`, `CONNECTED`, `RECONNECTING`, `ERROR`).
+   * **HVAC Connection Recipes (`core/node_recipe.py`)**: `RecipeState` (`IDLE`, `APPLYING`, `AWAITING_AC`, `COMPLETED`, `FAILED`). Model-specific, additive UART overrides (`core/hvac_recipes.py`) published in `channels.json` and gated by the firmware's `recipe_caps`; the board, not HA, reports the active recipe. A silent AC after apply is `ac_response = "none"` and is never auto-reverted. Contract and firmware handoff: `docs/hvac-recipes.md`.
    * **Node Health (`core/node_health.py`)**: `NodeHealth` (`OFFLINE`, `UPDATING`, `MAINTENANCE`, `VERIFYING`, `NOT_CONFIGURED`, `ROLLED_BACK`, `SAFE_RECOVERY`, `FAULT`, `NO_AC_RESPONSE`, `UPDATE_AVAILABLE`, `OK`) resolved in strict priority order with `HealthReasonCode` reasons, plus `TrackState` and `UpdateInfo`. The frontend renders these verbatim (wording lives in `frontend/src/features/devices/copy.ts`) and never re-derives health, track or update availability.
 2. **Zero Domain Conflation (Action vs OTA Isolation)**:
    * Maintenance actions (e.g., slot rollback via button press, hardware reboot) must **NEVER** borrow or hijack `node.ota.dispatch_progress()` or mutate `node.ota_in_progress`.
@@ -157,7 +158,7 @@ ha-openhvac/
 │       │   ├── ota_client.py    # Asynchronous ESPHome OTA v2 streaming client (Port 3232)
 │       │   ├── github_client.py # GitHub Releases fetcher with ETag caching
 │       │   └── terminal.py      # DiagStream TCP terminal client
-│       ├── websocket/           # Typed WebSocket RPC subsystem (17 commands)
+│       ├── websocket/           # Typed WebSocket RPC subsystem (25 commands)
 │       └── dist/                # Bundled frontend assets (openhvac-panel.js)
 ├── frontend/                    # Vite + TypeScript + React + shadcn + Zustand workspace
 │   ├── package.json
@@ -236,13 +237,13 @@ docker start ha-dev
 - [ ] OTA updates stream over port 3232 without requiring local C++ compilation.
 - [ ] All user-facing strings are defined in `strings.json` and `translations/en.json`.
 - [ ] Frontend builds cleanly via `@preact/preset-vite` without TypeScript or bundler errors (`cd frontend && npm run build`).
-- [ ] Bundle size stays lean (currently ~300 kB / ~74 kB gzip; watch for regressions) with zero extraneous `react`, `react-dom` or icon-pack packages.
+- [ ] Bundle size stays lean (currently ~292 kB / ~73 kB gzip; watch for regressions) with zero extraneous `react`, `react-dom` or icon-pack packages.
 - [ ] UI components use scoped Tailwind styling and self-contained shadcn primitives.
 - [ ] All components use semantic Home Assistant design tokens (`ha-*`, `ok`, `warn`, `fault`, `info`) with ZERO hardcoded palette/hex classes (`npm run lint:palette` passes) and render correctly in HA light and dark themes.
 - [ ] Global styling and theme adjustments are achievable via single-point edits in `index.css` and layout primitives (`src/components/layout/`).
 - [ ] Markdown and changelog rendering strictly use the centralized `.prose-ha` utility class.
 - [ ] High-frequency Home Assistant entity states update through the Zustand store without full-tree re-renders.
-- [ ] All stateful operations flow through formal `StrEnum` Finite State Machines (`PresenceState`, `TelemetryState`, `OtaState`, `ActionState`, `TerminalState`).
+- [ ] All stateful operations flow through formal `StrEnum` Finite State Machines (`PresenceState`, `TelemetryState`, `OtaState`, `ActionState`, `RecipeState`, `TerminalState`).
 - [ ] No standard update/select entities registered (Platform.UPDATE and Platform.SELECT eliminated; firmware management is 100% exclusive to LinkerLabs UI/WebSockets).
 - [ ] Maintenance actions (restart, rollback) are isolated from OTA firmware flashing and never inflate `ota_in_progress`.
 - [ ] WebSocket event schemas and state names match 1:1 between Python StrEnums and frontend TypeScript types.

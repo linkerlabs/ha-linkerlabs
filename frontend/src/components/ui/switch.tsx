@@ -81,7 +81,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
             "pointer-events-none block rounded-full bg-white shadow-sm ring-0 transition-transform duration-150 ease-in-out",
             isSmall
               ? cn("h-3 w-3", checked ? "translate-x-3.5" : "translate-x-0.5")
-              : cn("h-4 w-4", checked ? "translate-x-4.5" : "translate-x-0.5")
+              : cn("h-4 w-4", checked ? "translate-x-[18px]" : "translate-x-0.5")
           )}
         />
       </button>

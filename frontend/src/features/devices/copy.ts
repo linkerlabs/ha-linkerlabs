@@ -4,12 +4,17 @@
  * this file only decides *how it reads*. Keep all user-facing wording here.
  */
 import type {
+  ActiveRecipe,
   CatalogBrand,
   HealthReason,
   HealthReasonCode,
+  NodeRecipe,
   NodeHealth,
   OtaState,
+  RecipeBlock,
+  RecipeState,
   ReleaseChannel,
+  UartProfile,
 } from "@/features/fleet";
 
 export type Tone = "ok" | "info" | "warn" | "fault" | "muted";
@@ -53,7 +58,8 @@ export const REASON_COPY: Record<HealthReasonCode, ReasonCopy> = {
   },
   polarity_reversed: {
     title: "Data lines are swapped",
-    fix: ({ port }) => `Check the wiring of the cable at ${atPort(port)}.`,
+    fix: ({ port }) =>
+      `Check the cable at ${atPort(port)}. Some indoor unit models use inverted data lines: pick your model under Connection settings.`,
   },
   power_fault: {
     title: "Power problem",
@@ -95,4 +101,52 @@ export function otaStepIndex(state: OtaState | undefined): number {
 export function brandLine(brand: CatalogBrand | undefined, rawKey: string | null): string | null {
   if (brand) return `${brand.brand_name} · ${brand.protocol_port}`;
   return rawKey;
+}
+
+/* ------------------------------------------------------------------ */
+/* Connection settings (HVAC recipes)                                  */
+/* ------------------------------------------------------------------ */
+
+const PARITY_LETTER = { none: "N", even: "E", odd: "O" } as const;
+
+/** "9600 baud · 8E1" (only the parts present). */
+export function uartFormat(u: UartProfile): string | null {
+  const parts: string[] = [];
+  if (u.baud) parts.push(`${u.baud} baud`);
+  if (u.parity && u.stop_bits) parts.push(`8${PARITY_LETTER[u.parity]}${u.stop_bits}`);
+  else if (u.parity) parts.push(`parity ${u.parity}`);
+  else if (u.stop_bits) parts.push(`${u.stop_bits} stop bit${u.stop_bits === 2 ? "s" : ""}`);
+  return parts.length ? parts.join(" · ") : null;
+}
+
+/** "RX and TX inverted" / "Normal" (undefined fields are left out). */
+export function lineInversion(u: UartProfile): string | null {
+  if (u.inv_rx === undefined && u.inv_tx === undefined) return null;
+  const inv = [u.inv_rx && "RX", u.inv_tx && "TX"].filter(Boolean);
+  if (inv.length === 0) return "Normal lines";
+  return `${inv.join(" and ")} inverted`;
+}
+
+/** What a recipe changes, in one line: "RX and TX inverted · 19200 baud". */
+export function overlaySummary(u: UartProfile): string {
+  return [lineInversion(u), uartFormat(u)].filter(Boolean).join(" · ") || "No changes";
+}
+
+export const RECIPE_BLOCK_COPY: Record<RecipeBlock, string> = {
+  needs_firmware: "Needs a firmware update",
+  needs_format_support: "Needs firmware that can change the baud rate",
+};
+
+export const RECIPE_STEPS: { key: string; label: string; states: RecipeState[] }[] = [
+  { key: "send", label: "Sending settings", states: ["applying"] },
+  { key: "check", label: "Checking your AC answers", states: ["awaiting_ac"] },
+];
+
+/** Name of what the board is running, or null when the firmware doesn't report it. */
+export function activeRecipeLabel(recipe: NodeRecipe | null | undefined): string | null {
+  const active: ActiveRecipe | null | undefined = recipe?.active;
+  if (!active) return null;
+  if (active.source === "compiled" || !active.id) return "Standard";
+  if (active.id === "custom") return "Custom";
+  return recipe?.recipes.find((r) => r.id === active.id)?.name ?? active.id;
 }

@@ -103,6 +103,69 @@ export interface CatalogRelease {
   size_bytes: number;
 }
 
+/* ---------------- HVAC connection recipes (core/hvac_recipes.py) ---------------- */
+
+export type Parity = "none" | "even" | "odd";
+
+/** UART settings. In a recipe, only the fields that are present override the brand. */
+export interface UartProfile {
+  baud?: number;
+  parity?: Parity;
+  stop_bits?: 1 | 2;
+  inv_rx?: boolean;
+  inv_tx?: boolean;
+}
+
+export type RecipeField = keyof UartProfile;
+
+/** Mirrors Python `RecipeState`. */
+export type RecipeState = "idle" | "applying" | "awaiting_ac" | "completed" | "failed";
+
+/** Mirrors Python `RecipeBlock`. */
+export type RecipeBlock = "needs_firmware" | "needs_format_support";
+
+export interface CatalogRecipe {
+  id: string;
+  name: string;
+  models: string[];
+  uart: UartProfile;
+  notes: string;
+  verified: boolean;
+  requires_format_support: boolean;
+}
+
+export interface NodeRecipeOption extends CatalogRecipe {
+  /** Backend-resolved: why this board can't take the recipe (null = it can). */
+  blocked: RecipeBlock | null;
+}
+
+export interface ActiveRecipe {
+  /** null = brand default (compiled profile). "custom" = user-built overrides. */
+  id: string | null;
+  source: "compiled" | "nvs";
+  overrides: RecipeField[];
+  /** Effective values the board is running. */
+  uart: UartProfile;
+}
+
+export interface NodeRecipe {
+  /** Firmware supports layered recipes (`recipe_caps` LAYERED). */
+  supported: boolean;
+  /** Firmware supports baud / format overrides (`recipe_caps` UART_FORMAT). */
+  format_supported: boolean;
+  /** null = not reported by this firmware. */
+  active: ActiveRecipe | null;
+  recipes: NodeRecipeOption[];
+  /** Recipe ids whose models match the indoor model from Settings. */
+  suggested: string[];
+  state: RecipeState;
+  /** null = brand default. */
+  target_id: string | null;
+  ac_response: AcResponse | null;
+  error: string | null;
+  can_revert: boolean;
+}
+
 export interface CatalogBrand {
   key: string;
   brand_name: string;
@@ -112,6 +175,9 @@ export interface CatalogBrand {
   history: CatalogRelease[];
   /** Backend-resolved install target per track (null = nothing installable on that track). */
   targets: Record<ReleaseChannel, CatalogRelease | null>;
+  /** Compiled UART profile of this brand's firmware (null = not published). */
+  uart: UartProfile | null;
+  recipes: CatalogRecipe[];
 }
 
 export interface FirmwareCatalog {
@@ -216,6 +282,8 @@ export interface FleetNode {
   track_state: TrackState | null;
   update: NodeUpdate | null;
   ac_response: AcResponse | null;
+  /** HVAC connection recipe block (null when the backend has no recipe engine for this node). */
+  recipe: NodeRecipe | null;
 }
 
 export interface UnmanagedCandidate {

@@ -20,7 +20,7 @@ export const OpenCard = React.forwardRef<HTMLDivElement, OpenCardProps>(
     const paddingStyles = {
       none: "p-0",
       sm: "p-2.5 sm:p-3",
-      default: "p-3.5 sm:p-4.5",
+      default: "p-3.5 sm:p-[18px]",
       lg: "p-4 sm:p-6",
     };
 

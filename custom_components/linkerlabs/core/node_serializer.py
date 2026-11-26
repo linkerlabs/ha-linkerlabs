@@ -121,7 +121,8 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
             is_online=bool(node.is_online),
             ota_in_progress=bool(node.ota_in_progress),
             ota_state=node.ota_state.value,
-            action_in_progress=bool(node.action_in_progress),
+            action_in_progress=bool(node.action_in_progress)
+            or bool(getattr(getattr(node, "recipe", None), "in_progress", False)),
             brand=node.brand,
             has_rollback_alert=bool(getattr(node, "has_rollback_alert", False)),
             rollback_alert=dict(getattr(node, "rollback_alert", {}) or {}),
@@ -199,4 +200,12 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
         "track_state": track_state.value if track_state is not None else None,
         "update": update_info.as_dict() if update_info is not None else None,
         "ac_response": getattr(node, "ac_response", None),
+        "recipe": _serialize_recipe(node),
     }
+
+
+def _serialize_recipe(node: Any) -> dict[str, Any] | None:
+    """HVAC connection recipe block (None for nodes without a recipe engine)."""
+    engine = getattr(node, "recipe", None)
+    as_dict = getattr(engine, "as_dict", None)
+    return as_dict() if callable(as_dict) else None

@@ -1,0 +1,291 @@
+/**
+ * Single field model for the Diagnostics tab.
+ *
+ * Every value appears exactly once, keyed to the firmware's own telemetry keys
+ * (openhvac_core telemetry_dispatcher.h: Static / Ota / Live slices). Missing values
+ * stay null and render as "—" (AGENTS.md §2.7). Colour (`tone`) is used only for
+ * values that are out of range — normal values are neutral.
+ */
+import type { HomeAssistant } from "@/core/types";
+import type { FleetNode } from "@/features/fleet";
+import {
+  formatBuildTime,
+  formatCommitSha,
+  formatTelemetryTimestamp,
+  formatUptime,
+  formatWifiSignal,
+} from "@/core/utils";
+import { decodeHwSku, decodeIdentitySource } from "@/core/telemetry/telemetryNormalizer";
+import { activeRecipeLabel, lineInversion, uartFormat } from "../copy";
+
+export type DiagTone = "warn" | "fault";
+
+export interface DiagField {
+  key: string;
+  label: string;
+  value: string | null;
+  /** Monospace + copy button (hashes, MACs, IDs). */
+  code?: boolean;
+  tone?: DiagTone;
+  /** Short explanation shown under the value when the tone is set. */
+  hint?: string;
+  /** Hidden until "Show all" is on. */
+  advanced?: boolean;
+}
+
+export interface DiagSection {
+  key: string;
+  title: string;
+  fields: DiagField[];
+}
+
+const num = (v: unknown): number | null => {
+  if (v === null || v === undefined || v === "") return null;
+  const n = typeof v === "number" ? v : parseFloat(String(v));
+  return Number.isFinite(n) ? n : null;
+};
+const str = (v: unknown): string | null => {
+  if (v === null || v === undefined) return null;
+  const s = String(v).trim();
+  return s && s !== "unknown" && s !== "None" ? s : null;
+};
+const join = (...parts: (string | null | undefined)[]) => {
+  const p = parts.filter(Boolean) as string[];
+  return p.length ? p.join(" · ") : null;
+};
+
+const WIFI_WORDS = ["", "Weak", "Fair", "Good", "Excellent"];
+
+const BUS_LINK: Record<string, { label: string; tone?: DiagTone; hint?: string }> = {
+  synced: { label: "Connected" },
+  boot_grace: { label: "Starting up" },
+  cable_disconnected: {
+    label: "No response",
+    tone: "fault",
+    hint: "Check the cable is plugged in and the indoor unit is powered.",
+  },
+  polarity_inverted: {
+    label: "Data lines swapped",
+    tone: "fault",
+    hint: "Swap the A/B (or +/−) wires at the connector.",
+  },
+  polarity_healed: { label: "Connected (polarity corrected)" },
+  noisy: { label: "Noisy signal", tone: "warn", hint: "Check for loose wiring or interference." },
+  parity_error: { label: "Corrupted data", tone: "warn", hint: "Check cable shielding and grounding." },
+  protocol_mismatch: {
+    label: "Different protocol detected",
+    tone: "warn",
+    hint: "The AC is talking, but not in the selected brand's protocol.",
+  },
+  safe_recovery: {
+    label: "Paused after repeated errors",
+    tone: "warn",
+    hint: "Retries automatically after a stable period.",
+  },
+};
+
+function refreshRate(node: FleetNode): string | null {
+  if (node.is_online === false || node.telemetry_state === "off") return "Paused";
+  if (typeof node.effective_interval_s === "number" && node.effective_interval_s > 0) {
+    return `Every ${node.effective_interval_s.toFixed(1)} s${node.is_focused ? " (live)" : ""}`;
+  }
+  return null;
+}
+
+export function buildDiagnostics(node: FleetNode, hass?: HomeAssistant | null): DiagSection[] {
+  const t: Record<string, any> = node.advanced_telemetry || {};
+  const online = node.is_online !== false;
+  const active = node.recipe?.active ?? null;
+
+  // --- Connection
+  const rssi = num(t.wifi_rssi ?? t.initial_rssi);
+  const wifi = formatWifiSignal(rssi);
+  const lastUpdate = formatTelemetryTimestamp(node.last_seen, hass, {
+    withRelative: true,
+    fallback: node.last_seen_formatted ?? null,
+  });
+
+  // --- HVAC bus
+  const busKey = String(t.bus_status || node.bus_status || "").toLowerCase();
+  const bus = BUS_LINK[busKey] ?? (busKey ? { label: busKey.replace(/_/g, " ") } : null);
+  const framing = num(t.framing_errors);
+  const parity = num(t.parity_errors);
+  const fifo = num(t.fifo_overflows);
+  const breaks = num(t.break_detects);
+  const errorTotal = [framing, parity, fifo, breaks].reduce<number>((a, b) => a + (b ?? 0), 0);
+  const hasErrorData = [framing, parity, fifo, breaks].some((v) => v !== null);
+  const library = join(str(t.hvac_integration), str(t.hvac_lib_version));
+
+  // --- Power
+  const supply = num(t.supply_voltage);
+  const powerFault = t.power_fault === true;
+  const brownouts = num(t.brownouts);
+  const coldMv = num(t.v_cold_mv);
+  const postRfMv = num(t.v_post_rf_mv);
+  const dipMv = num(t.voltage_dip_mv);
+  const noiseMv = num(t.peak_noise_mv);
+
+  // --- System
+  const freeHeap = num(t.free_heap_kb);
+  const minHeap = num(t.min_heap_kb);
+  const freeBlock = num(t.free_block_kb);
+  const frag = num(t.heap_frag_pct);
+  const unstable = num(t.unstable_boots);
+  const temp = num(t.internal_temp_c);
+
+  // --- Identity
+  const genuine = t.identity_status === "genuine_calibrated" || t.identity_status === "genuine_signed";
+  const boardRev = str(node.board_rev) ?? (str(t.board_rev) ? `Rev ${str(t.board_rev)}` : null);
+
+  return [
+    {
+      key: "connection",
+      title: "Connection",
+      fields: [
+        { key: "status", label: "Status", value: online ? join("Online", lastUpdate && `updated ${lastUpdate}`) : join("Offline", lastUpdate && `last seen ${lastUpdate}`), tone: online ? undefined : "warn" },
+        {
+          key: "wifi",
+          label: "Wi‑Fi",
+          value: wifi.raw ? `${WIFI_WORDS[wifi.bars]} (${wifi.raw})` : null,
+          tone: wifi.bars === 1 ? "warn" : undefined,
+          hint: wifi.bars === 1 ? "Weak signal can delay commands. Consider moving the access point closer." : undefined,
+        },
+        { key: "ip", label: "IP address", value: str(node.host), code: true },
+        { key: "uptime", label: "Running for", value: formatUptime(num(t.uptime_s)) },
+        { key: "refresh", label: "Refresh rate", value: refreshRate(node), advanced: true },
+        { key: "ports", label: "Ports", value: join(`API ${node.api_port ?? "—"}`, `OTA ${node.ota_port}`, node.diag_port ? `Terminal ${node.diag_port}` : null), advanced: true },
+      ],
+    },
+    {
+      key: "bus",
+      title: "AC connection",
+      fields: [
+        { key: "link", label: "Link", value: bus?.label ?? null, tone: bus?.tone, hint: bus?.hint },
+        {
+          key: "errors",
+          label: "Transmission errors",
+          value: hasErrorData ? (errorTotal === 0 ? "None" : `${errorTotal}`) : null,
+          tone: errorTotal > 0 ? "warn" : undefined,
+          hint:
+            errorTotal > 0
+              ? join(
+                  framing ? `${framing} framing` : null,
+                  parity ? `${parity} parity` : null,
+                  fifo ? `${fifo} overflow` : null,
+                  breaks ? `${breaks} line breaks` : null
+                ) ?? undefined
+              : undefined,
+        },
+        { key: "latency", label: "Response time", value: num(t.latency_ms) !== null ? `${num(t.latency_ms)} ms` : null },
+        {
+          key: "recipe",
+          label: "Connection profile",
+          // Firmware reports the recipe id in `recipe` (LAYERED builds) or `driver` (older builds).
+          value: activeRecipeLabel(node.recipe) ?? str(t.recipe) ?? str(t.driver),
+        },
+        { key: "inversion", label: "Line inversion", value: active ? lineInversion(active.uart) : null, advanced: true },
+        {
+          key: "format",
+          label: "Data format",
+          value: active ? uartFormat(active.uart) : num(t.baud) !== null ? `${num(t.baud)} baud` : null,
+          advanced: true,
+        },
+        { key: "library", label: "Protocol library", value: library, advanced: true },
+        { key: "noise", label: "Peak line noise", value: noiseMv !== null ? `${noiseMv} mV` : null, advanced: true },
+      ],
+    },
+    {
+      key: "power",
+      title: "Power",
+      fields: [
+        {
+          key: "supply",
+          label: "Supply voltage",
+          value: supply !== null ? `${supply.toFixed(2)} V` : null,
+          tone: powerFault ? "fault" : undefined,
+          hint: powerFault ? "Out of range. Check the cable and connector." : undefined,
+        },
+        {
+          key: "brownouts",
+          label: "Brownouts",
+          value: brownouts !== null ? String(brownouts) : null,
+          tone: brownouts && brownouts > 0 ? "warn" : undefined,
+          hint: brownouts && brownouts > 0 ? "The supply dipped low enough to reset the adapter." : undefined,
+        },
+        { key: "cold", label: "Voltage at power-on", value: coldMv !== null ? `${(coldMv / 1000).toFixed(2)} V` : null, advanced: true },
+        { key: "post_rf", label: "Voltage with Wi‑Fi on", value: postRfMv !== null ? `${(postRfMv / 1000).toFixed(2)} V` : null, advanced: true },
+        { key: "dip", label: "Largest dip under load", value: dipMv !== null ? `${dipMv} mV` : null, tone: dipMv !== null && dipMv > 300 ? "warn" : undefined, advanced: true },
+        { key: "divider", label: "ADC divider", value: str(t.adc_divider), advanced: true },
+        { key: "power_status", label: "Power status", value: str(t.power_status)?.replace(/_/g, " ") ?? null, advanced: true },
+      ],
+    },
+    {
+      key: "firmware",
+      title: "Firmware",
+      fields: [
+        { key: "version", label: "Version", value: join(str(node.installed_version), node.track === "prerelease" ? "Early access" : node.track === "stable" ? "Stable" : null) },
+        { key: "slot", label: "Running partition", value: str(t.running_slot) ?? str(node.active_slot), code: true },
+        { key: "commit", label: "Commit", value: formatCommitSha(t.commit) ?? null, code: true, advanced: true },
+        { key: "branch", label: "Branch", value: str(t.branch), code: true, advanced: true },
+        { key: "built", label: "Built", value: formatBuildTime(t.build_time, hass), advanced: true },
+        { key: "official", label: "Official build", value: typeof t.official_build === "boolean" ? (t.official_build ? "Yes" : "No (custom build)") : null, advanced: true },
+        { key: "rollbacks", label: "Automatic rollbacks", value: num(t.rollback_cnt) !== null ? String(num(t.rollback_cnt)) : null, advanced: true },
+      ],
+    },
+    {
+      key: "hardware",
+      title: "Hardware",
+      fields: [
+        { key: "board", label: "Board", value: join(str(t.board_name), boardRev) },
+        { key: "mac", label: "MAC address", value: str(node.mac), code: true },
+        { key: "serial", label: "Serial number", value: str(node.serial_number), code: true },
+        { key: "identity", label: "Authenticity", value: t.identity_status ? (genuine ? "Genuine LinkerLabs hardware" : String(t.identity_status).replace(/_/g, " ")) : null, advanced: true },
+        { key: "sku", label: "Hardware SKU", value: decodeHwSku(t.hw_sku, str(t.board_rev)) ?? null, code: true, advanced: true },
+        { key: "batch", label: "Manufacturing batch", value: str(t.mfg_batch), code: true, advanced: true },
+        { key: "id_source", label: "Identity source", value: decodeIdentitySource(t.identity_source) ?? null, advanced: true },
+        { key: "temp", label: "Chip temperature", value: temp !== null ? `${temp.toFixed(1)} °C` : null, tone: temp !== null && temp > 80 ? "warn" : undefined, advanced: true },
+      ],
+    },
+    {
+      key: "system",
+      title: "System",
+      fields: [
+        { key: "reset", label: "Last restart reason", value: str(t.reset_reason), advanced: true },
+        { key: "boots", label: "Boot count", value: num(t.boot_count) !== null ? String(num(t.boot_count)) : null, advanced: true },
+        { key: "unstable", label: "Crash restarts in a row", value: unstable !== null ? String(unstable) : null, tone: unstable && unstable > 0 ? "warn" : undefined, advanced: true },
+        { key: "heap", label: "Free memory", value: join(freeHeap !== null ? `${Math.round(freeHeap)} KB free` : null, minHeap !== null ? `${Math.round(minHeap)} KB lowest` : null), advanced: true },
+        { key: "block", label: "Largest free block", value: join(freeBlock !== null ? `${Math.round(freeBlock)} KB` : null, frag !== null ? `${frag}% fragmented` : null), advanced: true },
+        { key: "verbose", label: "Verbose logging", value: node.is_verbose_debug === undefined ? null : node.is_verbose_debug ? "On" : "Off", advanced: true },
+        { key: "entry", label: "Config entry ID", value: str(node.entry_id), code: true, advanced: true },
+        { key: "node", label: "Node ID", value: str(node.node_id), code: true, advanced: true },
+      ],
+    },
+  ];
+}
+
+/** Support bundle for "Copy for support". */
+export function buildSupportPayload(node: FleetNode): string {
+  return JSON.stringify(
+    {
+      node_id: node.node_id,
+      entry_id: node.entry_id,
+      serial_number: node.serial_number,
+      mac: node.mac,
+      host: node.host,
+      brand: node.brand,
+      installed_version: node.installed_version,
+      track: node.track,
+      health: node.health,
+      health_reasons: node.health_reasons,
+      presence_state: node.presence_state,
+      telemetry_state: node.telemetry_state,
+      ota_state: node.ota_state,
+      ac_response: node.ac_response,
+      advanced_telemetry: node.advanced_telemetry,
+      diagnostics: node.diagnostics,
+      timestamp: new Date().toISOString(),
+    },
+    null,
+    2
+  );
+}

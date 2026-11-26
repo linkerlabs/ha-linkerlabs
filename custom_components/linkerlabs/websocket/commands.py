@@ -17,10 +17,8 @@ from .handlers.firmware import (
     ws_flash_manual,
     ws_flash_node,
     ws_get_release_notes,
-    ws_reset_hvac_config,
     ws_restart_node,
     ws_rollback_node,
-    ws_set_hvac_polarity,
     ws_set_node_channel,
 )
 from .handlers.fleet import (
@@ -31,6 +29,7 @@ from .handlers.fleet import (
     ws_save_metadata,
     ws_subscribe_fleet,
 )
+from .handlers.recipes import ws_apply_recipe, ws_revert_recipe, ws_use_default_recipe
 from .handlers.terminal import (
     ws_request_diagnostics,
     ws_send_terminal,
@@ -60,11 +59,13 @@ ALL_WS_COMMANDS: Sequence[Any] = (
     ws_acknowledge_rollback,
     ws_restart_node,
     ws_rollback_node,
-    ws_reset_hvac_config,
-    ws_set_hvac_polarity,
     ws_batch_flash,
     ws_set_node_channel,
     ws_get_release_notes,
+    # HVAC connection recipes
+    ws_apply_recipe,
+    ws_revert_recipe,
+    ws_use_default_recipe,
     # Unmanaged candidates
     ws_adopt_node,
     ws_adopt_device,

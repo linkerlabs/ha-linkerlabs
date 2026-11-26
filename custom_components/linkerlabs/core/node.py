@@ -53,6 +53,7 @@ from .node_actions import ActionState, NodeActionsManager
 from .node_health import resolve_effective_channel
 from .node_presence import NodePresenceManager, PresenceSignal, PresenceState
 from .node_ota import NodeOtaManager, OtaState
+from .node_recipe import NodeRecipeEngine
 from .node_releases import NodeReleaseManager
 from .node_serializer import serialize_fleet_node
 from .node_telemetry import NodeTelemetryManager, TelemetryState
@@ -144,6 +145,7 @@ class OpenHVACNodeController:
             hass=hass,
             node=self,
         )
+        self._recipe = NodeRecipeEngine(hass, self)
 
     # =========================================================================
     # Grouped Properties & Attribute Delegations
@@ -568,6 +570,11 @@ class OpenHVACNodeController:
     def action_in_progress(self) -> bool:
         """Return True if a maintenance action is running."""
         return self._actions.action_in_progress
+
+    @property
+    def recipe(self) -> NodeRecipeEngine:
+        """HVAC connection recipe engine (RecipeState FSM)."""
+        return self._recipe
 
     @property
     def is_verbose_debug(self) -> bool:
@@ -1182,10 +1189,6 @@ class OpenHVACNodeController:
     async def async_reset_hvac_config(self) -> bool:
         """Reset HVAC configuration to defaults via native service or legacy button."""
         return await self._actions.async_reset_hvac_config()
-
-    async def async_set_hvac_polarity(self, inv_rx: bool, inv_tx: bool) -> bool:
-        """Set HVAC UART polarity via native service or legacy button."""
-        return await self._actions.async_set_hvac_polarity(inv_rx, inv_tx)
 
     async def async_refresh_releases(self, force_refresh: bool = False) -> None:
         """Fetch available releases and brand metadata using channels.json catalog."""

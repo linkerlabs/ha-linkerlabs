@@ -222,7 +222,8 @@ export function normalizeTelemetry(raw: Record<string, any> | undefined | null):
   const coldVoltage = rawColdV !== undefined ? rawColdV : rawColdMv !== undefined ? rawColdMv / 1000 : undefined;
 
   const hvacLib = toStr(data.hvac_lib_version) || toStr(data.driver_lib);
-  const hvacDriver = toStr(data.hvac_driver) || toStr(data.driver_name);
+  // Firmware key is `driver` (protocol recipe); `hvac_lib_version` is the upstream library tag.
+  const hvacDriver = toStr(data.driver) || toStr(data.hvac_driver) || toStr(data.driver_name);
 
   const liveSlice: LiveTelemetry = {
     supplyVoltage: toNum(data.supply_voltage),

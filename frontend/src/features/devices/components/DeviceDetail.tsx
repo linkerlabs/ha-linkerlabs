@@ -3,17 +3,10 @@ import { cn, formatTelemetryTimestamp } from "@/core/utils";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { Button } from "@/components/ui/button";
 import { TelemetrySlot } from "@/components/layout";
-import {
-  AlertCircle,
-  AlertTriangle,
-  ChevronDown,
-  Info,
-  WifiOff,
-} from "@/components/ui/icons";
+import { AlertCircle, AlertTriangle, Info, WifiOff } from "@/components/ui/icons";
 import type { FleetNode, HealthReason, ReleaseChannel } from "@/features/fleet";
-import { NodeDiagnosticsGrid } from "@/features/fleet/components/NodeDiagnosticsGrid";
-import { IntegrationDebugDrawer } from "@/features/fleet/components/IntegrationDebugDrawer";
-import { REASON_COPY, TRACK_LABEL, brandLine } from "../copy";
+import { DiagnosticsView } from "../diagnostics/DiagnosticsView";
+import { REASON_COPY, TRACK_LABEL, activeRecipeLabel, brandLine, lineInversion } from "../copy";
 import { useCatalogBrand, useDeviceMenu } from "../hooks/useDeviceActions";
 
 const Section: React.FC<{ title: string; children: React.ReactNode; className?: string }> = ({
@@ -69,28 +62,20 @@ export const DeviceDetail: React.FC<{ node: FleetNode }> = ({ node }) => {
   const setNodeChannel = useOpenHVACStore((s) => s.setNodeChannel);
   const updateNode = useOpenHVACStore((s) => s.updateNode);
   const submitting = useOpenHVACStore((s) => Boolean(s.submitting[node.node_id]));
-  const focusNode = useOpenHVACStore((s) => s.focusNode);
-  const probeNode = useOpenHVACStore((s) => s.probeNode);
   const brand = useCatalogBrand(node.brand);
   const menu = useDeviceMenu(node);
 
-  const [showDiagnostics, setShowDiagnostics] = React.useState(false);
+  const [tab, setTab] = React.useState<"overview" | "diagnostics">("overview");
   const [switchingTrack, setSwitchingTrack] = React.useState(false);
 
   const online = node.is_online !== false;
-  const busy = node.ota_in_progress || Boolean(node.action_in_progress);
+  const busy =
+    node.ota_in_progress ||
+    Boolean(node.action_in_progress) ||
+    node.recipe?.state === "applying" ||
+    node.recipe?.state === "awaiting_ac";
   const port = brand?.protocol_port ?? null;
   const reasons = node.health_reasons ?? [];
-
-  // Fast telemetry only while diagnostics are open.
-  React.useEffect(() => {
-    if (!showDiagnostics || !online) return undefined;
-    probeNode(node.entry_id);
-    focusNode(node.node_id);
-    return () => {
-      focusNode(null);
-    };
-  }, [showDiagnostics, online, node.entry_id, node.node_id, focusNode, probeNode]);
 
   const lastSeen = formatTelemetryTimestamp(node.last_seen, hass, {
     withRelative: true,
@@ -110,8 +95,57 @@ export const DeviceDetail: React.FC<{ node: FleetNode }> = ({ node }) => {
   const quickActions = menu.filter((m) => ["restart", "terminal", "settings"].includes(m.key));
   const expertActions = menu.filter((m) => ["manual_ota", "rollback"].includes(m.key));
 
+  const tabs = (
+    <div role="tablist" aria-label="Adapter details" className="flex gap-1 border-b border-ha-divider -mt-1">
+      {(
+        [
+          ["overview", "Overview"],
+          ["diagnostics", "Diagnostics"],
+        ] as const
+      ).map(([key, label]) => (
+        <button
+          key={key}
+          type="button"
+          role="tab"
+          aria-selected={tab === key}
+          onClick={() => setTab(key)}
+          className={cn(
+            "allow-offline px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors",
+            tab === key
+              ? "border-ha-primary text-ha-primary"
+              : "border-transparent text-ha-muted hover:text-ha-text"
+          )}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <div className="space-y-5" data-device-offline={!online}>
+      {tabs}
+      {tab === "diagnostics" ? (
+        <div className="space-y-4">
+          <DiagnosticsView node={node} />
+          <div className="flex flex-wrap gap-2 pt-4 border-t border-ha-divider">
+            {expertActions.map((m) => (
+              <Button
+                key={m.key}
+                variant="outline"
+                size="sm"
+                disabled={m.disabled}
+                onClick={m.onSelect}
+                className={cn("gap-2", m.destructive && "text-fault")}
+              >
+                {m.icon && <m.icon className="h-4 w-4" />}
+                {m.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+      ) : (
+      <>
       {/* 1. What's going on */}
       {(!online || reasons.length > 0) && (
         <Section title="Status">
@@ -155,6 +189,37 @@ export const DeviceDetail: React.FC<{ node: FleetNode }> = ({ node }) => {
           >
             <TelemetrySlot value={brandLine(brand, node.brand)} />
           </Row>
+          {node.brand && node.recipe && (
+            <Row
+              label="Connection"
+              action={
+                node.recipe.supported ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!online || busy}
+                    onClick={() => setActiveModal("recipe", node)}
+                  >
+                    Change
+                  </Button>
+                ) : undefined
+              }
+            >
+              {node.recipe.supported ? (
+                <>
+                  <TelemetrySlot value={activeRecipeLabel(node.recipe)} />
+                  {node.recipe.active && node.recipe.active.source === "nvs" && lineInversion(node.recipe.active.uart) && (
+                    <span className="block text-xs text-ha-muted">{lineInversion(node.recipe.active.uart)}</span>
+                  )}
+                  {node.recipe.active?.source === "compiled" && node.recipe.suggested.length > 0 && (
+                    <span className="block text-xs text-info">A profile matches your indoor unit model</span>
+                  )}
+                </>
+              ) : (
+                <span className="text-ha-muted">Needs a firmware update to change</span>
+              )}
+            </Row>
+          )}
           <Row
             label="Firmware"
             action={
@@ -228,63 +293,17 @@ export const DeviceDetail: React.FC<{ node: FleetNode }> = ({ node }) => {
         </div>
       </Section>
 
-      {/* 3. Adapter */}
-      <Section title="Adapter">
-        <div className="divide-y divide-ha-divider">
-          <Row label="IP address">
-            <TelemetrySlot value={node.host} />
-          </Row>
-          <Row label="MAC">
-            <TelemetrySlot value={node.mac} />
-          </Row>
-          <Row label="Serial">
-            <TelemetrySlot value={node.serial_number} />
-          </Row>
-          {online && lastSeen && <Row label="Last update">{lastSeen}</Row>}
-        </div>
-        <div className="flex flex-wrap gap-2 pt-1">
-          {quickActions.map((m) => (
-            <Button key={m.key} variant="outline" size="sm" disabled={m.disabled} onClick={m.onSelect} className="gap-2">
-              {m.icon && <m.icon className="h-4 w-4" />}
-              {m.label}
-            </Button>
-          ))}
-        </div>
-      </Section>
-
-      {/* 4. Diagnostics (expert) */}
-      <section className="space-y-3">
-        <button
-          type="button"
-          onClick={() => setShowDiagnostics((v) => !v)}
-          aria-expanded={showDiagnostics}
-          className="allow-offline flex items-center gap-1 text-sm font-medium text-ha-muted hover:text-ha-text"
-        >
-          <ChevronDown className={cn("h-4 w-4 transition-transform", showDiagnostics && "rotate-180")} />
-          Diagnostics & advanced
-        </button>
-        {showDiagnostics && (
-          <div className="space-y-4">
-            <NodeDiagnosticsGrid node={node} />
-            <IntegrationDebugDrawer node={node} onClose={() => setShowDiagnostics(false)} />
-            <div className="flex flex-wrap gap-2">
-              {expertActions.map((m) => (
-                <Button
-                  key={m.key}
-                  variant="outline"
-                  size="sm"
-                  disabled={m.disabled}
-                  onClick={m.onSelect}
-                  className={cn("gap-2", m.destructive && "text-fault")}
-                >
-                  {m.icon && <m.icon className="h-4 w-4" />}
-                  {m.label}
-                </Button>
-              ))}
-            </div>
-          </div>
-        )}
-      </section>
+      {/* 3. Everyday actions */}
+      <div className="flex flex-wrap gap-2">
+        {quickActions.map((m) => (
+          <Button key={m.key} variant="outline" size="sm" disabled={m.disabled} onClick={m.onSelect} className="gap-2">
+            {m.icon && <m.icon className="h-4 w-4" />}
+            {m.label}
+          </Button>
+        ))}
+      </div>
+      </>
+      )}
     </div>
   );
 };

@@ -26,8 +26,6 @@ from custom_components.linkerlabs.websocket.handlers.firmware import (
     ws_dismiss_rollback_alert,
     ws_flash_manual,
     ws_flash_node,
-    ws_reset_hvac_config,
-    ws_set_hvac_polarity,
 )
 from custom_components.linkerlabs.websocket.handlers.fleet import (
     ws_focus_node,
@@ -491,46 +489,33 @@ async def test_ws_dismiss_and_acknowledge_rollback_alert():
 
 
 @pytest.mark.asyncio
-async def test_ws_reset_hvac_config_and_polarity():
-    """Test resetting HVAC config and setting polarity via WebSocket commands."""
+async def test_ws_recipe_commands_start_or_reject():
+    """Recipe commands validate synchronously, start the FSM, or return recipe_rejected."""
+    from custom_components.linkerlabs.core.node_recipe import RecipeError
+    from custom_components.linkerlabs.websocket.handlers.recipes import (
+        ws_apply_recipe,
+        ws_revert_recipe,
+        ws_use_default_recipe,
+    )
+
     mock_hass = MagicMock()
     hub = OpenHVACFleetHub(mock_hass)
     mock_hass.data = {DOMAIN: hub}
-
     mock_node = MagicMock()
-    mock_node.entry_id = "entry_123"
-    mock_node.node_id = "openhvac_a0a3b3974b30"
-    mock_node.clean_mac = "a0a3b3974b30"
-    mock_node.async_reset_hvac_config = AsyncMock(return_value=True)
-    mock_node.async_set_hvac_polarity = AsyncMock(return_value=True)
-
-    hub._nodes = {
-        "entry_123": mock_node,
-        "a0a3b3974b30": mock_node,
-        "openhvac_a0a3b3974b30": mock_node,
-    }
-
+    hub._nodes = {"entry_123": mock_node}
     mock_conn = MagicMock()
 
-    # 1. Reset HVAC config
-    reset_msg = {
-        "id": 10,
-        "type": "linkerlabs/node/reset_hvac_config",
-        "node_id": "openhvac_a0a3b3974b30",
-    }
-    await ws_reset_hvac_config(mock_hass, mock_conn, reset_msg)
-    mock_node.async_reset_hvac_config.assert_awaited_once()
-    mock_conn.send_result.assert_called_with(10, {"success": True})
+    await ws_apply_recipe(
+        mock_hass, mock_conn, {"id": 10, "entry_id": "entry_123", "recipe_id": "AS-12UW4RYDTV02"}
+    )
+    mock_node.recipe.start_apply.assert_called_once_with("AS-12UW4RYDTV02", None)
+    mock_conn.send_result.assert_called_with(10, {"started": True})
 
-    # 2. Set HVAC polarity
-    polarity_msg = {
-        "id": 11,
-        "type": "linkerlabs/node/set_hvac_polarity",
-        "node_id": "openhvac_a0a3b3974b30",
-        "inv_rx": True,
-        "inv_tx": False,
-    }
-    await ws_set_hvac_polarity(mock_hass, mock_conn, polarity_msg)
-    mock_node.async_set_hvac_polarity.assert_awaited_once_with(True, False)
-    mock_conn.send_result.assert_called_with(11, {"success": True})
+    mock_node.recipe.start_revert.side_effect = RecipeError("Nothing to go back to")
+    await ws_revert_recipe(mock_hass, mock_conn, {"id": 11, "entry_id": "entry_123"})
+    mock_conn.send_error.assert_called_with(11, "recipe_rejected", "Nothing to go back to")
+
+    await ws_use_default_recipe(mock_hass, mock_conn, {"id": 12, "entry_id": "entry_123"})
+    mock_node.recipe.start_use_brand_default.assert_called_once()
+    mock_conn.send_result.assert_called_with(12, {"started": True})
 

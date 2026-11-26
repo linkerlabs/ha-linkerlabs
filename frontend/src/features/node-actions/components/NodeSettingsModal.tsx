@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import type { FleetNode } from "@/features/fleet";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
-import { callRpc } from "@/store/utils/callRpc";
 import { OpenModal, SettingRow } from "@/components/layout";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -24,7 +23,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Sliders,
-  HardDrive,
   RotateCw,
 } from "@/components/ui/icons";
 
@@ -42,7 +40,6 @@ export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({
   onClose,
   node,
 }) => {
-  const hass = useOpenHVACStore((s) => s.hass);
   const isTogglingDebug = useOpenHVACStore((s) =>
     node ? Boolean(s.isTogglingVerboseDebug[node.entry_id]) : false
   );
@@ -68,8 +65,6 @@ export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({
   // Form State
   const [telemetryMode, setTelemetryMode] = useState<string>("responsive");
   const [autoFetchOnExpand, setAutoFetchOnExpand] = useState<boolean>(true);
-  const [invertRx, setInvertRx] = useState<boolean>(false);
-  const [invertTx, setInvertTx] = useState<boolean>(false);
 
   // Submission feedback
   const [isSaving, setIsSaving] = useState(false);
@@ -100,20 +95,6 @@ export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({
     try {
       // 1. Save metadata to Home Assistant backend (.storage)
       const metaOk = await saveMetadata();
-
-      // 2. Set HVAC polarity if backend supports it
-      if (hass) {
-        try {
-          await callRpc(hass, {
-            type: "linkerlabs/firmware/set_hvac_polarity",
-            entry_id: node.entry_id,
-            inv_rx: invertRx,
-            inv_tx: invertTx,
-          });
-        } catch {
-          // Non-fatal if polarity endpoint is not supported on this firmware build
-        }
-      }
 
       if (metaOk) {
         setSaveSuccess(true);
@@ -255,41 +236,6 @@ export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({
               checked={autoFetchOnExpand}
               onCheckedChange={setAutoFetchOnExpand}
               aria-label="Toggle Auto-Query On Expansion"
-            />
-          </SettingRow>
-        </div>
-
-        {/* Section 2: Bus & Hardware Adapter Logic */}
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 pb-2 border-b border-ha-border">
-            <HardDrive className="h-4 w-4 text-info" />
-            <h3 className="text-xs font-semibold text-ha-text uppercase tracking-wider">
-              HVAC Bus Signal & Polarity
-            </h3>
-          </div>
-
-          {/* Checkbox 2: Invert RX Polarity */}
-          <SettingRow
-            title="Invert UART RX Signal"
-            description="Invert receiver logic levels (active-low vs active-high). Required for optocoupler-isolated CN105/S21 adapter boards."
-          >
-            <Checkbox
-              checked={invertRx}
-              onCheckedChange={setInvertRx}
-              aria-label="Invert UART RX Signal"
-            />
-          </SettingRow>
-
-          {/* Checkbox 3: Invert TX Polarity */}
-          <SettingRow
-            title="Invert UART TX Signal"
-            description="Invert transmitter logic levels. Leave unchecked for standard direct 3.3V UART connections."
-            noBorder={true}
-          >
-            <Checkbox
-              checked={invertTx}
-              onCheckedChange={setInvertTx}
-              aria-label="Invert UART TX Signal"
             />
           </SettingRow>
         </div>

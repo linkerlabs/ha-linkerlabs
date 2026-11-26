@@ -5,6 +5,7 @@ import type {
   FleetSummary,
   FirmwareCatalog,
   ReleaseChannel,
+  UartProfile,
 } from "@/features/fleet";
 import type { TerminalLine, TerminalState } from "@/features/terminal";
 
@@ -18,6 +19,7 @@ export type ModalType =
   | "change_ac"
   | "version_history"
   | "update_all"
+  | "recipe"
   | null;
 
 export interface ActiveModalState {
@@ -76,6 +78,10 @@ export interface FirmwareSlice {
   dismissRollbackAlert: (nodeIdOrEntryId: string) => Promise<boolean>;
   cancelFlash: (nodeIdOrEntryId: string) => Promise<boolean>;
   getReleaseNotes: (version?: string, brand?: string) => Promise<string | null>;
+  /** Start applying a published recipe or custom overrides. Resolves to an error message or null. */
+  applyRecipe: (node: FleetNode, target: { recipeId: string } | { custom: UartProfile }) => Promise<string | null>;
+  revertRecipe: (node: FleetNode) => Promise<string | null>;
+  useDefaultRecipe: (node: FleetNode) => Promise<string | null>;
 }
 
 export interface TerminalSlice {

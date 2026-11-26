@@ -6,6 +6,7 @@ import { ManualOtaModal } from "@/features/firmware/manual";
 import { NodeSettingsModal } from "./NodeSettingsModal";
 import { OpenModal } from "@/components/layout";
 import { ChangeAcDialog } from "@/features/devices/components/ChangeAcDialog";
+import { RecipeDialog } from "@/features/devices/components/RecipeDialog";
 import { VersionHistoryDialog } from "@/features/devices/components/VersionHistoryDialog";
 import { UpdateAllDialog } from "@/features/devices/components/UpdateAllDialog";
 import { Button } from "@/components/ui/button";
@@ -73,6 +74,10 @@ export const ActionModals: React.FC = () => {
 
   if (activeModal.type === "change_ac") {
     return <ChangeAcDialog nodeId={node.node_id} onClose={handleClose} />;
+  }
+
+  if (activeModal.type === "recipe") {
+    return <RecipeDialog nodeId={node.node_id} onClose={handleClose} />;
   }
 
   if (activeModal.type === "version_history") {

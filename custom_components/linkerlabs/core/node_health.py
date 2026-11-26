@@ -12,6 +12,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 from ..const import CHANNEL_PRERELEASE, CHANNEL_STABLE
+from .hvac_recipes import serialize_recipe
 
 if TYPE_CHECKING:
     from ..net.github.models import BrandChannelData, ChannelRelease, ChannelsCatalog
@@ -241,6 +242,9 @@ def serialize_catalog(catalog: ChannelsCatalog | None) -> dict[str, Any]:
             "stable": _rel(b.stable),
             "prerelease": _rel(b.prerelease),
             "history": [_rel(h) for h in b.history],
+            # Compiled UART profile (the base a connection recipe overrides) + published recipes.
+            "uart": b.uart.as_dict() if getattr(b, "uart", None) else None,
+            "recipes": [serialize_recipe(r) for r in getattr(b, "recipes", ())],
             # Authoritative install target per track (what "Change AC" will flash).
             "targets": {
                 CHANNEL_STABLE: _rel(resolve_target_release(b, CHANNEL_STABLE)),

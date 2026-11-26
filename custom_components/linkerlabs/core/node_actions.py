@@ -19,7 +19,6 @@ from ..const import (
     REBOOT_POLL_INTERVAL_SEC,
     SERVICE_SUFFIX_RESET_HVAC_CONFIG,
     SERVICE_SUFFIX_ROLLBACK_BOOT_SLOT,
-    SERVICE_SUFFIX_SET_HVAC_POLARITY,
     SERVICE_SUFFIX_SET_VERBOSE_DEBUG,
 )
 from .helpers import async_get_parent_device
@@ -466,43 +465,4 @@ class NodeActionsManager:
                     return True
                 except Exception as err:
                     _LOGGER.warning("Failed to press reset button %s: %s", btn.entity_id, err)
-        return False
-
-    async def async_set_hvac_polarity(self, inv_rx: bool, inv_tx: bool) -> bool:
-        """Set HVAC UART polarity via native service or toggle button."""
-        rpc = getattr(getattr(self.node, "telemetry", None), "rpc", None)
-        native_service = (
-            rpc.resolve_esphome_service_name(SERVICE_SUFFIX_SET_HVAC_POLARITY)
-            if rpc
-            else None
-        )
-        if native_service:
-            try:
-                await self.hass.services.async_call(
-                    ESPHOME_DOMAIN,
-                    native_service,
-                    {"inv_rx": inv_rx, "inv_tx": inv_tx},
-                    blocking=True,
-                )
-                _LOGGER.info("Set HVAC polarity via native service for %s (rx=%s, tx=%s)", self.node.mac, inv_rx, inv_tx)
-                return True
-            except Exception as err:
-                _LOGGER.warning("Failed to set HVAC polarity via service for %s: %s", self.node.mac, err)
-                return False
-
-        # Fallback to legacy toggle button
-        parent = async_get_parent_device(self.hass, self.node.mac)
-        if parent:
-            ent_reg = er.async_get(self.hass)
-            entries = er.async_entries_for_device(ent_reg, parent.id)
-            btn = next(
-                (e for e in entries if e.domain == "button" and "polarity" in (e.original_name or e.entity_id).lower()),
-                None,
-            )
-            if btn:
-                try:
-                    await self.hass.services.async_call("button", "press", {"entity_id": btn.entity_id}, blocking=True)
-                    return True
-                except Exception as err:
-                    _LOGGER.warning("Failed to press polarity button %s: %s", btn.entity_id, err)
         return False

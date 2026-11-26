@@ -98,7 +98,10 @@ SERVICE_SUFFIX_REQUEST_TELEMETRY: Final = "request_telemetry"
 SERVICE_SUFFIX_ROLLBACK_BOOT_SLOT: Final = "rollback_boot_slot"
 SERVICE_SUFFIX_SET_VERBOSE_DEBUG: Final = "set_verbose_debug"
 SERVICE_SUFFIX_RESET_HVAC_CONFIG: Final = "reset_hvac_config"
-SERVICE_SUFFIX_SET_HVAC_POLARITY: Final = "set_hvac_polarity"
+SERVICE_SUFFIX_APPLY_HVAC_RECIPE: Final = "apply_hvac_recipe"
+# Recipe apply: settle before trusting the bus verdict, then poll the bus slice.
+RECIPE_SETTLE_SEC: Final = 8.0
+RECIPE_POLL_SEC: Final = 2.0
 SWITCH_SUFFIX_VERBOSE_DEBUG: Final = "verbose_debug"
 SWITCH_SUFFIX_VERBOSE_UART: Final = "verbose_uart_sniffer"
 

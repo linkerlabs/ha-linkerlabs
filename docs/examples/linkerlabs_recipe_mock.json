@@ -1,0 +1,46 @@
+{
+  "caps": 1,
+  "ac_response": "ok",
+  "brands": {
+    "mitsubishi": {
+      "uart": { "baud": 2400, "parity": "even", "stop_bits": 1, "inv_rx": false, "inv_tx": false },
+      "recipes": [
+        {
+          "id": "MSZ-AP25VGK",
+          "name": "[Mock] Mitsubishi MSZ-AP",
+          "models": ["MSZ-AP20VGK", "MSZ-AP25VGK", "MSZ-AP35VGK"],
+          "uart": { "inv_rx": true, "inv_tx": true },
+          "verified": true,
+          "notes": "Simulated recipe: works"
+        },
+        {
+          "id": "MSZ-LN25VG",
+          "name": "[Mock] Mitsubishi MSZ-LN",
+          "models": ["MSZ-LN*"],
+          "uart": { "inv_rx": true },
+          "notes": "Simulated recipe: AC stops answering",
+          "mock_ac_response": "none"
+        },
+        {
+          "id": "PCA-RP71KAQ",
+          "name": "[Mock] Mitsubishi PCA ceiling",
+          "models": ["PCA-RP*"],
+          "uart": { "baud": 4800 },
+          "notes": "Simulated recipe: needs baud support (set caps to 3 to enable)"
+        }
+      ]
+    },
+    "hisense": {
+      "uart": { "baud": 9600, "parity": "none", "stop_bits": 1, "inv_rx": false, "inv_tx": false },
+      "recipes": [
+        {
+          "id": "AS-12UW4RYDTV02",
+          "name": "[Mock] Hisense AS-12UW4RYDTV02",
+          "models": ["AS-12UW4RYDTV02", "AS-09UW4RYDTV02"],
+          "uart": { "inv_rx": true, "inv_tx": true },
+          "verified": true
+        }
+      ]
+    }
+  }
+}

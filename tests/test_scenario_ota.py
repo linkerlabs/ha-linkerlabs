@@ -587,3 +587,60 @@ async def test_ota_pipeline_silicon_crash_panic_mapping(
         assert "Software Crash (Panic / Exception)" in ota_node.ota.status_message
         assert ota_node.rollback_alert["reason"] == "panic_crash"
 
+
+
+# ---------------------------------------------------------------------------
+# Brand switch: the NVS HVAC recipe belongs to the old brand and must be wiped.
+# ---------------------------------------------------------------------------
+
+
+def _stub_download(ota_node: OpenHVACNodeController, tmp_path: Path) -> None:
+    binary = tmp_path / "fw.ota.bin"
+    binary.write_bytes(b"x")
+    ota_node.github_manager.async_download_binary = AsyncMock(return_value=(binary, None))
+
+
+@pytest.mark.asyncio
+async def test_brand_switch_clears_recipe_before_streaming(
+    ota_node: OpenHVACNodeController, tmp_path: Path
+):
+    order: list[str] = []
+    _stub_download(ota_node, tmp_path)
+    ota_node.async_reset_hvac_config = AsyncMock(side_effect=lambda: order.append("reset") or True)
+
+    async def _stream(*_a: Any, **_k: Any) -> bool:
+        order.append("stream")
+        return True
+
+    ota_node.ota._async_stream_and_verify = _stream
+    assert await ota_node.ota.async_flash_target_firmware(brand="hisense", version="1.0.0") is True
+    assert order == ["reset", "stream"]
+
+
+@pytest.mark.asyncio
+async def test_same_brand_update_keeps_recipe(ota_node: OpenHVACNodeController, tmp_path: Path):
+    _stub_download(ota_node, tmp_path)
+    ota_node.async_reset_hvac_config = AsyncMock(return_value=True)
+    ota_node.ota._async_stream_and_verify = AsyncMock(return_value=True)
+
+    assert await ota_node.ota.async_flash_target_firmware(brand="mitsubishi", version="1.1.0") is True
+    ota_node.async_reset_hvac_config.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_aborted_brand_switch_restarts_old_firmware(
+    ota_node: OpenHVACNodeController, mock_hass: Any, tmp_path: Path
+):
+    _stub_download(ota_node, tmp_path)
+    ota_node.async_reset_hvac_config = AsyncMock(return_value=True)
+    ota_node.async_restart = AsyncMock(return_value=True)
+    ota_node.ota._async_stream_and_verify = AsyncMock(side_effect=ConnectionError("socket closed"))
+    scheduled: list[Any] = []
+    mock_hass.async_create_task = MagicMock(side_effect=lambda coro: scheduled.append(coro))
+
+    with pytest.raises(UpdateFailed):
+        await ota_node.ota.async_flash_target_firmware(brand="hisense", version="1.0.0")
+
+    assert len(scheduled) == 1
+    await scheduled[0]
+    ota_node.async_restart.assert_awaited_once()

@@ -29,20 +29,35 @@
 .ha-react-portal-root,
 .openhvac-scope,
 #ha-portal-root {
-  --radius: 0.5rem;
+  /*
+   * Home Assistant theme bridge — the ONLY place colours are defined.
+   * Every token resolves to the active HA theme (light or dark); the fallbacks
+   * mirror HA's default light theme for the standalone dev workbench only.
+   */
+  --radius: var(--ha-card-border-radius, 12px);
 
-  /* Home Assistant Native Theme Variables Bridge */
-  --ha-bg: var(--primary-background-color, #0b0f19);
-  --ha-card: var(--card-background-color, var(--ha-card-background, #111827));
-  --ha-card-subtle: var(--secondary-background-color, #1a2234);
-  --ha-card-border: var(--ha-card-border-color, rgba(255, 255, 255, 0.08));
-  --ha-border-subtle: rgba(255, 255, 255, 0.04);
-  --ha-primary: var(--primary-color, #0284c7);
-  --ha-text-primary: var(--primary-text-color, #f3f4f6);
-  --ha-text-secondary: var(--secondary-text-color, #9ca3af);
-  --ha-success: var(--success-color, #10b981);
-  --ha-warning: var(--warning-color, #f59e0b);
-  --ha-error: var(--error-color, #ef4444);
+  --ha-bg: var(--primary-background-color, #fafafa);
+  --ha-card: var(--card-background-color, var(--ha-card-background, #ffffff));
+  --ha-card-subtle: var(--secondary-background-color, #e5e5e5);
+  --ha-card-border: var(--ha-card-border-color, var(--divider-color, rgba(0, 0, 0, 0.12)));
+  --ha-divider: var(--divider-color, rgba(0, 0, 0, 0.12));
+  --ha-primary: var(--primary-color, #03a9f4);
+  --ha-text-primary: var(--primary-text-color, #212121);
+  --ha-text-secondary: var(--secondary-text-color, #727272);
+  --ha-header-bg: var(--app-header-background-color, var(--ha-primary));
+  --ha-header-text: var(--app-header-text-color, var(--text-primary-color, #ffffff));
+  --ha-shadow: var(--ha-card-box-shadow, none);
+
+  /* Semantic status tokens (OpenHVAC) — built on HA's own state colours */
+  --oh-ok: var(--success-color, #43a047);
+  --oh-warn: var(--warning-color, #ffa600);
+  --oh-fault: var(--error-color, #db4437);
+  --oh-info: var(--info-color, #039be5);
+
+  /* Legacy aliases kept for existing primitives */
+  --ha-success: var(--oh-ok);
+  --ha-warning: var(--oh-warn);
+  --ha-error: var(--oh-fault);
 
   font-size: 14px;
   line-height: 1.5;
@@ -77,7 +92,7 @@
 .ha-react-app-root,
 main {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+  scrollbar-color: var(--ha-divider) transparent;
 }
 
 /* High-readability Developer Console & Terminal Monospace Typography */
@@ -95,11 +110,11 @@ main {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--ha-divider);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.38);
+  background: var(--ha-text-secondary);
 }
 
 /* Centralized Markdown & Release Notes Prose (.prose-ha) */
@@ -148,7 +163,7 @@ main {
   padding: 0.15rem 0.35rem;
   border-radius: 0.25rem;
   background: var(--ha-card-subtle);
-  color: #f59e0b;
+  color: var(--oh-warn);
   font-family: monospace;
   font-size: 0.75rem;
 }
@@ -171,20 +186,18 @@ main {
   font-weight: 600;
 }
 
-/* Central Declarative Offline State (Non-Spready) */
-[data-device-offline="true"] {
-  opacity: 0.52;
-  filter: grayscale(65%);
+/* Offline: last-known values stay readable/selectable; only controls are disabled. */
+[data-device-offline="true"] button:not(.allow-offline),
+[data-device-offline="true"] [role="button"]:not(.allow-offline),
+[data-device-offline="true"] input,
+[data-device-offline="true"] select {
   pointer-events: none;
-  user-select: none;
-  cursor: not-allowed;
-  transition: opacity 0.2s ease, filter 0.2s ease;
+  opacity: 0.5;
 }
 
-/* Allow whitelisted elements inside offline containers (e.g. changelog, dismiss alert) */
-[data-device-offline="true"] .allow-offline {
-  pointer-events: auto;
-  filter: none;
-  opacity: 1;
-  cursor: pointer;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

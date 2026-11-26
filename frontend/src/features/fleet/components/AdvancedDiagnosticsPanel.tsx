@@ -14,7 +14,7 @@ import {
   CheckCircle2,
   AlertCircle,
   HardDrive,
-} from "lucide-react";
+} from "@/components/ui/icons";
 
 interface AdvancedDiagnosticsPanelProps {
   node: FleetNode;
@@ -75,7 +75,7 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
   return (
     <div className="space-y-4 pt-2 border-t border-ha-border/60">
       <SectionHeader
-        icon={<Activity className="h-4 w-4 text-sky-400" />}
+        icon={<Activity className="h-4 w-4 text-info" />}
         title="Advanced On-Demand Diagnostics & Field Notes"
         actions={
           <div className="flex items-center gap-2">
@@ -89,13 +89,13 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
               title="Automatically reverts to OFF when tab or panel is closed"
               className={`h-7 px-2.5 text-xs font-medium border transition ${
                 node.is_verbose_debug
-                  ? "bg-amber-500/20 text-amber-300 border-amber-500/50 hover:bg-amber-500/30"
+                  ? "bg-warn/20 text-warn border-warn/50 hover:bg-warn/30"
                   : "bg-ha-card text-ha-muted border-ha-border hover:bg-ha-border/40"
               }`}
             >
               <span
                 className={`h-2 w-2 rounded-full mr-1.5 ${
-                  node.is_verbose_debug ? "bg-amber-400 animate-pulse" : "bg-ha-muted"
+                  node.is_verbose_debug ? "bg-warn animate-pulse" : "bg-ha-muted"
                 }`}
               />
               Verbose Debug {node.is_verbose_debug ? "ON" : "OFF"}
@@ -107,7 +107,7 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
               loadingText="Refreshing..."
               disabled={node.is_online === false}
               onClick={handleFetch}
-              leftIcon={!isFetching ? <RotateCw className="h-3 w-3 text-sky-400" /> : undefined}
+              leftIcon={!isFetching ? <RotateCw className="h-3 w-3 text-info" /> : undefined}
               className="h-7 px-2.5 text-xs font-medium bg-ha-card border-ha-border hover:bg-ha-border/40 text-ha-text"
             >
               {node.is_online === false ? "Offline" : "Fetch Telemetry"}
@@ -117,8 +117,8 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
       />
 
       {fetchError && (
-        <div className="p-2.5 rounded-lg text-xs border border-rose-500/30 bg-rose-500/10 text-rose-300 flex items-center gap-2">
-          <AlertCircle className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+        <div className="p-2.5 rounded-lg text-xs border border-fault/30 bg-fault/10 text-fault flex items-center gap-2">
+          <AlertCircle className="h-3.5 w-3.5 text-fault shrink-0" />
           <span>{fetchError}</span>
         </div>
       )}
@@ -128,7 +128,7 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-xs">
           {/* Cold Boot Voltage */}
           <MetricTile
-            icon={<Zap className="h-3 w-3 text-sky-400" />}
+            icon={<Zap className="h-3 w-3 text-info" />}
             label="Cold Voltage"
             value={node.telemetry?.live.coldVoltage}
             unit="V"
@@ -137,7 +137,7 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
 
           {/* Voltage Dip (mV) */}
           <MetricTile
-            icon={<Zap className="h-3 w-3 text-amber-400" />}
+            icon={<Zap className="h-3 w-3 text-warn" />}
             label="Max RF Dip"
             value={node.telemetry?.live.voltageDipMv}
             unit="mV"
@@ -145,11 +145,11 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
 
           {/* Framing Errors */}
           <MetricTile
-            icon={<Activity className="h-3 w-3 text-purple-400" />}
+            icon={<Activity className="h-3 w-3 text-info" />}
             label="Framing Errs"
             value={
               node.telemetry?.live.framingErrors !== undefined ? (
-                <span className={node.telemetry.live.framingErrors > 0 ? "text-amber-400" : "text-emerald-400"}>
+                <span className={node.telemetry.live.framingErrors > 0 ? "text-warn" : "text-ok"}>
                   {node.telemetry.live.framingErrors}
                 </span>
               ) : undefined
@@ -158,11 +158,11 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
 
           {/* Parity Errors */}
           <MetricTile
-            icon={<Activity className="h-3 w-3 text-purple-400" />}
+            icon={<Activity className="h-3 w-3 text-info" />}
             label="Parity Errs"
             value={
               node.telemetry?.live.parityErrors !== undefined ? (
-                <span className={node.telemetry.live.parityErrors > 0 ? "text-amber-400" : "text-emerald-400"}>
+                <span className={node.telemetry.live.parityErrors > 0 ? "text-warn" : "text-ok"}>
                   {node.telemetry.live.parityErrors}
                 </span>
               ) : undefined
@@ -171,7 +171,7 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
 
           {/* Free Heap */}
           <MetricTile
-            icon={<Cpu className="h-3 w-3 text-sky-400" />}
+            icon={<Cpu className="h-3 w-3 text-info" />}
             label="Free Heap"
             value={node.telemetry?.live.freeHeapKb}
             unit="KB"
@@ -212,7 +212,7 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
                 setIsEditingNotes(true);
               }
             }}
-            leftIcon={isEditingNotes && !isSaving ? <Save className="h-3 w-3 text-sky-400" /> : undefined}
+            leftIcon={isEditingNotes && !isSaving ? <Save className="h-3 w-3 text-info" /> : undefined}
             className="h-6 px-2 text-xs bg-ha-border/30 hover:bg-ha-border/60 text-ha-text"
           >
             {isEditingNotes ? "Save Notes" : "Edit Notes"}
@@ -220,7 +220,7 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
         </div>
 
         {saveSuccess && (
-          <div className="text-emerald-400 flex items-center gap-1 text-[11px]">
+          <div className="text-ok flex items-center gap-1 text-xs">
             <CheckCircle2 className="h-3 w-3" /> Saved permanently to Home Assistant host storage.
           </div>
         )}
@@ -242,20 +242,20 @@ export const AdvancedDiagnosticsPanel: React.FC<AdvancedDiagnosticsPanelProps> =
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-ha-text pt-1">
             <div className="bg-ha-card-subtle border border-ha-border/60 p-2.5 rounded-lg">
-              <span className="text-[11px] text-ha-muted block">Indoor Model:</span>
+              <span className="text-xs text-ha-muted block">Indoor Model:</span>
               <span className="font-medium"><TelemetrySlot value={node.indoor_model} /></span>
             </div>
             <div className="bg-ha-card-subtle border border-ha-border/60 p-2.5 rounded-lg">
-              <span className="text-[11px] text-ha-muted block">Outdoor Model:</span>
+              <span className="text-xs text-ha-muted block">Outdoor Model:</span>
               <span className="font-medium"><TelemetrySlot value={node.outdoor_model} /></span>
             </div>
             <div className="bg-ha-card-subtle border border-ha-border/60 p-2.5 rounded-lg">
-              <span className="text-[11px] text-ha-muted block">Location / Circuit:</span>
+              <span className="text-xs text-ha-muted block">Location / Circuit:</span>
               <span className="font-medium"><TelemetrySlot value={node.location_tag} /></span>
             </div>
             {node.custom_notes && (
               <div className="sm:col-span-3 bg-ha-card-subtle border border-ha-border/60 p-2.5 rounded-lg">
-                <span className="text-[11px] text-ha-muted block">Field Notes:</span>
+                <span className="text-xs text-ha-muted block">Field Notes:</span>
                 <span className="font-sans whitespace-pre-wrap">{node.custom_notes}</span>
               </div>
             )}

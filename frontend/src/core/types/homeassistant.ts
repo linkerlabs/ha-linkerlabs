@@ -84,17 +84,3 @@ export interface OpenHVACAttributes {
   has_rollback_alert?: boolean;
 }
 
-export interface OpenHVACCardConfig {
-  type: string;
-  entity?: string;
-  mac?: string;
-  title?: string;
-}
-
-export interface CustomCardEntry {
-  type: string;
-  name: string;
-  description: string;
-  preview?: boolean;
-  documentationURL?: string;
-}

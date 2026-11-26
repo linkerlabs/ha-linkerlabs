@@ -2,7 +2,7 @@ import React, { RefObject } from "react";
 import type { TerminalLine, TerminalState } from "../types";
 import { TerminalLineRow } from "./TerminalLineRow";
 import { cn } from "@/core/utils";
-import { Terminal, Loader2, Search } from "lucide-react";
+import { Terminal, Loader2, Search } from "@/components/ui/icons";
 
 interface TerminalScreenProps {
   scrollRef: RefObject<HTMLDivElement | null>;
@@ -53,11 +53,11 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
         <div className="h-full flex flex-col items-center justify-center text-ha-muted py-12 sm:py-16">
           {connectionState === "connecting" ? (
             <>
-              <Loader2 className="h-6 w-6 animate-spin text-amber-400 mb-2" />
+              <Loader2 className="h-6 w-6 animate-spin text-warn mb-2" />
               <p className="font-terminal text-xs">
                 Connecting to {host}:{port}...
               </p>
-              <p className="text-[11px] text-ha-muted/70 mt-1">
+              <p className="text-xs text-ha-muted/70 mt-1">
                 Opening raw TCP diagnostic stream socket on demand
               </p>
             </>
@@ -68,7 +68,7 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
               <button
                 type="button"
                 onClick={onResetFilters}
-                className="mt-2 text-[11px] text-sky-400 hover:underline"
+                className="mt-2 text-xs text-info hover:underline"
               >
                 Reset filters
               </button>

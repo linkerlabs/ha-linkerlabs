@@ -13,8 +13,8 @@ export const OpenCard = React.forwardRef<HTMLDivElement, OpenCardProps>(
       subtle: "bg-ha-card-subtle border-ha-border/60 text-ha-text",
       ghost: "bg-transparent border-transparent text-ha-text",
       warning:
-        "bg-gradient-to-br from-amber-500/10 via-ha-card to-ha-card border-amber-500/30 text-ha-text shadow-sm",
-      alert: "bg-rose-500/10 border-rose-500/30 text-rose-300",
+        "bg-gradient-to-br from-warn/10 via-ha-card to-ha-card border-warn/30 text-ha-text shadow-sm",
+      alert: "bg-fault/10 border-fault/30 text-fault",
     };
 
     const paddingStyles = {

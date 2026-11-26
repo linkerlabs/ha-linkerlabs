@@ -27,7 +27,7 @@ export const NodeFieldNotesInputs: React.FC<NodeFieldNotesInputsProps> = ({
     <div className="space-y-3">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="space-y-1">
-          <label className="text-[11px] font-medium text-ha-muted block">
+          <label className="text-xs font-medium text-ha-muted block">
             Indoor Unit Model
           </label>
           <input
@@ -40,7 +40,7 @@ export const NodeFieldNotesInputs: React.FC<NodeFieldNotesInputsProps> = ({
         </div>
 
         <div className="space-y-1">
-          <label className="text-[11px] font-medium text-ha-muted block">
+          <label className="text-xs font-medium text-ha-muted block">
             Outdoor Condenser Model
           </label>
           <input
@@ -53,7 +53,7 @@ export const NodeFieldNotesInputs: React.FC<NodeFieldNotesInputsProps> = ({
         </div>
 
         <div className="space-y-1">
-          <label className="text-[11px] font-medium text-ha-muted block">
+          <label className="text-xs font-medium text-ha-muted block">
             Location / Breaker Tag
           </label>
           <input
@@ -67,7 +67,7 @@ export const NodeFieldNotesInputs: React.FC<NodeFieldNotesInputsProps> = ({
       </div>
 
       <div className="space-y-1">
-        <label className="text-[11px] font-medium text-ha-muted block">
+        <label className="text-xs font-medium text-ha-muted block">
           Technician Field & Maintenance Notes
         </label>
         <textarea

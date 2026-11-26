@@ -3,10 +3,11 @@ import type {
   FleetNode,
   UnmanagedCandidate,
   FleetSummary,
+  FirmwareCatalog,
+  ReleaseChannel,
 } from "@/features/fleet";
 import type { TerminalLine, TerminalState } from "@/features/terminal";
 
-export type FilterStatus = "all" | "outdated" | "online" | "offline";
 export type ModalType =
   | "restart"
   | "rollback"
@@ -14,6 +15,9 @@ export type ModalType =
   | "terminal"
   | "manual_ota"
   | "settings"
+  | "change_ac"
+  | "version_history"
+  | "update_all"
   | null;
 
 export interface ActiveModalState {
@@ -26,6 +30,7 @@ export interface FleetSlice {
   fleetNodes: FleetNode[];
   unmanagedCandidates: UnmanagedCandidate[];
   fleetSummary: FleetSummary | null;
+  catalog: FirmwareCatalog | null;
   isLoading: boolean;
   isRefreshing: boolean;
   telemetryTimestamps: Record<string, number>;
@@ -56,20 +61,20 @@ export interface FleetSlice {
 }
 
 export interface FirmwareSlice {
-  selectedBrands: Record<string, string>;
-  selectedVersions: Record<string, string>;
   submitting: Record<string, boolean>;
   errors: Record<string, string>;
   changelogCache: Record<string, string>;
 
-  setSelectedBrand: (key: string, brand: string) => void;
-  setSelectedVersion: (key: string, version: string) => void;
-  flashNode: (node: FleetNode) => Promise<void>;
-  flashEntity: (entityId: string, targetBrand: string, targetVersion: string) => Promise<void>;
+  /** Flash an explicit brand + version (brand switch, downgrade, or update). */
+  flashNode: (node: FleetNode, targetBrand: string, targetVersion: string) => Promise<boolean>;
+  /** Update a node to the backend-resolved target on its own brand + track. */
+  updateNode: (node: FleetNode) => Promise<boolean>;
+  /** Update exactly `summary.updatable_node_ids`. */
+  updateAll: () => Promise<void>;
+  setNodeChannel: (node: FleetNode, channel: ReleaseChannel | null) => Promise<boolean>;
   rollbackNode: (nodeIdOrEntryId: string) => Promise<boolean>;
   dismissRollbackAlert: (nodeIdOrEntryId: string) => Promise<boolean>;
   cancelFlash: (nodeIdOrEntryId: string) => Promise<boolean>;
-  batchFlash: (targetVersion?: string, targetBrand?: string, nodeIds?: string[]) => Promise<void>;
   getReleaseNotes: (version?: string, brand?: string) => Promise<string | null>;
 }
 
@@ -84,19 +89,17 @@ export interface TerminalSlice {
 }
 
 export interface UISlice {
+  /** Nodes expanded inline (single-column layout). */
   expandedNodes: Set<string>;
+  /** Node whose details are shown in a dialog (multi-column layout). */
+  detailNodeId: string | null;
   searchQuery: string;
-  filterStatus: FilterStatus;
   activeModal: ActiveModalState;
-  mockAllUpdatesAvailable: boolean;
 
   setSearchQuery: (query: string) => void;
-  setFilterStatus: (filter: FilterStatus) => void;
-  toggleAccordion: (nodeId: string) => void;
-  expandAll: () => void;
-  collapseAll: () => void;
+  toggleExpanded: (nodeId: string) => void;
+  openDetail: (nodeId: string | null) => void;
   setActiveModal: (type: ModalType, node?: FleetNode | null, targetVersion?: string) => void;
-  toggleMockAllUpdates: () => void;
 }
 
 export interface RootStore extends FleetSlice, FirmwareSlice, TerminalSlice, UISlice {

@@ -44,8 +44,80 @@ export type OtaState =
   | "flashing"
   | "rebooting"
   | "verifying_slot"
+  | "awaiting_ac"
   | "completed"
   | "failed";
+
+// ---------------------------------------------------------------------------
+// Authoritative UI contract — 1:1 with custom_components/linkerlabs/core/node_health.py
+// ---------------------------------------------------------------------------
+
+/** Single resolved health state per node (backend priority order, first match wins). */
+export type NodeHealth =
+  | "offline"
+  | "updating"
+  | "maintenance"
+  | "verifying"
+  | "not_configured"
+  | "rolled_back"
+  | "safe_recovery"
+  | "fault"
+  | "no_ac_response"
+  | "update_available"
+  | "ok";
+
+export type HealthReasonCode =
+  | "power_fault"
+  | "polarity_reversed"
+  | "cable_disconnected"
+  | "bus_silent"
+  | "rolled_back"
+  | "safe_recovery";
+
+export type HealthSeverity = "info" | "warn" | "fault";
+
+export interface HealthReason {
+  code: HealthReasonCode;
+  severity: HealthSeverity;
+  params: Record<string, string | number | boolean>;
+}
+
+/** Release track ("Stable" / "Early access" in the UI). */
+export type ReleaseChannel = "stable" | "prerelease";
+
+export type TrackState = "available" | "early_access_only" | "no_releases";
+
+export type AcResponse = "ok" | "none";
+
+export interface NodeUpdate {
+  available: boolean;
+  from_version: string | null;
+  to_version: string | null;
+  channel: string | null;
+}
+
+export interface CatalogRelease {
+  version: string;
+  channel: ReleaseChannel | string;
+  published_at: string | null;
+  size_bytes: number;
+}
+
+export interface CatalogBrand {
+  key: string;
+  brand_name: string;
+  protocol_port: string;
+  stable: CatalogRelease | null;
+  prerelease: CatalogRelease | null;
+  history: CatalogRelease[];
+  /** Backend-resolved install target per track (null = nothing installable on that track). */
+  targets: Record<ReleaseChannel, CatalogRelease | null>;
+}
+
+export interface FirmwareCatalog {
+  brands: CatalogBrand[];
+  generated_at: string | null;
+}
 
 export type ActionState =
   | "idle"
@@ -136,6 +208,14 @@ export interface FleetNode {
   location_tag?: string;
   rollback_alert?: RollbackAlert;
   has_rollback_alert?: boolean;
+  // --- Authoritative UI contract (rendered verbatim) ---
+  health: NodeHealth;
+  health_reasons: HealthReason[];
+  track: ReleaseChannel | null;
+  track_override: ReleaseChannel | null;
+  track_state: TrackState | null;
+  update: NodeUpdate | null;
+  ac_response: AcResponse | null;
 }
 
 export interface UnmanagedCandidate {
@@ -164,6 +244,8 @@ export interface FleetSummary {
   channel?: "stable" | "prerelease" | string;
   available_versions?: string[];
   brands: Record<string, number>;
+  health_counts: Record<NodeHealth, number>;
+  updatable_node_ids: string[];
 }
 
 export interface FleetResponse {
@@ -172,6 +254,7 @@ export interface FleetResponse {
   managed_nodes: FleetNode[];
   unmanaged_candidates: UnmanagedCandidate[];
   summary?: FleetSummary;
+  catalog?: FirmwareCatalog;
 }
 
 export type FleetWebSocketEvent =
@@ -191,6 +274,7 @@ export type FleetWebSocketEvent =
         progress: number;
         status: string;
         flash_status?: string;
+        ac_response?: AcResponse | null;
       };
     }
   | {

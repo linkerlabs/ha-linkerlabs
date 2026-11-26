@@ -15,17 +15,17 @@ const badgeVariants = cva(
           "border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80",
         outline: "text-foreground border-border",
         online:
-          "border-emerald-500/30 bg-emerald-500/10 text-emerald-400 font-medium",
+          "border-ok/30 bg-ok/10 text-ok font-medium",
         offline:
-          "border-rose-500/30 bg-rose-500/10 text-rose-400 font-medium",
+          "border-fault/30 bg-fault/10 text-fault font-medium",
         flashing:
-          "border-sky-500/40 bg-sky-500/15 text-sky-300 animate-pulse font-medium",
+          "border-info/40 bg-info/15 text-info animate-pulse font-medium",
         slot:
-          "border-cyan-500/30 bg-cyan-500/10 text-cyan-400 font-mono text-[11px]",
+          "border-info/30 bg-info/10 text-info font-mono text-xs",
         brand:
-          "border-indigo-500/30 bg-indigo-500/10 text-indigo-300 font-semibold tracking-wider text-[11px]",
+          "border-info/30 bg-info/10 text-info font-semibold tracking-wider text-xs",
         version:
-          "border-ha-border bg-ha-card-subtle text-ha-text font-mono text-[11px]",
+          "border-ha-border bg-ha-card-subtle text-ha-text font-mono text-xs",
       },
     },
     defaultVariants: {

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Check } from "lucide-react";
+import { Check } from "@/components/ui/icons";
 import { cn } from "@/core/utils";
 
 export interface CheckboxProps {
@@ -71,7 +71,7 @@ export const Checkbox = React.forwardRef<HTMLDivElement, CheckboxProps>(
           "flex items-center justify-center cursor-pointer",
           "focus:outline-none focus-visible:ring-2 focus-visible:ring-ha-primary focus-visible:ring-offset-1 focus-visible:ring-offset-ha-card",
           checked
-            ? "bg-ha-primary border-ha-primary text-white shadow-xs"
+            ? "bg-ha-primary border-ha-primary text-primary-foreground shadow-xs"
             : "bg-ha-card border-ha-border text-transparent hover:border-ha-border/90",
           disabled && "cursor-not-allowed opacity-50 border-ha-border bg-ha-card-subtle",
           boxClassName
@@ -107,7 +107,7 @@ export const Checkbox = React.forwardRef<HTMLDivElement, CheckboxProps>(
             </label>
           )}
           {description && (
-            <p className="text-[11px] text-ha-muted leading-relaxed block">
+            <p className="text-xs text-ha-muted leading-relaxed block">
               {description}
             </p>
           )}

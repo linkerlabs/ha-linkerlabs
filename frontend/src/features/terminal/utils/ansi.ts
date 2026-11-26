@@ -16,21 +16,21 @@ export interface AnsiToken {
 const SGR_COLOR_MAP: Record<number, string> = {
   // Standard Foreground
   30: "text-slate-500", // Black / Dark Gray
-  31: "text-rose-400 font-medium", // Red
-  32: "text-emerald-400", // Green
-  33: "text-amber-400", // Yellow
-  34: "text-sky-400", // Blue
-  35: "text-purple-400", // Magenta
-  36: "text-cyan-400", // Cyan
+  31: "text-fault font-medium", // Red
+  32: "text-ok", // Green
+  33: "text-warn", // Yellow
+  34: "text-info", // Blue
+  35: "text-info", // Magenta
+  36: "text-info", // Cyan
   37: "text-slate-200", // White
   // Bright Foreground
   90: "text-slate-400", // Bright Black (Gray)
-  91: "text-rose-300 font-semibold", // Bright Red
-  92: "text-emerald-300", // Bright Green
-  93: "text-amber-300", // Bright Yellow
-  94: "text-sky-300", // Bright Blue
-  95: "text-purple-300", // Bright Magenta
-  96: "text-cyan-300", // Bright Cyan
+  91: "text-fault font-semibold", // Bright Red
+  92: "text-ok", // Bright Green
+  93: "text-warn", // Bright Yellow
+  94: "text-info", // Bright Blue
+  95: "text-info", // Bright Magenta
+  96: "text-info", // Bright Cyan
   97: "text-white font-semibold", // Bright White
 };
 

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { OpenModal } from "@/components/layout";
 import { Button } from "@/components/ui/button";
-import { Loader2, Check } from "lucide-react";
+import { Loader2, Check } from "@/components/ui/icons";
 
 interface ActionConfirmDialogProps {
   open: boolean;
@@ -23,11 +23,11 @@ export const ActionConfirmDialog: React.FC<ActionConfirmDialogProps> = ({
   title,
   description,
   icon,
-  iconContainerClass = "bg-amber-500/10 text-amber-400 border border-amber-500/20",
+  iconContainerClass = "bg-warn/10 text-warn border border-warn/20",
   confirmLabel,
   confirmingLabel,
   confirmedLabel,
-  confirmButtonClass = "bg-amber-600 hover:bg-amber-500 text-white",
+  confirmButtonClass = "bg-warn hover:bg-warn/90 text-primary-foreground",
   onConfirm,
 }) => {
   const [isLoading, setIsLoading] = useState(false);
@@ -81,7 +81,7 @@ export const ActionConfirmDialog: React.FC<ActionConfirmDialogProps> = ({
             {isLoading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : actionDone ? (
-              <Check className="h-3.5 w-3.5 text-emerald-300" />
+              <Check className="h-3.5 w-3.5 text-ok" />
             ) : null}
             <span>
               {actionDone

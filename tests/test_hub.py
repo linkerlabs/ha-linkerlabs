@@ -185,10 +185,14 @@ async def test_fleet_hub_summary_and_batch_flash(mock_hass):
     assert summary["brands"]["mitsubishi"] == 1
     assert summary["brands"]["daikin"] == 1
 
-    # Batch flash outdated online nodes
-    res = await hub.async_batch_flash(target_version="v1.0.1")
+    # Batch flash only targets the explicit node list, skipping offline nodes
+    res = await hub.async_batch_flash(node_ids=["node_1", "node_2"], target_version="v1.0.1")
     assert res["queued"] == 1
     assert res["target_nodes"] == [node1.node_id]
+
+    # Without an explicit list nothing is queued (no implicit "whole fleet" flash)
+    res = await hub.async_batch_flash()
+    assert res["queued"] == 0
 
 
 @pytest.mark.asyncio

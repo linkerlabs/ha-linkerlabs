@@ -41,6 +41,7 @@ WS_TYPE_SET_VERBOSE_DEBUG = f"{DOMAIN}/node/set_verbose_debug"
 WS_TYPE_RESET_HVAC_CONFIG = f"{DOMAIN}/node/reset_hvac_config"
 WS_TYPE_SET_HVAC_POLARITY = f"{DOMAIN}/node/set_hvac_polarity"
 WS_TYPE_FOCUS_NODE = f"{DOMAIN}/fleet/focus_node"
+WS_TYPE_SET_NODE_CHANNEL = f"{DOMAIN}/fleet/set_node_channel"
 
 
 def get_hub(hass: HomeAssistant) -> OpenHVACFleetHub:

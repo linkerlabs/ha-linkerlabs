@@ -65,7 +65,7 @@ export const TelemetrySlot: React.FC<TelemetrySlotProps> = ({
     <span
       className={cn(
         "inline-flex items-center gap-1",
-        isMismatch && "text-amber-400 font-semibold",
+        isMismatch && "text-warn font-semibold",
         className
       )}
       title={isMismatch ? (mismatchReason || "Telemetry mismatch detected") : title}
@@ -76,7 +76,7 @@ export const TelemetrySlot: React.FC<TelemetrySlotProps> = ({
       </span>
       {isMismatch && (
         <span
-          className="inline-block w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse shrink-0"
+          className="inline-block w-1.5 h-1.5 rounded-full bg-warn shrink-0"
           title={mismatchReason || "Mismatch detected"}
         />
       )}

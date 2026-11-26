@@ -23,6 +23,7 @@ from ..const import (
     CONF_FIRMWARE_VERSION,
     CONF_MODEL,
     CONF_OTA_PORT,
+    CONF_RELEASE_CHANNEL,
     CONF_TARGET_BRAND,
     DOMAIN,
     MANUFACTURER,
@@ -49,6 +50,7 @@ from .helpers import (
 from .models import LinkerLabsConfigData, NodeInventoryData
 from .mac import KNOWN_BRANDS
 from .node_actions import ActionState, NodeActionsManager
+from .node_health import resolve_effective_channel
 from .node_presence import NodePresenceManager, PresenceSignal, PresenceState
 from .node_ota import NodeOtaManager, OtaState
 from .node_releases import NodeReleaseManager
@@ -261,6 +263,43 @@ class OpenHVACNodeController:
     @location_tag.setter
     def location_tag(self, val: str) -> None:
         self._inventory.location_tag = val
+
+    @property
+    def release_channel_override(self) -> str | None:
+        """Return the per-device release track override (None follows the entry option)."""
+        return self._inventory.release_channel
+
+    @property
+    def effective_release_channel(self) -> str:
+        """Return the release track this device follows."""
+        return resolve_effective_channel(
+            self._inventory.release_channel,
+            self.entry.options.get(CONF_RELEASE_CHANNEL) if self.entry and self.entry.options else None,
+        )
+
+    @property
+    def catalog(self) -> Any:
+        """Return the last fetched channels.json catalog (None until fetched)."""
+        return self._releases.catalog
+
+    @property
+    def track_state(self) -> Any:
+        """Return availability of the effective track for the installed brand."""
+        return self._releases.track_state
+
+    @property
+    def update_info(self) -> Any:
+        """Return update availability for the installed brand on the effective track."""
+        return self._releases.update_info
+
+    def resolve_brand_target(self, brand: str | None, channel: str | None = None) -> Any:
+        """Resolve the catalog release a brand should install on the effective (or given) track."""
+        return self._releases.resolve_brand_target(brand, channel)
+
+    @property
+    def ac_response(self) -> str | None:
+        """Return the post-OTA AC handshake verdict ("ok" | "none") of the last update, if any."""
+        return self._ota.ac_response
 
     @property
     def rollback_alert(self) -> dict[str, Any]:

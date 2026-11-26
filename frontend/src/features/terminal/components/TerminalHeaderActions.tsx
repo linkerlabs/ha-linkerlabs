@@ -16,7 +16,7 @@ import {
   WrapText,
   Clock,
   ArrowDown,
-} from "lucide-react";
+} from "@/components/ui/icons";
 
 interface TerminalHeaderActionsProps {
   connectionState: TerminalState;
@@ -64,16 +64,16 @@ export const TerminalHeaderActions: React.FC<TerminalHeaderActionsProps> = ({
         {connectionState === "connected" && (
           <>
             <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-ok opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-ok" />
             </span>
-            <span className="text-emerald-400 text-[11px] sm:text-xs">Online</span>
+            <span className="text-ok text-xs sm:text-xs">Online</span>
           </>
         )}
         {(connectionState === "connecting" || connectionState === "reconnecting") && (
           <>
-            <Loader2 className="h-3 w-3 animate-spin text-amber-400" />
-            <span className="text-amber-400 capitalize text-[11px] sm:text-xs">
+            <Loader2 className="h-3 w-3 animate-spin text-warn" />
+            <span className="text-warn capitalize text-xs sm:text-xs">
               {connectionState}...
             </span>
           </>
@@ -81,13 +81,13 @@ export const TerminalHeaderActions: React.FC<TerminalHeaderActionsProps> = ({
         {connectionState === "disconnected" && (
           <>
             <Circle className="h-2 w-2 text-ha-muted" />
-            <span className="text-ha-muted text-[11px] sm:text-xs">Disconnected</span>
+            <span className="text-ha-muted text-xs sm:text-xs">Disconnected</span>
           </>
         )}
         {connectionState === "error" && (
           <>
-            <Circle className="h-2 w-2 text-rose-500" />
-            <span className="text-rose-400 text-[11px] sm:text-xs" title={statusDetail}>
+            <Circle className="h-2 w-2 text-fault" />
+            <span className="text-fault text-xs sm:text-xs" title={statusDetail}>
               Error
             </span>
           </>
@@ -102,7 +102,7 @@ export const TerminalHeaderActions: React.FC<TerminalHeaderActionsProps> = ({
         className={cn(
           "h-7 sm:h-8 px-2 sm:px-2.5 text-xs border flex items-center gap-1 transition-colors",
           autoScroll
-            ? "bg-sky-500/15 text-sky-400 border-sky-500/40 shadow-xs"
+            ? "bg-info/15 text-info border-info/40 shadow-xs"
             : "bg-ha-card text-ha-muted border-ha-border hover:bg-ha-card-subtle hover:text-ha-text"
         )}
         title={
@@ -125,7 +125,7 @@ export const TerminalHeaderActions: React.FC<TerminalHeaderActionsProps> = ({
         className={cn(
           "h-7 sm:h-8 px-2 sm:px-2.5 text-xs border-ha-border flex items-center gap-1",
           isPaused
-            ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
+            ? "bg-warn/15 text-warn border-warn/30"
             : "bg-ha-card text-ha-text hover:bg-ha-card-subtle"
         )}
         title={isPaused ? "Resume stream" : "Freeze stream for inspection"}
@@ -142,7 +142,7 @@ export const TerminalHeaderActions: React.FC<TerminalHeaderActionsProps> = ({
         className={cn(
           "h-7 sm:h-8 px-2 sm:px-2.5 text-xs border-ha-border flex items-center gap-1",
           wrapLines
-            ? "bg-ha-card-subtle text-sky-400 border-sky-500/30"
+            ? "bg-ha-card-subtle text-info border-info/30"
             : "bg-ha-card text-ha-muted hover:bg-ha-card-subtle hover:text-ha-text"
         )}
         title="Toggle word wrap (keep disabled for aligned tables and hex frames)"
@@ -159,7 +159,7 @@ export const TerminalHeaderActions: React.FC<TerminalHeaderActionsProps> = ({
         className={cn(
           "h-7 sm:h-8 px-2 sm:px-2.5 text-xs border-ha-border flex items-center gap-1",
           showHaTimestamp
-            ? "bg-ha-card-subtle text-sky-400 border-sky-500/30"
+            ? "bg-ha-card-subtle text-info border-info/30"
             : "bg-ha-card text-ha-muted hover:bg-ha-card-subtle hover:text-ha-text"
         )}
         title="Toggle Home Assistant arrival timestamps"
@@ -181,8 +181,8 @@ export const TerminalHeaderActions: React.FC<TerminalHeaderActionsProps> = ({
       >
         {copied ? (
           <>
-            <Check className="h-3.5 w-3.5 text-emerald-400" />
-            <span className="text-emerald-400 hidden sm:inline">Copied</span>
+            <Check className="h-3.5 w-3.5 text-ok" />
+            <span className="text-ok hidden sm:inline">Copied</span>
           </>
         ) : (
           <>

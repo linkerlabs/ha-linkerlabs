@@ -25,6 +25,7 @@ from .const import (
     CONF_MAX_FOCUSED_NODES,
     DOMAIN,
     FRONTEND_FILE,
+    LEGACY_CARD_FILE,
     PLATFORMS,
     SERVICE_FLASH_FIRMWARE,
     URL_BASE,
@@ -74,61 +75,45 @@ async def async_get_frontend_cache_key(hass: HomeAssistant) -> str:
     return await hass.async_add_executor_job(_sync_get_frontend_cache_key)
 
 
-async def async_register_lovelace_resource(hass: HomeAssistant) -> None:
-    """Register the LinkerLabs card as a Lovelace resource with dynamic content hash."""
-    cache_key = await async_get_frontend_cache_key(hass)
-    card_url = f"{URL_BASE}/{FRONTEND_FILE}?v={cache_key}"
-    base_prefix = f"{URL_BASE}/{FRONTEND_FILE}"
+async def async_remove_legacy_lovelace_resource(hass: HomeAssistant) -> None:
+    """Remove the retired Lovelace card resource auto-created by earlier releases.
 
-    # 1. Register via global frontend extra module URL (bulletproof for all dashboards & YAML mode)
-    try:
-        from homeassistant.components.frontend import add_extra_js_url
-
-        add_extra_js_url(hass, card_url)
-        _LOGGER.debug("Registered LinkerLabs card in frontend extra_js_url: %s", card_url)
-    except Exception as err:
-        _LOGGER.debug("Could not add LinkerLabs card to frontend extra_js_url: %s", err)
-
-    # 2. Register into Lovelace resource storage collection if available
+    The Lovelace card was retired; the bundle is now loaded lazily by the sidebar
+    panel only. Stale resources pointing at the legacy card file would otherwise
+    keep loading (or 404) on every dashboard.
+    """
     lovelace_data = hass.data.get("lovelace")
     if not lovelace_data:
-        _LOGGER.debug("Lovelace not loaded yet; skipping card storage registration")
         return
 
     resources = getattr(lovelace_data, "resources", None)
     if resources is None and isinstance(lovelace_data, dict):
         resources = lovelace_data.get("resources")
+    if not resources or not hasattr(resources, "async_delete_item"):
+        return
 
-    if resources:
+    try:
         if not getattr(resources, "loaded", True) and hasattr(resources, "async_load"):
             await resources.async_load()
-
         items = resources.async_items() if hasattr(resources, "async_items") else []
-        matched_item = next(
-            (item for item in items if str(item.get("url", "")).startswith(base_prefix)),
-            None,
-        )
+    except Exception as err:  # noqa: BLE001 - storage collection API is best-effort
+        _LOGGER.debug("Could not inspect Lovelace resources: %s", err)
+        return
 
-        if matched_item and hasattr(resources, "async_update_item"):
-            if matched_item.get("url") != card_url:
-                try:
-                    await resources.async_update_item(matched_item["id"], {"url": card_url})
-                    _LOGGER.info("Updated LinkerLabs Lovelace resource to %s", card_url)
-                except Exception as err:
-                    _LOGGER.warning("Could not update Lovelace resource: %s", err)
-        elif not matched_item and hasattr(resources, "async_create_item"):
-            try:
-                await resources.async_create_item(
-                    {"res_type": "module", "url": card_url}
-                )
-                _LOGGER.info("Auto-registered LinkerLabs Lovelace resource: %s", card_url)
-            except Exception as err:
-                _LOGGER.warning("Could not auto-register Lovelace resource: %s", err)
+    legacy_prefix = f"{URL_BASE}/{LEGACY_CARD_FILE}"
+    for item in list(items):
+        if not str(item.get("url", "")).startswith(legacy_prefix):
+            continue
+        try:
+            await resources.async_delete_item(item["id"])
+            _LOGGER.info("Removed retired LinkerLabs Lovelace card resource: %s", item.get("url"))
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Could not remove retired Lovelace resource: %s", err)
 
 
 async def async_register_panel(hass: HomeAssistant) -> None:
-    """Register the OpenHVAC supervisor panel in the sidebar and ensure Lovelace resource is active."""
-    await async_register_lovelace_resource(hass)
+    """Register the OpenHVAC sidebar panel (the bundle is loaded lazily via module_url)."""
+    await async_remove_legacy_lovelace_resource(hass)
 
     frontend_panels = hass.data.get("frontend_panels", {})
     if "openhvac" not in frontend_panels:
@@ -142,7 +127,7 @@ async def async_register_panel(hass: HomeAssistant) -> None:
                 hass=hass,
                 frontend_url_path="openhvac",
                 webcomponent_name="openhvac-panel",
-                sidebar_title="LL Firmware Manager",
+                sidebar_title="OpenHVAC",
                 sidebar_icon="mdi:chip",
                 module_url=module_url,
                 require_admin=True,
@@ -167,7 +152,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     # 3. Register HTTP upload view for manual OTA binaries
     hass.http.register_view(OpenHVACManualOtaUploadView(hub))
 
-    # 4. Register static path hosting for compiled Preact frontend cards and panel
+    # 4. Register static path hosting for the compiled Preact panel bundle
     dist_dir = Path(__file__).parent / "dist"
     if dist_dir.exists():
         await hass.http.async_register_static_paths(
@@ -181,9 +166,9 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         )
         _LOGGER.debug("Registered LinkerLabs static assets at %s -> %s", URL_BASE, dist_dir)
 
-    # 4. Automatically register sidebar panel and Lovelace card once Home Assistant is started
+    # 4. Automatically register the sidebar panel once Home Assistant is started
     async def _async_register_frontend(*_: Any) -> None:
-        """Register the LinkerLabs sidebar panel and Lovelace resource."""
+        """Register the LinkerLabs sidebar panel."""
         await async_register_panel(hass)
 
     if hass.is_running:
@@ -280,7 +265,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if entry.options and CONF_MAX_FOCUSED_NODES in entry.options:
         hub.max_focused_nodes = entry.options[CONF_MAX_FOCUSED_NODES]
 
-    # Ensure frontend sidebar panel and Lovelace card are registered
+    # Ensure the frontend sidebar panel is registered
     hass.async_create_task(async_register_panel(hass))
 
     async def _async_on_device_registry_change(event: Any) -> None:

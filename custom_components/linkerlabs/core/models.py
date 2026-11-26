@@ -123,6 +123,8 @@ class NodeInventoryData:
     outdoor_model: str = ""
     location_tag: str = ""
     rollback_alert: dict[str, Any] = field(default_factory=dict)
+    # Per-device release track override ("stable" | "prerelease"); None follows the entry option.
+    release_channel: str | None = None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> NodeInventoryData:
@@ -134,6 +136,11 @@ class NodeInventoryData:
             outdoor_model=str(data.get("outdoor_model", "")),
             location_tag=str(data.get("location_tag", "")),
             rollback_alert=dict(alert) if isinstance(alert, dict) else {},
+            release_channel=(
+                data.get("release_channel")
+                if data.get("release_channel") in ("stable", "prerelease")
+                else None
+            ),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -144,4 +151,5 @@ class NodeInventoryData:
             "outdoor_model": self.outdoor_model,
             "location_tag": self.location_tag,
             "rollback_alert": self.rollback_alert,
+            "release_channel": self.release_channel,
         }

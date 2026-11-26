@@ -28,6 +28,7 @@ from ..net.terminal import OpenHVACTerminalManager
 from .helpers import async_get_unmanaged_openhvac_candidates, clean_mac
 from .manual_ota import ManualOtaManager
 from .models import LinkerLabsConfigData
+from .node_health import NodeHealth, serialize_catalog
 from .repairs import async_clear_all_node_issues
 
 _LOGGER = logging.getLogger(__name__)
@@ -275,7 +276,27 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
             fleet_status = "no_stable_release"
             latest_stable_version = None
 
+        health_counts: dict[str, int] = {h.value: 0 for h in NodeHealth}
+        updatable_node_ids: list[str] = []
+        for n in self._nodes.values():
+            if not hasattr(n, "to_dict"):
+                continue
+            node_dict = n.to_dict()
+            health = node_dict.get("health")
+            if isinstance(health, str) and health in health_counts:
+                health_counts[health] += 1
+            update = node_dict.get("update") or {}
+            if (
+                isinstance(update, dict)
+                and update.get("available") is True
+                and node_dict.get("is_online")
+                and not node_dict.get("ota_in_progress")
+            ):
+                updatable_node_ids.append(node_dict.get("node_id"))
+
         return {
+            "health_counts": health_counts,
+            "updatable_node_ids": updatable_node_ids,
             "total_nodes": total,
             "online_nodes": online,
             "offline_nodes": offline,
@@ -317,10 +338,25 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
             "managed_nodes": managed_nodes,
             "unmanaged_candidates": unmanaged,
             "summary": self.get_fleet_summary(),
+            "catalog": serialize_catalog(self.get_catalog()),
             "focused_node_id": self.focused_node_id,
             "focused_node_ids": self.focused_node_ids,
             "max_focused_nodes": self.max_focused_nodes,
         }
+
+    def get_catalog(self) -> Any:
+        """Return the shared channels.json catalog last fetched by any node (None until fetched)."""
+        for node in self._nodes.values():
+            catalog = getattr(node, "catalog", None)
+            if catalog is not None and hasattr(catalog, "brands"):
+                return catalog
+        return None
+
+    async def async_set_node_channel(self, node: Any, channel: str | None) -> None:
+        """Persist a per-device release track override (None follows the entry option)."""
+        await self.async_save_node_metadata(node.clean_mac, {"release_channel": channel})
+        if hasattr(node, "async_refresh_releases"):
+            await node.async_refresh_releases()
 
     async def async_register_node(self, node: Any) -> None:
         """Register a node controller and notify subscribers."""
@@ -489,18 +525,16 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
         target_brand: str | None = None,
         max_concurrency: int = 2,
     ) -> dict[str, Any]:
-        """Trigger concurrency-throttled batch OTA flash across multiple nodes."""
+        """Trigger concurrency-throttled batch OTA flash across an explicit list of nodes.
+
+        Each node resolves its own brand + track target unless target_version/brand are given,
+        so a mixed-brand household updates every adapter to *its* latest release.
+        """
         targets = []
-        if node_ids:
-            for nid in node_ids:
-                node = self.get_node(nid)
-                if node:
-                    targets.append(node)
-        else:
-            targets = [
-                n for n in self._nodes.values()
-                if getattr(n, "is_online", False) and not getattr(n, "ota_in_progress", False)
-            ]
+        for nid in node_ids or []:
+            node = self.get_node(nid)
+            if node and getattr(node, "is_online", False) and not getattr(node, "ota_in_progress", False):
+                targets.append(node)
 
         semaphore = asyncio.Semaphore(max_concurrency)
 
@@ -508,7 +542,7 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
             async with semaphore:
                 try:
                     return await node.async_flash_target_firmware(
-                        brand=target_brand,
+                        brand=target_brand or getattr(node, "brand", None),
                         version=target_version,
                     )
                 except Exception as err:

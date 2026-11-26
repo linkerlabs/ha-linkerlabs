@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import type { FleetNode } from "../types";
 import type { HomeAssistant } from "@/core/types";
+import type { FirmwareCatalog } from "../types";
 import {
-  getFriendlyBrand,
   formatWifiSignal,
   formatUptime,
   formatCommitSha,
@@ -22,7 +22,8 @@ export interface NodePresenter {
 
 export function buildNodePresenter(
   node: FleetNode,
-  hass?: HomeAssistant | null
+  hass?: HomeAssistant | null,
+  catalog?: FirmwareCatalog | null
 ): NodePresenter {
   const telem = node.telemetry;
   const rawAdv = node.advanced_telemetry || {};
@@ -50,8 +51,11 @@ export function buildNodePresenter(
     ? formatBuildTime(rawBuild, hass) ?? undefined
     : undefined;
 
-  // Friendly HVAC brand label
-  const friendlyBrand = node.brand ? getFriendlyBrand(node.brand) : undefined;
+  // Brand label strictly from the published channels.json catalog (no client-side dictionary)
+  const catalogBrand = node.brand ? catalog?.brands.find((b) => b.key === node.brand) : undefined;
+  const friendlyBrand = catalogBrand
+    ? `${catalogBrand.brand_name} (${catalogBrand.protocol_port})`
+    : node.brand ?? undefined;
 
   // HVAC driver library display
   const libVersion =
@@ -80,5 +84,6 @@ export function buildNodePresenter(
 
 export function useNodePresenter(node: FleetNode): NodePresenter {
   const hass = useOpenHVACStore((s) => s.hass);
-  return useMemo(() => buildNodePresenter(node, hass), [node, hass]);
+  const catalog = useOpenHVACStore((s) => s.catalog);
+  return useMemo(() => buildNodePresenter(node, hass, catalog), [node, hass, catalog]);
 }

@@ -14,6 +14,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from ..const import (
+    AC_RESPONSE_TIMEOUT_SEC,
     DEFAULT_OTA_PORT,
     REBOOT_INITIAL_SETTLE_SEC,
     REBOOT_MAX_TIMEOUT_SEC,
@@ -22,6 +23,7 @@ from ..const import (
 )
 from ..net.github_client import GitHubReleaseManager, normalize_brand, normalize_version
 from ..net.ota_client import OpenHVACOTAClient
+from .node_health import BusLink, resolve_bus_link
 
 if TYPE_CHECKING:
     from .node import OpenHVACNodeController
@@ -39,6 +41,7 @@ class OtaState(StrEnum):
     FLASHING = "flashing"
     REBOOTING = "rebooting"
     VERIFYING_SLOT = "verifying_slot"
+    AWAITING_AC = "awaiting_ac"
     COMPLETED = "completed"
     FAILED = "failed"
 
@@ -71,6 +74,8 @@ class NodeOtaManager:
         self._trial_rollback_reason: str | None = None
         self._trial_slot: str | None = None
         self._trial_version: str | None = None
+        # Post-OTA AC handshake verdict of the last successful flash: "ok" | "none" | None.
+        self.ac_response: str | None = None
 
     def handle_lifecycle_event(self, event_type: str, data: dict[str, Any]) -> None:
         """Fast-track handle firmware lifecycle events emitted from the board."""
@@ -193,6 +198,7 @@ class NodeOtaManager:
                 "state": self._state.value,
                 "progress": progress,
                 "status": status,
+                "ac_response": self.ac_response,
             }
             flash_status = getattr(self.node, "flash_status", None)
             if isinstance(flash_status, str):
@@ -226,9 +232,17 @@ class NodeOtaManager:
                 )
 
             brand_to_flash = normalize_brand(brand or self.node.target_brand or self.node.brand)
-            raw_version = version or self.node.target_firmware_version
+            raw_version = version
+            if not raw_version and hasattr(self.node, "resolve_brand_target"):
+                # Brand-aware, track-strict default: the target brand's release on this device's track.
+                target_rel = self.node.resolve_brand_target(brand_to_flash)
+                if target_rel is not None:
+                    raw_version = target_rel.version
+            if not raw_version and brand_to_flash == normalize_brand(self.node.brand):
+                raw_version = self.node.target_firmware_version
             if not raw_version:
-                if self.node.available_releases:
+                same_brand = brand_to_flash == normalize_brand(self.node.brand)
+                if same_brand and self.node.available_releases:
                     raw_version = self.node.available_releases[0]
                 else:
                     raise UpdateFailed(
@@ -397,6 +411,8 @@ class NodeOtaManager:
         self._trial_rollback_reason = None
         self._trial_slot = None
         self._trial_version = None
+        self.ac_response = None
+        self._reset_bus_link()
 
         self._dispatch_progress(OtaState.REBOOTING, 100.0, "Binary written to flash. Awaiting board reboot...")
 
@@ -494,6 +510,15 @@ class NodeOtaManager:
             is_success = False
             _LOGGER.warning("OTA post-flight reachability timeout for %s", self.node.mac)
 
+        if is_success:
+            # The firmware is installed and sealed; now confirm the AC actually answers.
+            # A silent bus does not fail the update (the image is good) — it surfaces as
+            # NodeHealth.NO_AC_RESPONSE so the user can check the cable or pick another brand.
+            ac_ok = await self._async_await_ac_response()
+            self.ac_response = "ok" if ac_ok else "none"
+            if not ac_ok:
+                final_status = f"{final_status} - AC not responding"
+
         final_state = OtaState.COMPLETED if is_success else OtaState.FAILED
         self._dispatch_progress(final_state, 100.0, final_status)
         if self.node.hub:
@@ -517,6 +542,38 @@ class NodeOtaManager:
                 self.hass.async_create_task(_async_reset_ota_idle())
 
         return is_success
+
+    def _reset_bus_link(self) -> None:
+        """Drop the pre-flash bus verdict so the post-flash AC check can't pass on stale data."""
+        telemetry = getattr(self.node, "_telemetry", None)
+        if telemetry is None:
+            return
+        if telemetry.advanced_telemetry:
+            telemetry.advanced_telemetry.pop("bus_status", None)
+            telemetry.advanced_telemetry.pop("cable_disconnected", None)
+        if hasattr(telemetry, "cable_disconnected"):
+            telemetry.cable_disconnected = False
+
+    async def _async_await_ac_response(self) -> bool:
+        """Wait for the freshly flashed protocol engine to report a working HVAC bus."""
+        total = int(AC_RESPONSE_TIMEOUT_SEC)
+        telemetry = getattr(self.node, "_telemetry", None)
+        if telemetry is not None and hasattr(telemetry, "trigger_wake"):
+            telemetry.trigger_wake()
+        for elapsed in range(total):
+            link = resolve_bus_link(self.node.advanced_telemetry)
+            if link == BusLink.OK:
+                return True
+            if link == BusLink.SILENT and elapsed >= 10:
+                # Firmware has positively reported a dead bus for a while; stop waiting.
+                return False
+            self._dispatch_progress(
+                OtaState.AWAITING_AC,
+                100.0,
+                f"Waiting for the AC to respond ({total - elapsed}s)...",
+            )
+            await asyncio.sleep(1.0)
+        return resolve_bus_link(self.node.advanced_telemetry) == BusLink.OK
 
     async def async_cancel_flash(self) -> bool:
         """Cancel an in-flight OTA streaming operation if running."""

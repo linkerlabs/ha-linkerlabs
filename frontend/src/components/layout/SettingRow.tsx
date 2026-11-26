@@ -63,7 +63,7 @@ export const SettingRow: React.FC<SettingRowProps> = ({
             {badge}
           </div>
           {description && (
-            <p className="text-[11px] sm:text-xs text-ha-muted leading-relaxed">
+            <p className="text-xs sm:text-xs text-ha-muted leading-relaxed">
               {description}
             </p>
           )}

@@ -5,8 +5,11 @@ import { ActionConfirmDialog } from "./ActionConfirmDialog";
 import { ManualOtaModal } from "@/features/firmware/manual";
 import { NodeSettingsModal } from "./NodeSettingsModal";
 import { OpenModal } from "@/components/layout";
+import { ChangeAcDialog } from "@/features/devices/components/ChangeAcDialog";
+import { VersionHistoryDialog } from "@/features/devices/components/VersionHistoryDialog";
+import { UpdateAllDialog } from "@/features/devices/components/UpdateAllDialog";
 import { Button } from "@/components/ui/button";
-import { RotateCcw, AlertTriangle, FileText, Loader2 } from "lucide-react";
+import { RotateCcw, AlertTriangle, FileText, Loader2 } from "@/components/ui/icons";
 
 export const ActionModals: React.FC = () => {
   const activeModal = useOpenHVACStore((s) => s.activeModal);
@@ -14,8 +17,6 @@ export const ActionModals: React.FC = () => {
   const restartNode = useOpenHVACStore((s) => s.restartNode);
   const rollbackNode = useOpenHVACStore((s) => s.rollbackNode);
   const getReleaseNotes = useOpenHVACStore((s) => s.getReleaseNotes);
-  const selectedBrands = useOpenHVACStore((s) => s.selectedBrands);
-  const selectedVersions = useOpenHVACStore((s) => s.selectedVersions);
 
   const [isLoadingNotes, setIsLoadingNotes] = useState(false);
   const [releaseNotes, setReleaseNotes] = useState<string | null>(null);
@@ -24,10 +25,7 @@ export const ActionModals: React.FC = () => {
   const isOpen = activeModal.type !== null && node !== null;
 
   const effectiveVersion =
-    activeModal.targetVersion ||
-    (node ? selectedVersions[node.node_id] : undefined) ||
-    node?.latest_version ||
-    node?.installed_version;
+    activeModal.targetVersion || node?.update?.to_version || node?.installed_version || undefined;
 
   const renderedHtml = useMemo(() => {
     if (!releaseNotes) return "";
@@ -39,12 +37,8 @@ export const ActionModals: React.FC = () => {
     if (activeModal.type === "changelog" && node) {
       setIsLoadingNotes(true);
       const targetVersion =
-        activeModal.targetVersion ||
-        selectedVersions[node.node_id] ||
-        node.latest_version ||
-        node.installed_version ||
-        "";
-      const targetBrand = selectedBrands[node.node_id] || node.brand || "";
+        activeModal.targetVersion || node.update?.to_version || node.installed_version || "";
+      const targetBrand = node.brand || "";
       if (targetVersion && targetBrand) {
         getReleaseNotes(targetVersion, targetBrand)
           .then((notes) => {
@@ -64,8 +58,6 @@ export const ActionModals: React.FC = () => {
     activeModal.type,
     activeModal.targetVersion,
     node,
-    selectedVersions,
-    selectedBrands,
     getReleaseNotes,
   ]);
 
@@ -73,7 +65,19 @@ export const ActionModals: React.FC = () => {
     setActiveModal(null);
   };
 
+  if (activeModal.type === "update_all") {
+    return <UpdateAllDialog onClose={handleClose} />;
+  }
+
   if (!isOpen || !node) return null;
+
+  if (activeModal.type === "change_ac") {
+    return <ChangeAcDialog nodeId={node.node_id} onClose={handleClose} />;
+  }
+
+  if (activeModal.type === "version_history") {
+    return <VersionHistoryDialog nodeId={node.node_id} onClose={handleClose} />;
+  }
 
   const isConfirmModal = activeModal.type === "restart" || activeModal.type === "rollback";
   const isRollback = activeModal.type === "rollback";
@@ -88,34 +92,30 @@ export const ActionModals: React.FC = () => {
           icon={isRollback ? <AlertTriangle className="h-5 w-5" /> : <RotateCcw className="h-5 w-5" />}
           iconContainerClass={
             isRollback
-              ? "bg-rose-500/10 text-rose-400 border border-rose-500/20"
-              : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+              ? "bg-fault/10 text-fault border border-fault/20"
+              : "bg-warn/10 text-warn border border-warn/20"
           }
-          title={isRollback ? "Rollback Active Boot Partition?" : `Restart Controller (${node.mac_suffix})?`}
+          title={isRollback ? "Go back to the previous version?" : `Restart ${node.name}?`}
           description={
             isRollback ? (
               <>
-                The controller will immediately toggle its active partition from{" "}
-                <span className="font-mono text-sky-400 font-semibold">{node.active_slot}</span> to the alternate slot{" "}
-                <span className="font-mono text-sky-400 font-semibold">
-                  {node.active_slot === "ota_0" ? "ota_1" : "ota_0"}
-                </span>
-                . Use this if a recent firmware or brand change resulted in communication errors.
+                The adapter will switch back to the firmware it ran before the last install. Use this
+                if the last update or brand change stopped your AC from responding.
               </>
             ) : (
               <>
-                This triggers a software reboot of <strong>{node.name}</strong> on IP {node.host}. HVAC
-                communication will momentarily pause and resume in ~5 seconds.
+                The adapter restarts and reconnects in about 5 seconds. Your AC keeps running; control
+                pauses briefly.
               </>
             )
           }
-          confirmLabel={isRollback ? "Execute Rollback" : "Confirm Restart"}
-          confirmingLabel={isRollback ? "Toggling Slot..." : "Rebooting..."}
-          confirmedLabel={isRollback ? "Partition Toggled" : "Reboot Signal Sent"}
+          confirmLabel={isRollback ? "Go back" : "Restart"}
+          confirmingLabel={isRollback ? "Switching…" : "Restarting…"}
+          confirmedLabel={isRollback ? "Switched" : "Restart sent"}
           confirmButtonClass={
             isRollback
-              ? "bg-rose-600 hover:bg-rose-500 text-white"
-              : "bg-amber-600 hover:bg-amber-500 text-white"
+              ? "bg-fault hover:bg-fault/90 text-primary-foreground"
+              : "bg-warn hover:bg-warn/90 text-primary-foreground"
           }
           onConfirm={async () => {
             if (isRollback) {
@@ -133,16 +133,16 @@ export const ActionModals: React.FC = () => {
           open={true}
           onOpenChange={handleClose}
           size="lg"
-          icon={<FileText className="h-5 w-5 text-sky-400" />}
-          title="Firmware Changelog"
+          icon={<FileText className="h-5 w-5 text-info" />}
+          title="What's new"
           badge={
             effectiveVersion ? (
-              <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30 font-medium">
+              <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-info/15 text-info border border-info/30 font-medium">
                 {effectiveVersion}
               </span>
             ) : undefined
           }
-          subtitle="Official release notes and differential update summary from GitHub Releases."
+          subtitle="Release notes for this firmware version."
           footer={
             <Button
               variant="outline"
@@ -157,7 +157,7 @@ export const ActionModals: React.FC = () => {
           <div className="prose-ha p-3 sm:p-4 rounded-lg bg-ha-bg border border-ha-border select-text shadow-inner">
             {isLoadingNotes ? (
               <div className="flex items-center justify-center p-8 gap-2 text-ha-muted">
-                <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
+                <Loader2 className="h-4 w-4 animate-spin text-info" />
                 <span>Loading release notes...</span>
               </div>
             ) : releaseNotes ? (

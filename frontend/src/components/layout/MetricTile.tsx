@@ -29,8 +29,8 @@ export const MetricTile: React.FC<MetricTileProps> = ({
     className={cn(
       "rounded-xl border p-3 flex flex-col justify-between text-sm transition-colors shadow-xs",
       variant === "default"
-        ? "bg-ha-card border-white/[0.06] hover:border-white/[0.12]"
-        : "bg-ha-card-subtle/50 border-white/[0.04] hover:border-white/[0.08]",
+        ? "bg-ha-card border-ha-border hover:border-ha-divider"
+        : "bg-ha-card-subtle/50 border-ha-border/60 hover:border-ha-border",
       className
     )}
   >
@@ -49,7 +49,7 @@ export const MetricTile: React.FC<MetricTileProps> = ({
       )}
     </div>
     {subValue && (
-      <div className="text-[11px] text-ha-muted font-mono truncate mt-0.5">
+      <div className="text-xs text-ha-muted font-mono truncate mt-0.5">
         {subValue}
       </div>
     )}

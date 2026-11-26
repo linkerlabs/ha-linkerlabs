@@ -5,4 +5,3 @@ declare module "*.css?inline" {
   export default content;
 }
 
-declare const __ENABLE_DEBUG_DRAWER__: boolean;

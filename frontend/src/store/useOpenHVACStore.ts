@@ -6,7 +6,7 @@ import { createTerminalSlice } from "./slices/terminalSlice";
 import { createUISlice } from "./slices/uiSlice";
 import type { HomeAssistant } from "@/core/types";
 
-export type { FilterStatus, ModalType, ActiveModalState, RootStore } from "./slices/types";
+export type { ModalType, ActiveModalState, RootStore } from "./slices/types";
 
 export const useOpenHVACStore = create<RootStore>((set, get, store) => ({
   hass: null,

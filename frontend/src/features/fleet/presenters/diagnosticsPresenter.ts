@@ -190,8 +190,8 @@ export function buildDiagnosticDomains(
       id: "cadence",
       title: "Cadence & Poller Engine",
       iconType: "activity",
-      colorClass: "text-amber-400",
-      badgeBg: "bg-amber-500/10",
+      colorClass: "text-warn",
+      badgeBg: "bg-warn/10",
       rows: [
         {
           label: "Telemetry State",
@@ -231,8 +231,8 @@ export function buildDiagnosticDomains(
       id: "silicon",
       title: "Factory Calibration & Silicon",
       iconType: "cpu",
-      colorClass: "text-sky-400",
-      badgeBg: "bg-sky-500/10",
+      colorClass: "text-info",
+      badgeBg: "bg-info/10",
       rows: [
         {
           label: "Identity Source",
@@ -289,8 +289,8 @@ export function buildDiagnosticDomains(
       id: "power",
       title: "Power Rails & Transient Dips",
       iconType: "zap",
-      colorClass: "text-emerald-400",
-      badgeBg: "bg-emerald-500/10",
+      colorClass: "text-ok",
+      badgeBg: "bg-ok/10",
       rows: [
         {
           label: "Supply Rail",
@@ -344,8 +344,8 @@ export function buildDiagnosticDomains(
       id: "heap",
       title: "ESP32 Heap & Watchdog",
       iconType: "layers",
-      colorClass: "text-purple-400",
-      badgeBg: "bg-purple-500/10",
+      colorClass: "text-info",
+      badgeBg: "bg-info/10",
       rows: [
         {
           label: "Free / Min Heap",
@@ -378,8 +378,8 @@ export function buildDiagnosticDomains(
       id: "bus",
       title: "HVAC Protocol & Bus Health",
       iconType: "radio",
-      colorClass: "text-rose-400",
-      badgeBg: "bg-rose-500/10",
+      colorClass: "text-fault",
+      badgeBg: "bg-fault/10",
       rows: [
         {
           label: "HVAC Bus Status",
@@ -421,8 +421,8 @@ export function buildDiagnosticDomains(
       id: "network",
       title: "Network & HA Bindings",
       iconType: "shield",
-      colorClass: "text-teal-400",
-      badgeBg: "bg-teal-500/10",
+      colorClass: "text-info",
+      badgeBg: "bg-info/10",
       rows: [
         {
           label: "Host IP / Port",

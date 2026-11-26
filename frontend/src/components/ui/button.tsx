@@ -1,6 +1,6 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@/components/ui/icons";
 import { cn } from "@/core/utils";
 
 const buttonVariants = cva(
@@ -19,7 +19,7 @@ const buttonVariants = cva(
         ghost: "hover:bg-ha-card-subtle hover:text-ha-text",
         link: "text-primary underline-offset-4 hover:underline",
         flash:
-          "bg-ha-primary text-white font-medium shadow-sm hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed",
+          "bg-ha-primary text-primary-foreground font-medium shadow-sm hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed",
       },
       size: {
         default: "h-9 px-4 py-2",

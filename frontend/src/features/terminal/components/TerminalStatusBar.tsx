@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowDown } from "lucide-react";
+import { ArrowDown } from "@/components/ui/icons";
 import { cn } from "@/core/utils";
 
 interface TerminalStatusBarProps {
@@ -20,7 +20,7 @@ export const TerminalStatusBar: React.FC<TerminalStatusBarProps> = ({
   port = 8888,
 }) => {
   return (
-    <div className="flex items-center justify-between px-1 text-[11px] font-terminal text-ha-muted/80">
+    <div className="flex items-center justify-between px-1 text-xs font-terminal text-ha-muted/80">
       <div className="flex items-center gap-3">
         <span>
           Lines:{" "}
@@ -30,7 +30,7 @@ export const TerminalStatusBar: React.FC<TerminalStatusBarProps> = ({
           )}
         </span>
         {isPaused && (
-          <span className="text-amber-400 font-medium animate-pulse">
+          <span className="text-warn font-medium animate-pulse">
             [PAUSED]
           </span>
         )}
@@ -42,7 +42,7 @@ export const TerminalStatusBar: React.FC<TerminalStatusBarProps> = ({
           onClick={onToggleAutoScroll}
           className={cn(
             "hover:underline flex items-center gap-1",
-            autoScroll ? "text-sky-400" : "text-ha-muted"
+            autoScroll ? "text-info" : "text-ha-muted"
           )}
         >
           <ArrowDown className="h-3 w-3" />

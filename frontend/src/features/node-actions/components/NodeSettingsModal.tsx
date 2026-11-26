@@ -26,7 +26,7 @@ import {
   Sliders,
   HardDrive,
   RotateCw,
-} from "lucide-react";
+} from "@/components/ui/icons";
 
 export interface NodeSettingsModalProps {
   /** Whether the modal is open */
@@ -136,7 +136,7 @@ export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({
       open={open}
       onOpenChange={onClose}
       size="lg"
-      icon={<Settings className="h-5 w-5 text-sky-400" />}
+      icon={<Settings className="h-5 w-5 text-info" />}
       title={`Controller Settings (${node.mac_suffix})`}
       subtitle={`${node.name || "OpenHVAC Controller"} • IP: ${node.host || "Unknown"}`}
       badge={
@@ -148,13 +148,13 @@ export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({
         <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="text-xs min-h-5 flex items-center">
             {saveSuccess && (
-              <span className="text-emerald-400 flex items-center gap-1.5 font-medium animate-in fade-in">
+              <span className="text-ok flex items-center gap-1.5 font-medium animate-in fade-in">
                 <CheckCircle2 className="h-4 w-4" />
                 Settings saved permanently to Home Assistant host.
               </span>
             )}
             {errorMessage && (
-              <span className="text-rose-400 flex items-center gap-1.5 font-medium animate-in fade-in">
+              <span className="text-fault flex items-center gap-1.5 font-medium animate-in fade-in">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 {errorMessage}
               </span>
@@ -177,7 +177,7 @@ export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({
               loadingText="Saving..."
               onClick={handleSave}
               leftIcon={<Save className="h-4 w-4" />}
-              className="bg-ha-primary hover:bg-sky-500 text-white font-medium"
+              className="bg-ha-primary hover:bg-info/90 text-primary-foreground font-medium"
             >
               Save Settings
             </Button>
@@ -189,7 +189,7 @@ export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({
         {/* Section 1: Telemetry & Protocol Diagnostics */}
         <div className="space-y-1">
           <div className="flex items-center gap-2 pb-2 border-b border-ha-border">
-            <Activity className="h-4 w-4 text-sky-400" />
+            <Activity className="h-4 w-4 text-info" />
             <h3 className="text-xs font-semibold text-ha-text uppercase tracking-wider">
               Telemetry & Protocol Diagnostics
             </h3>
@@ -197,13 +197,13 @@ export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({
 
           {/* Toggle 1: Verbose Protocol Debug */}
           <SettingRow
-            icon={<Cpu className="h-4 w-4 text-amber-400" />}
+            icon={<Cpu className="h-4 w-4 text-warn" />}
             title="Verbose Protocol Debugging"
             description="Stream raw UART packet frames, byte dumps, and internal state transitions over TCP port 8888. Automatically reverts to OFF when panel closes."
             badge={
               node.is_verbose_debug ? (
-                <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1">
-                  <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
+                <span className="text-xs uppercase font-mono px-1.5 py-0.5 rounded bg-warn/20 text-warn border border-warn/40 flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-warn animate-pulse" />
                   Active
                 </span>
               ) : undefined
@@ -212,7 +212,7 @@ export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({
             <Switch
               checked={Boolean(node.is_verbose_debug)}
               disabled={isTogglingDebug || node.is_online === false}
-              activeColorClass="bg-amber-500 border-amber-500"
+              activeColorClass="bg-warn border-warn"
               onCheckedChange={handleToggleDebug}
               aria-label="Toggle Verbose Protocol Debugging"
             />
@@ -220,7 +220,7 @@ export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({
 
           {/* Selector 1: Telemetry Cadence */}
           <SettingRow
-            icon={<Sliders className="h-4 w-4 text-sky-400" />}
+            icon={<Sliders className="h-4 w-4 text-info" />}
             title="Telemetry Stream Cadence"
             description="Sampling frequency for live HVAC temperatures, power rails, and silicon diagnostics."
           >
@@ -246,7 +246,7 @@ export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({
 
           {/* Checkbox 1: Auto-fetch Telemetry on Card Expansion */}
           <SettingRow
-            icon={<RotateCw className="h-4 w-4 text-emerald-400" />}
+            icon={<RotateCw className="h-4 w-4 text-ok" />}
             title="Auto-Query On Expansion"
             description="Automatically trigger on-demand hardware diagnostics when expanding this controller card."
             noBorder={true}
@@ -262,7 +262,7 @@ export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({
         {/* Section 2: Bus & Hardware Adapter Logic */}
         <div className="space-y-1">
           <div className="flex items-center gap-2 pb-2 border-b border-ha-border">
-            <HardDrive className="h-4 w-4 text-purple-400" />
+            <HardDrive className="h-4 w-4 text-info" />
             <h3 className="text-xs font-semibold text-ha-text uppercase tracking-wider">
               HVAC Bus Signal & Polarity
             </h3>
@@ -297,7 +297,7 @@ export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({
         {/* Section 3: Physical Asset Tagging & Field Notes */}
         <div className="space-y-3">
           <div className="flex items-center gap-2 pb-2 border-b border-ha-border">
-            <FileText className="h-4 w-4 text-sky-400" />
+            <FileText className="h-4 w-4 text-info" />
             <h3 className="text-xs font-semibold text-ha-text uppercase tracking-wider">
               Physical Installation & Field Notes
             </h3>

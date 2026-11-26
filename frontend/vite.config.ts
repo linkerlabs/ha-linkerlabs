@@ -8,9 +8,6 @@ export default defineConfig(({ mode }) => ({
     "process.env.NODE_ENV": JSON.stringify(
       mode === "production" ? "production" : "development"
     ),
-    __ENABLE_DEBUG_DRAWER__: JSON.stringify(
-      process.env.VITE_ENABLE_DEBUG_DRAWER !== "false"
-    ),
   },
   resolve: {
     alias: {
@@ -21,7 +18,7 @@ export default defineConfig(({ mode }) => ({
     lib: {
       entry: path.resolve(__dirname, "src/index.ts"),
       name: "OpenHVACFrontend",
-      fileName: () => "openhvac-card.js",
+      fileName: () => "openhvac-panel.js",
       formats: ["es"],
     },
     outDir: path.resolve(__dirname, "../custom_components/linkerlabs/dist"),

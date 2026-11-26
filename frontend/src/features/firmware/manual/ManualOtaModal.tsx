@@ -17,7 +17,7 @@ import {
   HardDrive,
   Calendar,
   Layers,
-} from "lucide-react";
+} from "@/components/ui/icons";
 import { useManualOtaUpload } from "./useManualOtaUpload";
 import { formatBytes } from "@/core/utils";
 
@@ -34,8 +34,6 @@ export const ManualOtaModal: React.FC<ManualOtaModalProps> = ({
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const expandedNodes = useOpenHVACStore((s) => s.expandedNodes);
-  const toggleAccordion = useOpenHVACStore((s) => s.toggleAccordion);
 
   const {
     file,
@@ -49,11 +47,7 @@ export const ManualOtaModal: React.FC<ManualOtaModalProps> = ({
     handleClear,
     handleUploadAndFlash,
   } = useManualOtaUpload(node, () => {
-    // 1. Ensure node accordion is open so user sees live in-card progress
-    if (node && !expandedNodes.has(node.node_id)) {
-      toggleAccordion(node.node_id);
-    }
-    // 2. Seamless handoff: close modal immediately
+    // Progress continues on the adapter's card; close the modal immediately.
     handleClear();
     onClose();
   });
@@ -109,13 +103,13 @@ export const ManualOtaModal: React.FC<ManualOtaModalProps> = ({
       }}
       size="md"
       icon={<FileUp className="h-5 w-5" />}
-      iconClassName="bg-purple-500/10 text-purple-400 border border-purple-500/20"
+      iconClassName="bg-info/10 text-info border border-info/20"
       title={
         <div className="flex items-center gap-2">
           <span>Manual OTA Binary Flasher</span>
           <Badge
             variant="outline"
-            className="font-mono text-[11px] bg-ha-card-subtle text-ha-muted border-ha-border"
+            className="font-mono text-xs bg-ha-card-subtle text-ha-muted border-ha-border"
           >
             {node.mac_suffix}
           </Badge>
@@ -147,7 +141,7 @@ export const ManualOtaModal: React.FC<ManualOtaModalProps> = ({
             size="sm"
             onClick={handleUploadAndFlash}
             disabled={isActionDisabled}
-            className="bg-ha-primary hover:bg-ha-primary/90 text-white flex items-center gap-2"
+            className="bg-ha-primary hover:bg-ha-primary/90 text-primary-foreground flex items-center gap-2"
           >
             {isUploading ? (
               <>
@@ -167,8 +161,8 @@ export const ManualOtaModal: React.FC<ManualOtaModalProps> = ({
       <div className="space-y-4">
         {/* Offline Node Warning */}
         {node.is_online === false && (
-          <div className="rounded-lg bg-rose-500/10 border border-rose-500/30 p-3 text-rose-300 text-xs sm:text-sm flex items-center gap-2.5">
-            <AlertOctagon className="h-4 w-4 text-rose-400 shrink-0" />
+          <div className="rounded-lg bg-fault/10 border border-fault/30 p-3 text-fault text-xs sm:text-sm flex items-center gap-2.5">
+            <AlertOctagon className="h-4 w-4 text-fault shrink-0" />
             <span>Target controller is currently offline. Power on the device to flash.</span>
           </div>
         )}
@@ -208,8 +202,8 @@ export const ManualOtaModal: React.FC<ManualOtaModalProps> = ({
               Supports ESP32 differential <span className="font-mono text-ha-text font-semibold">.ota.bin</span> images only (maximum 1.98 MB).
             </div>
 
-            <div className="mt-4 flex items-center gap-1.5 text-[11px] font-medium text-ha-muted bg-ha-card px-2.5 py-1 rounded-md border border-ha-border">
-              <ShieldCheck className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-medium text-ha-muted bg-ha-card px-2.5 py-1 rounded-md border border-ha-border">
+              <ShieldCheck className="h-3.5 w-3.5 text-info shrink-0" />
               <span>Strict Silicon Gate: Only LinkerLabs OpenHVAC images accepted</span>
             </div>
           </div>
@@ -227,17 +221,17 @@ export const ManualOtaModal: React.FC<ManualOtaModalProps> = ({
         {/* State 3: Binary Rejection Notice (Non-Overridable) */}
         {file && !isInspecting && inspection && !inspection.isValid && (
           <div className="space-y-3">
-            <div className="rounded-xl bg-rose-500/10 border border-rose-500/30 p-4 text-rose-300">
+            <div className="rounded-xl bg-fault/10 border border-fault/30 p-4 text-fault">
               <div className="flex items-start gap-3">
-                <AlertOctagon className="h-5 w-5 text-rose-400 shrink-0 mt-0.5" />
+                <AlertOctagon className="h-5 w-5 text-fault shrink-0 mt-0.5" />
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-semibold text-rose-200">
+                  <div className="text-sm font-semibold text-fault">
                     Firmware Image Rejected
                   </div>
-                  <div className="text-xs mt-1 text-rose-300/90 leading-relaxed font-sans">
+                  <div className="text-xs mt-1 text-fault/90 leading-relaxed font-sans">
                     {inspection.rejectionReason}
                   </div>
-                  <div className="text-[11px] text-rose-400 mt-2 font-mono">
+                  <div className="text-xs text-fault mt-2 font-mono">
                     File: {file.name} ({formatBytes(file.size)})
                   </div>
                 </div>
@@ -262,7 +256,7 @@ export const ManualOtaModal: React.FC<ManualOtaModalProps> = ({
             {/* Header Lockup of Selected File */}
             <div className="flex items-center justify-between p-3 rounded-lg bg-ha-card-subtle border border-ha-border">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="h-8 w-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                <div className="h-8 w-8 rounded-lg bg-ok/15 border border-ok/30 flex items-center justify-center text-ok shrink-0">
                   <CheckCircle2 className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
@@ -290,10 +284,10 @@ export const ManualOtaModal: React.FC<ManualOtaModalProps> = ({
             {/* Binary Inspection Metadata Matrix */}
             <div className="grid grid-cols-2 gap-2 text-xs font-sans">
               {[
-                { label: "Project Signature", icon: ShieldCheck, color: "text-emerald-400", val: inspection.projectName, mono: true, truncate: true },
-                { label: "Target Chip", icon: Cpu, color: "text-sky-400", val: "ESP32 (WROOM-32UE)" },
-                { label: "Embedded Version", icon: Layers, color: "text-amber-400", val: inspection.version, mono: true },
-                { label: "Detected Profile", icon: HardDrive, color: "text-purple-400", val: inspection.brand, capitalize: true },
+                { label: "Project Signature", icon: ShieldCheck, color: "text-ok", val: inspection.projectName, mono: true, truncate: true },
+                { label: "Target Chip", icon: Cpu, color: "text-info", val: "ESP32 (WROOM-32UE)" },
+                { label: "Embedded Version", icon: Layers, color: "text-warn", val: inspection.version, mono: true },
+                { label: "Detected Profile", icon: HardDrive, color: "text-info", val: inspection.brand, capitalize: true },
               ].map(({ label, icon: Icon, color, val, mono, truncate, capitalize }) => (
                 <div key={label} className="p-2.5 rounded-lg border border-ha-border bg-ha-card">
                   <div className="flex items-center gap-1.5 text-ha-muted mb-1">
@@ -308,7 +302,7 @@ export const ManualOtaModal: React.FC<ManualOtaModalProps> = ({
             </div>
 
             {/* Extra Metadata Footer */}
-            <div className="p-2.5 rounded-lg border border-ha-border bg-ha-card-subtle/50 text-[11px] text-ha-muted space-y-1 font-mono">
+            <div className="p-2.5 rounded-lg border border-ha-border bg-ha-card-subtle/50 text-xs text-ha-muted space-y-1 font-mono">
               <div className="flex items-center justify-between">
                 <span>Build Date:</span>
                 <span className="text-ha-text">{inspection.buildTimestamp}</span>
@@ -336,15 +330,15 @@ export const ManualOtaModal: React.FC<ManualOtaModalProps> = ({
 
         {/* Live Feedback Messages */}
         {error && (
-          <div className="rounded-lg bg-rose-500/10 border border-rose-500/30 p-3 text-rose-300 text-xs flex items-center gap-2">
-            <AlertOctagon className="h-4 w-4 text-rose-400 shrink-0" />
+          <div className="rounded-lg bg-fault/10 border border-fault/30 p-3 text-fault text-xs flex items-center gap-2">
+            <AlertOctagon className="h-4 w-4 text-fault shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         {successMessage && !error && (
-          <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 text-emerald-300 text-xs flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+          <div className="rounded-lg bg-ok/10 border border-ok/30 p-3 text-ok text-xs flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 text-ok shrink-0" />
             <span>{successMessage}</span>
           </div>
         )}

@@ -107,7 +107,13 @@ export function useNodeTelemetry(
     if (isPowerFault) alertMessages.push("24VAC / 3V3 Rail Power Fault Detected");
     if (cableDisconnected) alertMessages.push("HVAC Comm Cable Disconnected or Silent");
     if (polarityReversed) alertMessages.push("HVAC UART Bus Polarity Reversed");
-    if (isSafeRecovery) alertMessages.push(`Safe Recovery: HVAC Bus Isolated (${telem.unstable_boots || 3} Crashes)`);
+    if (isSafeRecovery) {
+      alertMessages.push(
+        telem.unstable_boots != null
+          ? `Safe Recovery: HVAC Bus Isolated (${telem.unstable_boots} Crashes)`
+          : "Safe Recovery: HVAC Bus Isolated"
+      );
+    }
 
     return {
       voltage: {

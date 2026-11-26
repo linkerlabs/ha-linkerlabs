@@ -738,9 +738,20 @@ async def test_node_refresh_releases_from_channels(tmp_path: Path) -> None:
     await node.async_refresh_releases(force_refresh=True)
 
     assert "0.1.0-alpha.1" in node.available_releases
-    assert node.latest_version == "0.1.0-alpha.1"
+    # Track-strict: a stable-track device never silently targets a prerelease.
+    assert node.track_state.value == "early_access_only"
+    assert node.update_info.available is False
     assert node.brand_available_versions["mitsubishi"] == ["0.1.0-alpha.1"]
     assert node.brand_available_versions["daikin"] == []
+
+    # Opting the device into early access resolves the prerelease as its target.
+    node._inventory.release_channel = "prerelease"
+    await node.async_refresh_releases(force_refresh=True)
+    assert node.latest_version == "0.1.0-alpha.1"
+    assert node.track_state.value == "available"
+    assert node.update_info.available is True
+    assert node.update_info.to_version == "0.1.0-alpha.1"
+    assert node.resolve_brand_target("daikin") is None
 
 
 

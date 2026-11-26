@@ -21,7 +21,7 @@ Your code must be performant, strictly typed, non-blocking, and adhere to Home A
 **`ha-openhvac`** is the official Home Assistant custom integration for **LinkerLabs OpenHVAC** commercial smart HVAC controllers (Rev 1.0, ESP32-WROOM-32UE).
 * **Firmware Counterpart**: `openhvac-firmware` (ESPHome-based, dynamically composed for Mitsubishi CN105, Daikin S21, Midea, Panasonic, Hisense).
 * **Core Distribution**: 100% plug & play via GitHub link (HACS custom repository) and 1-click **My Home Assistant** deep links.
-* **Primary USP**: High-speed differential OTA firmware management managed via the LinkerLabs Fleet Hub Panel and Custom Card (`<FirmwareFlashControl />`), pulling pre-compiled differential `.ota.bin` images from GitHub Releases and streaming them directly over the local LAN (port 3232)—**eliminating the need for clients to compile C++ code or run the ESPHome Dashboard**.
+* **Primary USP**: High-speed differential OTA firmware management managed via the OpenHVAC sidebar panel (`/openhvac`), pulling pre-compiled differential `.ota.bin` images from GitHub Releases and streaming them directly over the local LAN (port 3232)—**eliminating the need for clients to compile C++ code or run the ESPHome Dashboard**.
 
 ---
 
@@ -48,11 +48,11 @@ Home Assistant runs on a single async Python event loop (`asyncio`). Any blockin
 1. **Rate-Limit Safe Polling**: Query GitHub Releases API with HTTP `ETag` (`If-None-Match`) caching to prevent exhausting the 60 req/hr unauthenticated limit.
 2. **Release Manifest Resolution**: Always parse `dist/release_manifest.json` from the release assets to match the exact hardware revision (`rev1_0`) and brand (`mitsubishi`, `daikin`, etc.).
 3. **Pre-Flight SHA-256 Gate**: Before touching the network socket, calculate and verify `sha256(downloaded_bin) == manifest.sha256`.
-4. **LAN Socket Push (Port 3232)**: Stream the binary over TCP port 3232 using the ESPHome OTA Protocol v2. Provide live 0–100% progress reporting over WebSocket to the Fleet Hub Panel and Custom Card.
+4. **LAN Socket Push (Port 3232)**: Stream the binary over TCP port 3232 using the ESPHome OTA Protocol v2. Provide live 0–100% progress reporting over WebSocket to the OpenHVAC panel. After the board seals the new slot, the OTA FSM enters `AWAITING_AC` and waits for a working HVAC bus; the verdict is published as `ac_response` (`"ok"` | `"none"`). A silent bus never fails the update — it surfaces as `NodeHealth.NO_AC_RESPONSE`.
 5. **Air-Gapped Operation**: Because Home Assistant pushes the binary over LAN, the OpenHVAC board never requires outbound WAN access.
 6. **Complete Elimination of Standard Update Entities (`Platform.UPDATE`, `Platform.SELECT`)**:
    * **Architectural Mandate**: Never register Home Assistant `update` entities (`update.py` / `Platform.UPDATE`) or `select` entities (`select.py` / `Platform.SELECT`) for OpenHVAC devices.
-   * **Sole Authority**: `ha-openhvac` is the **sole system responsible** for firmware updates, operating exclusively through the dedicated LinkerLabs Fleet Hub Panel (`/openhvac`) and Custom Card (`<FirmwareFlashControl />`) via WebSocket RPC (`linkerlabs/fleet/flash_node`) or the `linkerlabs.flash_firmware` service.
+   * **Sole Authority**: `ha-openhvac` is the **sole system responsible** for firmware updates, operating exclusively through the OpenHVAC sidebar panel (`/openhvac`) via WebSocket RPC (`linkerlabs/fleet/flash_node`) or the `linkerlabs.flash_firmware` service.
    * **No Competing Update Buttons**: Standard Home Assistant `update` entities on the parent device card and in `Settings -> System -> Updates` are completely eliminated to prevent confusing or accidental updates through generic HA update mechanisms.
    * **ESPHome Dashboard Add-on Isolation**: In `openhvac-firmware`, the native ESPHome OTA engine is dedicated and protected, ensuring the ESPHome Dashboard add-on panel in the HA sidebar never attempts adoption or generic C++ compilation over port 3232.
    * **Automated Registry Pruning**: `async_reconcile_device_attachment()` automatically purges any legacy `select` or `update` entities from the Home Assistant entity registry upon startup or onboarding.
@@ -65,9 +65,9 @@ Home Assistant runs on a single async Python event loop (`asyncio`). Any blockin
   ```
 
 ### 2.5 Frontend & Component Architecture (Preact Runtime Standards)
-The frontend (`frontend/src/`) powers both the **Lovelace Custom Card** (`OpenHVACCardBridge` -> `<OpenHVACCardApp />`) and the **OpenHVAC Management Panel** (`OpenHVACPanelBridge` -> `<OpenHVACPanelApp />`).
+The frontend (`frontend/src/`) powers the **OpenHVAC sidebar panel** (`OpenHVACPanelBridge` -> `<OpenHVACPanelApp />`). The Lovelace card was retired: the bundle is loaded lazily by `panel_custom` (`module_url`) only, never globally via `add_extra_js_url` or Lovelace resources (stale resources from older releases are removed on startup).
 1. **Modern Preact Runtime via `@preact/preset-vite`**:
-   * The UI is authored in standard **TSX, Tailwind CSS, shadcn-compatible primitives, and Zustand**, compiled via **Preact** (`@preact/preset-vite`) for ultra-lean Home Assistant performance (~170 kB vs 586 kB with React 19).
+   * The UI is authored in standard **TSX, Tailwind CSS, shadcn-compatible primitives, and Zustand**, compiled via **Preact** (`@preact/preset-vite`) for lean Home Assistant performance (no React runtime).
    * **Zero React Dependencies**: Never install `react`, `react-dom`, `@types/react`, or `@types/react-dom`. All React-compatible types are handled via Preact's native type mapping in `tsconfig.json`.
    * **Event Typing Nuance**: Preact uses native DOM events rather than React's SyntheticEvent system. In change handlers, always type or read target value as `(e.target as HTMLInputElement).value` or `e.currentTarget.value`.
    * **Strict ARIA Roles**: Preact strictly validates ARIA roles against HTML element specifications (e.g. `<h2 role="...">`). Do not apply unsupported roles to heading or list elements.
@@ -82,19 +82,21 @@ The frontend (`frontend/src/`) powers both the **Lovelace Custom Card** (`OpenHV
    * On `bridge.hass = hass`, the bridge updates the store (`useOpenHVACStore.getState().setHass(hass)`). Components subscribe selector-style (`useOpenHVACStore(s => s.fleetNodes)`) to prevent unnecessary re-renders when Home Assistant updates unrelated entities.
    * Avoid local state duplication: Cards and Panels must share action dispatchers and selection state from Zustand.
 4. **DRY Component & Feature Extraction**:
-   * Interactive UI and business logic are structured into **feature domain modules** (`src/features/fleet/`, `src/features/firmware/`, `src/features/terminal/`, `src/features/node-actions/`). Shared UI primitives (e.g. `<FirmwareFlashControl />`) are exported through feature index endpoints.
+   * Interactive UI and business logic are structured into **feature domain modules** (`src/features/devices/` — device grid, cards, Change-AC flow; `src/features/fleet/` — contract types & diagnostics; `src/features/firmware/` — manual file install; `src/features/terminal/`; `src/features/node-actions/`). Shared UI is exported through feature index endpoints.
 5. **Single Self-Contained Bundle & Cache Invalidation**:
-   * Built via Vite library mode into a single file (`custom_components/linkerlabs/dist/openhvac-card.js`).
+   * Built via Vite library mode into a single file (`custom_components/linkerlabs/dist/openhvac-panel.js`).
    * Dynamic SHA-256 content hashes (`?v=<hash>`) ensure instantaneous cache invalidation upon every release or rebuild.
 6. **Centralized Styling & Single-Point Edit Architecture (CSS & Theme Enforcements)**:
-   * **Single Source of Truth for Styles**: Every surface, card, background, border, text, and accent color must map directly to centralized design tokens defined in `frontend/src/index.css` (`--ha-card`, `--ha-card-subtle`, `--ha-border`, `--ha-bg`, `--ha-text-primary`, `--ha-text-secondary`, `--ha-primary`).
+   * **Single Source of Truth for Styles**: Every surface, card, background, border, text, and accent color must map directly to centralized design tokens defined in `frontend/src/index.css`, which bridge Home Assistant's own theme variables (`--primary-background-color`, `--card-background-color`, `--divider-color`, `--success-color`, `--warning-color`, `--error-color`, `--info-color`, `--app-header-*`). The UI follows HA light **and** dark themes; never force a `dark` class.
+   * **Semantic Accents Only**: Tailwind exposes `ha-*` surfaces plus four status colours `ok`, `warn`, `fault`, `info` (all support opacity modifiers, e.g. `bg-warn/10`). `npm run build` runs `scripts/check-palette.mjs`, which fails on raw palette classes (`amber-400`, `slate-900`, …), `text-white/black`, hex classes, or text below 12px.
+   * **Icons**: Material Design Icons (`@mdi/js`, Home Assistant's own set) via `src/components/ui/icons.tsx`. Do not add lucide or other icon packs.
    * **Single-Point Style Edits**: Changing visual styling (theme backgrounds, border contrast, typography) must be achievable by editing **one single point** (`index.css` or layout primitives in `src/components/layout/`), never by hunting and refactoring multiple `.tsx` component files.
    * **Accent Colors & Theme Adaptation**:
-     - Interactive accents (e.g. primary actions, focus rings, selected filters) must use theme tokens (`bg-ha-primary`, `text-ha-primary`, `focus:border-ha-primary`) or established semantic status tokens (`emerald` for online/success, `amber` for warning/outdated, `rose` for fault/error).
+     - Interactive accents (e.g. primary actions, focus rings, selected filters) must use theme tokens (`bg-ha-primary`, `text-ha-primary`, `focus:border-ha-primary`) or the semantic status tokens (`ok`, `warn`, `fault`, `info`).
      - Accents must automatically follow Home Assistant's active theme and light/dark modes.
    * **Zero Hardcoded Ad-Hoc Palettes**: Never hardcode arbitrary Tailwind slate or hex classes (e.g. `bg-slate-900`, `border-slate-800`, `bg-[#070a10]`, arbitrary gradients) in component templates.
    * **Standard Layout Primitives (`src/components/layout/`)**:
-     - Always use standardized primitives (`OpenCard`, `CardHeaderLockup`, `SectionHeader`, `MetricTile`, `BannerBox`, `InspectorRow`) rather than creating ad-hoc nested `div` structures with manual padding, borders, or text styles.
+     - Always use standardized primitives (`OpenCard`, `OpenModal`, `SectionHeader`, `MetricTile`, `BannerBox`, `InspectorRow`) rather than creating ad-hoc nested `div` structures with manual padding, borders, or text styles.
    * **Central Markdown & Prose Typography (`.prose-ha`)**:
      - Rich text rendering (e.g. GitHub Releases changelog, markdown notes) MUST use the centralized `.prose-ha` utility class in `index.css` instead of sprawling 200-character inline arbitrary Tailwind selectors (`[&_h2]:...`).
    * **Self-Styling UI Primitives**:
@@ -105,9 +107,10 @@ All asynchronous subsystems must be governed by explicit, strictly-typed Finite 
 1. **Authoritative Subsystem State Enums**:
    * **Presence Engine (`core/node_presence.py`)**: `PresenceState` (`ONLINE`, `UNRESPONSIVE`, `RECONNECTING`, `OFFLINE`) ingested via `PresenceSignal`.
    * **Telemetry Engine (`core/node_telemetry.py`)**: `TelemetryState` (`OFF`, `ECO`, `REAL`) with UI-focus and sniffer reactive cadencing.
-   * **OTA Firmware Engine (`core/node_ota.py`)**: `OtaState` (`IDLE`, `PREFLIGHT`, `DOWNLOADING`, `VERIFYING`, `FLASHING`, `REBOOTING`, `VERIFYING_SLOT`, `COMPLETED`, `FAILED`).
+   * **OTA Firmware Engine (`core/node_ota.py`)**: `OtaState` (`IDLE`, `PREFLIGHT`, `DOWNLOADING`, `VERIFYING`, `FLASHING`, `REBOOTING`, `VERIFYING_SLOT`, `AWAITING_AC`, `COMPLETED`, `FAILED`).
    * **Hardware Actions Engine (`core/node_actions.py`)**: `ActionState` (`IDLE`, `RESTARTING`, `ROLLING_BACK`, `REBOOTING`, `VERIFYING`, `COMPLETED`, `FAILED`).
    * **DiagStream Terminal (`net/terminal.py`)**: `TerminalState` (`DISCONNECTED`, `CONNECTING`, `CONNECTED`, `RECONNECTING`, `ERROR`).
+   * **Node Health (`core/node_health.py`)**: `NodeHealth` (`OFFLINE`, `UPDATING`, `MAINTENANCE`, `VERIFYING`, `NOT_CONFIGURED`, `ROLLED_BACK`, `SAFE_RECOVERY`, `FAULT`, `NO_AC_RESPONSE`, `UPDATE_AVAILABLE`, `OK`) resolved in strict priority order with `HealthReasonCode` reasons, plus `TrackState` and `UpdateInfo`. The frontend renders these verbatim (wording lives in `frontend/src/features/devices/copy.ts`) and never re-derives health, track or update availability.
 2. **Zero Domain Conflation (Action vs OTA Isolation)**:
    * Maintenance actions (e.g., slot rollback via button press, hardware reboot) must **NEVER** borrow or hijack `node.ota.dispatch_progress()` or mutate `node.ota_in_progress`.
    * `node.ota_in_progress` must strictly reflect active firmware OTA flashing over port 3232. Fleet Hub aggregate metrics (`flashing`) must never falsely count nodes undergoing board maintenance.
@@ -155,7 +158,7 @@ ha-openhvac/
 │       │   ├── github_client.py # GitHub Releases fetcher with ETag caching
 │       │   └── terminal.py      # DiagStream TCP terminal client
 │       ├── websocket/           # Typed WebSocket RPC subsystem (17 commands)
-│       └── dist/                # Bundled frontend assets (openhvac-card.js)
+│       └── dist/                # Bundled frontend assets (openhvac-panel.js)
 ├── frontend/                    # Vite + TypeScript + React + shadcn + Zustand workspace
 │   ├── package.json
 │   ├── vite.config.ts
@@ -169,8 +172,9 @@ ha-openhvac/
 │       │   ├── types/           # HomeAssistant, HassEntity, OpenHVACAttributes
 │       │   └── utils/           # cn class merger, formatters (voltage, uptime, RSSI)
 │       ├── features/            # Feature-driven business domain modules
-│       │   ├── fleet/           # NodeAccordion, NodeDiagnosticsGrid, UnmanagedBanner, Badges
-│       │   ├── firmware/        # FirmwareFlashControl (differential flashing engine)
+│       │   ├── devices/         # DeviceCard grid, DeviceDetail, ChangeAcDialog, VersionHistory, UpdateAll, copy.ts
+│       │   ├── fleet/           # Contract types, NodeDiagnosticsGrid, presenters
+│       │   ├── firmware/        # Manual .bin upload & install
 │       │   ├── terminal/        # LiveTerminalModal (real-time TCP diagnostic stream)
 │       │   └── node-actions/    # ActionModals, ActionConfirmDialog (reboot, rollback, notes)
 │       ├── store/               # Zustand reactive store composed from domain slices
@@ -178,9 +182,8 @@ ha-openhvac/
 │       │   ├── utils/           # callRpc typed WebSocket helper
 │       │   └── useOpenHVACStore.ts
 │       ├── apps/                # Deployable Home Assistant entry points
-│       │   ├── panel/           # Fullscreen Management Panel (OpenHVACPanelApp + bridge)
-│       │   └── card/            # Lovelace Custom Card (OpenHVACCardApp + bridge)
-│       ├── components/ui/       # shadcn/ui primitives (button, badge, select, progress, dialog)
+│       │   └── panel/           # Sidebar panel (OpenHVACPanelApp + bridge)
+│       ├── components/ui/       # shadcn-style primitives (button, badge, select, progress, dialog) + MDI icons
 │       └── dev.tsx              # Standalone browser dev testbed with mock HA state
 ├── docs/                        # Architectural specifications and test protocols
 │   ├── frontend-architecture.md # Feature-driven guide, Zustand slices & Shadow DOM rules
@@ -233,9 +236,9 @@ docker start ha-dev
 - [ ] OTA updates stream over port 3232 without requiring local C++ compilation.
 - [ ] All user-facing strings are defined in `strings.json` and `translations/en.json`.
 - [ ] Frontend builds cleanly via `@preact/preset-vite` without TypeScript or bundler errors (`cd frontend && npm run build`).
-- [ ] Bundle size remains lean (~170 kB / ~40 kB gzip) with zero extraneous `react` or `react-dom` packages.
+- [ ] Bundle size stays lean (currently ~300 kB / ~74 kB gzip; watch for regressions) with zero extraneous `react`, `react-dom` or icon-pack packages.
 - [ ] UI components use scoped Tailwind styling and self-contained shadcn primitives.
-- [ ] All components use semantic Home Assistant design tokens (`ha-bg`, `ha-card`, `ha-border`, `ha-text`, `ha-muted`, `ha-primary`) with ZERO hardcoded slate/hex classes.
+- [ ] All components use semantic Home Assistant design tokens (`ha-*`, `ok`, `warn`, `fault`, `info`) with ZERO hardcoded palette/hex classes (`npm run lint:palette` passes) and render correctly in HA light and dark themes.
 - [ ] Global styling and theme adjustments are achievable via single-point edits in `index.css` and layout primitives (`src/components/layout/`).
 - [ ] Markdown and changelog rendering strictly use the centralized `.prose-ha` utility class.
 - [ ] High-frequency Home Assistant entity states update through the Zustand store without full-tree re-renders.

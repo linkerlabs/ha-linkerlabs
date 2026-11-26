@@ -2,7 +2,6 @@ import React from "react";
 import { cn } from "@/core/utils";
 import type { FleetNode } from "../types";
 import { useNodeTelemetry } from "../hooks/useNodeTelemetry";
-import { useNodeUpdateStatus } from "../hooks/useNodeUpdateStatus";
 import { useNodePresenter } from "../presenters/nodePresenter";
 import { TrialBadge, SealedBadge, CommitBadge } from "./Badges";
 import { SectionHeader, MetricTile, BannerBox, ProvenanceBadge, TelemetrySlot } from "@/components/layout";
@@ -16,7 +15,7 @@ import {
   Layers,
   Cpu,
   GitBranch,
-} from "lucide-react";
+} from "@/components/ui/icons";
 
 interface NodeDiagnosticsGridProps {
   node: FleetNode;
@@ -26,43 +25,29 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
   node,
 }) => {
   const telemetry = useNodeTelemetry(node);
-  const { voltage, bus, silicon, network, hasAlert, alertMessages } = telemetry;
+  const { voltage, bus, silicon, network } = telemetry;
   const presenter = useNodePresenter(node);
 
-  const { hasUpdate, targetVersion } = useNodeUpdateStatus(node);
+  // Update availability is resolved by the backend (node.update); never compared client-side.
+  const hasUpdate = Boolean(node.update?.available);
+  const targetVersion = node.update?.to_version ?? "";
 
   return (
     <div className="space-y-4">
-      {/* Critical Bus & Power Alerts if Detected */}
-      {hasAlert && (
-        <BannerBox
-          variant="error"
-          icon={<AlertTriangle className="h-4 w-4 text-rose-400" />}
-          title="Hardware Diagnostics Alert:"
-          description={
-            <div className="flex flex-wrap gap-x-4 gap-y-1">
-              {alertMessages.map((msg, i) => (
-                <span key={i}>• {msg}</span>
-              ))}
-            </div>
-          }
-        />
-      )}
-
       {/* SECTION 1: Hardware & Firmware Identity */}
       <div>
         <SectionHeader
-          icon={<ShieldCheck className="h-3.5 w-3.5 text-sky-400" />}
-          title="Hardware & Firmware Identity"
+          icon={<ShieldCheck className="h-3.5 w-3.5 text-info" />}
+          title="Hardware & firmware"
         />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {/* Tile 1: HVAC Firmware Engine */}
           <MetricTile
-            icon={<Cpu className="h-3.5 w-3.5 text-sky-400" />}
+            icon={<Cpu className="h-3.5 w-3.5 text-info" />}
             label="HVAC Firmware Engine"
             badge={
               node.brand ? (
-                <span className="font-mono text-[11px] uppercase font-semibold px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/25">
+                <span className="font-mono text-xs uppercase font-semibold px-2 py-0.5 rounded bg-info/10 text-info border border-info/25">
                   {node.brand}
                 </span>
               ) : undefined
@@ -71,11 +56,11 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
             subValue={
               <div className="flex flex-col gap-1 mt-0.5">
                 <div className="flex items-center gap-1.5 text-xs">
-                  <span className="text-ha-muted text-[11px]">Driver:</span>
+                  <span className="text-ha-muted text-xs">Driver:</span>
                   <span
                     className={
                       presenter.hvacDriverDisplay
-                        ? "text-sky-300 font-medium"
+                        ? "text-info font-medium"
                         : "text-ha-muted"
                     }
                   >
@@ -83,7 +68,7 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
                   </span>
                 </div>
                 {presenter.uptime && (
-                  <div className="flex items-center gap-1.5 text-[11px] text-ha-muted">
+                  <div className="flex items-center gap-1.5 text-xs text-ha-muted">
                     <span>Uptime:</span>
                     <span className="text-ha-text font-medium font-mono">{presenter.uptime}</span>
                   </div>
@@ -94,54 +79,19 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
 
           {/* Tile 2: OpenHVAC Firmware Version */}
           <MetricTile
-            icon={<GitBranch className="h-3.5 w-3.5 text-purple-400" />}
+            icon={<GitBranch className="h-3.5 w-3.5 text-info" />}
             label="OpenHVAC Firmware"
             badge={
-              (() => {
-                const rawAdv = node.advanced_telemetry || {};
-                const officialBuild =
-                  (typeof rawAdv.official_build === "boolean" ? rawAdv.official_build : undefined) ??
-                  node.telemetry?.live?.officialBuild ??
-                  node.telemetry?.ota?.officialBuild ??
-                  node.telemetry?.static?.officialBuild ??
-                  (typeof node.official_build === "boolean" ? node.official_build : undefined);
-
-                const isCommunity = Boolean(
-                  officialBuild === false ||
-                  node.is_community ||
-                  rawAdv.is_community ||
-                  rawAdv.community ||
-                  node.telemetry?.static?.isCommunity ||
-                  node.telemetry?.live?.isCommunity ||
-                  node.channel === "community" ||
-                  rawAdv.channel === "community" ||
-                  rawAdv.release_channel === "community"
-                );
-                const isPrerelease = Boolean(
-                  !isCommunity && (
-                    node.is_prerelease ||
-                    rawAdv.is_prerelease ||
-                    node.latest_release_info?.is_prerelease ||
-                    node.channel === "prerelease" ||
-                    rawAdv.channel === "prerelease" ||
-                    rawAdv.release_channel === "prerelease"
-                  )
-                );
-                return (
-                  <span
-                    className={cn(
-                      "font-mono text-[11px] px-1.5 py-0.5 rounded border font-medium",
-                      isCommunity
-                        ? "bg-sky-500/10 text-sky-300 border-sky-500/20"
-                        : isPrerelease
-                        ? "bg-amber-500/10 text-amber-300 border-amber-500/20"
-                        : "bg-purple-500/10 text-purple-300 border-purple-500/20"
-                    )}
-                  >
-                    {isCommunity ? "Community" : isPrerelease ? "Pre-release" : "Release"}
-                  </span>
-                );
-              })()
+              node.track ? (
+                <span
+                  className={cn(
+                    "text-xs px-1.5 py-0.5 rounded font-medium",
+                    node.track === "prerelease" ? "bg-info/10 text-info" : "bg-ha-card-subtle text-ha-muted"
+                  )}
+                >
+                  {node.track === "prerelease" ? "Early access" : "Stable"}
+                </span>
+              ) : undefined
             }
             value={
               <div className="flex items-baseline gap-1.5">
@@ -149,7 +99,7 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
                   <TelemetrySlot value={presenter.displayVersion} />
                 </span>
                 {hasUpdate && (
-                  <span className="text-[11px] font-sans font-medium text-amber-400">
+                  <span className="text-xs font-sans font-medium text-warn">
                     (Update: {targetVersion})
                   </span>
                 )}
@@ -158,11 +108,11 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
             subValue={
               <div className="flex flex-col gap-1 mt-0.5">
                 <div className="flex items-center gap-1.5 text-xs">
-                  <span className="text-ha-muted text-[11px]">Commit:</span>
+                  <span className="text-ha-muted text-xs">Commit:</span>
                   <CommitBadge commitHash={presenter.commitHash} />
                 </div>
                 {presenter.buildTimeDisplay && (
-                  <div className="flex items-center gap-1.5 text-[11px] text-ha-muted">
+                  <div className="flex items-center gap-1.5 text-xs text-ha-muted">
                     <span>Built:</span>
                     <span className="text-ha-text font-medium">{presenter.buildTimeDisplay}</span>
                   </div>
@@ -173,10 +123,10 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
 
           {/* Tile 3: PCB Revision */}
           <MetricTile
-            icon={<Layers className="h-3.5 w-3.5 text-emerald-400" />}
+            icon={<Layers className="h-3.5 w-3.5 text-ok" />}
             label="PCB Revision"
             badge={
-              <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-ha-card-subtle text-ha-text border border-ha-border font-medium">
+              <span className="font-mono text-xs px-2 py-0.5 rounded bg-ha-card-subtle text-ha-text border border-ha-border font-medium">
                 <TelemetrySlot value={node.board_rev} />
               </span>
             }
@@ -199,8 +149,8 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
       {/* SECTION 2: Pre-Flight System & Safety Readiness */}
       <div>
         <SectionHeader
-          icon={<Activity className="h-3.5 w-3.5 text-sky-400" />}
-          title="Pre-Flight System & Safety Readiness"
+          icon={<Activity className="h-3.5 w-3.5 text-info" />}
+          title="Power, network & bus"
         />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* Tile 1: MCU Rail Voltage */}
@@ -209,8 +159,8 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
               <Zap
                 className={`h-3.5 w-3.5 ${
                   voltage.isFault || voltage.health.status === "critical"
-                    ? "text-rose-400"
-                    : "text-emerald-400"
+                    ? "text-fault"
+                    : "text-ok"
                 }`}
               />
             }
@@ -220,12 +170,12 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
                 <TelemetrySlot value={voltage.raw} />
                 {node.is_online !== false && voltage.raw && voltage.health.label && (
                   <span
-                    className={`text-[11px] px-1.5 py-0.5 rounded font-sans font-semibold border ${
+                    className={`text-xs px-1.5 py-0.5 rounded font-sans font-semibold border ${
                       voltage.isFault || voltage.health.status === "critical"
-                        ? "bg-rose-500/20 text-rose-300 border-rose-500/30"
+                        ? "bg-fault/20 text-fault border-fault/30"
                         : voltage.health.status === "warning" && voltage.health.label !== "OK"
-                        ? "bg-amber-500/20 text-amber-300 border-amber-500/30"
-                        : "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
+                        ? "bg-warn/20 text-warn border-warn/30"
+                        : "bg-ok/10 text-ok border-ok/25"
                     }`}
                   >
                     {voltage.health.label}
@@ -254,11 +204,11 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
 
           {/* Tile 3: Dual Boot Partition (Ping-Pong) */}
           <MetricTile
-            icon={<Layers className="h-3.5 w-3.5 text-sky-400" />}
+            icon={<Layers className="h-3.5 w-3.5 text-info" />}
             label="Boot Partition"
             value={
               <div className="flex items-center gap-1.5">
-                <span className="text-sky-400 font-bold">
+                <span className="text-info font-bold">
                   <TelemetrySlot value={silicon.activeSlot} />
                 </span>
                 {node.flash_status === "verifying" && node.ota_state !== "completed" && (
@@ -283,18 +233,18 @@ export const NodeDiagnosticsGrid: React.FC<NodeDiagnosticsGridProps> = ({
             icon={
               <Cable
                 className={`h-3.5 w-3.5 ${
-                  bus.isHealthy ? "text-emerald-400" : bus.cableDisconnected ? "text-rose-400" : "text-ha-muted"
+                  bus.isHealthy ? "text-ok" : bus.cableDisconnected ? "text-fault" : "text-ha-muted"
                 }`}
               />
             }
             label="HVAC Bus Cable"
             value={
               bus.cableDisconnected ? (
-                <span className="text-rose-400 font-semibold">Disconnected</span>
+                <span className="text-fault font-semibold">Disconnected</span>
               ) : bus.polarityReversed ? (
-                <span className="text-amber-400 font-semibold">Inverted</span>
+                <span className="text-warn font-semibold">Inverted</span>
               ) : bus.isHealthy ? (
-                <span className="text-emerald-400 flex items-center gap-1 font-sans font-medium">
+                <span className="text-ok flex items-center gap-1 font-sans font-medium">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   Active
                 </span>

@@ -1,7 +1,7 @@
 import React from "react";
 import type { FilterCategory } from "../hooks/useTerminalFilter";
 import { cn } from "@/core/utils";
-import { Search, X } from "lucide-react";
+import { Search, X } from "@/components/ui/icons";
 
 interface TerminalToolbarProps {
   totalCount: number;
@@ -26,7 +26,7 @@ export const TerminalToolbar: React.FC<TerminalToolbarProps> = ({
           type="button"
           onClick={() => onFilterChange("all")}
           className={cn(
-            "px-2 py-0.5 rounded text-[11px] font-medium transition-colors",
+            "px-2 py-0.5 rounded text-xs font-medium transition-colors",
             activeFilter === "all"
               ? "bg-ha-primary text-white"
               : "bg-ha-card-subtle text-ha-muted hover:text-ha-text hover:bg-ha-border"
@@ -38,10 +38,10 @@ export const TerminalToolbar: React.FC<TerminalToolbarProps> = ({
           type="button"
           onClick={() => onFilterChange("errors")}
           className={cn(
-            "px-2 py-0.5 rounded text-[11px] font-medium transition-colors",
+            "px-2 py-0.5 rounded text-xs font-medium transition-colors",
             activeFilter === "errors"
-              ? "bg-rose-500/20 text-rose-300 border border-rose-500/40"
-              : "bg-ha-card-subtle text-ha-muted hover:text-rose-400 hover:bg-ha-border"
+              ? "bg-fault/20 text-fault border border-fault/40"
+              : "bg-ha-card-subtle text-ha-muted hover:text-fault hover:bg-ha-border"
           )}
         >
           Errors
@@ -50,10 +50,10 @@ export const TerminalToolbar: React.FC<TerminalToolbarProps> = ({
           type="button"
           onClick={() => onFilterChange("bus")}
           className={cn(
-            "px-2 py-0.5 rounded text-[11px] font-medium transition-colors",
+            "px-2 py-0.5 rounded text-xs font-medium transition-colors",
             activeFilter === "bus"
-              ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
-              : "bg-ha-card-subtle text-ha-muted hover:text-cyan-400 hover:bg-ha-border"
+              ? "bg-info/20 text-info border border-info/40"
+              : "bg-ha-card-subtle text-ha-muted hover:text-info hover:bg-ha-border"
           )}
         >
           HVAC Bus
@@ -62,10 +62,10 @@ export const TerminalToolbar: React.FC<TerminalToolbarProps> = ({
           type="button"
           onClick={() => onFilterChange("system")}
           className={cn(
-            "px-2 py-0.5 rounded text-[11px] font-medium transition-colors",
+            "px-2 py-0.5 rounded text-xs font-medium transition-colors",
             activeFilter === "system"
-              ? "bg-purple-500/20 text-purple-300 border border-purple-500/40"
-              : "bg-ha-card-subtle text-ha-muted hover:text-purple-400 hover:bg-ha-border"
+              ? "bg-info/20 text-info border border-info/40"
+              : "bg-ha-card-subtle text-ha-muted hover:text-info hover:bg-ha-border"
           )}
         >
           System
@@ -80,7 +80,7 @@ export const TerminalToolbar: React.FC<TerminalToolbarProps> = ({
           value={searchQuery}
           onChange={(e) => onSearchChange((e.target as HTMLInputElement).value)}
           placeholder="Search stream..."
-          className="w-full pl-7 pr-6 py-1 bg-ha-card-subtle border border-ha-border rounded text-[11px] font-terminal text-ha-text placeholder:text-ha-muted/60 focus:outline-none focus:border-ha-primary"
+          className="w-full pl-7 pr-6 py-1 bg-ha-card-subtle border border-ha-border rounded text-xs font-terminal text-ha-text placeholder:text-ha-muted/60 focus:outline-none focus:border-ha-primary"
         />
         {searchQuery && (
           <button

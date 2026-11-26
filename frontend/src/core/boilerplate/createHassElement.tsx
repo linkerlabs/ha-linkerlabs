@@ -22,11 +22,9 @@ export interface HassBridgeOptions<TProps = any, TConfig = any> {
 
 /**
  * Universal Factory that returns a standard Custom Element (Web Component)
- * embedding a React 19 application inside an isolated Shadow DOM.
+ * embedding a Preact application inside an isolated Shadow DOM.
  *
- * Compatible with both:
- * 1. Home Assistant Custom Panels (`panel_custom.async_register_panel`)
- * 2. Home Assistant Lovelace Cards (`customCards.push(...)`)
+ * Used for the Home Assistant custom panel (`panel_custom.async_register_panel`).
  */
 export function createHassElement<TProps = any, TConfig = any>(
   options: HassBridgeOptions<TProps, TConfig>
@@ -54,10 +52,10 @@ export function createHassElement<TProps = any, TConfig = any>(
 
       // 2. Create React mount target & Radix portal anchor
       this._appContainer = document.createElement("div");
-      this._appContainer.className = "ha-react-app-root w-full min-h-full dark";
+      this._appContainer.className = "ha-react-app-root w-full min-h-full";
 
       this._portalContainer = document.createElement("div");
-      this._portalContainer.className = "ha-react-portal-root dark";
+      this._portalContainer.className = "ha-react-portal-root";
 
       this._shadowRoot.appendChild(this._appContainer);
       this._shadowRoot.appendChild(this._portalContainer);
@@ -121,7 +119,8 @@ export function createHassElement<TProps = any, TConfig = any>(
     }
 
     private _syncTheme(): void {
-      const isDark = this._hass?.themes?.darkMode !== false;
+      // Follow Home Assistant's active theme; colours themselves come from HA CSS variables.
+      const isDark = this._hass?.themes?.darkMode === true;
       if (isDark) {
         this._appContainer.classList.add("dark");
         this._portalContainer.classList.add("dark");

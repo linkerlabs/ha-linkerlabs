@@ -1,5 +1,15 @@
 # OpenHVAC Frontend Architecture & Developer Guidelines
 
+> **Update (2026-11-26):** The Lovelace card (`openhvac-card`) has been retired. The frontend is the
+> sidebar panel only (`openhvac-panel`, bundle `dist/openhvac-panel.js`, loaded lazily by `panel_custom`).
+> Devices render as a responsive grid of fixed-layout cards (`src/features/devices/`): 1 column with inline
+> details, 2–3 columns (by panel width, see `useGridColumns`) with a details dialog. Health, release track and
+> update availability come from the backend contract (`core/node_health.py` ↔ `features/fleet/types.ts`);
+> wording lives in `features/devices/copy.ts`. Colours come only from HA theme variables via `index.css`
+> (`ha-*`, `ok`, `warn`, `fault`, `info`), enforced by `scripts/check-palette.mjs`. Sections below that
+> mention the card, `NodeAccordion`, `UnmanagedBanner` or `FirmwareFlashControl` are historical.
+
+
 > **LinkerLabs Commercial IoT Standard**  
 > *Modern Feature-Driven Architecture (Bulletproof React), Shadow DOM Isolation with Constructable Stylesheets, Modular Zustand Slices, and Zero Event Loop Blocking.*
 

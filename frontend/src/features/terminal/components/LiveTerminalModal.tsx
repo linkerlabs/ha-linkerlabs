@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { OpenModal } from "@/components/layout";
 import { cn } from "@/core/utils";
-import { Terminal } from "lucide-react";
+import { Terminal } from "@/components/ui/icons";
 
 import { useTerminalSession } from "../hooks/useTerminalSession";
 import { useTerminalFilter } from "../hooks/useTerminalFilter";
@@ -83,7 +83,7 @@ export const LiveTerminalModal: React.FC = () => {
           : "max-h-[88vh]"
       )}
       icon={<Terminal className="h-5 w-5" />}
-      iconClassName="bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+      iconClassName="bg-ok/10 text-ok border-ok/20"
       title={
         <div className="flex items-center gap-2">
           <span>Diagnostic Console</span>

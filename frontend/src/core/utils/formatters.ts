@@ -20,46 +20,6 @@ export function formatUptime(secondsStr: string | number | null | undefined): st
   return parts.join(" ");
 }
 
-/**
- * Robust SemVer comparison that normalizes leading 'v' and decorations.
- * Returns true strictly when an update is actually available.
- */
-export function isVersionOutdated(
-  installed?: string | null,
-  latest?: string | null
-): boolean {
-  if (!installed || !latest) return false;
-  const cleanInst = installed.replace(/^v/, "").split("(")[0].trim();
-  const cleanLat = latest.replace(/^v/, "").split("(")[0].trim();
-  if (!cleanInst || !cleanLat || cleanInst === "unknown" || cleanLat === "unknown") {
-    return false;
-  }
-  // If installed is the ESPHome compiler date (e.g. 2024.x, 2026.x), do not treat as semver mismatch
-  if (cleanInst.startsWith("202")) {
-    return false;
-  }
-  return cleanInst !== cleanLat;
-}
-
-/**
- * Return friendly commercial label for HVAC protocol engine brand keys.
- */
-export function getFriendlyBrand(brand: string): string {
-  const map: Record<string, string> = {
-    mitsubishi: "Mitsubishi Electric (CN105)",
-    daikin: "Daikin (S21)",
-    midea: "Midea / Carrier / Pioneer",
-    panasonic: "Panasonic (CZ-TACG1)",
-    hisense: "Hisense (UART)",
-  };
-  return (
-    map[brand.toLowerCase()] ||
-    brand
-      .replace(/_/g, " ")
-      .replace(/\b\w/g, (c) => c.toUpperCase())
-  );
-}
-
 export interface WifiSignalInfo {
   bars: number;
   label: string;
@@ -79,10 +39,10 @@ export function formatWifiSignal(signalDbm: string | number | null | undefined):
   if (isNaN(dbm)) {
     return { bars: 0, label: "", raw: null, color: "text-ha-muted" };
   }
-  if (dbm >= -60) return { bars: 4, label: `${dbm} dBm (Excellent)`, raw: `${dbm} dBm`, color: "text-emerald-400" };
-  if (dbm >= -70) return { bars: 3, label: `${dbm} dBm (Good)`, raw: `${dbm} dBm`, color: "text-emerald-400" };
-  if (dbm >= -80) return { bars: 2, label: `${dbm} dBm (Fair)`, raw: `${dbm} dBm`, color: "text-amber-400" };
-  return { bars: 1, label: `${dbm} dBm (Weak)`, raw: `${dbm} dBm`, color: "text-rose-400" };
+  if (dbm >= -60) return { bars: 4, label: `${dbm} dBm (Excellent)`, raw: `${dbm} dBm`, color: "text-ok" };
+  if (dbm >= -70) return { bars: 3, label: `${dbm} dBm (Good)`, raw: `${dbm} dBm`, color: "text-ok" };
+  if (dbm >= -80) return { bars: 2, label: `${dbm} dBm (Fair)`, raw: `${dbm} dBm`, color: "text-warn" };
+  return { bars: 1, label: `${dbm} dBm (Weak)`, raw: `${dbm} dBm`, color: "text-fault" };
 }
 
 export interface VoltageHealthInfo {
@@ -107,18 +67,18 @@ export function getVoltageHealth(
     return { status: "normal", label: "", volts: null, badgeClass: "text-ha-muted" };
   }
   if (isFault) {
-    return { status: "critical", label: "Fault", volts: v, badgeClass: "text-rose-400 font-bold" };
+    return { status: "critical", label: "Fault", volts: v, badgeClass: "text-fault font-bold" };
   }
   if (v >= 3.15 && v <= 3.45) {
-    return { status: "normal", label: "OK", volts: v, badgeClass: "text-emerald-400 font-semibold" };
+    return { status: "normal", label: "OK", volts: v, badgeClass: "text-ok font-semibold" };
   }
   if (v >= 3.0 && v <= 3.6) {
-    return { status: "warning", label: "Fault", volts: v, badgeClass: "text-rose-400 font-bold" };
+    return { status: "warning", label: "Fault", volts: v, badgeClass: "text-fault font-bold" };
   }
   if (v < 1.0) {
-    return { status: "warning", label: "Bench", volts: v, badgeClass: "text-amber-400" };
+    return { status: "warning", label: "Bench", volts: v, badgeClass: "text-warn" };
   }
-  return { status: "critical", label: "Fault", volts: v, badgeClass: "text-rose-400 font-bold" };
+  return { status: "critical", label: "Fault", volts: v, badgeClass: "text-fault font-bold" };
 }
 
 export interface FormatTimestampOptions {

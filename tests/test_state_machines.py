@@ -40,6 +40,7 @@ def test_ota_state_machine_lifecycle():
             "state": "downloading",
             "progress": 0.0,
             "status": "Downloading v1.0.0...",
+            "ac_response": None,
         },
     )
 

@@ -19,10 +19,10 @@ export const BannerBox: React.FC<BannerBoxProps> = ({
   className,
 }) => {
   const styles = {
-    warning: "bg-amber-500/10 border-amber-500/30 text-amber-300",
-    error: "bg-rose-500/10 border-rose-500/30 text-rose-300",
-    info: "bg-sky-500/10 border-sky-500/30 text-sky-300",
-    success: "bg-emerald-500/10 border-emerald-500/30 text-emerald-300",
+    warning: "bg-warn/10 border-warn/30 text-warn",
+    error: "bg-fault/10 border-fault/30 text-fault",
+    info: "bg-info/10 border-info/30 text-info",
+    success: "bg-ok/10 border-ok/30 text-ok",
   };
 
   return (

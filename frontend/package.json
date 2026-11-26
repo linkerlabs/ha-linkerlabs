@@ -1,18 +1,19 @@
 {
   "name": "ha-openhvac-frontend",
   "version": "2.0.0",
-  "description": "React + Vite + Zustand lightweight frontend for LinkerLabs OpenHVAC supervisor",
+  "description": "Preact + Vite + Zustand frontend for the LinkerLabs OpenHVAC Home Assistant panel",
   "type": "module",
   "scripts": {
     "dev": "vite build --watch",
     "dev:server": "vite",
-    "build": "tsc && vite build",
+    "lint:palette": "node scripts/check-palette.mjs",
+    "build": "node scripts/check-palette.mjs && tsc && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@mdi/js": "^7.4.47",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "lucide-react": "^0.475.0",
     "preact": "^11.2.0",
     "snarkdown": "^2.0.0",
     "tailwindcss-animate": "^1.0.7",

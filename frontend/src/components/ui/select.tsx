@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "@/components/ui/icons";
 import { cn } from "@/core/utils";
 
 interface SelectContextValue {
@@ -67,7 +67,7 @@ export const SelectTrigger = React.forwardRef<
       disabled={disabled}
       onClick={() => !disabled && setOpen(!open)}
       className={cn(
-        "flex h-10 w-full items-center justify-between rounded-lg border border-ha-border bg-ha-card px-3.5 py-2 text-sm text-ha-text shadow-sm placeholder:text-ha-muted/60 focus:outline-none focus:ring-1 focus:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50",
+        "flex h-10 w-full items-center justify-between rounded-lg border border-ha-border bg-ha-card px-3.5 py-2 text-sm text-ha-text shadow-sm placeholder:text-ha-muted/60 focus:outline-none focus:ring-1 focus:ring-info disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       {...props}
@@ -179,7 +179,7 @@ export const SelectItem = React.forwardRef<
       <span className="truncate">{children}</span>
       {isSelected && (
         <span className="absolute right-2.5 flex h-4 w-4 items-center justify-center">
-          <Check className="h-4 w-4 text-sky-400" />
+          <Check className="h-4 w-4 text-info" />
         </span>
       )}
     </div>

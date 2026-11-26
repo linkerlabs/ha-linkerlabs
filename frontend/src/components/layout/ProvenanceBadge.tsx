@@ -27,7 +27,7 @@ export const ProvenanceBadge: React.FC<ProvenanceBadgeProps> = ({
     return (
       <span
         className={cn(
-          "inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-sans font-medium uppercase tracking-wider bg-amber-500/10 text-amber-300 border border-amber-500/25 shrink-0 select-none cursor-help",
+          "inline-flex items-center px-1.5 py-0.5 rounded text-xs font-sans font-medium uppercase tracking-wider bg-warn/10 text-warn border border-warn/25 shrink-0 select-none cursor-help",
           className
         )}
         title={
@@ -44,7 +44,7 @@ export const ProvenanceBadge: React.FC<ProvenanceBadgeProps> = ({
     return (
       <span
         className={cn(
-          "inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-sans font-medium uppercase tracking-wider bg-ha-card-subtle text-ha-muted border border-ha-border shrink-0 select-none cursor-help",
+          "inline-flex items-center px-1.5 py-0.5 rounded text-xs font-sans font-medium uppercase tracking-wider bg-ha-card-subtle text-ha-muted border border-ha-border shrink-0 select-none cursor-help",
           className
         )}
         title={tooltip || "Cached: Sourced from previous telemetry snapshot"}

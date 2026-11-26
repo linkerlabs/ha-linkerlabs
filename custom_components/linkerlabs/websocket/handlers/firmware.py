@@ -22,6 +22,7 @@ from .common import (
     WS_TYPE_RESTART_NODE,
     WS_TYPE_ROLLBACK_NODE,
     WS_TYPE_SET_HVAC_POLARITY,
+    WS_TYPE_SET_NODE_CHANNEL,
     get_hub,
     resolve_target_node,
 )
@@ -225,7 +226,7 @@ async def ws_get_release_notes(
 
 @websocket_api.websocket_command({
     vol.Required("type"): WS_TYPE_BATCH_FLASH,
-    vol.Optional("node_ids"): [str],
+    vol.Required("node_ids"): [str],
     vol.Optional("target_version"): str,
     vol.Optional("target_brand"): str,
 })
@@ -235,10 +236,10 @@ async def ws_batch_flash(
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    """Trigger throttled batch OTA flash across multiple or all outdated nodes."""
+    """Trigger throttled batch OTA flash across an explicit list of nodes."""
     hub = get_hub(hass)
     res = await hub.async_batch_flash(
-        node_ids=msg.get("node_ids"),
+        node_ids=msg["node_ids"],
         target_version=msg.get("target_version"),
         target_brand=msg.get("target_brand"),
     )
@@ -320,3 +321,29 @@ async def ws_set_hvac_polarity(
     inv_tx = bool(msg.get("inv_tx", False))
     success = await target_node.async_set_hvac_polarity(inv_rx, inv_tx)
     connection.send_result(msg["id"], {"success": success})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_SET_NODE_CHANNEL,
+    vol.Required("entry_id"): str,
+    vol.Required("channel"): vol.Any(vol.In(["stable", "prerelease"]), None),
+})
+@websocket_api.async_response
+async def ws_set_node_channel(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Set (or clear, with None) a device's release track override."""
+    hub, node = resolve_target_node(hass, connection, msg)
+    if not node:
+        return
+    try:
+        await hub.async_set_node_channel(node, msg["channel"])
+    except Exception as err:  # noqa: BLE001
+        connection.send_error(msg["id"], "set_channel_failed", str(err))
+        return
+    connection.send_result(
+        msg["id"],
+        {"success": True, "track": getattr(node, "effective_release_channel", None)},
+    )

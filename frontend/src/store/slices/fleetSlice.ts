@@ -12,26 +12,6 @@ function enrichNode(node: FleetNode): FleetNode {
   };
 }
 
-// Reconciles default selected brands and versions for newly discovered/ingested nodes
-function reconcileSelectedDefaults(
-  nodes: FleetNode[],
-  selectedBrands: Record<string, string>,
-  selectedVersions: Record<string, string>
-) {
-  const brands = { ...selectedBrands };
-  const versions = { ...selectedVersions };
-  for (const node of nodes) {
-    if (brands[node.node_id] === undefined && node.brand) {
-      brands[node.node_id] = node.brand;
-    }
-    const targetVer = node.latest_version || node.installed_version;
-    if (versions[node.node_id] === undefined && targetVer) {
-      versions[node.node_id] = targetVer;
-    }
-  }
-  return { brands, versions };
-}
-
 // Module-level in-flight request tracker to coalesce concurrent fetches across component mounts
 const inFlightFetches = new Map<string, Promise<Record<string, any> | null>>();
 
@@ -39,6 +19,7 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
   fleetNodes: [],
   unmanagedCandidates: [],
   fleetSummary: null,
+  catalog: null,
   isLoading: true,
   isRefreshing: false,
   telemetryTimestamps: {},
@@ -69,27 +50,18 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
                 [];
               const summary = snapshotData?.summary || null;
 
-              // Populate default brands/versions if missing
-              set((state) => {
-                const { brands, versions } = reconcileSelectedDefaults(
-                  nodes,
-                  state.selectedBrands,
-                  state.selectedVersions
-                );
-                return {
-                  fleetNodes: nodes,
-                  unmanagedCandidates: candidates,
-                  fleetSummary: summary,
-                  isLoading: false,
-                  selectedBrands: brands,
-                  selectedVersions: versions,
-                };
-              });
+              set((state) => ({
+                fleetNodes: nodes,
+                unmanagedCandidates: candidates,
+                fleetSummary: summary,
+                catalog: snapshotData?.catalog ?? state.catalog,
+                isLoading: false,
+              }));
               break;
             }
 
             case "ota_progress": {
-              const { node_id, entry_id, in_progress, progress, status, state: ota_state, flash_status } = event.data;
+              const { node_id, entry_id, in_progress, progress, status, state: ota_state, flash_status, ac_response } = event.data;
               const isFinished = in_progress === false || ota_state === "completed" || ota_state === "failed";
               set((state) => ({
                 fleetNodes: state.fleetNodes.map((n) => {
@@ -107,6 +79,7 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
                     // flash_status is STRICTLY event-driven from backend — never inferred on the frontend.
                     // Only update if the backend explicitly sends a value in this ota_progress payload.
                     flash_status: (flash_status as any) ?? n.flash_status,
+                    ac_response: ac_response !== undefined ? ac_response : n.ac_response,
                   };
                 }),
               }));
@@ -224,21 +197,13 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
       const candidates = resp.unmanaged_candidates || [];
       const summary = resp.summary || null;
 
-      set((state) => {
-        const { brands, versions } = reconcileSelectedDefaults(
-          nodes,
-          state.selectedBrands,
-          state.selectedVersions
-        );
-        return {
-          fleetNodes: nodes,
-          unmanagedCandidates: candidates,
-          fleetSummary: summary,
-          isLoading: false,
-          selectedBrands: brands,
-          selectedVersions: versions,
-        };
-      });
+      set((state) => ({
+        fleetNodes: nodes,
+        unmanagedCandidates: candidates,
+        fleetSummary: summary,
+        catalog: resp.catalog ?? state.catalog,
+        isLoading: false,
+      }));
     } else {
       set({ isLoading: false });
     }

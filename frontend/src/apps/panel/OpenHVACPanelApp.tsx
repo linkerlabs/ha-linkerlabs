@@ -1,318 +1,196 @@
-import React, { useEffect, useMemo, useRef } from "react";
-import { useOpenHVACStore, type FilterStatus } from "@/store/useOpenHVACStore";
-import { UnmanagedBanner, NodeAccordion, FilterPill, isNodeOutdated } from "@/features/fleet";
-import { FleetFirmwareBanner } from "@/features/firmware";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useOpenHVACStore } from "@/store/useOpenHVACStore";
+import { selectUpdatableNodes } from "@/store/selectors";
 import { ActionModals } from "@/features/node-actions";
 import { LiveTerminalModal } from "@/features/terminal";
-import { OpenCard } from "@/components/layout";
-import { Button } from "@/components/ui/button";
-import { LinkerLabsLogo } from "@/components/ui/LinkerLabsLogo";
 import {
-  RefreshCw,
-  Cpu,
-  Search,
-  ChevronDown,
-  ChevronUp,
-  Sparkles,
-  Bug,
-} from "lucide-react";
+  DeviceCard,
+  DeviceDetailDialog,
+  NewDeviceCard,
+  useGridColumns,
+} from "@/features/devices";
+import type { FleetNode, NodeHealth } from "@/features/fleet";
+import { Button } from "@/components/ui/button";
+import { AirConditioner, Loader2, RefreshCw, Search } from "@/components/ui/icons";
+import { cn } from "@/core/utils";
 
-export const OpenHVACPanelApp: React.FC = () => {
+/** Search only earns its place once there are more adapters than fit on one screen. */
+const SEARCH_THRESHOLD = 6;
+
+const ATTENTION: NodeHealth[] = [
+  "fault",
+  "no_ac_response",
+  "rolled_back",
+  "safe_recovery",
+  "not_configured",
+];
+
+interface PanelProps {
+  narrow?: boolean;
+}
+
+function summarize(nodes: FleetNode[], updatable: number): string {
+  if (nodes.length === 0) return "";
+  const parts = [`${nodes.length} ${nodes.length === 1 ? "adapter" : "adapters"}`];
+  if (updatable > 0) parts.push(`${updatable} ${updatable === 1 ? "update" : "updates"} ready`);
+  const attention = nodes.filter((n) => ATTENTION.includes(n.health)).length;
+  if (attention > 0) parts.push(`${attention} ${attention === 1 ? "needs" : "need"} attention`);
+  const offline = nodes.filter((n) => n.health === "offline").length;
+  if (offline > 0) parts.push(`${offline} offline`);
+  return parts.join(" · ");
+}
+
+export const OpenHVACPanelApp: React.FC<PanelProps> = ({ narrow }) => {
   const fleetNodes = useOpenHVACStore((s) => s.fleetNodes);
   const unmanagedCandidates = useOpenHVACStore((s) => s.unmanagedCandidates);
+  const isLoading = useOpenHVACStore((s) => s.isLoading);
   const isRefreshing = useOpenHVACStore((s) => s.isRefreshing);
-  const expandedNodes = useOpenHVACStore((s) => s.expandedNodes);
   const searchQuery = useOpenHVACStore((s) => s.searchQuery);
-  const filterStatus = useOpenHVACStore((s) => s.filterStatus);
-  const selectedBrands = useOpenHVACStore((s) => s.selectedBrands);
-  const selectedVersions = useOpenHVACStore((s) => s.selectedVersions);
-  const submitting = useOpenHVACStore((s) => s.submitting);
-  const errors = useOpenHVACStore((s) => s.errors);
   const setSearchQuery = useOpenHVACStore((s) => s.setSearchQuery);
-  const setFilterStatus = useOpenHVACStore((s) => s.setFilterStatus);
-  const expandAll = useOpenHVACStore((s) => s.expandAll);
-  const collapseAll = useOpenHVACStore((s) => s.collapseAll);
   const subscribeFleet = useOpenHVACStore((s) => s.subscribeFleet);
   const refreshFleet = useOpenHVACStore((s) => s.refreshFleet);
   const probeNode = useOpenHVACStore((s) => s.probeNode);
-  const toggleAccordion = useOpenHVACStore((s) => s.toggleAccordion);
-  const setSelectedBrand = useOpenHVACStore((s) => s.setSelectedBrand);
-  const setSelectedVersion = useOpenHVACStore((s) => s.setSelectedVersion);
-  const flashNode = useOpenHVACStore((s) => s.flashNode);
-  const batchFlash = useOpenHVACStore((s) => s.batchFlash);
-  const mockAllUpdates = useOpenHVACStore((s) => s.mockAllUpdatesAvailable);
-  const toggleMockAllUpdates = useOpenHVACStore((s) => s.toggleMockAllUpdates);
+  const setActiveModal = useOpenHVACStore((s) => s.setActiveModal);
 
   const menuButtonContainerRef = useRef<HTMLDivElement>(null);
+  const [gridRef, columns] = useGridColumns<HTMLDivElement>();
+  const [refreshPressed, setRefreshPressed] = useState(false);
 
-  // Subscribe to real-time fleet events on mount
   useEffect(() => {
     let unsub: (() => void) | undefined;
     subscribeFleet().then((cleanup) => {
       unsub = cleanup;
     });
-
-    // Initial presence probe on mount
     probeNode();
-
-    return () => {
-      if (unsub) unsub();
-    };
+    return () => unsub?.();
   }, [subscribeFleet, probeNode]);
 
-  // Support Home Assistant sidebar drawer toggle in narrow mode (mounted once)
+  // Home Assistant's own sidebar toggle (shown by HA when the layout is narrow).
   useEffect(() => {
     const container = menuButtonContainerRef.current;
     if (!container) return;
-
     let menuBtn = container.querySelector("ha-menu-button") as any;
     if (!menuBtn) {
       menuBtn = document.createElement("ha-menu-button");
       container.appendChild(menuBtn);
     }
-    const currentHass = useOpenHVACStore.getState().hass;
-    if (currentHass) {
-      menuBtn.hass = currentHass;
-    }
-  }, []);
+    menuBtn.hass = useOpenHVACStore.getState().hass;
+    menuBtn.narrow = Boolean(narrow);
+  }, [narrow]);
 
-  // Filter and search computation
-  const filteredNodes = useMemo(() => {
+  const updatable = useMemo(() => selectUpdatableNodes(fleetNodes), [fleetNodes]);
+  const summary = summarize(fleetNodes, updatable.length);
+
+  const visibleNodes = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
+    if (!q) return fleetNodes;
+    return fleetNodes.filter((n) =>
+      [n.name, n.area, n.host, n.mac, n.brand].some((v) => (v || "").toLowerCase().includes(q))
+    );
+  }, [fleetNodes, searchQuery]);
 
-    return fleetNodes.filter((node) => {
-      // 1. Status Filter
-      if (filterStatus === "online" && node.is_online === false) return false;
-      if (filterStatus === "offline" && node.is_online !== false) return false;
-      if (filterStatus === "outdated" && !isNodeOutdated(node, undefined, mockAllUpdates)) {
-        return false;
-      }
-
-      // 2. Search Query Matching
-      if (q) {
-        const matchName = (node.name || "").toLowerCase().includes(q);
-        const matchArea = (node.area || "").toLowerCase().includes(q);
-        const matchHost = (node.host || "").toLowerCase().includes(q);
-        const matchMac = (node.mac || "").toLowerCase().includes(q);
-        const matchBrand = (node.brand || "").toLowerCase().includes(q);
-        const matchSuffix = (node.mac_suffix || "").toLowerCase().includes(q);
-        return (
-          matchName ||
-          matchArea ||
-          matchHost ||
-          matchMac ||
-          matchBrand ||
-          matchSuffix
-        );
-      }
-
-      return true;
-    });
-  }, [fleetNodes, searchQuery, filterStatus, mockAllUpdates]);
-
-  // Counts for filter pills
-  const totalCount = fleetNodes.length;
-  const onlineCount = fleetNodes.filter((n) => n.is_online !== false).length;
-  const offlineCount = totalCount - onlineCount;
-  const outdatedCount = fleetNodes.filter((n) =>
-    isNodeOutdated(n, undefined, mockAllUpdates)
-  ).length;
-
-  const allExpanded =
-    fleetNodes.length > 0 && expandedNodes.size === fleetNodes.length;
+  const showSearch = fleetNodes.length > SEARCH_THRESHOLD;
+  const detailMode = columns === 1 ? "inline" : "dialog";
+  const isEmpty = !isLoading && fleetNodes.length === 0 && unmanagedCandidates.length === 0;
 
   return (
-    <div className="h-full w-full flex flex-col bg-ha-bg text-ha-text font-sans selection:bg-sky-500/30 overflow-hidden">
-      {/* Action Modals Container (Restart, Rollback, Changelog, Live Terminal) */}
+    <div className="h-full w-full flex flex-col bg-ha-bg text-ha-text font-sans overflow-hidden">
       <ActionModals />
       <LiveTerminalModal />
+      {detailMode === "dialog" && <DeviceDetailDialog />}
 
-      {/* App Header (Pinned at top of full-height viewport) */}
-      <header className="shrink-0 flex items-center justify-between border-b border-ha-border bg-ha-card px-4 sm:px-6 lg:px-8 py-3.5 shadow-sm z-10">
-        <div className="flex items-center gap-3.5">
-          <div
-            ref={menuButtonContainerRef}
-            className="flex items-center md:hidden"
-          />
-
-          <div className="h-10 w-10 rounded-xl bg-ha-card-subtle border border-ha-border flex items-center justify-center p-2 shrink-0 shadow-inner">
-            <LinkerLabsLogo className="h-5 w-auto" />
-          </div>
-
-          <div>
-            <h1 className="text-lg sm:text-xl font-bold text-ha-text tracking-tight">
-              LinkerLabs Firmware Supervisory
-            </h1>
-            <p className="text-sm text-ha-muted hidden sm:block">
-              OpenHVAC controller fleet & differential firmware manager
-            </p>
-          </div>
-        </div>
-
-        {/* Global Toolbar */}
-        <div className="flex items-center gap-2.5">
-          {outdatedCount > 0 && (
-            <Button
-              size="sm"
-              onClick={() => batchFlash()}
-              className="hidden md:flex text-sm bg-amber-600 hover:bg-amber-500 text-white font-medium items-center gap-2 h-9 px-3.5"
+      {/* Home Assistant style app header */}
+      <header
+        className="shrink-0 h-14 flex items-center gap-1 pl-1 pr-2 sm:pr-4 z-10"
+        style={{ background: "var(--ha-header-bg)", color: "var(--ha-header-text)" }}
+      >
+        <div ref={menuButtonContainerRef} className="flex items-center" />
+        <h1 className="text-lg font-normal ml-3 shrink-0">OpenHVAC</h1>
+        {columns > 1 && <span className="ml-4 text-sm opacity-80 truncate min-w-0">{summary}</span>}
+        <div className="ml-auto flex items-center gap-1 shrink-0">
+          {updatable.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setActiveModal("update_all")}
+              className="h-9 px-3 rounded-full text-sm font-medium whitespace-nowrap hover:bg-[color-mix(in_srgb,currentColor_12%,transparent)] transition-colors"
             >
-              <Sparkles className="h-4 w-4" />
-              <span>Update All ({outdatedCount})</span>
-            </Button>
+              Update all ({updatable.length})
+            </button>
           )}
-
-          <Button
-            variant="outline"
-            size="sm"
+          <button
+            type="button"
+            title="Check for firmware updates"
+            aria-label="Check for firmware updates"
             disabled={isRefreshing}
-            onClick={() => refreshFleet()}
-            className="flex items-center gap-2 text-sm border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle h-9 px-3.5"
+            onClick={async () => {
+              setRefreshPressed(true);
+              try {
+                await refreshFleet();
+              } finally {
+                setRefreshPressed(false);
+              }
+            }}
+            className="h-10 w-10 rounded-full flex items-center justify-center hover:bg-[color-mix(in_srgb,currentColor_12%,transparent)] transition-colors disabled:opacity-60"
           >
-            <RefreshCw
-              className={`h-4 w-4 text-sky-400 ${
-                isRefreshing ? "animate-spin" : ""
-              }`}
-            />
-            <span className="hidden sm:inline">
-              {isRefreshing ? "Checking Fleet..." : "Refresh"}
-            </span>
-          </Button>
-
-          {__ENABLE_DEBUG_DRAWER__ && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => toggleMockAllUpdates()}
-              className={`flex items-center gap-1.5 text-xs border h-9 px-3 transition ${
-                mockAllUpdates
-                  ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
-                  : "border-ha-border bg-ha-card text-ha-muted hover:text-ha-text"
-              }`}
-              title="Dev: Simulate pending updates on all entities for cosmetic testing"
-            >
-              <Bug className="h-4 w-4 text-amber-400" />
-              <span className="hidden lg:inline">
-                Mock Updates: {mockAllUpdates ? "ON" : "OFF"}
-              </span>
-            </Button>
-          )}
+            <RefreshCw className={cn("h-6 w-6", (isRefreshing || refreshPressed) && "animate-spin")} />
+          </button>
         </div>
       </header>
 
-      {/* Main Content Area: 100% fluid width scrollable viewport */}
-      <main className="flex-1 w-full overflow-y-auto overflow-x-hidden p-3 sm:p-5 lg:p-8 space-y-3.5 sm:space-y-5 pb-24 sm:pb-32">
-        {/* Top Fleet Firmware Status & Differential Update Banner */}
-        <FleetFirmwareBanner />
+      <main className="flex-1 w-full overflow-y-auto overflow-x-hidden">
+        <div ref={gridRef} className="p-4 sm:p-6 space-y-4 pb-24">
+          {summary && columns === 1 && <p className="text-sm text-ha-muted">{summary}</p>}
 
-        {/* Unmanaged Discovery Alert with 1-Click Adoption */}
-        <UnmanagedBanner candidates={unmanagedCandidates} />
-
-        {/* Search, Filter, and Accordion Controls Bar */}
-        <OpenCard
-          padding="sm"
-          className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3"
-        >
-          {/* Search Input */}
-          <div className="relative flex-1 min-w-[220px]">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ha-muted" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery((e.target as HTMLInputElement).value)}
-              placeholder="Search controllers..."
-              className="w-full pl-10 pr-3.5 py-2 text-sm bg-ha-bg border border-ha-border rounded-lg text-ha-text placeholder:text-ha-muted/60 focus:outline-none focus:border-sky-500/50"
-            />
-          </div>
-
-          {/* Filter Pills */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 select-none">
-            <FilterPill
-              id="all"
-              label="All"
-              count={totalCount}
-              active={filterStatus === "all"}
-              onClick={setFilterStatus}
-            />
-            <FilterPill
-              id="outdated"
-              label="Updates"
-              count={outdatedCount}
-              active={filterStatus === "outdated"}
-              onClick={setFilterStatus}
-            />
-            <FilterPill
-              id="online"
-              label="Online"
-              count={onlineCount}
-              active={filterStatus === "online"}
-              onClick={setFilterStatus}
-            />
-            <FilterPill
-              id="offline"
-              label="Offline"
-              count={offlineCount}
-              active={filterStatus === "offline"}
-              onClick={setFilterStatus}
-            />
-
-            <div className="h-5 w-px bg-ha-border mx-1 shrink-0" />
-
-            {/* Expand / Collapse Toggle */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={allExpanded ? collapseAll : expandAll}
-              className="h-8 px-2.5 text-xs border-ha-border bg-ha-bg text-ha-muted hover:text-white shrink-0 flex items-center gap-1.5"
-            >
-              {allExpanded ? (
-                <>
-                  <ChevronUp className="h-4 w-4" />
-                  <span className="hidden md:inline">Collapse</span>
-                </>
-              ) : (
-                <>
-                  <ChevronDown className="h-4 w-4" />
-                  <span className="hidden md:inline">Expand</span>
-                </>
-              )}
-            </Button>
-          </div>
-        </OpenCard>
-
-        {/* Node Accordion Fleet List */}
-        {filteredNodes.length === 0 ? (
-          <div className="text-center py-16 border border-dashed border-ha-border rounded-xl bg-ha-card/40 p-8">
-            <Cpu className="h-10 w-10 text-ha-muted mx-auto mb-3 opacity-50" />
-            <p className="text-base font-medium text-ha-text">
-              No matching OpenHVAC controllers found
-            </p>
-            <p className="text-sm text-ha-muted mt-1">
-              Try adjusting your search query or filter status.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {filteredNodes.map((node) => (
-              <NodeAccordion
-                key={node.node_id}
-                node={node}
-                isExpanded={expandedNodes.has(node.node_id)}
-                selectedBrand={selectedBrands[node.node_id] ?? (node.brand || "")}
-                selectedVersion={
-                  selectedVersions[node.node_id] ??
-                  (node.latest_version || node.installed_version || "")
-                }
-                isSubmitting={Boolean(submitting[node.node_id])}
-                errorMessage={errors[node.node_id]}
-                onToggle={toggleAccordion}
-                onBrandChange={setSelectedBrand}
-                onVersionChange={setSelectedVersion}
-                onFlash={flashNode}
+          {showSearch && (
+            <div className="relative max-w-md">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-ha-muted" />
+              <input
+                type="search"
+                value={searchQuery}
+                onInput={(e) => setSearchQuery((e.target as HTMLInputElement).value)}
+                placeholder="Search adapters"
+                aria-label="Search adapters"
+                className="w-full h-10 pl-10 pr-3 text-sm bg-ha-card border border-ha-border rounded-full text-ha-text placeholder:text-ha-muted focus:outline-none focus:border-ha-primary"
               />
-            ))}
-          </div>
-        )}
+            </div>
+          )}
+
+          {isLoading && fleetNodes.length === 0 ? (
+            <div className="flex items-center justify-center gap-2 py-24 text-ha-muted">
+              <Loader2 className="h-5 w-5 animate-spin" />
+              <span className="text-sm">Loading adapters…</span>
+            </div>
+          ) : isEmpty ? (
+            <div className="text-center py-20 px-6 max-w-md mx-auto space-y-2">
+              <AirConditioner className="h-12 w-12 mx-auto text-ha-muted" />
+              <p className="text-base font-medium">No OpenHVAC adapters yet</p>
+              <p className="text-sm text-ha-muted">
+                Plug an adapter into your indoor unit and add it when Home Assistant discovers it. It will show up
+                here automatically.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div
+                className="grid gap-4"
+                style={{
+                  gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+                  alignItems: columns === 1 ? "start" : "stretch",
+                }}
+              >
+                {unmanagedCandidates.map((c) => (
+                  <NewDeviceCard key={c.entry_id} candidate={c} />
+                ))}
+                {visibleNodes.map((node) => (
+                  <DeviceCard key={node.node_id} nodeId={node.node_id} detailMode={detailMode} />
+                ))}
+              </div>
+              {showSearch && visibleNodes.length === 0 && (
+                <p className="text-sm text-ha-muted text-center py-8">No adapters match "{searchQuery}".</p>
+              )}
+            </>
+          )}
+        </div>
       </main>
     </div>
   );

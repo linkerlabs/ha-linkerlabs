@@ -21,6 +21,7 @@ from .handlers.firmware import (
     ws_restart_node,
     ws_rollback_node,
     ws_set_hvac_polarity,
+    ws_set_node_channel,
 )
 from .handlers.fleet import (
     ws_focus_node,
@@ -62,6 +63,7 @@ ALL_WS_COMMANDS: Sequence[Any] = (
     ws_reset_hvac_config,
     ws_set_hvac_polarity,
     ws_batch_flash,
+    ws_set_node_channel,
     ws_get_release_notes,
     # Unmanaged candidates
     ws_adopt_node,

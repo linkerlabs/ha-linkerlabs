@@ -11,6 +11,7 @@ from homeassistant.helpers import entity_registry as er
 import homeassistant.util.dt as dt_util
 
 from ..net.github_client import normalize_version
+from .node_health import HealthInputs, TrackState, UpdateInfo, resolve_health
 from .helpers import (
     async_get_device_area_name,
     async_get_parent_device,
@@ -113,6 +114,22 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
     diagnostics = collect_node_diagnostics(node.hass, parent, node.mac)
     advanced_telemetry = node.advanced_telemetry or node.last_telemetry_snapshot or {}
 
+    update_info: UpdateInfo | None = getattr(node, "update_info", None)
+    track_state: TrackState | None = getattr(node, "track_state", None)
+    health, health_reasons = resolve_health(
+        HealthInputs(
+            is_online=bool(node.is_online),
+            ota_in_progress=bool(node.ota_in_progress),
+            ota_state=node.ota_state.value,
+            action_in_progress=bool(node.action_in_progress),
+            brand=node.brand,
+            has_rollback_alert=bool(getattr(node, "has_rollback_alert", False)),
+            rollback_alert=dict(getattr(node, "rollback_alert", {}) or {}),
+            telemetry=dict(advanced_telemetry),
+            update_available=bool(update_info and update_info.available),
+        )
+    )
+
     return {
         "entry_id": node.entry_id,
         "node_id": node.node_id,
@@ -174,4 +191,12 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
         "location_tag": node.location_tag,
         "rollback_alert": getattr(node, "rollback_alert", {}),
         "has_rollback_alert": getattr(node, "has_rollback_alert", False),
+        # --- Authoritative UI contract (rendered verbatim by the panel) ---
+        "health": health.value,
+        "health_reasons": [r.as_dict() for r in health_reasons],
+        "track": getattr(node, "effective_release_channel", None),
+        "track_override": getattr(node, "release_channel_override", None),
+        "track_state": track_state.value if track_state is not None else None,
+        "update": update_info.as_dict() if update_info is not None else None,
+        "ac_response": getattr(node, "ac_response", None),
     }

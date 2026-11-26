@@ -83,6 +83,8 @@ DEFAULT_FLEET_PROBE_CONCURRENCY: Final = 3
 # Board Reboot & Post-OTA Lifecycle
 REBOOT_INITIAL_SETTLE_SEC: Final = 4.0
 REBOOT_MAX_TIMEOUT_SEC: Final = 45.0
+# Post-OTA window for the new protocol engine to report a working HVAC bus.
+AC_RESPONSE_TIMEOUT_SEC: Final = 45.0
 REBOOT_POLL_INTERVAL_SEC: Final = 1.5
 POST_RECONNECT_TELEMETRY_DELAY_SEC: Final = 2.0
 
@@ -110,7 +112,9 @@ URL_PANEL_NAVIGATE: Final = "homeassistant://navigate/openhvac"
 
 # Frontend Assets & URLs
 URL_BASE: Final = "/linkerlabs_dist"
-FRONTEND_FILE: Final = "openhvac-card.js"
+FRONTEND_FILE: Final = "openhvac-panel.js"
+# Retired Lovelace card bundle; only referenced to purge stale Lovelace resources.
+LEGACY_CARD_FILE: Final = "openhvac-card.js"
 
 # Services
 SERVICE_FLASH_FIRMWARE: Final = "flash_firmware"

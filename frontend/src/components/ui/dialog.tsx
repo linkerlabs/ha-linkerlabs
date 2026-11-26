@@ -51,7 +51,7 @@ export const DialogOverlay = React.forwardRef<
       ref={ref}
       onClick={() => onOpenChange?.(false)}
       className={cn(
-        "fixed inset-0 z-50 bg-black/80 backdrop-blur-xs transition-opacity animate-in fade-in duration-150",
+        "fixed inset-0 z-50 bg-black/80 transition-opacity animate-in fade-in duration-150",
         className
       )}
       {...props}

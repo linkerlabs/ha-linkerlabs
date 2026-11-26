@@ -8,25 +8,12 @@ import type { FleetNode, HealthReason, ReleaseChannel } from "@/features/fleet";
 import { TerminalPane } from "@/features/terminal/components/TerminalPane";
 import { NodeSettingsPane } from "@/features/node-actions/components/NodeSettingsModal";
 import { RotateCcw } from "@/components/ui/icons";
+import { FirmwareProgress } from "./FirmwareProgress";
+import { FirmwareAdvanced } from "./FirmwareAdvanced";
 import { DiagnosticsView } from "../diagnostics/DiagnosticsView";
 import { REASON_COPY, TRACK_LABEL, activeRecipeLabel, brandLine, lineInversion } from "../copy";
 import { useCatalogBrand, useDeviceMenu } from "../hooks/useDeviceActions";
-
-type DetailTab = "overview" | "diagnostics" | "terminal" | "settings";
-
-const TABS: ReadonlyArray<readonly [DetailTab, string]> = [
-  ["overview", "Overview"],
-  ["diagnostics", "Diagnostics"],
-  ["terminal", "Terminal"],
-  ["settings", "Settings"],
-];
-
-/**
- * Shared pane height: stays put when switching tabs, adapts to the viewport.
- * Overview may grow past it; the console / diagnostics / settings scroll inside it.
- */
-const PANE_HEIGHT = "h-[min(58vh,520px)]";
-const PANE_MIN_HEIGHT = "min-h-[min(58vh,520px)]";
+import { DETAIL_TABS, useDetailTabs, type DetailTabsApi } from "../hooks/useDetailTabs";
 
 const Section: React.FC<{ title: string; children: React.ReactNode; className?: string }> = ({
   title,
@@ -75,7 +62,23 @@ const ReasonItem: React.FC<{ reason: HealthReason; port: string | null; stale: b
 };
 
 /** Everything about one adapter. Rendered inline (1 column) or inside DeviceDetailDialog. */
-export const DeviceDetail: React.FC<{ node: FleetNode }> = ({ node }) => {
+/**
+ * `tabs` is supplied by the dialog so it can resize with the active tab;
+ * inline (single column) use manages its own. `fixed` = the dialog has a user-set size, so
+ * panes fill it (and scroll inside) instead of using the tab's automatic height.
+ */
+export const DeviceDetail: React.FC<{ node: FleetNode; tabs?: DetailTabsApi; fixed?: boolean }> = ({
+  node,
+  tabs: tabsProp,
+  fixed = false,
+}) => {
+  const ownTabs = useDetailTabs();
+  const { tab, setTab, layout } = tabsProp ?? ownTabs;
+  // An install started from anywhere: show it where its progress lives.
+  React.useEffect(() => {
+    if (node.ota_in_progress) setTab("overview");
+  }, [node.ota_in_progress, setTab]);
+  const paneClass = fixed ? "flex-1 min-h-0" : layout.pane;
   const hass = useOpenHVACStore((s) => s.hass);
   const setActiveModal = useOpenHVACStore((s) => s.setActiveModal);
   const setNodeChannel = useOpenHVACStore((s) => s.setNodeChannel);
@@ -84,7 +87,6 @@ export const DeviceDetail: React.FC<{ node: FleetNode }> = ({ node }) => {
   const brand = useCatalogBrand(node.brand);
   const menu = useDeviceMenu(node);
 
-  const [tab, setTab] = React.useState<DetailTab>("overview");
   const [switchingTrack, setSwitchingTrack] = React.useState(false);
 
   const online = node.is_online !== false;
@@ -112,12 +114,11 @@ export const DeviceDetail: React.FC<{ node: FleetNode }> = ({ node }) => {
   };
 
   const restart = menu.find((m) => m.key === "restart");
-  const expertActions = menu.filter((m) => ["manual_ota", "rollback"].includes(m.key));
 
   const tabs = (
-    <div className="flex items-center gap-2 border-b border-ha-divider -mt-1">
-      <div role="tablist" aria-label="Adapter details" className="flex gap-1 flex-1 min-w-0 overflow-x-auto">
-        {TABS.map(([key, label]) => (
+    <div className="flex items-center gap-2 border-b border-ha-divider -mt-1 shrink-0">
+      <div role="tablist" aria-label="Adapter details" className="flex gap-1 flex-1 min-w-0 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {DETAIL_TABS.map(([key, label]) => (
           <button
             key={key}
             type="button"
@@ -125,7 +126,7 @@ export const DeviceDetail: React.FC<{ node: FleetNode }> = ({ node }) => {
             aria-selected={tab === key}
             onClick={() => setTab(key)}
             className={cn(
-              "allow-offline px-3 sm:px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap",
+              "allow-offline px-3 sm:px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap",
               tab === key
                 ? "border-ha-primary text-ha-primary"
                 : "border-transparent text-ha-muted hover:text-ha-text"
@@ -152,10 +153,13 @@ export const DeviceDetail: React.FC<{ node: FleetNode }> = ({ node }) => {
   );
 
   return (
-    <div className="space-y-5" data-device-offline={!online}>
+    <div
+      className={fixed ? "flex flex-col gap-5 flex-1 min-h-0" : "space-y-5"}
+      data-device-offline={!online}
+    >
       {tabs}
       {tab === "terminal" ? (
-        <div className={PANE_HEIGHT}>
+        <div className={paneClass}>
           {online ? (
             <TerminalPane node={node} fill />
           ) : (
@@ -165,30 +169,18 @@ export const DeviceDetail: React.FC<{ node: FleetNode }> = ({ node }) => {
           )}
         </div>
       ) : tab === "settings" ? (
-        <div className={cn(PANE_HEIGHT, "overflow-y-auto pr-1")}>
+        <div className={cn(paneClass, "overflow-y-auto pr-1")}>
           <NodeSettingsPane node={node} />
         </div>
       ) : tab === "diagnostics" ? (
-        <div className={cn(PANE_HEIGHT, "overflow-y-auto pr-1 space-y-4")}>
+        <div className={cn(paneClass, "overflow-y-auto pr-1 space-y-4")}>
           <DiagnosticsView node={node} />
-          <div className="flex flex-wrap gap-2 pt-4 border-t border-ha-divider">
-            {expertActions.map((m) => (
-              <Button
-                key={m.key}
-                variant="outline"
-                size="sm"
-                disabled={m.disabled}
-                onClick={m.onSelect}
-                className={cn("gap-2", m.destructive && "text-fault")}
-              >
-                {m.icon && <m.icon className="h-4 w-4" />}
-                {m.label}
-              </Button>
-            ))}
-          </div>
         </div>
       ) : (
-      <div className={cn(PANE_MIN_HEIGHT, "space-y-5")}>
+      <div className={cn(fixed ? "flex-1 min-h-0 overflow-y-auto pr-1" : layout.paneMin, "space-y-5")}>
+      {/* 0. What the adapter is doing right now */}
+      <FirmwareProgress node={node} />
+
       {/* 1. What's going on */}
       {(!online || reasons.length > 0) && (
         <Section title="Status">
@@ -325,6 +317,7 @@ export const DeviceDetail: React.FC<{ node: FleetNode }> = ({ node }) => {
             )}
           </div>
         </div>
+        <FirmwareAdvanced node={node} disabled={!online || busy} />
         <div className="flex flex-wrap gap-2 pt-1">
           {menu
             .filter((m) => m.key === "version_history" || m.key === "changelog")

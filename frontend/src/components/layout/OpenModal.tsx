@@ -38,6 +38,12 @@ export interface OpenModalProps {
   className?: string;
   /** Custom className applied to DialogBody */
   bodyClassName?: string;
+  /** Ref to the dialog box (e.g. for resizing). */
+  contentRef?: React.Ref<HTMLDivElement>;
+  /** Inline style for the dialog box (e.g. a user-chosen size). */
+  contentStyle?: React.CSSProperties;
+  /** Rendered inside the dialog box after the body (e.g. resize handles). */
+  overlay?: React.ReactNode;
 }
 
 /**
@@ -63,10 +69,18 @@ export const OpenModal: React.FC<OpenModalProps> = ({
   children,
   className,
   bodyClassName,
+  contentRef,
+  contentStyle,
+  overlay,
 }) => {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size={size} className={cn("overflow-hidden", className)}>
+      <DialogContent
+        ref={contentRef}
+        style={contentStyle}
+        size={size}
+        className={cn("overflow-hidden", className)}
+      >
         {/* Responsive Modal Header Lockup */}
         {(title || icon || subtitle || headerActions) && (
           <DialogHeader className="border-b border-ha-border pb-3 sm:pb-4 text-left">
@@ -119,6 +133,7 @@ export const OpenModal: React.FC<OpenModalProps> = ({
             {footer}
           </DialogFooter>
         )}
+        {overlay}
       </DialogContent>
     </Dialog>
   );

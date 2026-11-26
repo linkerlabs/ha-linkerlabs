@@ -3,13 +3,10 @@ import type { CatalogBrand, FleetNode } from "@/features/fleet";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import {
   FileText,
-  FileUp,
   History,
   RotateCcw,
   Settings,
   SwapHorizontal,
-  Terminal,
-  Undo,
 } from "@/components/ui/icons";
 import type { MenuItem } from "../components/OverflowMenu";
 
@@ -59,33 +56,10 @@ export function useDeviceMenu(node: FleetNode): MenuItem[] {
         separated: true,
       },
       {
-        key: "terminal",
-        label: "Live terminal",
-        icon: Terminal,
-        onSelect: () => setActiveModal("terminal", node),
-        disabled: !online,
-      },
-      {
         key: "settings",
         label: "Settings & notes",
         icon: Settings,
         onSelect: () => setActiveModal("settings", node),
-      },
-      {
-        key: "manual_ota",
-        label: "Install a file…",
-        icon: FileUp,
-        onSelect: () => setActiveModal("manual_ota", node),
-        disabled: !online || busy,
-        separated: true,
-      },
-      {
-        key: "rollback",
-        label: "Go back to previous version",
-        icon: Undo,
-        onSelect: () => setActiveModal("rollback", node),
-        disabled: !online || busy,
-        destructive: true,
       },
     ],
     [node, online, busy, setActiveModal]

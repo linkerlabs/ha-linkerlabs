@@ -14,6 +14,8 @@ export type TerminalLogLevel =
   | "info";
 
 export interface TerminalLine {
+  /** Client-assigned, monotonically increasing: a stable React key as the 500-line window slides. */
+  id?: number;
   timestamp: string;
   text: string;
   level: TerminalLogLevel;

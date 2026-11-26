@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import type { FleetNode } from "@/features/fleet";
 import type { TerminalLine, TerminalState } from "../types";
@@ -14,6 +14,8 @@ export function useTerminalSession(node: FleetNode | null, isOpen: boolean) {
   const sendTerminalData = useOpenHVACStore((s) => s.sendTerminalData);
 
   const [lines, setLines] = useState<TerminalLine[]>([]);
+  const nextLineId = useRef(0);
+  const withId = (l: TerminalLine): TerminalLine => ({ ...l, id: nextLineId.current++ });
   const [connectionState, setConnectionState] = useState<TerminalState>("connecting");
   const [statusDetail, setStatusDetail] = useState<string>("");
   const [isPaused, setIsPaused] = useState<boolean>(false);
@@ -46,11 +48,11 @@ export function useTerminalSession(node: FleetNode | null, isOpen: boolean) {
       entryId,
       (line: TerminalLine) => {
         if (!isMounted) return;
-        setLines((prev) => [...prev.slice(-499), line]);
+        setLines((prev) => [...prev.slice(-499), withId(line)]);
       },
       (history: TerminalLine[]) => {
         if (!isMounted) return;
-        setLines(history);
+        setLines(history.map(withId));
       },
       (state: TerminalState, detail?: string) => {
         if (!isMounted) return;
@@ -125,7 +127,7 @@ export function useTerminalSession(node: FleetNode | null, isOpen: boolean) {
         const nowStr = formatTerminalTimestamp();
         setLines((prev) => [
           ...prev.slice(-499),
-          { timestamp: nowStr, text: `> ${cmd}`, level: "tx" },
+          withId({ timestamp: nowStr, text: `> ${cmd}`, level: "tx" }),
         ]);
 
         setCommandHistory((prev) => [...prev.slice(-49), cmd]);

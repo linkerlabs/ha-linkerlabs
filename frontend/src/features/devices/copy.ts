@@ -4,6 +4,7 @@
  * this file only decides *how it reads*. Keep all user-facing wording here.
  */
 import type {
+  ActionState,
   ActiveRecipe,
   CatalogBrand,
   HealthReason,
@@ -161,3 +162,11 @@ export function healthLabel(node: { health: NodeHealth; health_reasons?: HealthR
   const first = node.health_reasons?.[0];
   return (first && REASON_COPY[first.code]?.title) || generic;
 }
+
+/** Wording for maintenance actions (kept separate from OTA steps by design). */
+export const ACTION_COPY: Partial<Record<ActionState, string>> = {
+  restarting: "Restarting the adapter",
+  rebooting: "Restarting the adapter",
+  rolling_back: "Going back to the previous version",
+  verifying: "Checking the adapter came back",
+};

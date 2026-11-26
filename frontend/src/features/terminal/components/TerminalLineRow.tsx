@@ -23,7 +23,9 @@ export const TerminalLineRow: React.FC<TerminalLineRowProps> = React.memo(
     return (
       <div
         className={cn(
-          "flex items-start gap-2 py-0.25 hover:bg-ha-card-subtle rounded px-1 group",
+          "flex items-start gap-2 hover:bg-ha-card-subtle rounded px-1 group",
+          // Off-screen rows skip layout/paint: keeps resizing and streaming cheap with 500 lines.
+          "[content-visibility:auto] [contain-intrinsic-size:auto_15px]",
           wrapLines ? "whitespace-pre-wrap break-words" : "whitespace-pre"
         )}
       >

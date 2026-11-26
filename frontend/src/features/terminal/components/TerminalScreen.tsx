@@ -91,7 +91,7 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
         <div className="space-y-0.5">
           {lines.map((l, idx) => (
             <TerminalLineRow
-              key={idx}
+              key={l.id ?? idx}
               line={l}
               wrapLines={wrapLines}
               showHaTimestamp={showHaTimestamp}

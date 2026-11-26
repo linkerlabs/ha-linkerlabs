@@ -2,7 +2,6 @@ import React, { useEffect, useState, useMemo } from "react";
 import snarkdown from "snarkdown";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { ActionConfirmDialog } from "./ActionConfirmDialog";
-import { ManualOtaModal } from "@/features/firmware/manual";
 import { NodeSettingsModal } from "./NodeSettingsModal";
 import { OpenModal } from "@/components/layout";
 import { ChangeAcDialog } from "@/features/devices/components/ChangeAcDialog";
@@ -174,14 +173,7 @@ export const ActionModals: React.FC = () => {
         </OpenModal>
       )}
 
-      {/* 4. Manual OTA Modal */}
-      <ManualOtaModal
-        open={activeModal.type === "manual_ota"}
-        onClose={handleClose}
-        node={node}
-      />
-
-      {/* 5. Controller Settings Modal */}
+      {/* 4. Controller Settings Modal */}
       <NodeSettingsModal
         open={activeModal.type === "settings"}
         onClose={handleClose}

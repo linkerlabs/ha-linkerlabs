@@ -14,7 +14,6 @@ export type ModalType =
   | "rollback"
   | "changelog"
   | "terminal"
-  | "manual_ota"
   | "settings"
   | "change_ac"
   | "version_history"

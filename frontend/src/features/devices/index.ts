@@ -12,5 +12,6 @@ export * from "./components/UpdateAllDialog";
 export * from "./components/NewDeviceCard";
 export * from "./hooks/useGridColumns";
 export * from "./hooks/useDeviceActions";
+export * from "./hooks/useDetailTabs";
 export * from "./diagnostics/DiagnosticsView";
 export * from "./diagnostics/diagnosticsModel";

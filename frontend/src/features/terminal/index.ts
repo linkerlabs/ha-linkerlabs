@@ -1,5 +1,6 @@
 export * from "./types";
 export * from "./components/LiveTerminalModal";
+export * from "./components/TerminalPane";
 export * from "./components/TerminalHeaderActions";
 export * from "./components/TerminalToolbar";
 export * from "./components/TerminalScreen";

@@ -14,6 +14,8 @@ interface TerminalScreenProps {
   host?: string;
   port?: number;
   isMaximized: boolean;
+  /** Fill a fixed-height parent instead of sizing to the viewport. */
+  fill?: boolean;
   wrapLines: boolean;
   showHaTimestamp: boolean;
   hasFilterActive: boolean;
@@ -30,6 +32,7 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
   host,
   port = 8888,
   isMaximized,
+  fill = false,
   wrapLines,
   showHaTimestamp,
   hasFilterActive,
@@ -44,7 +47,9 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
       className={cn(
         "flex-1 overflow-auto rounded-lg p-2.5 sm:p-3 font-terminal text-xs select-text shadow-2xl border border-ha-border/80",
         "bg-[#070a11] text-slate-100",
-        isMaximized
+        fill
+          ? "min-h-0 h-full"
+          : isMaximized
           ? "min-h-[380px] max-h-none h-full"
           : "min-h-[260px] sm:min-h-[360px] max-h-[50vh] sm:max-h-[56vh]"
       )}

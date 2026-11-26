@@ -20,11 +20,14 @@ const TONE_PILL: Record<Tone, string> = {
 };
 
 /** The single status indicator per device. Motion only while work is in progress. */
-export const StatusPill: React.FC<{ health: NodeHealth; className?: string }> = ({
+export const StatusPill: React.FC<{ health: NodeHealth; label?: string; className?: string; dot?: boolean }> = ({
   health,
+  label: labelOverride,
   className,
+  dot = true,
 }) => {
-  const { label, tone } = HEALTH_COPY[health] ?? HEALTH_COPY.offline;
+  const { label: defaultLabel, tone } = HEALTH_COPY[health] ?? HEALTH_COPY.offline;
+  const label = labelOverride ?? defaultLabel;
   const busy = health === "updating" || health === "verifying" || health === "maintenance";
   return (
     <span
@@ -34,7 +37,7 @@ export const StatusPill: React.FC<{ health: NodeHealth; className?: string }> = 
         className
       )}
     >
-      <span className={cn("h-2 w-2 rounded-full bg-current", busy && "animate-pulse")} aria-hidden />
+      {dot && <span className={cn("h-2 w-2 rounded-full bg-current", busy && "animate-pulse")} aria-hidden />}
       {label}
     </span>
   );

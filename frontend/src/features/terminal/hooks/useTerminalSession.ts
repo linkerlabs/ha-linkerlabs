@@ -25,9 +25,14 @@ export function useTerminalSession(node: FleetNode | null, isOpen: boolean) {
   const [historyIndex, setHistoryIndex] = useState<number>(-1);
   const [isSending, setIsSending] = useState<boolean>(false);
 
-  // On-demand connection lifecycle: connects on modal open, disconnects on close
+  // Key the stream on the stable entry id, never on the `node` object: in the detail tab `node`
+  // is the live fleet node and gets a new identity on every telemetry tick, which would tear the
+  // stream down, clear the lines and replay the history (the screen jumping back to the top).
+  const entryId = node?.entry_id;
+
+  // On-demand connection lifecycle: connects on open, disconnects on close
   useEffect(() => {
-    if (!isOpen || !node) return;
+    if (!isOpen || !entryId) return;
 
     setLines([]);
     setConnectionState("connecting");
@@ -38,7 +43,7 @@ export function useTerminalSession(node: FleetNode | null, isOpen: boolean) {
     let isMounted = true;
 
     subscribeTerminal(
-      node.entry_id,
+      entryId,
       (line: TerminalLine) => {
         if (!isMounted) return;
         setLines((prev) => [...prev.slice(-499), line]);
@@ -66,7 +71,7 @@ export function useTerminalSession(node: FleetNode | null, isOpen: boolean) {
         unsub();
       }
     };
-  }, [isOpen, node, subscribeTerminal]);
+  }, [isOpen, entryId, subscribeTerminal]);
 
   const handleClear = useCallback(() => {
     setLines([]);

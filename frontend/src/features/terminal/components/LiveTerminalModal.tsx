@@ -3,77 +3,21 @@ import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { OpenModal } from "@/components/layout";
 import { cn } from "@/core/utils";
 import { Terminal } from "@/components/ui/icons";
+import { TerminalPane } from "./TerminalPane";
 
-import { useTerminalSession } from "../hooks/useTerminalSession";
-import { useTerminalFilter } from "../hooks/useTerminalFilter";
-import { useTerminalScroll } from "../hooks/useTerminalScroll";
-import { TerminalHeaderActions } from "./TerminalHeaderActions";
-import { TerminalToolbar } from "./TerminalToolbar";
-import { TerminalScreen } from "./TerminalScreen";
-import { TerminalStatusBar } from "./TerminalStatusBar";
-import { TerminalCommandLine } from "./TerminalCommandLine";
-
+/** Standalone console (opened from the card's terminal button). The same pane also lives in the detail tabs. */
 export const LiveTerminalModal: React.FC = () => {
-  const { activeModal, setActiveModal } = useOpenHVACStore();
+  const activeModal = useOpenHVACStore((s) => s.activeModal);
+  const setActiveModal = useOpenHVACStore((s) => s.setActiveModal);
+  const [isMaximized, setIsMaximized] = useState(false);
 
   const node = activeModal.type === "terminal" ? activeModal.node : null;
-  const isOpen = activeModal.type === "terminal" && node !== null;
-
-  // Terminal connection and streaming session hook
-  const {
-    lines,
-    connectionState,
-    statusDetail,
-    isPaused,
-    setIsPaused,
-    copied,
-    commandInput,
-    setCommandInput,
-    isSending,
-    handleClear,
-    handleCopyLogs,
-    handleExportLogs,
-    handleSendCommand,
-    handleInputKeyDown,
-  } = useTerminalSession(node, isOpen);
-
-  // Search and filter pipeline hook
-  const {
-    searchQuery,
-    setSearchQuery,
-    activeFilter,
-    setActiveFilter,
-    filteredLines,
-    resetFilters,
-  } = useTerminalFilter(lines);
-
-  // View preferences
-  const [isMaximized, setIsMaximized] = useState<boolean>(false);
-  const [wrapLines, setWrapLines] = useState<boolean>(false);
-  const [showHaTimestamp, setShowHaTimestamp] = useState<boolean>(false);
-
-  // Human input-driven auto-scroll hook (wheel/touch gestures, zero programmatic feedback loops)
-  const {
-    scrollContainerRef,
-    autoScroll,
-    handleWheel,
-    handleTouchStart,
-    handleTouchMove,
-    toggleAutoScroll,
-  } = useTerminalScroll({
-    dependency: filteredLines.length,
-    isPaused,
-    initialAutoScroll: true,
-  });
-
-  if (!isOpen || !node) return null;
-
-  const handleClose = () => setActiveModal(null);
+  if (!node) return null;
 
   return (
     <OpenModal
-      open={true}
-      onOpenChange={handleClose}
+      open
+      onOpenChange={() => setActiveModal(null)}
       size={isMaximized ? "full" : "xl"}
       bodyClassName="overflow-hidden flex flex-col flex-1 min-h-0"
       className={cn(
@@ -93,72 +37,13 @@ export const LiveTerminalModal: React.FC = () => {
         </div>
       }
       subtitle="Raw TCP diagnostic stream, RS-485/UART bus sniffer & silicon health monitor"
-      headerActions={
-        <TerminalHeaderActions
-          connectionState={connectionState}
-          statusDetail={statusDetail}
-          isPaused={isPaused}
-          onTogglePause={() => setIsPaused((prev) => !prev)}
-          autoScroll={autoScroll}
-          onToggleAutoScroll={toggleAutoScroll}
-          wrapLines={wrapLines}
-          onToggleWrap={() => setWrapLines((prev) => !prev)}
-          showHaTimestamp={showHaTimestamp}
-          onToggleHaTimestamp={() => setShowHaTimestamp((prev) => !prev)}
-          copied={copied}
-          onCopyLogs={() => handleCopyLogs(filteredLines, showHaTimestamp)}
-          hasLines={filteredLines.length > 0}
-          onExportLogs={handleExportLogs}
-          onClear={handleClear}
-          isMaximized={isMaximized}
-          onToggleMaximize={() => setIsMaximized((prev) => !prev)}
-        />
-      }
-      footer={
-        <TerminalCommandLine
-          commandInput={commandInput}
-          onCommandInputChange={setCommandInput}
-          onKeyDown={handleInputKeyDown}
-          onSendCommand={handleSendCommand}
-          isConnected={connectionState === "connected"}
-          isSending={isSending}
-        />
-      }
     >
-      <div className="flex flex-col flex-1 min-h-0 space-y-2">
-        <TerminalToolbar
-          totalCount={lines.length}
-          activeFilter={activeFilter}
-          onFilterChange={setActiveFilter}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-        />
-
-        <TerminalScreen
-          scrollRef={scrollContainerRef}
-          onWheel={handleWheel}
-          onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
-          lines={filteredLines}
-          connectionState={connectionState}
-          host={node.host}
-          port={node.diag_port}
-          isMaximized={isMaximized}
-          wrapLines={wrapLines}
-          showHaTimestamp={showHaTimestamp}
-          hasFilterActive={searchQuery !== "" || activeFilter !== "all"}
-          onResetFilters={resetFilters}
-        />
-
-        <TerminalStatusBar
-          filteredCount={filteredLines.length}
-          totalCount={lines.length}
-          isPaused={isPaused}
-          autoScroll={autoScroll}
-          onToggleAutoScroll={toggleAutoScroll}
-          port={node.diag_port}
-        />
-      </div>
+      <TerminalPane
+        node={node}
+        isMaximized={isMaximized}
+        onToggleMaximize={() => setIsMaximized((m) => !m)}
+        fill={isMaximized}
+      />
     </OpenModal>
   );
 };

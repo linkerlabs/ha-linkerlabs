@@ -34,8 +34,9 @@ interface TerminalHeaderActionsProps {
   hasLines: boolean;
   onExportLogs: () => void;
   onClear: () => void;
-  isMaximized: boolean;
-  onToggleMaximize: () => void;
+  /** Omit both to hide the maximize control (embedded pane). */
+  isMaximized?: boolean;
+  onToggleMaximize?: () => void;
 }
 
 export const TerminalHeaderActions: React.FC<TerminalHeaderActionsProps> = ({
@@ -218,8 +219,8 @@ export const TerminalHeaderActions: React.FC<TerminalHeaderActionsProps> = ({
         <span className="hidden sm:inline">Clear</span>
       </Button>
 
-      {/* Maximize / Restore Toggle */}
-      <Button
+      {/* Maximize / Restore Toggle (modal only) */}
+      {onToggleMaximize && <Button
         variant="outline"
         size="sm"
         onClick={onToggleMaximize}
@@ -231,7 +232,7 @@ export const TerminalHeaderActions: React.FC<TerminalHeaderActionsProps> = ({
         ) : (
           <Maximize2 className="h-3.5 w-3.5" />
         )}
-      </Button>
+      </Button>}
     </div>
   );
 };

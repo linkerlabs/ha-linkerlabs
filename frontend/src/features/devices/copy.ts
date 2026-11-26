@@ -150,3 +150,14 @@ export function activeRecipeLabel(recipe: NodeRecipe | null | undefined): string
   if (active.id === "custom") return "Custom";
   return recipe?.recipes.find((r) => r.id === active.id)?.name ?? active.id;
 }
+
+/**
+ * Pill wording: when the backend resolves a generic "problem" state and also
+ * says *why* (e.g. cable unplugged), the specific reason is the more useful label.
+ */
+export function healthLabel(node: { health: NodeHealth; health_reasons?: HealthReason[] }): string {
+  const generic = HEALTH_COPY[node.health]?.label ?? HEALTH_COPY.offline.label;
+  if (node.health !== "no_ac_response" && node.health !== "fault") return generic;
+  const first = node.health_reasons?.[0];
+  return (first && REASON_COPY[first.code]?.title) || generic;
+}

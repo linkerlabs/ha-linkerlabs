@@ -3,6 +3,7 @@ import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { useNode } from "@/store/selectors";
 import { OpenModal } from "@/components/layout";
 import { StatusPill } from "./StatusPill";
+import { healthLabel } from "../copy";
 import { DeviceDetail } from "./DeviceDetail";
 
 /** Details for the multi-column layout (single column expands inline instead). */
@@ -17,9 +18,9 @@ export const DeviceDetailDialog: React.FC = () => {
     <OpenModal
       open
       onOpenChange={(open) => !open && openDetail(null)}
-      size="lg"
+      size="xl"
       title={node.name}
-      badge={<StatusPill health={node.health} />}
+      badge={<StatusPill health={node.health} label={healthLabel(node)} />}
       subtitle={node.area ?? undefined}
     >
       <div className="py-2">

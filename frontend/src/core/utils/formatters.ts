@@ -309,3 +309,13 @@ export function formatBuildTime(rawTime: unknown, hass?: any): string | null {
 }
 
 
+
+/** Compact uptime for cards ("3d 4h", "2h 15m", "42m", "30s"); null when not reported. */
+export function formatUptimeShort(secondsStr: string | number | null | undefined): string | null {
+  const full = formatUptime(secondsStr);
+  if (!full) return null;
+  const parts = full.split(" ");
+  if (parts.length === 1) return full; // under a minute: show seconds
+  // Otherwise drop seconds (no per-second churn) and keep the two largest units.
+  return parts.filter((p) => !p.endsWith("s")).slice(0, 2).join(" ");
+}

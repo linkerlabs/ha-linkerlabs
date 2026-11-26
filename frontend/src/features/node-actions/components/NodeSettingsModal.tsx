@@ -26,20 +26,16 @@ import {
   RotateCw,
 } from "@/components/ui/icons";
 
-export interface NodeSettingsModalProps {
-  /** Whether the modal is open */
-  open: boolean;
-  /** Close callback */
-  onClose: () => void;
-  /** Active node to configure */
-  node: FleetNode | null;
+export interface NodeSettingsPaneProps {
+  node: FleetNode;
+  /** Called after a successful save (modal closes, tab stays put). */
+  onSaved?: () => void;
+  /** Shows a Cancel button (modal only). */
+  onCancel?: () => void;
 }
 
-export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({
-  open,
-  onClose,
-  node,
-}) => {
+/** Settings form + save bar. Rendered inside the modal and as a detail tab. */
+export const NodeSettingsPane: React.FC<NodeSettingsPaneProps> = ({ node, onSaved, onCancel }) => {
   const isTogglingDebug = useOpenHVACStore((s) =>
     node ? Boolean(s.isTogglingVerboseDebug[node.entry_id]) : false
   );
@@ -74,9 +70,7 @@ export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({
   useEffect(() => {
     setErrorMessage(null);
     setSaveSuccess(false);
-  }, [node, open]);
-
-  if (!open || !node) return null;
+  }, [node.entry_id]);
 
   const handleToggleDebug = async (checked: boolean) => {
     if (!node.is_online) return;
@@ -100,7 +94,7 @@ export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({
         setSaveSuccess(true);
         setTimeout(() => {
           setSaveSuccess(false);
-          onClose();
+          onSaved?.();
         }, 1200);
       } else {
         setErrorMessage("Failed to save configuration to Home Assistant backend.");
@@ -113,59 +107,7 @@ export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({
   };
 
   return (
-    <OpenModal
-      open={open}
-      onOpenChange={onClose}
-      size="lg"
-      icon={<Settings className="h-5 w-5 text-info" />}
-      title={`Controller Settings (${node.mac_suffix})`}
-      subtitle={`${node.name || "OpenHVAC Controller"} • IP: ${node.host || "Unknown"}`}
-      badge={
-        <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-ha-card-subtle text-ha-text border border-ha-border">
-          {node.brand ? node.brand.toUpperCase() : "UNASSIGNED"}
-        </span>
-      }
-      footer={
-        <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="text-xs min-h-5 flex items-center">
-            {saveSuccess && (
-              <span className="text-ok flex items-center gap-1.5 font-medium animate-in fade-in">
-                <CheckCircle2 className="h-4 w-4" />
-                Settings saved permanently to Home Assistant host.
-              </span>
-            )}
-            {errorMessage && (
-              <span className="text-fault flex items-center gap-1.5 font-medium animate-in fade-in">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                {errorMessage}
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 self-end sm:self-center">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={isSaving}
-              onClick={onClose}
-              className="border-ha-border bg-ha-card text-ha-muted hover:text-ha-text"
-            >
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              isLoading={isSaving}
-              loadingText="Saving..."
-              onClick={handleSave}
-              leftIcon={<Save className="h-4 w-4" />}
-              className="bg-ha-primary hover:bg-info/90 text-primary-foreground font-medium"
-            >
-              Save Settings
-            </Button>
-          </div>
-        </div>
-      }
-    >
+    <div className="flex flex-col gap-4">
       <div className="space-y-6 py-2 select-text">
         {/* Section 1: Telemetry & Protocol Diagnostics */}
         <div className="space-y-1">
@@ -261,6 +203,75 @@ export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({
           />
         </div>
       </div>
+      <div className="pt-3 border-t border-ha-border">
+        <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="text-xs min-h-5 flex items-center">
+            {saveSuccess && (
+              <span className="text-ok flex items-center gap-1.5 font-medium animate-in fade-in">
+                <CheckCircle2 className="h-4 w-4" />
+                Settings saved permanently to Home Assistant host.
+              </span>
+            )}
+            {errorMessage && (
+              <span className="text-fault flex items-center gap-1.5 font-medium animate-in fade-in">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                {errorMessage}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 self-end sm:self-center">
+            {onCancel && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={isSaving}
+                onClick={onCancel}
+                className="border-ha-border bg-ha-card text-ha-muted hover:text-ha-text"
+              >
+                Cancel
+              </Button>
+            )}
+            <Button
+              size="sm"
+              isLoading={isSaving}
+              loadingText="Saving..."
+              onClick={handleSave}
+              leftIcon={<Save className="h-4 w-4" />}
+              className="bg-ha-primary hover:bg-info/90 text-primary-foreground font-medium"
+            >
+              Save Settings
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export interface NodeSettingsModalProps {
+  open: boolean;
+  onClose: () => void;
+  node: FleetNode | null;
+}
+
+export const NodeSettingsModal: React.FC<NodeSettingsModalProps> = ({ open, onClose, node }) => {
+  if (!open || !node) return null;
+  return (
+    <OpenModal
+      open={open}
+      onOpenChange={onClose}
+      size="lg"
+      icon={<Settings className="h-5 w-5 text-info" />}
+      title={`Controller Settings (${node.mac_suffix})`}
+      subtitle={`${node.name || "OpenHVAC Controller"} • IP: ${node.host || "Unknown"}`}
+      badge={
+        <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-ha-card-subtle text-ha-text border border-ha-border">
+          {node.brand ? node.brand.toUpperCase() : "UNASSIGNED"}
+        </span>
+      }
+    >
+      <NodeSettingsPane node={node} onSaved={onClose} onCancel={onClose} />
     </OpenModal>
   );
 };

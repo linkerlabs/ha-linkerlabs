@@ -12,7 +12,7 @@ import { OtaSteps } from "./OtaSteps";
 import { OverflowMenu } from "./OverflowMenu";
 import { StatusPill, TONE_TEXT } from "./StatusPill";
 import { DeviceDetail } from "./DeviceDetail";
-import { PresenceDot, TelemetryStrip } from "./status";
+import { DeviceAvatar, TelemetryStrip } from "./status";
 
 const CANCELLABLE: OtaState[] = ["preflight", "downloading", "verifying", "flashing"];
 
@@ -68,15 +68,15 @@ const CardSummary: React.FC<{ node: FleetNode; onDetails: () => void; expanded: 
       aria-expanded={expanded}
       className="allow-offline text-left px-4 pt-4 pb-3 space-y-2 rounded-t-[var(--radius)] hover:bg-ha-card-subtle/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ha-primary"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="text-base font-medium truncate flex items-center gap-2">
-            <PresenceDot node={node} />
-            <span className="truncate">{node.name}</span>
-          </h3>
-          {node.area && <p className="text-sm text-ha-muted truncate pl-[18px]">{node.area}</p>}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <DeviceAvatar node={node} />
+          <div className="min-w-0">
+            <h3 className="text-base font-medium truncate">{node.name}</h3>
+            {node.area && <p className="text-sm text-ha-muted truncate">{node.area}</p>}
+          </div>
         </div>
-        <StatusPill health={node.health} label={healthLabel(node)} dot={false} className="shrink-0 mt-0.5" />
+        <StatusPill health={node.health} label={healthLabel(node)} dot={false} className="shrink-0" />
       </div>
 
       <dl className="text-sm space-y-1">
@@ -137,7 +137,7 @@ const CardFooter: React.FC<{
   if (node.ota_in_progress) {
     primary = (
       <div className="flex items-center gap-3 w-full min-w-0">
-        <OtaSteps state={node.ota_state} progress={node.ota_progress} compact />
+        <OtaSteps state={node.ota_state} progress={node.ota_progress} probationS={node.advanced_telemetry?.trial_remaining_s} compact />
         {node.ota_state && CANCELLABLE.includes(node.ota_state) && (
           <Button variant="ghost" size="sm" onClick={() => cancelFlash(node.entry_id)}>
             Cancel

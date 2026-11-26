@@ -13,6 +13,7 @@ import type { FleetNode, NodeHealth } from "@/features/fleet";
 import { Button } from "@/components/ui/button";
 import { AirConditioner, Loader2, RefreshCw, Search } from "@/components/ui/icons";
 import { cn } from "@/core/utils";
+import { LinkerLabsLogo } from "@/components/ui/LinkerLabsLogo";
 
 /** Search only earns its place once there are more adapters than fit on one screen. */
 const SEARCH_THRESHOLD = 6;
@@ -105,7 +106,11 @@ export const OpenHVACPanelApp: React.FC<PanelProps> = ({ narrow }) => {
         style={{ background: "var(--ha-header-bg)", color: "var(--ha-header-text)" }}
       >
         <div ref={menuButtonContainerRef} className="flex items-center" />
-        <h1 className="text-lg font-normal ml-3 shrink-0">OpenHVAC</h1>
+        <h1 className="ml-3 min-w-0 flex items-center gap-2 text-lg font-normal whitespace-nowrap">
+          <LinkerLabsLogo className="h-5 w-auto" />
+          <span className="font-medium">LinkerLabs</span>
+          <span className="opacity-75">Companion</span>
+        </h1>
         {columns > 1 && <span className="ml-4 text-sm opacity-80 truncate min-w-0">{summary}</span>}
         <div className="ml-auto flex items-center gap-1 shrink-0">
           {updatable.length > 0 && (

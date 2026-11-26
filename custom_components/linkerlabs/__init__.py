@@ -127,7 +127,7 @@ async def async_register_panel(hass: HomeAssistant) -> None:
                 hass=hass,
                 frontend_url_path="openhvac",
                 webcomponent_name="openhvac-panel",
-                sidebar_title="OpenHVAC",
+                sidebar_title="LinkerLabs Companion",
                 sidebar_icon="mdi:chip",
                 module_url=module_url,
                 require_admin=True,

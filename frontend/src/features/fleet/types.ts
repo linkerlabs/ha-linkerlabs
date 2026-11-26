@@ -263,7 +263,8 @@ export interface FleetNode {
   is_community?: boolean;
   is_prerelease?: boolean;
   power_status?: "nominal" | "rf_sag_warning" | "brownout_risk";
-  identity_status?: "genuine_calibrated" | "genuine_signed" | "bench_prototype" | "profile_mismatch";
+  /** Firmware contract: "signed" | "unsigned" | "unknown_revision". The rest are legacy values. */
+  identity_status?: "signed" | "unsigned" | "unknown_revision" | "genuine_calibrated" | "genuine_signed" | "bench_prototype" | "profile_mismatch";
   is_verbose_debug?: boolean;
   diagnostics?: Record<string, DiagnosticEntry>;
   advanced_telemetry?: Record<string, any>;

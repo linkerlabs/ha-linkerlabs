@@ -10,7 +10,6 @@ import {
   useGridColumns,
 } from "@/features/devices";
 import type { FleetNode, NodeHealth } from "@/features/fleet";
-import { Button } from "@/components/ui/button";
 import { AirConditioner, Loader2, RefreshCw, Search } from "@/components/ui/icons";
 import { cn } from "@/core/utils";
 import { LinkerLabsLogo } from "@/components/ui/LinkerLabsLogo";

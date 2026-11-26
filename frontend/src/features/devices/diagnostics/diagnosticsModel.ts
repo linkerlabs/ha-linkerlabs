@@ -18,6 +18,7 @@ import {
 } from "@/core/utils";
 import { decodeHwSku, decodeIdentitySource } from "@/core/telemetry/telemetryNormalizer";
 import { activeRecipeLabel, lineInversion, uartFormat } from "../copy";
+import { buildInfo } from "../buildInfo";
 
 export type DiagTone = "warn" | "fault";
 
@@ -137,7 +138,17 @@ export function buildDiagnostics(node: FleetNode, hass?: HomeAssistant | null): 
   const temp = num(t.internal_temp_c);
 
   // --- Identity
-  const genuine = t.identity_status === "genuine_calibrated" || t.identity_status === "genuine_signed";
+  const identity = str(t.identity_status);
+  const signed = identity === "signed" || identity === "genuine_calibrated" || identity === "genuine_signed";
+  const identityLabel =
+    identity === "signed" || identity === "genuine_calibrated" || identity === "genuine_signed"
+      ? "Signed"
+      : identity === "unsigned"
+      ? "Unsigned"
+      : identity === "unknown_revision"
+      ? "Unknown hardware revision"
+      : identity?.replace(/_/g, " ") ?? null;
+  const build = buildInfo(node);
   const boardRev = str(node.board_rev) ?? (str(t.board_rev) ? `Rev ${str(t.board_rev)}` : null);
 
   return [
@@ -234,7 +245,7 @@ export function buildDiagnostics(node: FleetNode, hass?: HomeAssistant | null): 
         { key: "commit", label: "Commit", value: formatCommitSha(t.commit) ?? null, code: true, advanced: true },
         { key: "branch", label: "Branch", value: str(t.branch), code: true, advanced: true },
         { key: "built", label: "Built", value: formatBuildTime(t.build_time, hass), advanced: true },
-        { key: "official", label: "Official build", value: typeof t.official_build === "boolean" ? (t.official_build ? "Yes" : "No (custom build)") : null, ok: t.official_build === true, advanced: true },
+        { key: "official", label: "Official build", value: build.kind === null ? null : build.kind === "official" ? "Yes" : build.kind === "local" ? "No (built from uncommitted changes)" : "No (community build)", ok: build.kind === "official", advanced: true },
         { key: "rollbacks", label: "Automatic rollbacks", value: num(t.rollback_cnt) !== null ? String(num(t.rollback_cnt)) : null, advanced: true },
       ],
     },
@@ -245,7 +256,7 @@ export function buildDiagnostics(node: FleetNode, hass?: HomeAssistant | null): 
         { key: "board", label: "Board", value: join(str(t.board_name), boardRev) },
         { key: "mac", label: "MAC address", value: str(node.mac), code: true },
         { key: "serial", label: "Serial number", value: str(node.serial_number), code: true },
-        { key: "identity", label: "Authenticity", value: t.identity_status ? (genuine ? "Genuine LinkerLabs hardware" : String(t.identity_status).replace(/_/g, " ")) : null, ok: genuine, advanced: true },
+        { key: "identity", label: "Authenticity", value: identityLabel, ok: signed, advanced: true },
         { key: "sku", label: "Hardware SKU", value: decodeHwSku(t.hw_sku, str(t.board_rev)) ?? null, code: true, advanced: true },
         { key: "batch", label: "Manufacturing batch", value: str(t.mfg_batch), code: true, advanced: true },
         { key: "id_source", label: "Identity source", value: decodeIdentitySource(t.identity_source) ?? null, advanced: true },

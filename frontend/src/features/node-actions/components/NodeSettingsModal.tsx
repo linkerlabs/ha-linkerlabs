@@ -3,17 +3,9 @@ import type { FleetNode } from "@/features/fleet";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { OpenModal, SettingRow } from "@/components/layout";
 import { Switch } from "@/components/ui/switch";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { NodeFieldNotesInputs } from "./NodeFieldNotesInputs";
 import { useNodeMetadataForm } from "../hooks/useNodeMetadataForm";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select";
 import {
   Settings,
   Activity,
@@ -22,8 +14,6 @@ import {
   Save,
   CheckCircle2,
   AlertCircle,
-  Sliders,
-  RotateCw,
 } from "@/components/ui/icons";
 
 export interface NodeSettingsPaneProps {
@@ -40,7 +30,6 @@ export const NodeSettingsPane: React.FC<NodeSettingsPaneProps> = ({ node, onSave
     node ? Boolean(s.isTogglingVerboseDebug[node.entry_id]) : false
   );
   const setVerboseDebug = useOpenHVACStore((s) => s.setVerboseDebug);
-  const requestDiagnostics = useOpenHVACStore((s) => s.requestDiagnostics);
 
   // Field Notes & Metadata Form Hook
   const {
@@ -52,15 +41,8 @@ export const NodeSettingsPane: React.FC<NodeSettingsPaneProps> = ({ node, onSave
     setLocationTag,
     customNotes,
     setCustomNotes,
-    isSaving: isSavingMeta,
-    saveSuccess: metaSaveSuccess,
-    errorMessage: metaError,
     saveMetadata,
   } = useNodeMetadataForm(node);
-
-  // Form State
-  const [telemetryMode, setTelemetryMode] = useState<string>("responsive");
-  const [autoFetchOnExpand, setAutoFetchOnExpand] = useState<boolean>(true);
 
   // Submission feedback
   const [isSaving, setIsSaving] = useState(false);
@@ -109,12 +91,12 @@ export const NodeSettingsPane: React.FC<NodeSettingsPaneProps> = ({ node, onSave
   return (
     <div className="flex flex-col gap-4">
       <div className="space-y-6 py-2 select-text">
-        {/* Section 1: Telemetry & Protocol Diagnostics */}
+        {/* Section 1: Protocol Diagnostics */}
         <div className="space-y-1">
           <div className="flex items-center gap-2 pb-2 border-b border-ha-border">
             <Activity className="h-4 w-4 text-info" />
             <h3 className="text-xs font-semibold text-ha-text uppercase tracking-wider">
-              Telemetry & Protocol Diagnostics
+              Protocol Diagnostics
             </h3>
           </div>
 
@@ -123,6 +105,7 @@ export const NodeSettingsPane: React.FC<NodeSettingsPaneProps> = ({ node, onSave
             icon={<Cpu className="h-4 w-4 text-warn" />}
             title="Verbose Protocol Debugging"
             description="Stream raw UART packet frames, byte dumps, and internal state transitions over TCP port 8888. Automatically reverts to OFF when panel closes."
+            noBorder={true}
             badge={
               node.is_verbose_debug ? (
                 <span className="text-xs uppercase font-mono px-1.5 py-0.5 rounded bg-warn/20 text-warn border border-warn/40 flex items-center gap-1">
@@ -141,45 +124,6 @@ export const NodeSettingsPane: React.FC<NodeSettingsPaneProps> = ({ node, onSave
             />
           </SettingRow>
 
-          {/* Selector 1: Telemetry Cadence */}
-          <SettingRow
-            icon={<Sliders className="h-4 w-4 text-info" />}
-            title="Telemetry Stream Cadence"
-            description="Sampling frequency for live HVAC temperatures, power rails, and silicon diagnostics."
-          >
-            <div className="w-56">
-              <Select value={telemetryMode} onValueChange={setTelemetryMode}>
-                <SelectTrigger className="h-8 text-xs bg-ha-bg">
-                  <SelectValue placeholder="Select mode" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="responsive">
-                    Responsive (1.0s focused / 15s fleet)
-                  </SelectItem>
-                  <SelectItem value="balanced">
-                    Balanced (2.0s focused / 20s fleet)
-                  </SelectItem>
-                  <SelectItem value="eco">
-                    Eco Mode (5.0s focused / 30s fleet)
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </SettingRow>
-
-          {/* Checkbox 1: Auto-fetch Telemetry on Card Expansion */}
-          <SettingRow
-            icon={<RotateCw className="h-4 w-4 text-ok" />}
-            title="Auto-Query On Expansion"
-            description="Automatically trigger on-demand hardware diagnostics when expanding this controller card."
-            noBorder={true}
-          >
-            <Checkbox
-              checked={autoFetchOnExpand}
-              onCheckedChange={setAutoFetchOnExpand}
-              aria-label="Toggle Auto-Query On Expansion"
-            />
-          </SettingRow>
         </div>
 
         {/* Section 3: Physical Asset Tagging & Field Notes */}

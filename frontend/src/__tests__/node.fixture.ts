@@ -1,0 +1,42 @@
+import type { FleetNode } from "@/features/fleet";
+
+/** A healthy, online node. Override only what a test cares about. */
+export function makeNode(overrides: Partial<FleetNode> = {}): FleetNode {
+  return {
+    entry_id: "e1",
+    node_id: "openhvac-aabbcc",
+    name: "Test",
+    area: null,
+    mac: "AA:BB:CC:DD:EE:FF",
+    clean_mac: "AABBCCDDEEFF",
+    mac_suffix: "EEFF",
+    serial_number: "SN1",
+    host: "192.168.1.40",
+    ota_port: 3232,
+    model: null,
+    board_rev: null,
+    brand: "mitsubishi",
+    target_brand: null,
+    installed_version: "0.1.0",
+    latest_version: null,
+    active_slot: "ota_0",
+    available_brands: [],
+    available_versions: [],
+    is_online: true,
+    presence_state: "online",
+    ota_in_progress: false,
+    ota_state: "idle",
+    ota_progress: 0,
+    status_message: "Idle",
+    health: "ok",
+    health_reasons: [],
+    track: "stable",
+    track_override: null,
+    track_state: "available",
+    update: null,
+    ac_response: null,
+    recipe: null,
+    advanced_telemetry: {},
+    ...overrides,
+  } as FleetNode;
+}

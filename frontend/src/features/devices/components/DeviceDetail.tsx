@@ -11,7 +11,7 @@ import { RotateCcw } from "@/components/ui/icons";
 import { FirmwareProgress } from "./FirmwareProgress";
 import { AtAGlance } from "./AtAGlance";
 import { StatusDot } from "@/components/ui/StatusDot";
-import { buildInfo } from "../buildInfo";
+import { BUILD_KIND_LABEL, buildInfo } from "../buildInfo";
 import { FirmwareAdvanced } from "./FirmwareAdvanced";
 import { DiagnosticsView } from "../diagnostics/DiagnosticsView";
 import { REASON_COPY, TRACK_LABEL, activeRecipeLabel, brandLine, lineInversion } from "../copy";
@@ -283,8 +283,8 @@ export const DeviceDetail: React.FC<{ node: FleetNode; tabs?: DetailTabsApi; fix
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 {build.kind && (
                   <span className="inline-flex items-center gap-1.5">
-                    <StatusDot tone={build.kind === "official" ? "ok" : "info"} />
-                    {build.kind === "official" ? "Official" : "Community"}
+                    <StatusDot tone={build.kind === "official" ? "ok" : build.kind === "local" ? "warn" : "info"} />
+                    {BUILD_KIND_LABEL[build.kind]}
                   </span>
                 )}
                 {build.commit && <code className="font-mono text-sm">{build.commit}</code>}

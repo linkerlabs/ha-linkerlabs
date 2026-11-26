@@ -11,7 +11,7 @@
  */
 import type { HomeAssistant } from "@/core/types";
 import type { FleetNode } from "@/features/fleet";
-import { buildInfo } from "../buildInfo";
+import { BUILD_KIND_LABEL, buildInfo } from "../buildInfo";
 import { HEALTH_COPY, REASON_COPY, TRACK_LABEL, activeRecipeLabel } from "../copy";
 import { buildDiagnostics } from "./diagnosticsModel";
 
@@ -46,7 +46,7 @@ function healthLines(node: FleetNode): string[] {
 function firmwareLines(node: FleetNode): string[] {
   const t = node.advanced_telemetry ?? {};
   const b = buildInfo(node);
-  const kind = b.kind === "official" ? "Official" : b.kind === "community" ? "Community" : null;
+  const kind = b.kind ? BUILD_KIND_LABEL[b.kind] : null;
   const out = [
     line("Installed", node.installed_version),
     line("Track", node.track ? TRACK_LABEL[node.track] : null),

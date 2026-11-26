@@ -99,7 +99,7 @@ function toStr(val: unknown): string | undefined {
  * Decode microcontroller identity_source enum:
  * 0 → "Unknown"
  * 1 → "eFuse OTP (Locked)"
- * 2 → "Bench Prototype (Factory Data Sector)"
+ * 2 → "Factory data"
  * 3 → "Unprovisioned Silicon"
  * Fallback: keep string as-is for backwards compatibility.
  */
@@ -113,11 +113,11 @@ export function decodeIdentitySource(val: unknown): string | undefined {
       case 0:
         return "Unknown";
       case 1:
-        return "eFuse OTP (Locked)";
+        return "eFuse (locked)";
       case 2:
-        return "Bench Prototype (Factory Data Sector)";
+        return "Factory data";
       case 3:
-        return "Unprovisioned Silicon";
+        return "Unprovisioned";
       default:
         return "Unknown";
     }
@@ -168,7 +168,7 @@ export function normalizeTelemetry(raw: Record<string, any> | undefined | null):
   // 1. Static Silicon & Factory Calibration
   const boardRev = toStr(data.board_rev) || toStr(data.hw_rev);
   const identityStatus = toStr(data.identity_status);
-  const isSigned = identityStatus === "genuine_calibrated";
+  const isSigned = identityStatus === "signed" || identityStatus === "genuine_calibrated";
 
   const commit = toStr(data.commit) || toStr(data.git_commit);
   const officialBuild =

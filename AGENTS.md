@@ -239,7 +239,9 @@ docker start ha-dev
 - [ ] Frontend builds cleanly via `@preact/preset-vite` without TypeScript or bundler errors (`cd frontend && npm run build`).
 - [ ] Bundle size stays lean (currently ~292 kB / ~73 kB gzip; watch for regressions) with zero extraneous `react`, `react-dom` or icon-pack packages.
 - [ ] UI components use scoped Tailwind styling and self-contained shadcn primitives.
-- [ ] All components use semantic Home Assistant design tokens (`ha-*`, `ok`, `warn`, `fault`, `info`) with ZERO hardcoded palette/hex classes (`npm run lint:palette` passes) and render correctly in HA light and dark themes.
+- [ ] `cd frontend && npm test` passes (Vitest covers the pure model/formatter functions: `buildInfo`, `presenceView`, formatters, support report). Add a test when adding a pure function.
+- [ ] `tsc` runs with `noUnusedLocals`/`noUnusedParameters` on: no dead imports or variables.
+- [ ] All components use semantic Home Assistant design tokens (`ha-*`, `ok`, `warn`, `fault`, `info`) with ZERO hardcoded palette/hex classes (`npm run lint:palette` passes; the only deliberate exemption is the live-terminal surface in `features/terminal/`, see `scripts/check-palette.mjs`) and render correctly in HA light and dark themes.
 - [ ] Global styling and theme adjustments are achievable via single-point edits in `index.css` and layout primitives (`src/components/layout/`).
 - [ ] Markdown and changelog rendering strictly use the centralized `.prose-ha` utility class.
 - [ ] High-frequency Home Assistant entity states update through the Zustand store without full-tree re-renders.

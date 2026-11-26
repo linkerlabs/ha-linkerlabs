@@ -126,7 +126,7 @@ classDiagram
         +parity_errors: uint32
     }
     class IdentityTelemetrySlice {
-        +identity_status: string ("genuine_calibrated"|"uncalibrated_warning"|"profile_mismatch")
+        +identity_status: string ("signed"|"unsigned"|"unknown_revision")
         +is_signed: bool
         +board_rev: string ("1.0")
         +hw_sku: string ("LL-OH10-2C2D4")

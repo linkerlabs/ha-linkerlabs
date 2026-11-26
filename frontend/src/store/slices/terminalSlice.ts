@@ -3,7 +3,7 @@ import type { RootStore, TerminalSlice } from "./types";
 import type { TerminalLine, TerminalState } from "@/features/terminal";
 import { callRpc } from "../utils/callRpc";
 
-export const createTerminalSlice: StateCreator<RootStore, [], [], TerminalSlice> = (set, get) => ({
+export const createTerminalSlice: StateCreator<RootStore, [], [], TerminalSlice> = (_set, get) => ({
   subscribeTerminal: async (
     entryId: string,
     onLine: (line: TerminalLine) => void,

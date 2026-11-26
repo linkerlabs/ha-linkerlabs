@@ -10,7 +10,7 @@ import { TRACK_LABEL, brandLine, healthLabel } from "../copy";
 import { useCatalogBrand, useDeviceMenu } from "../hooks/useDeviceActions";
 import { OtaSteps } from "./OtaSteps";
 import { OverflowMenu } from "./OverflowMenu";
-import { StatusPill, TONE_TEXT } from "./StatusPill";
+import { StatusPill } from "./StatusPill";
 import { DeviceDetail } from "./DeviceDetail";
 import { DeviceAvatar, TelemetryStrip } from "./status";
 

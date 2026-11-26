@@ -216,6 +216,18 @@ def async_canonicalize_openhvac_device_name(
     if not brand:
         brand = infer_brand_from_text(parent.name or "", default=None)
 
+    if not brand and parent:
+        try:
+            ent_reg = er.async_get(hass)
+            for entry in er.async_entries_for_device(ent_reg, parent.id):
+                entity_text = f"{entry.entity_id} {entry.original_name or ''} {entry.name or ''}"
+                inferred = infer_brand_from_text(entity_text, default=None)
+                if inferred:
+                    brand = inferred
+                    break
+        except Exception:
+            pass
+
     clean_name = format_openhvac_device_name(brand)
     dev_reg = dr.async_get(hass)
 

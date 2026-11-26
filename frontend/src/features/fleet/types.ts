@@ -107,6 +107,7 @@ export interface FleetNode {
   action_progress?: number;
   status_message: string;
   flash_status?: "verified" | "verifying" | "rolled_back" | "degraded";
+  trial_remaining_s?: number;
   fail_reason?: string;
   bus_status?:
     | "boot_grace"

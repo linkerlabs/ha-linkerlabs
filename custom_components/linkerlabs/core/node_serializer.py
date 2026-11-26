@@ -54,12 +54,15 @@ def extract_device_friendly_name(parent: Any, default_clean: str) -> str:
         return parent.name_by_user
 
     if parent.name and isinstance(parent.name, str):
-        if re.match(r"^[0-9a-fA-F]{5,6}\s*-\s*openhvac", parent.name, re.I):
+        cleaned_parent = re.sub(r"[\s_-]+[0-9a-fA-F]{5,6}$", "", parent.name).strip()
+        # If parent.name is empty or an unbranded generic compiler placeholder, yield to default_clean
+        if (
+            not cleaned_parent
+            or cleaned_parent.lower() in ("openhvac", "linkerlabs", "linkerlabs openhvac")
+            or re.match(r"^[0-9a-fA-F]{5,6}\s*-\s*openhvac", parent.name, re.I)
+        ):
             return default_clean
-        return (
-            re.sub(r"[\s_-]+[0-9a-fA-F]{5,6}$", "", parent.name).strip()
-            or default_clean
-        )
+        return cleaned_parent
 
     return default_clean
 

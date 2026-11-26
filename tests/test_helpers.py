@@ -700,6 +700,14 @@ async def test_node_serializer_and_release_manager():
     parent_with_default_esphome_name.name = "74b30 - openhvac"
     assert extract_device_friendly_name(parent_with_default_esphome_name, "Mitsubishi AC") == "Mitsubishi AC"
 
+    parent_with_openhvac_suffix = MagicMock(name_by_user=None)
+    parent_with_openhvac_suffix.name = "openhvac-37390"
+    assert extract_device_friendly_name(parent_with_openhvac_suffix, "Hisense - OpenHVAC") == "Hisense - OpenHVAC"
+
+    parent_with_unbranded_name = MagicMock(name_by_user=None)
+    parent_with_unbranded_name.name = "OpenHVAC"
+    assert extract_device_friendly_name(parent_with_unbranded_name, "Hisense - OpenHVAC") == "Hisense - OpenHVAC"
+
     parent_with_clean_name = MagicMock(name_by_user=None)
     parent_with_clean_name.name = "Living Room 74B30"
     assert extract_device_friendly_name(parent_with_clean_name, "Mitsubishi AC") == "Living Room"
@@ -815,6 +823,52 @@ async def test_node_serializer_and_release_manager():
     assert serialized["ota_state"] == "idle"
     assert serialized["is_online"] is True
     assert serialized["last_seen"] is not None
+
+
+def test_sync_hardware_from_telemetry_board_identity_and_canonicalization():
+    """Verify _sync_hardware_from_telemetry ingests board_name, board_rev, and triggers canonicalization on brand discovery."""
+    from unittest.mock import MagicMock, patch
+    from custom_components.linkerlabs.core.node import OpenHVACNodeController
+
+    mock_hass = MagicMock()
+    mock_entry = MagicMock()
+    mock_entry.data = {}
+    mock_entry.options = {}
+    mock_entry.entry_id = "test_entry_id"
+
+    with patch.object(OpenHVACNodeController, "async_setup_state_tracking"):
+        node = OpenHVACNodeController(mock_hass, mock_entry)
+
+    # Initial unpopulated state
+    assert node.model is None
+    assert node.board_rev is None
+
+    # Ingest observational telemetry payload
+    telemetry_payload = {
+        "board_name": "openhvac",
+        "board_rev": "1.0",
+        "brand": "hisense",
+        "running_slot": "ota_0",
+        "firmware_version": "0.1.0-alpha.6",
+    }
+
+    with patch("custom_components.linkerlabs.core.node.async_get_parent_device") as mock_get_parent, \
+         patch("custom_components.linkerlabs.core.node.async_canonicalize_openhvac_device_name") as mock_canonicalize:
+        mock_parent = MagicMock()
+        mock_get_parent.return_value = mock_parent
+
+        node._sync_hardware_from_telemetry(telemetry_payload)
+
+        assert node.model == "openhvac"
+        assert node.board_rev == "1.0"
+        assert node.brand == "hisense"
+        assert node.clean_model == "OPENHVAC Rev 1.0"
+
+        # Verified live canonicalization triggered on brand change
+        mock_canonicalize.assert_called_once_with(
+            mock_hass, mock_parent, node.mac, "test_entry_id"
+        )
+
 
 
 

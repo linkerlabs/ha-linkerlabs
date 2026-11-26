@@ -91,7 +91,6 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
             case "ota_progress": {
               const { node_id, entry_id, in_progress, progress, status, state: ota_state, flash_status } = event.data;
               const isFinished = in_progress === false || ota_state === "completed" || ota_state === "failed";
-              const isSealedOrCompleted = ota_state === "completed" || (Boolean(status) && status.includes("[Sealed]"));
               set((state) => ({
                 fleetNodes: state.fleetNodes.map((n) => {
                   const match =
@@ -105,7 +104,9 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
                     ota_state: ota_state || n.ota_state,
                     ota_progress: progress,
                     status_message: status,
-                    flash_status: (flash_status as any) || (isSealedOrCompleted ? "verified" : n.flash_status),
+                    // flash_status is STRICTLY event-driven from backend — never inferred on the frontend.
+                    // Only update if the backend explicitly sends a value in this ota_progress payload.
+                    flash_status: (flash_status as any) ?? n.flash_status,
                   };
                 }),
               }));

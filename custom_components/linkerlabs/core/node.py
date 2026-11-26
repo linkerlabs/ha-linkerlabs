@@ -17,9 +17,11 @@ import homeassistant.util.dt as dt_util
 from ..const import (
     CONF_ACTIVE_SLOT,
     CONF_API_PORT,
+    CONF_BOARD_REV,
     CONF_BRAND,
     CONF_DIAG_PORT,
     CONF_FIRMWARE_VERSION,
+    CONF_MODEL,
     CONF_OTA_PORT,
     CONF_TARGET_BRAND,
     DOMAIN,
@@ -37,6 +39,7 @@ from ..net.github_client import (
 )
 from ..net.ota_client import OpenHVACOTAClient
 from .helpers import (
+    async_canonicalize_openhvac_device_name,
     async_get_parent_device,
     clean_mac,
     format_mac_address,
@@ -194,10 +197,16 @@ class OpenHVACNodeController:
         return self.brand.title() if self.brand else "OpenHVAC"
 
     @property
+    def clean_model(self) -> str:
+        """Return formatted hardware model name (e.g. OPENHVAC Rev 1.0)."""
+        model_display = self.model.upper() if self.model else "OPENHVAC"
+        if self.board_rev:
+            return f"{model_display} Rev {self.board_rev}"
+        return model_display
+
+    @property
     def device_info(self) -> DeviceInfo:
         """Return canonical Home Assistant DeviceInfo linked via parent ESPHome connection."""
-        model_display = self.model.upper() if self.model else "OPENHVAC"
-        model_str = f"{model_display} Rev {self.board_rev}" if self.board_rev else model_display
         hw_version = f"Rev {self.board_rev}" if self.board_rev else None
         suffix = mac_suffix(self.mac)
         serial_number = format_openhvac_serial(self.mac)
@@ -211,7 +220,7 @@ class OpenHVACNodeController:
             connections={(CONNECTION_NETWORK_MAC, formatted_mac)},
             name=f"LinkerLabs OpenHVAC ({suffix})",
             manufacturer=MANUFACTURER,
-            model=model_str,
+            model=self.clean_model,
             serial_number=serial_number,
             sw_version=self.installed_version,
             hw_version=hw_version,
@@ -940,6 +949,13 @@ class OpenHVACNodeController:
                 self.active_slot = norm_slot
                 self.async_persist_firmware_state(active_slot=norm_slot)
 
+        b_name = data.get("board_name") or data.get("model")
+        if b_name and str(b_name).strip():
+            norm_model = str(b_name).strip().lower()
+            if norm_model != self.model:
+                self.model = norm_model
+                device_updated = True
+
         b_rev = data.get("board_rev") or data.get("hw_rev")
         if b_rev and str(b_rev).strip():
             norm_rev = str(b_rev).replace("Rev ", "").strip()
@@ -953,6 +969,12 @@ class OpenHVACNodeController:
             if norm_brand != self.brand:
                 self.brand = norm_brand
                 self.async_persist_firmware_state(brand=norm_brand)
+                if self.hass and self.entry:
+                    parent = async_get_parent_device(self.hass, self.mac)
+                    if parent:
+                        async_canonicalize_openhvac_device_name(
+                            self.hass, parent, self.mac, self.entry.entry_id
+                        )
 
         if device_updated and self.hass:
             try:
@@ -962,11 +984,11 @@ class OpenHVACNodeController:
                     dev_reg.async_update_device(
                         dev.id,
                         sw_version=self.installed_version,
-                        hw_version=f"Rev {self.board_rev}",
-                        model=f"{self.model.upper()} Rev {self.board_rev}",
+                        hw_version=f"Rev {self.board_rev}" if self.board_rev else None,
+                        model=self.clean_model,
                     )
-            except Exception:
-                pass
+            except Exception as err:
+                _LOGGER.debug("Could not update device registry for %s: %s", self.mac, err)
 
         flash_status = data.get("flash_status")
         if flash_status == "rolled_back":
@@ -1031,14 +1053,20 @@ class OpenHVACNodeController:
         firmware_version: str | None = None,
         active_slot: str | None = None,
         brand: str | None = None,
+        board_rev: str | None = None,
+        model: str | None = None,
     ) -> bool:
-        """Persist authoritative firmware version, slot, and brand to ConfigEntry.data."""
+        """Persist authoritative firmware version, slot, brand, and hardware identity to ConfigEntry.data."""
         if firmware_version is not None:
             self.installed_version = firmware_version
         if active_slot is not None:
             self.active_slot = active_slot
         if brand is not None:
             self.brand = brand
+        if board_rev is not None:
+            self.board_rev = board_rev
+        if model is not None:
+            self.model = model
 
         if not self.entry or not self.hass:
             return False
@@ -1055,15 +1083,23 @@ class OpenHVACNodeController:
             if brand is not None and new_data.get(CONF_BRAND) != brand:
                 new_data[CONF_BRAND] = brand
                 changed = True
+            if board_rev is not None and new_data.get(CONF_BOARD_REV) != board_rev:
+                new_data[CONF_BOARD_REV] = board_rev
+                changed = True
+            if model is not None and new_data.get(CONF_MODEL) != model:
+                new_data[CONF_MODEL] = model
+                changed = True
 
             if changed:
                 self.hass.config_entries.async_update_entry(self.entry, data=new_data)
                 _LOGGER.debug(
-                    "Persisted firmware state for %s: ver=%s, slot=%s, brand=%s",
+                    "Persisted firmware state for %s: ver=%s, slot=%s, brand=%s, rev=%s, model=%s",
                     self.mac,
                     self.installed_version,
                     self.active_slot,
                     self.brand,
+                    self.board_rev,
+                    self.model,
                 )
             return True
         except Exception as err:

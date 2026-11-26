@@ -23,7 +23,7 @@ export const TelemetryStrip: React.FC<{ nodeId: string }> = ({ nodeId }) => {
         <Clock className="h-4 w-4" aria-hidden />
         <span className="text-ha-text">{formatUptimeShort(uptime) ?? "—"}</span>
       </span>
-      <WifiBars rssi={rssi} />
+      <WifiBars rssi={rssi} showDbm />
     </div>
   );
 };

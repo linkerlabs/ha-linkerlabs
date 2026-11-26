@@ -16,6 +16,9 @@ export default {
   },
   theme: {
     extend: {
+      fontFamily: {
+        sans: ["var(--oh-font)"],
+      },
       colors: {
         ha: {
           bg: mix("--ha-bg"),

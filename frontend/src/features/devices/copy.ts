@@ -84,12 +84,12 @@ export const REASON_COPY: Record<HealthReasonCode, ReasonCopy> = {
 };
 
 /** Ordered steps shown while installing firmware (mirrors the backend OtaState FSM). */
-export const OTA_STEPS: { key: string; label: string; states: OtaState[] }[] = [
-  { key: "download", label: "Downloading", states: ["preflight", "downloading", "verifying"] },
-  { key: "install", label: "Installing", states: ["flashing"] },
-  { key: "restart", label: "Restarting", states: ["rebooting"] },
-  { key: "check", label: "Checking", states: ["verifying_slot"] },
-  { key: "connect", label: "Connecting to your AC", states: ["awaiting_ac"] },
+export const OTA_STEPS: { key: string; label: string; hint: string; states: OtaState[] }[] = [
+  { key: "download", label: "Downloading", hint: "Getting the file and making sure it is intact.", states: ["preflight", "downloading", "verifying"] },
+  { key: "install", label: "Installing", hint: "Sending the new version to the adapter.", states: ["flashing"] },
+  { key: "restart", label: "Restarting", hint: "The adapter is restarting into the new version.", states: ["rebooting"] },
+  { key: "check", label: "Checking", hint: "Trial run: the new version must stay stable, or the adapter switches back by itself.", states: ["verifying_slot"] },
+  { key: "connect", label: "Connecting to your AC", hint: "Waiting for your AC to answer on the new version.", states: ["awaiting_ac"] },
 ];
 
 export function otaStepIndex(state: OtaState | undefined): number {

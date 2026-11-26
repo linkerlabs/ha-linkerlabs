@@ -121,6 +121,8 @@ export const DialogContent = React.forwardRef<
           "border border-ha-border bg-ha-card text-ha-text shadow-2xl rounded-2xl sm:rounded-xl",
           // Internal spacing
           "p-4 sm:p-6 gap-3 sm:gap-4",
+          // Layout/paint containment: reflow inside the dialog never invalidates the page behind it.
+          "[contain:layout_paint_style]",
           // Entrance animation
           "animate-in zoom-in-95 fade-in duration-150",
           className
@@ -194,7 +196,7 @@ export const DialogTitle = React.forwardRef<
   <h2
     ref={ref}
     className={cn(
-      "text-lg font-semibold leading-none tracking-tight text-foreground",
+      "text-lg font-medium leading-none tracking-tight text-foreground",
       className
     )}
     {...(props as any)}

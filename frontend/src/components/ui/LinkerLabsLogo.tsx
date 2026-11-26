@@ -7,7 +7,8 @@ export interface LinkerLabsLogoProps {
 
 /**
  * Official LinkerLabs interlocking chain/link geometric brand mark.
- * Left link: crisp white (#ffffff). Right link: LinkerLabs sky cyan (#0ea5e9).
+ * Geometry is brand/logo.svg. Left link follows the text colour (white in dark themes, dark in
+ * light ones); right link is the fixed brand cyan (`--ha-brand`, #0ea5e9).
  */
 export const LinkerLabsLogo: React.FC<LinkerLabsLogoProps> = ({
   className = "h-5 w-auto",
@@ -31,7 +32,7 @@ export const LinkerLabsLogo: React.FC<LinkerLabsLogoProps> = ({
         />
         <polygon
           points="244.311,88.388 155.923,176.777 126.398,147.252 144.076,129.574 155.923,141.421 208.956,88.388 155.923,35.355 102.89,88.388 117.913,103.411 100.235,121.089 67.535,88.388 155.923,0"
-          fill="var(--ha-primary)"
+          fill="var(--ha-brand)"
         />
       </g>
     </svg>

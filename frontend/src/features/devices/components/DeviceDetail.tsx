@@ -9,6 +9,9 @@ import { TerminalPane } from "@/features/terminal/components/TerminalPane";
 import { NodeSettingsPane } from "@/features/node-actions/components/NodeSettingsModal";
 import { RotateCcw } from "@/components/ui/icons";
 import { FirmwareProgress } from "./FirmwareProgress";
+import { AtAGlance } from "./AtAGlance";
+import { StatusDot } from "@/components/ui/StatusDot";
+import { buildInfo } from "../buildInfo";
 import { FirmwareAdvanced } from "./FirmwareAdvanced";
 import { DiagnosticsView } from "../diagnostics/DiagnosticsView";
 import { REASON_COPY, TRACK_LABEL, activeRecipeLabel, brandLine, lineInversion } from "../copy";
@@ -97,6 +100,7 @@ export const DeviceDetail: React.FC<{ node: FleetNode; tabs?: DetailTabsApi; fix
     node.recipe?.state === "awaiting_ac";
   const port = brand?.protocol_port ?? null;
   const reasons = node.health_reasons ?? [];
+  const build = buildInfo(node);
 
   const lastSeen = formatTelemetryTimestamp(node.last_seen, hass, {
     withRelative: true,
@@ -206,6 +210,13 @@ export const DeviceDetail: React.FC<{ node: FleetNode; tabs?: DetailTabsApi; fix
         </Section>
       )}
 
+      {/* 1b. Live facts */}
+      {online && (
+        <Section title="At a glance">
+          <AtAGlance node={node} />
+        </Section>
+      )}
+
       {/* 2. AC & firmware */}
       <Section title="AC & firmware">
         <div className="divide-y divide-ha-divider">
@@ -266,6 +277,26 @@ export const DeviceDetail: React.FC<{ node: FleetNode; tabs?: DetailTabsApi; fix
             }
           >
             <TelemetrySlot value={node.installed_version} />
+          </Row>
+          <Row label="Build">
+            {build.kind || build.commit ? (
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                {build.kind && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <StatusDot tone={build.kind === "official" ? "ok" : "info"} />
+                    {build.kind === "official" ? "Official" : "Community"}
+                  </span>
+                )}
+                {build.commit && <code className="font-mono text-sm">{build.commit}</code>}
+                {build.dirty && (
+                  <span className="text-xs text-warn" title="Built from files that had uncommitted changes">
+                    uncommitted changes
+                  </span>
+                )}
+              </span>
+            ) : (
+              <TelemetrySlot value={null} />
+            )}
           </Row>
           <div className="py-2 space-y-2">
             <div className="flex items-center justify-between gap-3 text-sm">

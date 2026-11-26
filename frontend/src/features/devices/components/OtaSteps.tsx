@@ -8,14 +8,54 @@ import { OTA_STEPS, otaStepIndex } from "../copy";
 interface OtaStepsProps {
   state: OtaState | undefined;
   progress: number;
+  /** Trial length the adapter reported (`trial_remaining_s` when the trial starts). */
+  probationS?: number | null;
   compact?: boolean;
 }
 
+/**
+ * Seconds spent in the trial step. The adapter reports the trial length once, at its start
+ * (it does not stream a countdown), so we count real time since the step began against it.
+ * No reported length = elapsed time only, never an invented total.
+ */
+function useTrialTimer(state: OtaState | undefined, probationS: number | null | undefined) {
+  const active = state === "verifying_slot";
+  const startedAt = React.useRef<number | null>(null);
+  const total = React.useRef<number | null>(null);
+  const [, tick] = React.useReducer((n: number) => n + 1, 0);
+
+  if (!active) {
+    startedAt.current = null;
+    total.current = null;
+  } else {
+    if (startedAt.current === null) startedAt.current = Date.now();
+    if (total.current === null && probationS && probationS > 0) total.current = probationS;
+  }
+
+  React.useEffect(() => {
+    if (!active) return undefined;
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [active]);
+
+  if (!active || startedAt.current === null) return null;
+  const elapsed = Math.floor((Date.now() - startedAt.current) / 1000);
+  return { elapsed, total: total.current };
+}
+
+/** "18 s left" / "Almost done" / "12 s" (when no length was reported). */
+function timerLabel(t: { elapsed: number; total: number | null }): string {
+  if (t.total === null) return `${t.elapsed} s`;
+  const left = t.total - t.elapsed;
+  return left > 0 ? `${left} s left` : "Almost done";
+}
+
 /** Install progress as plain steps (compact: one line + bar, for the card footer). */
-export const OtaSteps: React.FC<OtaStepsProps> = ({ state, progress, compact = false }) => {
+export const OtaSteps: React.FC<OtaStepsProps> = ({ state, progress, probationS, compact = false }) => {
   const current = otaStepIndex(state);
   const step = OTA_STEPS[Math.max(0, Math.min(current, OTA_STEPS.length - 1))];
   const showBar = state === "flashing";
+  const timer = useTrialTimer(state, probationS);
 
   if (compact) {
     return (
@@ -24,6 +64,7 @@ export const OtaSteps: React.FC<OtaStepsProps> = ({ state, progress, compact = f
           <span className="flex items-center gap-2 min-w-0 text-ha-text">
             <Loader2 className="h-4 w-4 animate-spin text-info shrink-0" />
             <span className="truncate">{step ? step.label : "Preparing"}…</span>
+            {timer && <span className="text-ha-muted shrink-0 tabular-nums">· {timerLabel(timer)}</span>}
           </span>
           <span className="text-xs text-ha-muted shrink-0">
             Step {Math.max(1, current + 1)} of {OTA_STEPS.length}
@@ -35,39 +76,43 @@ export const OtaSteps: React.FC<OtaStepsProps> = ({ state, progress, compact = f
   }
 
   return (
-    <ol className="space-y-2.5">
-      {OTA_STEPS.map((s, i) => {
-        const done = i < current;
-        const active = i === current;
-        return (
-          <li key={s.key} className="flex items-center gap-3 text-sm">
-            <span
-              className={cn(
-                "h-6 w-6 rounded-full flex items-center justify-center shrink-0 border",
-                done && "bg-ok text-primary-foreground border-ok",
-                active && "border-info text-info",
-                !done && !active && "border-ha-border text-ha-muted"
-              )}
-            >
-              {done ? (
-                <Check className="h-4 w-4" />
-              ) : active ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <span className="text-xs">{i + 1}</span>
-              )}
-            </span>
-            <span
-              className={cn(
-                active ? "text-ha-text font-medium" : done ? "text-ha-text" : "text-ha-muted"
-              )}
-            >
-              {s.label}
-              {active && s.key === "install" ? ` (${Math.round(progress)}%)` : ""}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
+    <div className="space-y-3">
+      <ol className="space-y-2.5">
+        {OTA_STEPS.map((s, i) => {
+          const done = i < current;
+          const active = i === current;
+          return (
+            <li key={s.key} className="flex items-center gap-3 text-sm">
+              <span
+                className={cn(
+                  "h-6 w-6 rounded-full flex items-center justify-center shrink-0 border",
+                  done && "bg-ok text-primary-foreground border-ok",
+                  active && "border-info text-info",
+                  !done && !active && "border-ha-border text-ha-muted"
+                )}
+              >
+                {done ? (
+                  <Check className="h-4 w-4" />
+                ) : active ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <span className="text-xs">{i + 1}</span>
+                )}
+              </span>
+              <span className={cn(active ? "text-ha-text font-medium" : done ? "text-ha-text" : "text-ha-muted")}>
+                {s.label}
+                {active && s.key === "install" ? ` (${Math.round(progress)}%)` : ""}
+                {active && timer && s.key === "check" && (
+                  <span className="font-normal text-info tabular-nums"> · {timerLabel(timer)}</span>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      {step && current >= 0 && current < OTA_STEPS.length && (
+        <p className="text-sm text-ha-muted">{step.hint}</p>
+      )}
+    </div>
   );
 };

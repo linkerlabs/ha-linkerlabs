@@ -3,28 +3,12 @@ import { cn } from "@/core/utils";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import type { FleetNode } from "@/features/fleet";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/CopyButton";
+import { StatusDot } from "@/components/ui/StatusDot";
 import { Switch } from "@/components/ui/switch";
 import { AlertCircle, AlertTriangle, Check, ChevronDown, Copy } from "@/components/ui/icons";
-import { buildDiagnostics, buildSupportPayload, type DiagField } from "./diagnosticsModel";
-
-const CopyValue: React.FC<{ value: string }> = ({ value }) => {
-  const [copied, setCopied] = React.useState(false);
-  return (
-    <button
-      type="button"
-      title={copied ? "Copied" : "Copy"}
-      aria-label={`Copy ${value}`}
-      onClick={() => {
-        navigator.clipboard?.writeText(value);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      }}
-      className="allow-offline shrink-0 p-1 rounded text-ha-muted hover:text-ha-text hover:bg-ha-card-subtle"
-    >
-      {copied ? <Check className="h-4 w-4 text-ok" /> : <Copy className="h-4 w-4" />}
-    </button>
-  );
-};
+import { buildDiagnostics, type DiagField } from "./diagnosticsModel";
+import { buildSupportReport } from "./supportReport";
 
 const FieldRow: React.FC<{ field: DiagField }> = ({ field }) => {
   const Icon = field.tone === "fault" ? AlertCircle : AlertTriangle;
@@ -33,6 +17,11 @@ const FieldRow: React.FC<{ field: DiagField }> = ({ field }) => {
       <dt className="w-40 shrink-0 text-ha-muted">{field.label}</dt>
       <dd className="flex-1 min-w-0">
         <div className="flex items-start gap-1.5">
+          {field.ok && !field.tone && (
+            <span className="h-5 flex items-center shrink-0">
+              <StatusDot tone="ok" />
+            </span>
+          )}
           {field.tone && (
             <Icon className={cn("h-4 w-4 shrink-0 mt-0.5", field.tone === "fault" ? "text-fault" : "text-warn")} />
           )}
@@ -47,7 +36,7 @@ const FieldRow: React.FC<{ field: DiagField }> = ({ field }) => {
           >
             {field.value ?? "—"}
           </span>
-          {field.code && field.value && <CopyValue value={field.value} />}
+          {field.code && field.value && <CopyButton value={field.value} label={field.label} />}
         </div>
         {field.tone && field.hint && <p className="text-xs text-ha-muted mt-0.5">{field.hint}</p>}
       </dd>
@@ -64,7 +53,7 @@ export const DiagnosticsView: React.FC<{ node: FleetNode }> = ({ node }) => {
 
   const [live, setLive] = React.useState(true);
   const [showAll, setShowAll] = React.useState(false);
-  const [copied, setCopied] = React.useState(false);
+  const [copied, setCopied] = React.useState<"done" | "failed" | null>(null);
 
   // Fast refresh only while this tab is visible and "Live updates" is on.
   React.useEffect(() => {
@@ -92,14 +81,18 @@ export const DiagnosticsView: React.FC<{ node: FleetNode }> = ({ node }) => {
           variant="outline"
           size="sm"
           className="allow-offline gap-2"
-          onClick={() => {
-            navigator.clipboard?.writeText(buildSupportPayload(node));
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(buildSupportReport(node, hass));
+              setCopied("done");
+            } catch {
+              setCopied("failed");
+            }
+            setTimeout(() => setCopied(null), 2500);
           }}
         >
-          {copied ? <Check className="h-4 w-4 text-ok" /> : <Copy className="h-4 w-4" />}
-          {copied ? "Copied" : "Copy for support"}
+          {copied === "done" ? <Check className="h-4 w-4 text-ok" /> : <Copy className="h-4 w-4" />}
+          {copied === "done" ? "Copied" : copied === "failed" ? "Couldn't copy" : "Copy for support"}
         </Button>
       </div>
 

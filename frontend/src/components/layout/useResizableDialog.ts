@@ -80,7 +80,6 @@ export function useResizableDialog({
   const apply = (el: HTMLElement, s: Size) => {
     el.style.width = `${s.w}px`;
     el.style.height = `${s.h}px`;
-    el.style.maxWidth = "none";
   };
 
   const handleProps = React.useMemo<ResizeHandleProps>(() => {
@@ -91,8 +90,12 @@ export function useResizableDialog({
       drag.current = null;
       e.currentTarget.releasePointerCapture?.(e.pointerId);
       setDragging(false);
+      const el = ref.current;
+      if (el) {
+        delete el.dataset.resizing;
+        el.style.willChange = "";
+      }
       if (commit && d.moved) {
-        const el = ref.current;
         if (el) apply(el, d.next);
         setSize(d.next);
         writeStored(storageKey, d.next);
@@ -134,6 +137,11 @@ export function useResizableDialog({
         };
         if (!d.moved) {
           d.moved = true;
+          // Once per drag: lift the max-width cap, flag the drag for CSS (no shadow, no hit-testing,
+          // no transitions) and hint the compositor. None of this costs a React render.
+          el.style.maxWidth = "none";
+          el.style.willChange = "width, height";
+          el.dataset.resizing = "true";
           setDragging(true); // one render: switches the content to "fill the box" layout
         }
         if (!d.raf) {

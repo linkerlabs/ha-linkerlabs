@@ -9,6 +9,7 @@
 import type { HomeAssistant } from "@/core/types";
 import type { FleetNode } from "@/features/fleet";
 import {
+  getVoltageHealth,
   formatBuildTime,
   formatCommitSha,
   formatTelemetryTimestamp,
@@ -27,6 +28,8 @@ export interface DiagField {
   /** Monospace + copy button (hashes, MACs, IDs). */
   code?: boolean;
   tone?: DiagTone;
+  /** Positively healthy: shown with a green dot. Never set together with `tone`. */
+  ok?: boolean;
   /** Short explanation shown under the value when the tone is set. */
   hint?: string;
   /** Hidden until "Show all" is on. */
@@ -142,12 +145,13 @@ export function buildDiagnostics(node: FleetNode, hass?: HomeAssistant | null): 
       key: "connection",
       title: "Connection",
       fields: [
-        { key: "status", label: "Status", value: online ? join("Online", lastUpdate && `updated ${lastUpdate}`) : join("Offline", lastUpdate && `last seen ${lastUpdate}`), tone: online ? undefined : "warn" },
+        { key: "status", label: "Status", value: online ? join("Online", lastUpdate && `updated ${lastUpdate}`) : join("Offline", lastUpdate && `last seen ${lastUpdate}`), tone: online ? undefined : "warn", ok: online },
         {
           key: "wifi",
           label: "Wi‑Fi",
           value: wifi.raw ? `${WIFI_WORDS[wifi.bars]} (${wifi.raw})` : null,
           tone: wifi.bars === 1 ? "warn" : undefined,
+          ok: wifi.bars >= 3,
           hint: wifi.bars === 1 ? "Weak signal can delay commands. Consider moving the access point closer." : undefined,
         },
         { key: "ip", label: "IP address", value: str(node.host), code: true },
@@ -160,12 +164,13 @@ export function buildDiagnostics(node: FleetNode, hass?: HomeAssistant | null): 
       key: "bus",
       title: "AC connection",
       fields: [
-        { key: "link", label: "Link", value: bus?.label ?? null, tone: bus?.tone, hint: bus?.hint },
+        { key: "link", label: "Link", value: bus?.label ?? null, tone: bus?.tone, ok: busKey === "synced" || busKey === "polarity_healed", hint: bus?.hint },
         {
           key: "errors",
           label: "Transmission errors",
           value: hasErrorData ? (errorTotal === 0 ? "None" : `${errorTotal}`) : null,
           tone: errorTotal > 0 ? "warn" : undefined,
+          ok: hasErrorData && errorTotal === 0,
           hint:
             errorTotal > 0
               ? join(
@@ -203,6 +208,7 @@ export function buildDiagnostics(node: FleetNode, hass?: HomeAssistant | null): 
           label: "Supply voltage",
           value: supply !== null ? `${supply.toFixed(2)} V` : null,
           tone: powerFault ? "fault" : undefined,
+          ok: supply !== null && !powerFault && getVoltageHealth(supply).label === "OK",
           hint: powerFault ? "Out of range. Check the cable and connector." : undefined,
         },
         {
@@ -228,7 +234,7 @@ export function buildDiagnostics(node: FleetNode, hass?: HomeAssistant | null): 
         { key: "commit", label: "Commit", value: formatCommitSha(t.commit) ?? null, code: true, advanced: true },
         { key: "branch", label: "Branch", value: str(t.branch), code: true, advanced: true },
         { key: "built", label: "Built", value: formatBuildTime(t.build_time, hass), advanced: true },
-        { key: "official", label: "Official build", value: typeof t.official_build === "boolean" ? (t.official_build ? "Yes" : "No (custom build)") : null, advanced: true },
+        { key: "official", label: "Official build", value: typeof t.official_build === "boolean" ? (t.official_build ? "Yes" : "No (custom build)") : null, ok: t.official_build === true, advanced: true },
         { key: "rollbacks", label: "Automatic rollbacks", value: num(t.rollback_cnt) !== null ? String(num(t.rollback_cnt)) : null, advanced: true },
       ],
     },
@@ -239,7 +245,7 @@ export function buildDiagnostics(node: FleetNode, hass?: HomeAssistant | null): 
         { key: "board", label: "Board", value: join(str(t.board_name), boardRev) },
         { key: "mac", label: "MAC address", value: str(node.mac), code: true },
         { key: "serial", label: "Serial number", value: str(node.serial_number), code: true },
-        { key: "identity", label: "Authenticity", value: t.identity_status ? (genuine ? "Genuine LinkerLabs hardware" : String(t.identity_status).replace(/_/g, " ")) : null, advanced: true },
+        { key: "identity", label: "Authenticity", value: t.identity_status ? (genuine ? "Genuine LinkerLabs hardware" : String(t.identity_status).replace(/_/g, " ")) : null, ok: genuine, advanced: true },
         { key: "sku", label: "Hardware SKU", value: decodeHwSku(t.hw_sku, str(t.board_rev)) ?? null, code: true, advanced: true },
         { key: "batch", label: "Manufacturing batch", value: str(t.mfg_batch), code: true, advanced: true },
         { key: "id_source", label: "Identity source", value: decodeIdentitySource(t.identity_source) ?? null, advanced: true },
@@ -261,31 +267,4 @@ export function buildDiagnostics(node: FleetNode, hass?: HomeAssistant | null): 
       ],
     },
   ];
-}
-
-/** Support bundle for "Copy for support". */
-export function buildSupportPayload(node: FleetNode): string {
-  return JSON.stringify(
-    {
-      node_id: node.node_id,
-      entry_id: node.entry_id,
-      serial_number: node.serial_number,
-      mac: node.mac,
-      host: node.host,
-      brand: node.brand,
-      installed_version: node.installed_version,
-      track: node.track,
-      health: node.health,
-      health_reasons: node.health_reasons,
-      presence_state: node.presence_state,
-      telemetry_state: node.telemetry_state,
-      ota_state: node.ota_state,
-      ac_response: node.ac_response,
-      advanced_telemetry: node.advanced_telemetry,
-      diagnostics: node.diagnostics,
-      timestamp: new Date().toISOString(),
-    },
-    null,
-    2
-  );
 }

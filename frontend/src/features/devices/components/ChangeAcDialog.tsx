@@ -209,7 +209,7 @@ export const ChangeAcDialog: React.FC<{ nodeId: string; onClose: () => void }> =
           Installing {plan?.brand.brand_name} firmware. Keep the indoor unit powered. You can close this window;
           progress also shows on the adapter's card.
         </p>
-        <OtaSteps state={node.ota_state} progress={node.ota_progress} />
+        <OtaSteps state={node.ota_state} progress={node.ota_progress} probationS={node.advanced_telemetry?.trial_remaining_s} />
       </div>
     );
     footer = (

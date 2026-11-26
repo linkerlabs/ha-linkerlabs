@@ -10,6 +10,8 @@ import {
   DialogSize,
 } from "@/components/ui/dialog";
 import { cn } from "@/core/utils";
+import { ResizeHandles } from "./ResizeHandles";
+import { useResizableDialog, type UseResizableDialogOptions } from "./useResizableDialog";
 
 export interface OpenModalProps {
   /** Controlled open state */
@@ -32,18 +34,17 @@ export interface OpenModalProps {
   headerActions?: React.ReactNode;
   /** Modal footer action bar */
   footer?: React.ReactNode;
-  /** Scrollable modal body content */
-  children?: React.ReactNode;
+  /**
+   * Let the user drag the edges to resize (stays centred, size remembered when `storageKey` is set).
+   * Pass `true` for a session-only size.
+   */
+  resizable?: boolean | UseResizableDialogOptions;
+  /** Scrollable modal body content. A function receives `{ fixed }`: true once the user set a size. */
+  children?: React.ReactNode | ((ctx: { fixed: boolean }) => React.ReactNode);
   /** Custom className applied to DialogContent */
   className?: string;
   /** Custom className applied to DialogBody */
   bodyClassName?: string;
-  /** Ref to the dialog box (e.g. for resizing). */
-  contentRef?: React.Ref<HTMLDivElement>;
-  /** Inline style for the dialog box (e.g. a user-chosen size). */
-  contentStyle?: React.CSSProperties;
-  /** Rendered inside the dialog box after the body (e.g. resize handles). */
-  overlay?: React.ReactNode;
 }
 
 /**
@@ -69,15 +70,17 @@ export const OpenModal: React.FC<OpenModalProps> = ({
   children,
   className,
   bodyClassName,
-  contentRef,
-  contentStyle,
-  overlay,
+  resizable,
 }) => {
+  const resize = useResizableDialog(typeof resizable === "object" ? resizable : {});
+  const canResize = Boolean(resizable);
+  const fixed = canResize && resize.fixed;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        ref={contentRef}
-        style={contentStyle}
+        ref={canResize ? resize.ref : undefined}
+        style={canResize ? resize.style : undefined}
         size={size}
         className={cn("overflow-hidden", className)}
       >
@@ -98,7 +101,7 @@ export const OpenModal: React.FC<OpenModalProps> = ({
                 )}
                 <div className="min-w-0 space-y-0.5">
                   {title && (
-                    <DialogTitle className="text-sm sm:text-base font-semibold text-ha-text flex flex-wrap items-center gap-2">
+                    <DialogTitle className="text-sm sm:text-base font-medium text-ha-text flex flex-wrap items-center gap-2">
                       <span>{title}</span>
                       {badge}
                     </DialogTitle>
@@ -122,8 +125,8 @@ export const OpenModal: React.FC<OpenModalProps> = ({
 
         {/* Scrollable / Content-Responsive Modal Body */}
         {children && (
-          <DialogBody className={cn("py-1", bodyClassName)}>
-            {children}
+          <DialogBody className={cn("py-1", fixed && "flex flex-col", bodyClassName)}>
+            {typeof children === "function" ? children({ fixed }) : children}
           </DialogBody>
         )}
 
@@ -133,7 +136,7 @@ export const OpenModal: React.FC<OpenModalProps> = ({
             {footer}
           </DialogFooter>
         )}
-        {overlay}
+        {canResize && <ResizeHandles handleProps={resize.handleProps} />}
       </DialogContent>
     </Dialog>
   );

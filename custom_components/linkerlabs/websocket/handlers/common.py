@@ -12,9 +12,6 @@ from homeassistant.exceptions import HomeAssistantError
 from ...const import (
     DOMAIN,
 )
-from ...core.helpers import (
-    async_get_unmanaged_openhvac_candidates,
-)
 from ...core.hub import OpenHVACFleetHub
 
 _LOGGER = logging.getLogger(__name__)
@@ -81,35 +78,5 @@ def resolve_target_node(
 
 
 def serialize_fleet_payload(hass: HomeAssistant) -> dict[str, Any]:
-    """Serialize all managed OpenHVAC coordinators/nodes and unmanaged candidates into standard DTO."""
-    hub_data = hass.data.get(DOMAIN)
-    if isinstance(hub_data, OpenHVACFleetHub):
-        return hub_data.get_fleet_snapshot()
-
-    coordinators: dict[str, Any] = hub_data if isinstance(hub_data, dict) else {}
-
-    managed_nodes = []
-    for coord in coordinators.values():
-        if hasattr(coord, "to_fleet_node_dict"):
-            managed_nodes.append(coord.to_fleet_node_dict())
-        elif hasattr(coord, "to_dict"):
-            managed_nodes.append(coord.to_dict())
-
-    unmanaged = [
-        {
-            "entry_id": c.entry_id,
-            "title": c.title,
-            "host": c.host,
-            "mac": c.mac,
-            "brand": c.brand,
-            "hw_rev": c.hw_rev,
-        }
-        for c in async_get_unmanaged_openhvac_candidates(hass)
-    ]
-
-    return {
-        "product": "OpenHVAC",
-        "fleet_count": len(managed_nodes),
-        "managed_nodes": managed_nodes,
-        "unmanaged_candidates": unmanaged,
-    }
+    """Serialize all managed nodes and unmanaged candidates into the standard fleet DTO."""
+    return get_hub(hass).get_fleet_snapshot()

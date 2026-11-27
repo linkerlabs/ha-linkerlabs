@@ -62,7 +62,7 @@ async def test_options_flow_init_form(mock_hass, mock_config_entry):
     mock_coord.available_releases = ["1.0.0", "1.0.1"]
 
     runtime_data = MagicMock()
-    runtime_data.coordinator = mock_coord
+    runtime_data.node = mock_coord
     mock_config_entry.runtime_data = runtime_data
 
     flow = LinkerLabsOptionsFlowHandler()
@@ -78,11 +78,11 @@ async def test_options_flow_init_form(mock_hass, mock_config_entry):
 @pytest.mark.asyncio
 async def test_options_flow_save_options(mock_hass, mock_config_entry):
     """Test options flow saves release channel, telemetry mode, token, and repo."""
-    mock_coord = MagicMock()
-    mock_coord.brand = "mitsubishi"
-    mock_coord.installed_version = "1.0.0"
+    mock_node = MagicMock()
+    mock_node.brand = "mitsubishi"
+    mock_node.installed_version = "1.0.0"
     runtime_data = MagicMock()
-    runtime_data.coordinator = mock_coord
+    runtime_data.node = mock_node
     mock_config_entry.runtime_data = runtime_data
 
     flow = LinkerLabsOptionsFlowHandler()
@@ -106,8 +106,8 @@ async def test_options_flow_save_options(mock_hass, mock_config_entry):
     assert result["data"][CONF_TELEMETRY_MODE] == TELEMETRY_MODE_ECO
     assert result["data"][CONF_GITHUB_TOKEN] == "ghp_mocktoken123"
     assert result["data"][CONF_GITHUB_REPO] == "CustomFork/openhvac-firmware"
-    assert mock_coord.target_brand == "daikin"
-    assert mock_coord.target_firmware_version == "v1.0.1"
+    assert mock_node.target_brand == "daikin"
+    assert mock_node.target_firmware_version == "v1.0.1"
 
 
 def test_async_get_options_flow(mock_config_entry):

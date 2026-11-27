@@ -11,8 +11,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntry
 
 from .const import CONF_MAC, DOMAIN
-from .coordinator import OpenHVACCoordinator
-from .core.helpers import async_get_entry_coordinator
+from .core.node import OpenHVACNodeController
+from .core.helpers import async_get_entry_node
 
 TO_REDACT = {
     CONF_PASSWORD,
@@ -28,8 +28,8 @@ async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: ConfigEntry
 ) -> dict[str, Any]:
     """Return diagnostic snapshot for a LinkerLabs config entry."""
-    coordinator: OpenHVACCoordinator | None = async_get_entry_coordinator(hass, entry)
-    if not coordinator:
+    node: OpenHVACNodeController | None = async_get_entry_node(entry)
+    if not node:
         return {}
 
     diag_data: dict[str, Any] = {
@@ -42,30 +42,25 @@ async def async_get_config_entry_diagnostics(
             "options": async_redact_data(dict(entry.options), TO_REDACT),
         },
         "hardware": {
-            "model": coordinator.model,
-            "board_revision": coordinator.board_rev,
-            "active_partition": coordinator.active_slot,
-            "clean_mac": f"**REDACTED**{coordinator.clean_mac[-4:]}" if coordinator.clean_mac else "unknown",
+            "model": node.model,
+            "board_revision": node.board_rev,
+            "active_partition": node.active_slot,
+            "clean_mac": f"**REDACTED**{node.clean_mac[-4:]}" if node.clean_mac else "unknown",
         },
         "firmware": {
-            "installed_version": coordinator.installed_version,
-            "current_brand": coordinator.brand,
-            "target_version": coordinator.target_firmware_version,
-            "target_brand": coordinator.target_brand,
+            "installed_version": node.installed_version,
+            "current_brand": node.brand,
+            "target_version": node.target_firmware_version,
+            "target_brand": node.target_brand,
         },
         "catalog": {
-            "available_releases": coordinator.available_releases,
-            "available_brands": coordinator.available_brands,
-            "last_github_check": (
-                coordinator._last_github_check.isoformat()
-                if getattr(coordinator, "_last_github_check", None)
-                else None
-            ),
+            "available_releases": node.available_releases,
+            "available_brands": node.available_brands,
         },
         "supervisor_state": {
-            "ota_in_progress": coordinator.ota_in_progress,
-            "ota_progress_percentage": coordinator.ota_progress_percentage,
-            "status_message": coordinator.status_message,
+            "ota_in_progress": node.ota_in_progress,
+            "ota_progress_percentage": node.ota_progress_percentage,
+            "status_message": node.status_message,
         },
     }
 

@@ -74,9 +74,16 @@ def async_get_entry_coordinator(hass: HomeAssistant, entry: Any) -> Any | None:
     return getattr(runtime_data, "coordinator", None)
 
 
+def async_get_entry_node(entry: Any) -> Any | None:
+    """Return the entry's node controller from `entry.runtime_data` (None before setup completes)."""
+    runtime_data = getattr(entry, "runtime_data", None)
+    return getattr(runtime_data, "node", None)
+
+
 __all__ = [
     # Coordinator resolution
     "async_get_entry_coordinator",
+    "async_get_entry_node",
     # MAC & brand utilities
     "KNOWN_BRANDS",
     "clean_mac",

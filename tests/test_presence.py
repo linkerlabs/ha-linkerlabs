@@ -13,6 +13,7 @@ from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from custom_components.linkerlabs.const import DOMAIN
 from custom_components.linkerlabs.coordinator import OpenHVACCoordinator
+from custom_components.linkerlabs.core.node import OpenHVACNodeController
 from custom_components.linkerlabs.entity import OpenHVACEntity
 
 
@@ -76,29 +77,30 @@ def mock_adopted_parent(
 
 
 @pytest.mark.asyncio
-async def test_coordinator_handles_state_change_probe(mock_hass, mock_entry):
+async def test_node_handles_state_change_probe(mock_hass, mock_entry):
     """Test that entity state change evaluates adopted entities and updates is_online."""
-    coord = OpenHVACCoordinator(mock_hass, mock_entry)
-    coord.is_online = False
-    coord.async_update_listeners = MagicMock()
+    node = OpenHVACNodeController(mock_hass, mock_entry)
+    node.is_online = False
+    listener = MagicMock()
+    node.async_add_listener(listener)
 
     ent1 = MagicMock(entity_id="climate.living_room_ac", platform="esphome")
 
     with mock_adopted_parent(mock_hass, entities=[ent1]):
         # 1. Active entity -> online
         mock_hass.states = {"climate.living_room_ac": MagicMock(state="cool")}
-        await coord._async_handle_state_change()
-        assert coord.is_online is True
-        coord.async_update_listeners.assert_called_once()
+        await node._async_handle_state_change()
+        assert node.is_online is True
+        listener.assert_called_once()
 
         # 2. Unavailable entity -> offline
         mock_hass.states = {"climate.living_room_ac": MagicMock(state=STATE_UNAVAILABLE)}
-        await coord._async_handle_state_change()
-        assert coord.is_online is False
-        assert coord.async_update_listeners.call_count == 2
+        await node._async_handle_state_change()
+        assert node.is_online is False
+        assert listener.call_count == 2
 
 
-def test_coordinator_evaluates_online_with_active_child_entities(mock_hass, mock_entry):
+def test_node_evaluates_online_with_active_child_entities(mock_hass, mock_entry):
     """Test device is online when at least one adopted ESPHome entity has a valid state."""
     ent1 = MagicMock(entity_id="climate.living_room_ac", platform="esphome")
     ent2 = MagicMock(entity_id="sensor.living_room_wifi", platform="esphome")
@@ -109,13 +111,13 @@ def test_coordinator_evaluates_online_with_active_child_entities(mock_hass, mock
             "sensor.living_room_wifi": MagicMock(state=STATE_UNAVAILABLE),
         }
 
-        coord = OpenHVACCoordinator(mock_hass, mock_entry)
-        coord.node.presence._is_reachable = True
-        coord.node.presence.is_online = True
-        assert coord.evaluate_is_online() is True
+        node = OpenHVACNodeController(mock_hass, mock_entry)
+        node.presence._is_reachable = True
+        node.presence.is_online = True
+        assert node.evaluate_is_online() is True
 
 
-def test_coordinator_evaluates_offline_when_all_child_entities_unavailable(mock_hass, mock_entry):
+def test_node_evaluates_offline_when_all_child_entities_unavailable(mock_hass, mock_entry):
     """Test device transitions to offline when all adopted child entities are unavailable."""
     ent1 = MagicMock(entity_id="climate.living_room_ac", platform="esphome")
     ent2 = MagicMock(entity_id="sensor.living_room_wifi", platform="esphome")
@@ -126,61 +128,61 @@ def test_coordinator_evaluates_offline_when_all_child_entities_unavailable(mock_
             "sensor.living_room_wifi": MagicMock(state=STATE_UNAVAILABLE),
         }
 
-        coord = OpenHVACCoordinator(mock_hass, mock_entry)
-        coord.node.presence._is_reachable = True
-        coord.node.presence.is_online = True
-        assert coord.evaluate_is_online() is False
+        node = OpenHVACNodeController(mock_hass, mock_entry)
+        node.presence._is_reachable = True
+        node.presence.is_online = True
+        assert node.evaluate_is_online() is False
 
 
 @pytest.mark.asyncio
-async def test_coordinator_socket_reachability_probe(mock_hass, mock_entry):
+async def test_node_socket_reachability_probe(mock_hass, mock_entry):
     """Test reachability probe via native telemetry when running without adopted entities."""
-    coord = OpenHVACCoordinator(mock_hass, mock_entry)
+    node = OpenHVACNodeController(mock_hass, mock_entry)
 
     # 1. Simulating successful telemetry response
     with patch.object(
-        coord.node,
+        node,
         "async_request_advanced_telemetry",
         AsyncMock(return_value={"bus_voltage": 12.0}),
     ):
-        reachable = await coord.async_check_reachability(timeout=0.1)
+        reachable = await node.async_check_reachability(timeout=0.1)
         assert reachable is True
-        assert coord.is_online is True
+        assert node.is_online is True
 
     # 2. Simulating timeout / error on telemetry
     with patch.object(
-        coord.node,
+        node,
         "async_request_advanced_telemetry",
         AsyncMock(side_effect=TimeoutError("RPC timeout")),
     ):
-        reachable = await coord.async_check_reachability(timeout=0.1)
+        reachable = await node.async_check_reachability(timeout=0.1)
         assert reachable is False
-        assert coord.is_online is False
+        assert node.is_online is False
 
 
 def test_openhvac_entity_available_reflects_presence(mock_hass, mock_entry):
-    """Test that OpenHVACEntity.available reflects coordinator.is_online."""
-    coord = OpenHVACCoordinator(mock_hass, mock_entry)
+    """Test that OpenHVACEntity.available reflects node.is_online."""
+    node = OpenHVACNodeController(mock_hass, mock_entry)
+    coord = OpenHVACCoordinator(mock_hass, mock_entry, node)
     coord.last_update_success = True
-    coord.data = {"installed_version": "1.0.0"}
 
     entity = OpenHVACEntity(coord, "firmware")
 
-    coord.is_online = True
+    node.is_online = True
     assert entity.available is True
 
-    coord.is_online = False
+    node.is_online = False
     assert entity.available is False
 
 
 @pytest.mark.asyncio
 async def test_flash_rejected_when_offline(mock_hass, mock_entry):
     """Test that flashing is rejected early when device is offline."""
-    coord = OpenHVACCoordinator(mock_hass, mock_entry)
-    coord.evaluate_is_online = MagicMock(return_value=False)
+    node = OpenHVACNodeController(mock_hass, mock_entry)
+    node.evaluate_is_online = MagicMock(return_value=False)
 
     with pytest.raises(UpdateFailed) as exc_info:
-        await coord.async_flash_target_firmware(brand="mitsubishi", version="1.0.0")
+        await node.async_flash_target_firmware(brand="mitsubishi", version="1.0.0")
 
     assert "offline / unreachable" in str(exc_info.value)
 
@@ -527,19 +529,17 @@ def test_hub_get_node_resolves_hostname_and_ip_variants():
 
 
 @pytest.mark.asyncio
-async def test_coordinator_target_selection_persistence(mock_hass, mock_entry):
-    """Test that target brand and version selection updates in-memory on coordinator/node."""
-    from custom_components.linkerlabs.coordinator import OpenHVACCoordinator
-
-    coord = OpenHVACCoordinator(mock_hass, mock_entry)
+async def test_node_target_selection_persistence(mock_hass, mock_entry):
+    """Test that target brand and version selection updates in-memory on the node."""
+    node = OpenHVACNodeController(mock_hass, mock_entry)
 
     # 1. Select Brand
-    coord.target_brand = "daikin"
-    assert coord.target_brand == "daikin"
+    node.target_brand = "daikin"
+    assert node.target_brand == "daikin"
 
     # 2. Select Version
-    coord.target_firmware_version = "v1.2.3"
-    assert coord.target_firmware_version == "v1.2.3"
+    node.target_firmware_version = "v1.2.3"
+    assert node.target_firmware_version == "v1.2.3"
 
 
 @pytest.mark.asyncio

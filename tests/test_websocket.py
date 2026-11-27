@@ -59,7 +59,7 @@ async def test_ws_get_fleet_empty():
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(
-            "custom_components.linkerlabs.websocket.handlers.common.async_get_unmanaged_openhvac_candidates",
+            "custom_components.linkerlabs.core.hub.async_get_unmanaged_openhvac_candidates",
             lambda hass: [],
         )
         ws_get_fleet(mock_hass, mock_connection, msg)
@@ -83,7 +83,7 @@ async def test_ws_get_fleet_with_nodes():
 
     mock_hass = MagicMock()
     mock_coord = MockCoordinator()
-    mock_coord.to_fleet_node_dict = MagicMock(return_value={
+    mock_coord.to_dict = MagicMock(return_value={
         "node_id": "openhvac_974b30",
         "name": "Living Room AC",
         "mac": "a0:a3:b3:97:4b:30",
@@ -99,7 +99,7 @@ async def test_ws_get_fleet_with_nodes():
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(
-            "custom_components.linkerlabs.websocket.handlers.common.async_get_unmanaged_openhvac_candidates",
+            "custom_components.linkerlabs.core.hub.async_get_unmanaged_openhvac_candidates",
             lambda hass: [],
         )
         ws_get_fleet(mock_hass, mock_connection, msg)
@@ -209,7 +209,7 @@ async def test_ws_subscribe_fleet():
 
     mock_hass = MagicMock()
     mock_coord = MockCoordinator()
-    mock_coord.to_fleet_node_dict = MagicMock(return_value={
+    mock_coord.to_dict = MagicMock(return_value={
         "node_id": "openhvac_974b30",
         "name": "Living Room AC",
         "mac": "a0:a3:b3:97:4b:30",
@@ -226,7 +226,7 @@ async def test_ws_subscribe_fleet():
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(
-            "custom_components.linkerlabs.websocket.handlers.common.async_get_unmanaged_openhvac_candidates",
+            "custom_components.linkerlabs.core.hub.async_get_unmanaged_openhvac_candidates",
             lambda hass: [],
         )
         ws_subscribe_fleet(mock_hass, mock_connection, msg)

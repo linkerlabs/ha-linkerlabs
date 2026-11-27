@@ -18,6 +18,7 @@ from .entity import OpenHVACEntity
 
 if TYPE_CHECKING:
     from . import OpenHVACConfigEntry
+    from .core.node import OpenHVACNodeController
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -104,8 +105,8 @@ def resolve_bus_status_extra_attrs(
 class OpenHVACSensorEntityDescription(SensorEntityDescription):
     """Describes OpenHVAC sensor entity."""
 
-    value_fn: Callable[[OpenHVACCoordinator], Any]
-    extra_attrs_fn: Callable[[OpenHVACCoordinator], dict[str, Any]] | None = None
+    value_fn: Callable[[OpenHVACNodeController], Any]
+    extra_attrs_fn: Callable[[OpenHVACNodeController], dict[str, Any]] | None = None
 
 
 SENSOR_DESCRIPTIONS: tuple[OpenHVACSensorEntityDescription, ...] = (
@@ -113,27 +114,27 @@ SENSOR_DESCRIPTIONS: tuple[OpenHVACSensorEntityDescription, ...] = (
         key="active_partition",
         name="Active Partition",
         entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda coord: coord.active_slot,
-        extra_attrs_fn=lambda coord: {
+        value_fn=lambda node: node.active_slot,
+        extra_attrs_fn=lambda node: {
             "factory_partition": "0xf000 (factory_cal protected)",
-            "alternate_partition": "ota_1" if coord.active_slot == "ota_0" else "ota_0",
+            "alternate_partition": "ota_1" if node.active_slot == "ota_0" else "ota_0",
         },
     ),
     OpenHVACSensorEntityDescription(
         key="firmware_brand",
         name="Active Engine",
         entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda coord: coord.brand.title(),
+        value_fn=lambda node: node.brand.title(),
     ),
     OpenHVACSensorEntityDescription(
         key="bus_status",
         name="HVAC Bus Status",
         entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda coord: resolve_bus_status_display(
-            coord.advanced_telemetry.get("bus_status")
+        value_fn=lambda node: resolve_bus_status_display(
+            node.advanced_telemetry.get("bus_status")
         ),
-        extra_attrs_fn=lambda coord: resolve_bus_status_extra_attrs(
-            coord.advanced_telemetry
+        extra_attrs_fn=lambda node: resolve_bus_status_extra_attrs(
+            node.advanced_telemetry
         ),
     ),
 )
@@ -173,11 +174,11 @@ class OpenHVACSensorEntity(OpenHVACEntity, SensorEntity):
     @property
     def native_value(self) -> Any:
         """Return native sensor value via descriptor."""
-        return self.entity_description.value_fn(self.coordinator)
+        return self.entity_description.value_fn(self.node)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
         """Return extra state attributes if configured."""
         if self.entity_description.extra_attrs_fn:
-            return self.entity_description.extra_attrs_fn(self.coordinator)
+            return self.entity_description.extra_attrs_fn(self.node)
         return None

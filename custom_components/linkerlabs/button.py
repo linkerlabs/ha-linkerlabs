@@ -23,6 +23,7 @@ from .entity import OpenHVACEntity
 
 if TYPE_CHECKING:
     from . import OpenHVACConfigEntry
+    from .core.node import OpenHVACNodeController
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -31,7 +32,7 @@ _LOGGER = logging.getLogger(__name__)
 class OpenHVACButtonEntityDescription(ButtonEntityDescription):
     """Describes OpenHVAC button entity."""
 
-    press_fn: Callable[[OpenHVACCoordinator], Coroutine[Any, Any, None]]
+    press_fn: Callable[[OpenHVACNodeController], Coroutine[Any, Any, None]]
 
 
 BUTTON_DESCRIPTIONS: tuple[OpenHVACButtonEntityDescription, ...] = (
@@ -40,14 +41,14 @@ BUTTON_DESCRIPTIONS: tuple[OpenHVACButtonEntityDescription, ...] = (
         name="Restart Controller",
         device_class=ButtonDeviceClass.RESTART,
         entity_category=EntityCategory.CONFIG,
-        press_fn=lambda coord: coord.async_restart(),
+        press_fn=lambda node: node.async_restart(),
     ),
     OpenHVACButtonEntityDescription(
         key="check_updates",
         name="Check Firmware Updates",
         device_class=ButtonDeviceClass.UPDATE,
         entity_category=EntityCategory.DIAGNOSTIC,
-        press_fn=lambda coord: coord.async_refresh_releases(force_refresh=True),
+        press_fn=lambda node: node.async_refresh_releases(force_refresh=True),
     ),
 )
 
@@ -85,4 +86,4 @@ class OpenHVACButtonEntity(OpenHVACEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         """Execute press function via descriptor."""
-        await self.entity_description.press_fn(self.coordinator)
+        await self.entity_description.press_fn(self.node)

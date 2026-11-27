@@ -258,7 +258,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenHVACConfigEntry) -> 
     except Exception:  # noqa: BLE001 - keep the node registered so the panel can still show and recover it
         _LOGGER.exception("Node setup failed for %s; continuing with a degraded node", node.clean_mac)
 
-    coordinator = OpenHVACCoordinator(hass, entry, node=node, hub=hub)
+    coordinator = OpenHVACCoordinator(hass, entry, node)
 
     # HA Core Bronze Standard: Store in entry.runtime_data
     entry.runtime_data = OpenHVACRuntimeData(node=node, coordinator=coordinator)

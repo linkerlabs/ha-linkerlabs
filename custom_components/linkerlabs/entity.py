@@ -25,7 +25,8 @@ class OpenHVACEntity(CoordinatorEntity[OpenHVACCoordinator]):
         super().__init__(coordinator)
         self.coordinator = coordinator
         self._entity_key = entity_key
-        self._attr_unique_id = f"openhvac_{coordinator.clean_mac}_{entity_key}"
+        self.node = coordinator.node
+        self._attr_unique_id = f"openhvac_{self.node.clean_mac}_{entity_key}"
 
         # ==============================================================================
         # ARCHITECTURAL DECISION — DO NOT REMOVE OR REFACTOR (COMPANION OVERLAY PATTERN)
@@ -49,14 +50,14 @@ class OpenHVACEntity(CoordinatorEntity[OpenHVACCoordinator]):
         # 3. All LinkerLabs firmware & maintenance entities appear directly on the thermostat card.
         # 4. Zero post-hoc registry surgery: Home Assistant Core natively binds the entity at setup.
         # ==============================================================================
-        parent = async_get_parent_device(coordinator.hass, coordinator.mac)
+        parent = async_get_parent_device(self.node.hass, self.node.mac)
         if parent:
             self._attr_device_info = None
             self.device_entry = parent
         else:
-            self._attr_device_info = coordinator.device_info
+            self._attr_device_info = self.node.device_info
 
     @property
     def available(self) -> bool:
         """Return True if physical device is online and coordinator update succeeded."""
-        return self.coordinator.is_online and super().available
+        return self.node.is_online and super().available

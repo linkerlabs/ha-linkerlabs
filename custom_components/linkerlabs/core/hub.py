@@ -303,12 +303,7 @@ class OpenHVACFleetHub:
 
     def get_fleet_snapshot(self) -> dict[str, Any]:
         """Serialize all managed nodes and unmanaged candidates into standard DTO."""
-        managed_nodes = []
-        for node in self._nodes.values():
-            if hasattr(node, "to_dict"):
-                managed_nodes.append(node.to_dict())
-            elif hasattr(node, "to_fleet_node_dict"):
-                managed_nodes.append(node.to_fleet_node_dict())
+        managed_nodes = [node.to_dict() for node in self._nodes.values()]
 
         unmanaged = [
             {
@@ -363,10 +358,7 @@ class OpenHVACFleetHub:
         self._nodes[entry_id] = node
         _LOGGER.info("FleetHub: registered node %s (%s)", getattr(node, "mac", "unknown"), entry_id)
 
-        node_dict = node.to_dict() if hasattr(node, "to_dict") else (
-            node.to_fleet_node_dict() if hasattr(node, "to_fleet_node_dict") else {}
-        )
-        self.async_dispatch("node_registered", {"node": node_dict})
+        self.async_dispatch("node_registered", {"node": node.to_dict()})
         self.async_dispatch("candidates_updated", {"candidates": self.get_unmanaged_candidates()})
 
     async def async_save_node_metadata(

@@ -585,8 +585,6 @@ class OpenHVACNodeController:
         """Serialize this node into a structured representation for WebSocket consumers."""
         return serialize_fleet_node(self)
 
-    to_fleet_node_dict = to_dict
-
     async def async_setup(self) -> None:
         """Initial setup: attach presence tracking, start adaptive poller, and offload releases/probe."""
         self.async_setup_state_tracking()

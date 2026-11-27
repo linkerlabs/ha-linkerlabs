@@ -72,6 +72,7 @@ async def ws_subscribe_terminal(
             mac=getattr(node, "mac", None),
         )
     except Exception as err:
+        _LOGGER.warning("WebSocket command %s failed: %s", msg.get("type"), err, exc_info=True)
         connection.send_error(
             msg_id,
             "connection_failed",
@@ -114,6 +115,7 @@ async def ws_send_terminal(
         await hub.terminal_manager.async_send(entry_id, data)
         connection.send_result(msg["id"], {"success": True})
     except Exception as err:
+        _LOGGER.warning("WebSocket command %s failed: %s", msg.get("type"), err, exc_info=True)
         connection.send_error(
             msg["id"],
             "send_failed",
@@ -145,6 +147,7 @@ async def ws_request_diagnostics(
         data = await node.async_request_advanced_telemetry(subpath=subpath, timeout=timeout, force=True)
         connection.send_result(msg["id"], {"diagnostics": data, "subpath": subpath})
     except Exception as err:
+        _LOGGER.warning("WebSocket command %s failed: %s", msg.get("type"), err, exc_info=True)
         connection.send_error(
             msg["id"],
             "telemetry_failed",
@@ -177,6 +180,7 @@ async def ws_set_verbose_debug(
             {"success": success, "is_verbose_debug": node.is_verbose_debug},
         )
     except Exception as err:
+        _LOGGER.warning("WebSocket command %s failed: %s", msg.get("type"), err, exc_info=True)
         connection.send_error(
             msg["id"],
             "set_verbose_debug_failed",

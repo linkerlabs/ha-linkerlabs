@@ -452,8 +452,8 @@ class OpenHVACOTAClient:
             try:
                 self._writer.close()
                 await self._writer.wait_closed()
-            except Exception:
-                pass
+            except Exception as err:  # noqa: BLE001 - closing an already-broken socket
+                _LOGGER.debug("Error while closing OTA socket: %s", err)
             finally:
                 self._writer = None
                 self._reader = None

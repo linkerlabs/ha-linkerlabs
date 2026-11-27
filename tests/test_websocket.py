@@ -40,12 +40,19 @@ from custom_components.linkerlabs.websocket.handlers.terminal import (
     ws_subscribe_terminal,
 )
 
+def _hub_with(hass, nodes: dict) -> OpenHVACFleetHub:
+    """A real FleetHub pre-populated with `nodes` (keyed by config-entry id)."""
+    hub = OpenHVACFleetHub(hass)
+    hub._nodes.update(nodes)
+    return hub
+
+
 
 @pytest.mark.asyncio
 async def test_ws_get_fleet_empty():
     """Test getting fleet when no nodes are registered."""
     mock_hass = MagicMock()
-    mock_hass.data = {DOMAIN: {}}
+    mock_hass.data = {DOMAIN: _hub_with(mock_hass, {})}
     mock_connection = MagicMock()
 
     msg = {"id": 1, "type": "linkerlabs/fleet/get_devices"}
@@ -85,7 +92,7 @@ async def test_ws_get_fleet_with_nodes():
         "active_slot": "ota_0",
     })
 
-    mock_hass.data = {DOMAIN: {"entry_1": mock_coord}}
+    mock_hass.data = {DOMAIN: _hub_with(mock_hass, {"entry_1": mock_coord})}
     mock_connection = MagicMock()
 
     msg = {"id": 2, "type": "linkerlabs/fleet/get_devices"}
@@ -112,7 +119,7 @@ async def test_ws_flash_node_success():
     mock_coord.mac = "a0:a3:b3:97:4b:30"
     mock_coord.async_flash_target_firmware = AsyncMock()
 
-    mock_hass.data = {DOMAIN: {"entry_123": mock_coord}}
+    mock_hass.data = {DOMAIN: _hub_with(mock_hass, {"entry_123": mock_coord})}
     mock_connection = MagicMock()
 
     msg = {
@@ -138,7 +145,7 @@ async def test_ws_flash_node_success():
 async def test_ws_flash_node_not_found():
     """Test flash command for non-existent node."""
     mock_hass = MagicMock()
-    mock_hass.data = {DOMAIN: {}}
+    mock_hass.data = {DOMAIN: _hub_with(mock_hass, {})}
     mock_connection = MagicMock()
 
     msg = {
@@ -162,7 +169,7 @@ async def test_ws_flash_manual_success():
     mock_coord.mac = "a0:a3:b3:97:4b:30"
     mock_coord.async_flash_manual_binary = AsyncMock()
 
-    mock_hass.data = {DOMAIN: {"entry_123": mock_coord}}
+    mock_hass.data = {DOMAIN: _hub_with(mock_hass, {"entry_123": mock_coord})}
     mock_connection = MagicMock()
 
     msg = {
@@ -211,7 +218,7 @@ async def test_ws_subscribe_fleet():
         "active_slot": "ota_0",
     })
 
-    mock_hass.data = {DOMAIN: {"entry_1": mock_coord}}
+    mock_hass.data = {DOMAIN: _hub_with(mock_hass, {"entry_1": mock_coord})}
     mock_connection = MagicMock()
     mock_connection.subscriptions = {}
 
@@ -266,7 +273,7 @@ async def test_ws_probe_node_success():
 
     mock_hass = MagicMock()
     mock_coord = MockCoordinator()
-    mock_hass.data = {DOMAIN: {"entry_1": mock_coord}}
+    mock_hass.data = {DOMAIN: _hub_with(mock_hass, {"entry_1": mock_coord})}
     mock_connection = MagicMock()
 
     msg = {"id": 11, "type": "linkerlabs/fleet/probe_node", "entry_id": "entry_1"}
@@ -313,7 +320,7 @@ async def test_ws_terminal_commands_flow():
     mock_node = MagicMock()
     mock_node.entry_id = "node_123"
     mock_node.host = "192.168.3.100"
-    hub["node_123"] = mock_node
+    hub._nodes["node_123"] = mock_node
 
     # Mock terminal manager methods
     unsub_called = False

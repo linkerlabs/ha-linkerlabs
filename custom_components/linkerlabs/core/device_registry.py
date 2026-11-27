@@ -225,8 +225,8 @@ def async_canonicalize_openhvac_device_name(
                 if inferred:
                     brand = inferred
                     break
-        except Exception:
-            pass
+        except Exception as err:  # noqa: BLE001 - brand inference is a best-effort hint
+            _LOGGER.debug("Brand inference from parent entities failed: %s", err)
 
     clean_name = format_openhvac_device_name(brand)
     dev_reg = dr.async_get(hass)

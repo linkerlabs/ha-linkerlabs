@@ -509,7 +509,7 @@ def test_hub_get_node_resolves_hostname_and_ip_variants():
     node.host = "192.168.3.33"
     node.entry_id = "entry_123"
 
-    hub["entry_123"] = node
+    hub._nodes["entry_123"] = node
 
     # By entry_id
     assert hub.get_node("entry_123") is node

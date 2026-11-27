@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant
 
-from .handlers.candidates import ws_adopt_device, ws_adopt_node
+from .handlers.candidates import ws_adopt_node
 from .handlers.firmware import (
     ws_acknowledge_rollback,
     ws_batch_flash,
@@ -68,7 +68,6 @@ ALL_WS_COMMANDS: Sequence[Any] = (
     ws_use_default_recipe,
     # Unmanaged candidates
     ws_adopt_node,
-    ws_adopt_device,
     # Real-time DiagStream terminal & diagnostics
     ws_subscribe_terminal,
     ws_send_terminal,

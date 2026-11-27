@@ -5,14 +5,13 @@ from __future__ import annotations
 from collections.abc import Coroutine
 from dataclasses import dataclass
 import logging
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 
 from homeassistant.components.button import (
     ButtonDeviceClass,
     ButtonEntity,
     ButtonEntityDescription,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -21,6 +20,9 @@ from .const import DOMAIN
 from .core.helpers import async_get_entry_coordinator
 from .coordinator import OpenHVACCoordinator
 from .entity import OpenHVACEntity
+
+if TYPE_CHECKING:
+    from . import OpenHVACConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -52,7 +54,7 @@ BUTTON_DESCRIPTIONS: tuple[OpenHVACButtonEntityDescription, ...] = (
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: OpenHVACConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up OpenHVAC Button entities via entity descriptions."""
@@ -85,7 +87,5 @@ class OpenHVACButtonEntity(OpenHVACEntity, ButtonEntity):
         """Execute press function via descriptor."""
         await self.entity_description.press_fn(self.coordinator)
 
-
-# Backward-compatibility aliases
 OpenHVACRestartButton = OpenHVACButtonEntity
 OpenHVACCheckUpdatesButton = OpenHVACButtonEntity

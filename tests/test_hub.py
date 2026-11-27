@@ -73,8 +73,8 @@ async def test_fleet_hub_node_registration_lifecycle(mock_hass):
         )
         await hub.async_register_node(mock_node)
 
-    assert "entry_abc" in hub
-    assert hub["entry_abc"] == mock_node
+    assert "entry_abc" in hub.nodes
+    assert hub.nodes["entry_abc"] == mock_node
     assert hub.get_node("entry_abc") == mock_node
     assert hub.get_node("openhvac_a0a3b3974b30") == mock_node
     assert hub.get_node("a0:a3:b3:97:4b:30") == mock_node
@@ -89,7 +89,7 @@ async def test_fleet_hub_node_registration_lifecycle(mock_hass):
 
     # Unregister
     await hub.async_unregister_node("entry_abc")
-    assert "entry_abc" not in hub
+    assert "entry_abc" not in hub.nodes
     mock_node.async_teardown.assert_called_once()
     assert any(et == "node_unregistered" for et, _ in received_events)
 
@@ -109,8 +109,8 @@ async def test_fleet_hub_probe_nodes(mock_hass):
     node2.clean_mac = "445566"
     node2.async_check_reachability = AsyncMock(return_value=False)
 
-    hub["entry_1"] = node1
-    hub["entry_2"] = node2
+    hub._nodes["entry_1"] = node1
+    hub._nodes["entry_2"] = node2
 
     results = await hub.async_probe_nodes()
     assert len(results) == 2
@@ -140,7 +140,7 @@ async def test_fleet_hub_probe_nodes_concurrency_bulkhead(mock_hass):
         node.entry_id = f"entry_{i}"
         node.clean_mac = f"mac_{i}"
         node.async_check_reachability = AsyncMock(side_effect=_mock_probe)
-        hub[f"entry_{i}"] = node
+        hub._nodes[f"entry_{i}"] = node
 
     results = await hub.async_probe_nodes()
     assert len(results) == 8
@@ -174,8 +174,8 @@ async def test_fleet_hub_summary_and_batch_flash(mock_hass):
     node2.brand = "daikin"
     node2.async_flash_target_firmware = AsyncMock(return_value=True)
 
-    hub["node_1"] = node1
-    hub["node_2"] = node2
+    hub._nodes["node_1"] = node1
+    hub._nodes["node_2"] = node2
 
     summary = hub.get_fleet_summary()
     assert summary["total_nodes"] == 2
@@ -211,7 +211,7 @@ async def test_fleet_hub_focused_node_id_property(mock_hass):
     hub = OpenHVACFleetHub(mock_hass)
     node1 = MagicMock()
     node1.telemetry.trigger_wake = MagicMock()
-    hub["node_1"] = node1
+    hub._nodes["node_1"] = node1
 
     assert hub.focused_node_id is None
     hub.focused_node_id = "node_1"
@@ -263,7 +263,7 @@ async def test_config_flow_discovery_signals_running_node(mock_hass):
     mock_node = MagicMock()
     mock_node.presence.signal = MagicMock()
     mock_node.clean_mac = "a0a3b3974b30"
-    hub["entry_1"] = mock_node
+    hub._nodes["entry_1"] = mock_node
     mock_hass.data = {DOMAIN: hub}
 
     discovery_info = MagicMock()

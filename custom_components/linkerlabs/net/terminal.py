@@ -279,8 +279,8 @@ class OpenHVACTerminalSession:
             try:
                 self.writer.close()
                 await self.writer.wait_closed()
-            except Exception:
-                pass
+            except Exception as err:  # noqa: BLE001 - closing an already-broken socket
+                _LOGGER.debug("Error while closing terminal socket: %s", err)
             self.writer = None
 
         self.reader = None

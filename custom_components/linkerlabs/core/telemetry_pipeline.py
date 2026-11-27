@@ -71,7 +71,7 @@ def extract_telemetry_error(data: Any) -> tuple[str | None, str | None]:
             payload = json.loads(data["data"])
             if isinstance(payload, dict) and "error" in payload:
                 return (str(payload["error"]), payload.get("requested"))
-        except Exception:
+        except (ValueError, TypeError, KeyError):
             return (None, None)
 
     if "error" in data:

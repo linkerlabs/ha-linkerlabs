@@ -85,7 +85,8 @@ class NodePresenceManager:
                         subpath=TelemetrySubpath.SYSTEM, timeout=timeout, force=True, caller_is_probe=True
                     )
                     return bool(res and not res.get("_cached"))
-                except Exception:
+                except Exception as err:  # noqa: BLE001 - a failed probe means "not reachable"
+                    _LOGGER.debug("Presence probe failed: %s", err)
                     return False
 
             self._probe_fn = _adapted_probe
@@ -423,8 +424,8 @@ class NodePresenceManager:
                     self._consecutive_timeouts = 0
                     self._transition_to(PresenceState.ONLINE)
                     return True
-            except Exception:
-                pass
+            except Exception as err:  # noqa: BLE001 - the watchdog retries on its next tick
+                _LOGGER.debug("Reachability check failed: %s", err)
 
         self._is_reachable = False
         self._transition_to(PresenceState.OFFLINE)

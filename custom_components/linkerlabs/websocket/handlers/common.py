@@ -7,6 +7,7 @@ from typing import Any
 
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 
 from ...const import (
     DOMAIN,
@@ -31,7 +32,6 @@ WS_TYPE_ACKNOWLEDGE_ROLLBACK = f"{DOMAIN}/node/acknowledge_rollback"
 WS_TYPE_CANCEL_FLASH = f"{DOMAIN}/fleet/cancel_flash"
 WS_TYPE_GET_RELEASE_NOTES = f"{DOMAIN}/fleet/get_release_notes"
 WS_TYPE_ADOPT_NODE = f"{DOMAIN}/fleet/adopt_node"
-WS_TYPE_ADOPT_DEVICE = f"{DOMAIN}/fleet/adopt_device"
 WS_TYPE_BATCH_FLASH = f"{DOMAIN}/fleet/batch_flash"
 WS_TYPE_TERMINAL_SUBSCRIBE = f"{DOMAIN}/terminal/subscribe"
 WS_TYPE_TERMINAL_SEND = f"{DOMAIN}/terminal/send"
@@ -48,14 +48,9 @@ WS_TYPE_SET_NODE_CHANNEL = f"{DOMAIN}/fleet/set_node_channel"
 def get_hub(hass: HomeAssistant) -> OpenHVACFleetHub:
     """Resolve the FleetHub singleton from hass.data."""
     hub = hass.data.get(DOMAIN)
-    if isinstance(hub, OpenHVACFleetHub):
-        return hub
-
-    compat_hub = OpenHVACFleetHub(hass)
-    if isinstance(hub, dict):
-        compat_hub.update(hub)
-    hass.data[DOMAIN] = compat_hub
-    return compat_hub
+    if not isinstance(hub, OpenHVACFleetHub):
+        raise HomeAssistantError("LinkerLabs is not set up")
+    return hub
 
 
 def resolve_target_node(

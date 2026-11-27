@@ -906,8 +906,8 @@ class OpenHVACNodeController:
             )
             if telemetry and not telemetry.get("_cached"):
                 return True
-        except Exception:
-            pass
+        except Exception as err:  # noqa: BLE001 - a failed probe means "not reachable"
+            _LOGGER.debug("Reachability probe failed for %s: %s", self.clean_mac, err)
         return False
 
     @callback

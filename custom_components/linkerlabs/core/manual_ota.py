@@ -144,8 +144,8 @@ def validate_esp32_binary(data: bytes, filename: str | None = None) -> dict[str,
                 brand = brand_str
             if ver_str:
                 version = ver_str
-        except Exception:
-            pass
+        except Exception as err:  # noqa: BLE001 - an unreadable descriptor just means "no metadata"
+            _LOGGER.debug("Could not read the firmware descriptor: %s", err)
 
     # 6. Cryptographic Hashes
     file_sha256 = hashlib.sha256(data).hexdigest()

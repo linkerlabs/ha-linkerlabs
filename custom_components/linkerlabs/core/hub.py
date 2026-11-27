@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable, Iterator, MutableMapping
+from collections.abc import Callable, Mapping
+from types import MappingProxyType
 import logging
 from typing import Any
 
@@ -37,11 +38,11 @@ STORAGE_KEY = STORAGE_METADATA_KEY
 STORAGE_VERSION = STORAGE_METADATA_VERSION
 
 
-class OpenHVACFleetHub(MutableMapping[str, Any]):
+class OpenHVACFleetHub:
     """Singleton domain manager for LinkerLabs OpenHVAC fleet state and WebSockets.
     
-    Implements MutableMapping to maintain 100% backward compatibility with
-    code and tests that treat hass.data[DOMAIN] as a dict of nodes/coordinators.
+    Nodes are keyed by config-entry id; read them through `nodes` / `get_node()` and change
+    them through `async_register_node()` / `async_unregister_node()`.
     """
 
     def __init__(self, hass: HomeAssistant) -> None:
@@ -59,21 +60,10 @@ class OpenHVACFleetHub(MutableMapping[str, Any]):
         self._sub_counter: int = 0
         self._unsub_listeners: list[Callable[[], None]] = []
 
-    # MutableMapping interface for dict backward compatibility
-    def __getitem__(self, key: str) -> Any:
-        return self._nodes[key]
-
-    def __setitem__(self, key: str, value: Any) -> None:
-        self._nodes[key] = value
-
-    def __delitem__(self, key: str) -> None:
-        del self._nodes[key]
-
-    def __iter__(self) -> Iterator[str]:
-        return iter(self._nodes)
-
-    def __len__(self) -> int:
-        return len(self._nodes)
+    @property
+    def nodes(self) -> Mapping[str, Any]:
+        """Read-only view of the registered nodes, keyed by config-entry id."""
+        return MappingProxyType(self._nodes)
 
     def get_node(self, node_id_or_entry_id: str) -> Any | None:
         """Find a node controller by either entry_id, clean MAC, node_id, hostname, or IP."""

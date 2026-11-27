@@ -10,7 +10,6 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant
 
 from .common import (
-    WS_TYPE_ADOPT_DEVICE,
     WS_TYPE_ADOPT_NODE,
     get_hub,
 )
@@ -53,20 +52,3 @@ async def ws_adopt_node(
             f"Candidate {candidate_id} not found",
         )
 
-
-@websocket_api.websocket_command({
-    vol.Required("type"): WS_TYPE_ADOPT_DEVICE,
-    vol.Optional("candidate_id"): str,
-    vol.Optional("entry_id"): str,
-    vol.Optional("mac"): str,
-    vol.Optional("host"): str,
-})
-@websocket_api.require_admin
-@websocket_api.async_response
-async def ws_adopt_device(
-    hass: HomeAssistant,
-    connection: websocket_api.ActiveConnection,
-    msg: dict[str, Any],
-) -> None:
-    """Compatibility alias for ws_adopt_node."""
-    await ws_adopt_node(hass, connection, msg)

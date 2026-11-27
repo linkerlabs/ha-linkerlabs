@@ -85,6 +85,7 @@ async def ws_flash_node(
             },
         )
     except Exception as err:
+        _LOGGER.warning("WebSocket command %s failed: %s", msg.get("type"), err, exc_info=True)
         connection.send_error(msg["id"], "flash_failed", str(err))
 
 
@@ -139,6 +140,7 @@ async def ws_flash_manual(
             },
         )
     except Exception as err:
+        _LOGGER.warning("WebSocket command %s failed: %s", msg.get("type"), err, exc_info=True)
         connection.send_error(msg["id"], "flash_failed", str(err))
 
 
@@ -307,6 +309,7 @@ async def ws_set_node_channel(
     try:
         await hub.async_set_node_channel(node, msg["channel"])
     except Exception as err:  # noqa: BLE001
+        _LOGGER.warning("WebSocket command %s failed: %s", msg.get("type"), err, exc_info=True)
         connection.send_error(msg["id"], "set_channel_failed", str(err))
         return
     connection.send_result(

@@ -8,12 +8,14 @@ import logging
 from pathlib import Path
 from typing import Any
 
+import voluptuous as vol
+
 from homeassistant import config_entries
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import HomeAssistant, ServiceCall
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import (
     config_validation as cv,
     device_registry as dr,
@@ -139,6 +141,55 @@ async def async_register_panel(hass: HomeAssistant) -> None:
             _LOGGER.warning("Could not register OpenHVAC sidebar panel: %s", err)
 
 
+FLASH_FIRMWARE_SCHEMA = vol.Schema(
+    {
+        # `target:` in services.yaml makes HA hand these over as lists; accept a single id too.
+        vol.Optional("entity_id"): cv.entity_ids,
+        vol.Optional("device_id"): vol.All(cv.ensure_list, [cv.string]),
+        vol.Optional("target_brand"): cv.string,
+        vol.Optional("target_version"): cv.string,
+    }
+)
+
+
+def _resolve_flash_target(
+    hass: HomeAssistant, hub: OpenHVACFleetHub, data: dict[str, Any]
+) -> OpenHVACNodeController | None:
+    """Find the node a flash_firmware call refers to (entity first, then device, then the only node)."""
+    entity_registry = er.async_get(hass)
+    for entity_id in data.get("entity_id", []):
+        entity_entry = entity_registry.async_get(entity_id)
+        if entity_entry and entity_entry.config_entry_id:
+            node = hub.get_node(entity_entry.config_entry_id)
+            if node:
+                return node
+
+    device_registry = dr.async_get(hass)
+    for device_id in data.get("device_id", []):
+        device_entry = device_registry.async_get(device_id)
+        if device_entry:
+            for entry_id in device_entry.config_entries:
+                node = hub.get_node(entry_id)
+                if node:
+                    return node
+
+    if len(hub.nodes) == 1:
+        return next(iter(hub.nodes.values()))
+    return None
+
+
+async def _async_flash_firmware(hass: HomeAssistant, hub: OpenHVACFleetHub, call: ServiceCall) -> None:
+    """Handle the `linkerlabs.flash_firmware` service call."""
+    node = _resolve_flash_target(hass, hub, call.data)
+    if node is None:
+        raise ServiceValidationError("Could not resolve an active LinkerLabs node for flash_firmware")
+
+    brand = call.data.get("target_brand")
+    version = call.data.get("target_version")
+    _LOGGER.info("Service flash_firmware invoked for node %s: brand=%s, version=%s", node.mac, brand, version)
+    await node.async_flash_target_firmware(brand=brand, version=version)
+
+
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """Set up the LinkerLabs integration, register static assets, and register services."""
     # 1. Initialize the FleetHub domain singleton
@@ -178,55 +229,14 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
     # 5. Register the universal flash_firmware service
     async def _async_handle_flash_firmware(call: ServiceCall) -> None:
-        """Handle the flash_firmware service call."""
-        entity_id: str | None = call.data.get("entity_id")
-        device_id: str | None = call.data.get("device_id")
-        target_brand: str | None = call.data.get("target_brand")
-        target_version: str | None = call.data.get("target_version")
-
-        target_node = None
-        if entity_id:
-            registry = er.async_get(hass)
-            entity_entry = registry.async_get(entity_id)
-            if entity_entry and entity_entry.config_entry_id:
-                target_node = hub.get_node(entity_entry.config_entry_id)
-        elif device_id:
-            dev_reg = dr.async_get(hass)
-            dev_entry = dev_reg.async_get(device_id)
-            if dev_entry:
-                entry_ids: set[str] = set()
-                cfg_id = getattr(dev_entry, "config_entry_id", None)
-                if isinstance(cfg_id, str):
-                    entry_ids.add(cfg_id)
-                cfgs = getattr(dev_entry, "config_entries", None)
-                if isinstance(cfgs, (set, list, tuple)):
-                    entry_ids.update(x for x in cfgs if isinstance(x, str))
-                for eid in entry_ids:
-                    target_node = hub.get_node(eid)
-                    if target_node:
-                        break
-
-        if not target_node and len(hub.nodes) == 1:
-            target_node = next(iter(hub.nodes.values()))
-
-        if not target_node:
-            raise HomeAssistantError("Could not resolve an active LinkerLabs node for flash_firmware")
-
-        _LOGGER.info(
-            "Service flash_firmware invoked for node %s: brand=%s, version=%s",
-            target_node.mac,
-            target_brand,
-            target_version,
-        )
-        await target_node.async_flash_target_firmware(
-            brand=target_brand, version=target_version
-        )
+        await _async_flash_firmware(hass, hub, call)
 
     if not hass.services.has_service(DOMAIN, SERVICE_FLASH_FIRMWARE):
         hass.services.async_register(
             DOMAIN,
             SERVICE_FLASH_FIRMWARE,
             _async_handle_flash_firmware,
+            schema=FLASH_FIRMWARE_SCHEMA,
         )
 
     # 6. Companion Watcher: Auto-discover adopted ESPHome OpenHVAC devices via Device Registry
@@ -235,7 +245,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     return True
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: OpenHVACConfigEntry) -> bool:
     """Set up LinkerLabs from a config entry."""
     hub: OpenHVACFleetHub = hass.data[DOMAIN]
     node = OpenHVACNodeController(hass, entry, hub=hub)
@@ -245,8 +255,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     try:
         await node.async_setup()
-    except Exception as err:
-        _LOGGER.warning("Non-fatal error during node setup for %s: %s", getattr(node, "clean_mac", entry.entry_id), err)
+    except Exception:  # noqa: BLE001 - keep the node registered so the panel can still show and recover it
+        _LOGGER.exception("Node setup failed for %s; continuing with a degraded node", node.clean_mac)
 
     coordinator = OpenHVACCoordinator(hass, entry, node=node, hub=hub)
 
@@ -318,7 +328,7 @@ async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     await hass.config_entries.async_reload(entry.entry_id)
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: OpenHVACConfigEntry) -> bool:
     """Unload a LinkerLabs config entry."""
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:

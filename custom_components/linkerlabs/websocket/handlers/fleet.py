@@ -60,10 +60,10 @@ def ws_subscribe_fleet(
     unsub_hub = hub.async_subscribe(_send_fleet_event)
 
     unsubs_coord: list[Any] = []
-    for coord in list(hub.values()):
+    for coord in list(hub.nodes.values()):
         if hasattr(coord, "async_add_listener"):
             @callback
-            def _send_compat_update() -> None:
+            def _send_fleet_update() -> None:
                 payload = serialize_fleet_payload(hass)
                 connection.send_event(
                     msg_id,
@@ -73,7 +73,7 @@ def ws_subscribe_fleet(
                         "data": payload,
                     },
                 )
-            unsubs_coord.append(coord.async_add_listener(_send_compat_update))
+            unsubs_coord.append(coord.async_add_listener(_send_fleet_update))
 
     @callback
     def _unsubscribe() -> None:
@@ -178,6 +178,7 @@ async def ws_save_metadata(
         result = await hub.async_save_node_metadata(node.clean_mac, updates)
         connection.send_result(msg["id"], {"success": True, "metadata": result})
     except Exception as err:
+        _LOGGER.warning("WebSocket command %s failed: %s", msg.get("type"), err, exc_info=True)
         connection.send_error(
             msg["id"],
             "save_metadata_failed",

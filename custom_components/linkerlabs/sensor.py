@@ -4,10 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import logging
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 
 from homeassistant.components.sensor import SensorEntity, SensorEntityDescription
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -16,6 +15,9 @@ from .const import DOMAIN
 from .core.helpers import async_get_entry_coordinator
 from .coordinator import OpenHVACCoordinator
 from .entity import OpenHVACEntity
+
+if TYPE_CHECKING:
+    from . import OpenHVACConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -139,7 +141,7 @@ SENSOR_DESCRIPTIONS: tuple[OpenHVACSensorEntityDescription, ...] = (
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: OpenHVACConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up OpenHVAC Sensor entities via entity descriptions."""

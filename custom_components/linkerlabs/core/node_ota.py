@@ -542,18 +542,14 @@ class NodeOtaManager:
 
     def _reset_bus_link(self) -> None:
         """Drop the pre-flash bus verdict so the post-flash AC check can't pass on stale data."""
-        telemetry = self.node.telemetry
-        if telemetry.advanced_telemetry:
-            telemetry.advanced_telemetry.pop("bus_status", None)
-            telemetry.advanced_telemetry.pop("cable_disconnected", None)
-        telemetry.cable_disconnected = False
+        self.node.telemetry.reset_bus_link()
 
     async def _async_await_ac_response(self) -> bool:
         """Wait for the freshly flashed protocol engine to report a working HVAC bus."""
         total = int(AC_RESPONSE_TIMEOUT_SEC)
         self.node.telemetry.trigger_wake()
         for elapsed in range(total):
-            link = resolve_bus_link(self.node.advanced_telemetry)
+            link = resolve_bus_link(self.node.effective_telemetry)
             if link == BusLink.OK:
                 return True
             if link == BusLink.SILENT and elapsed >= 10:
@@ -565,7 +561,7 @@ class NodeOtaManager:
                 f"Waiting for the AC to respond ({total - elapsed}s)...",
             )
             await asyncio.sleep(1.0)
-        return resolve_bus_link(self.node.advanced_telemetry) == BusLink.OK
+        return resolve_bus_link(self.node.effective_telemetry) == BusLink.OK
 
     async def async_cancel_flash(self) -> bool:
         """Cancel an in-flight OTA streaming operation if running."""

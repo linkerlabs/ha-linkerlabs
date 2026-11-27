@@ -131,13 +131,6 @@ class NodeEventRouter:
 
     # ------------------------------------------------------------------ helpers
 
-    def _telemetry(self) -> dict[str, Any]:
-        """The node's telemetry dict, created on first use."""
-        telemetry = self.node.telemetry
-        if telemetry.advanced_telemetry is None:
-            telemetry.advanced_telemetry = {}
-        return telemetry.advanced_telemetry
-
     def _notify(self) -> None:
         self.node.async_notify_listeners()
 
@@ -156,7 +149,7 @@ class NodeEventRouter:
         running_slot = data.get("slot") or data.get("running_slot") or "ota_1"
         version = data.get("version") or data.get("installed_version") or "unknown"
         node.active_slot = running_slot
-        telemetry = self._telemetry()
+        telemetry = node.telemetry.advanced_telemetry
 
         if version != "unknown":
             node.installed_version = normalize_version(version)
@@ -237,11 +230,12 @@ class NodeEventRouter:
     def _on_safe_recovery_entered(self, data: dict[str, Any]) -> None:
         unstable_boots = str(data.get("unstable_boots", "3"))
         reset_reason = str(data.get("reset_reason") or "Repeated Crashes")
-        telemetry = self._telemetry()
-        telemetry["safe_recovery"] = True
-        telemetry["bus_status"] = "safe_recovery"
-        telemetry["unstable_boots"] = unstable_boots
-        telemetry["reset_reason"] = reset_reason
+        self.node.telemetry.set_live(
+            safe_recovery=True,
+            bus_status="safe_recovery",
+            unstable_boots=unstable_boots,
+            reset_reason=reset_reason,
+        )
 
         async_raise_node_issue(
             self.node.hass,
@@ -257,11 +251,10 @@ class NodeEventRouter:
 
     def _on_safe_recovery_cleared(self, data: dict[str, Any]) -> None:
         async_clear_node_issue(self.node.hass, self.node, OpenHVACIssue.SAFE_RECOVERY)
-        telemetry = self.node.telemetry.advanced_telemetry
-        if telemetry is not None:
-            telemetry["safe_recovery"] = False
-            if telemetry.get("bus_status") == "safe_recovery":
-                telemetry["bus_status"] = "synced"
+        telemetry = self.node.telemetry
+        telemetry.set_live(safe_recovery=False)
+        if telemetry.effective.get("bus_status") == "safe_recovery":
+            telemetry.set_live(bus_status="synced")
         self._notify_and_broadcast()
 
     def _on_slot_swap_initiated(self, data: dict[str, Any]) -> None:
@@ -292,9 +285,9 @@ class NodeEventRouter:
         async_clear_node_issue(self.node.hass, self.node, OpenHVACIssue.HARDWARE_PROFILE_MISMATCH)
 
     def _on_bus_disconnected(self, data: dict[str, Any]) -> None:
-        telemetry = self._telemetry()
-        telemetry["bus_status"] = data.get("bus_status") or data.get("reason") or "cable_disconnected"
-        self.node.telemetry.cable_disconnected = True
+        self.node.telemetry.set_live(
+            bus_status=data.get("bus_status") or data.get("reason") or "cable_disconnected",
+        )
         async_raise_node_issue(
             self.node.hass,
             self.node,
@@ -305,13 +298,12 @@ class NodeEventRouter:
 
     def _on_bus_connected(self, data: dict[str, Any]) -> None:
         async_clear_node_issue(self.node.hass, self.node, OpenHVACIssue.BUS_DISCONNECTED)
-        telemetry = self._telemetry()
-        self.node.telemetry.cable_disconnected = False
         if (
             str(data.get("polarity_inverted", "")).lower() in ("true", "1")
             or data.get("reason") == "polarity_inverted"
         ):
-            telemetry["bus_status"] = "polarity_inverted"
+            bus_status = "polarity_inverted"
         else:
-            telemetry["bus_status"] = data.get("bus_status") or "synced"
+            bus_status = data.get("bus_status") or "synced"
+        self.node.telemetry.set_live(bus_status=bus_status, cable_disconnected=False)
         self._notify()

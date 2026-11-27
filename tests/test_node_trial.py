@@ -63,3 +63,35 @@ def test_node_payload_serves_trial_status_and_keeps_raw_telemetry_raw() -> None:
     payload = node.to_dict()
     assert payload["flash_status"] == "verified"
     assert node.advanced_telemetry["flash_status"] == "verified"  # the board's own report is kept as reported
+
+
+def test_live_event_state_is_overlaid_but_never_enters_board_telemetry() -> None:
+    from unittest.mock import MagicMock, patch
+
+    from custom_components.linkerlabs.core.node import OpenHVACNodeController
+
+    entry = MagicMock()
+    entry.data = {}
+    entry.options = {}
+    entry.entry_id = "e1"
+    with patch.object(OpenHVACNodeController, "async_setup_state_tracking"):
+        node = OpenHVACNodeController(MagicMock(), entry)
+
+    node.handle_telemetry_event({"bus_status": "cable_disconnected", "cable_disconnected": True, "uptime_s": 5})
+
+    # A firmware event says the cable is back before the board's next telemetry does.
+    node.telemetry.set_live(bus_status="synced", cable_disconnected=False)
+    assert node.effective_telemetry["bus_status"] == "synced"
+    assert node.effective_telemetry["cable_disconnected"] is False
+    assert node.advanced_telemetry["bus_status"] == "cable_disconnected"  # raw stays what the board said
+    assert "bus_status" not in node.last_telemetry_snapshot or node.last_telemetry_snapshot["bus_status"] == "cable_disconnected"
+
+    # The board's own next report wins over the event-derived value.
+    node.handle_telemetry_event({"bus_status": "synced", "uptime_s": 7})
+    assert node.telemetry.live.get("bus_status") is None
+    assert node.effective_telemetry["bus_status"] == "synced"
+    assert node.effective_telemetry["cable_disconnected"] is False  # untouched key keeps the event value
+
+    # Forgetting the bus link clears both layers.
+    node.telemetry.reset_bus_link()
+    assert "bus_status" not in node.effective_telemetry

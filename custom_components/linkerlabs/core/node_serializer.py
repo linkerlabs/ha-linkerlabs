@@ -112,7 +112,7 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
         node.last_seen = dt_util.utcnow().isoformat()
 
     diagnostics = collect_node_diagnostics(node.hass, parent, node.mac)
-    advanced_telemetry = node.advanced_telemetry or node.last_telemetry_snapshot or {}
+    advanced_telemetry = node.effective_telemetry or node.last_telemetry_snapshot or {}
 
     update_info: UpdateInfo | None = getattr(node, "update_info", None)
     track_state: TrackState | None = getattr(node, "track_state", None)
@@ -179,11 +179,11 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
         "flash_status": node.ota.trial.flash_status.value if node.ota.trial.flash_status else None,
         "trial_remaining_s": node.ota.trial.trial_remaining_s,
         "fail_reason": node.ota.trial.fail_reason,
-        "bus_status": (node.advanced_telemetry or {}).get("bus_status"),
-        "channel": (node.advanced_telemetry or {}).get("channel") or getattr(node, "channel", None),
-        "official_build": (node.advanced_telemetry or {}).get("official_build"),
-        "power_status": (node.advanced_telemetry or {}).get("power_status"),
-        "identity_status": (node.advanced_telemetry or {}).get("identity_status"),
+        "bus_status": advanced_telemetry.get("bus_status"),
+        "channel": advanced_telemetry.get("channel") or getattr(node, "channel", None),
+        "official_build": advanced_telemetry.get("official_build"),
+        "power_status": advanced_telemetry.get("power_status"),
+        "identity_status": advanced_telemetry.get("identity_status"),
         "is_verbose_debug": node.is_verbose_debug,
         "diagnostics": diagnostics,
         "advanced_telemetry": advanced_telemetry,

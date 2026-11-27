@@ -391,6 +391,11 @@ class OpenHVACNodeController:
         return self._telemetry.advanced_telemetry
 
     @property
+    def effective_telemetry(self) -> dict[str, Any]:
+        """Board telemetry plus live event state (bus link, safe recovery)."""
+        return self._telemetry.effective
+
+    @property
     def last_telemetry_snapshot(self) -> dict[str, Any]:
         """Last captured snapshot of telemetry."""
         return self._telemetry.last_telemetry_snapshot
@@ -642,7 +647,7 @@ class OpenHVACNodeController:
             self.hub.async_dispatch("telemetry_updated", {
                 "node_id": self.node_id,
                 "entry_id": self.entry_id,
-                "advanced_telemetry": self.advanced_telemetry,
+                "advanced_telemetry": self.effective_telemetry,
             })
             self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
 

@@ -268,7 +268,7 @@ async def test_event_driven_bus_connected_polarity_inverted(mock_hass: Any, node
     )
     await asyncio.sleep(0.01)
 
-    assert node.advanced_telemetry.get("bus_status") == "polarity_inverted"
+    assert node.effective_telemetry.get("bus_status") == "polarity_inverted"
 
 
 @pytest.mark.asyncio
@@ -335,8 +335,7 @@ async def test_event_driven_bus_disconnected_and_connected(mock_hass: Any, node:
         args, kwargs = mock_raise.call_args
         assert args[1] == node
         assert args[2] == OpenHVACIssue.BUS_DISCONNECTED
-        assert node.telemetry.cable_disconnected is True
-        assert node.advanced_telemetry.get("bus_status") == "timeout"
+        assert node.effective_telemetry.get("bus_status") == "timeout"
 
     # 2. Bus reconnected
     with patch("custom_components.linkerlabs.core.node_events.async_clear_node_issue") as mock_clear:
@@ -355,8 +354,8 @@ async def test_event_driven_bus_disconnected_and_connected(mock_hass: Any, node:
             node,
             OpenHVACIssue.BUS_DISCONNECTED,
         )
-        assert node.telemetry.cable_disconnected is False
-        assert node.advanced_telemetry.get("bus_status") == "synced"
+        assert node.effective_telemetry.get("cable_disconnected") is False
+        assert node.effective_telemetry.get("bus_status") == "synced"
 
     await node.async_teardown()
 
@@ -450,8 +449,8 @@ async def test_event_driven_safe_recovery_lifecycle(mock_hass: Any, node: OpenHV
         assert args[2] == OpenHVACIssue.SAFE_RECOVERY
         assert kwargs["placeholders"]["unstable_boots"] == "3"
         assert kwargs["placeholders"]["reason"] == "Software Crash (Panic)"
-        assert node.advanced_telemetry.get("safe_recovery") is True
-        assert node.advanced_telemetry.get("bus_status") == "safe_recovery"
+        assert node.effective_telemetry.get("safe_recovery") is True
+        assert node.effective_telemetry.get("bus_status") == "safe_recovery"
 
     # 2. Device runs stably for 30s and clears Safe Recovery
     with patch("custom_components.linkerlabs.core.node_events.async_clear_node_issue") as mock_clear:
@@ -471,8 +470,8 @@ async def test_event_driven_safe_recovery_lifecycle(mock_hass: Any, node: OpenHV
             node,
             OpenHVACIssue.SAFE_RECOVERY,
         )
-        assert node.advanced_telemetry.get("safe_recovery") is False
-        assert node.advanced_telemetry.get("bus_status") == "synced"
+        assert node.effective_telemetry.get("safe_recovery") is False
+        assert node.effective_telemetry.get("bus_status") == "synced"
 
     await node.async_teardown()
 

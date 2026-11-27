@@ -131,10 +131,10 @@ SENSOR_DESCRIPTIONS: tuple[OpenHVACSensorEntityDescription, ...] = (
         name="HVAC Bus Status",
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda node: resolve_bus_status_display(
-            node.advanced_telemetry.get("bus_status")
+            node.effective_telemetry.get("bus_status")
         ),
         extra_attrs_fn=lambda node: resolve_bus_status_extra_attrs(
-            node.advanced_telemetry
+            node.effective_telemetry
         ),
     ),
 )

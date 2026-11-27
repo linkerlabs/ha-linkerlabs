@@ -75,6 +75,10 @@ class NodeTelemetryManager:
         self._state: TelemetryState = TelemetryState.OFF
         self.advanced_telemetry: dict[str, Any] = {}
         self.last_telemetry_snapshot: dict[str, Any] = {}
+        # Live state announced by firmware events (bus link, safe recovery) that the board has not
+        # yet repeated in its own telemetry. Kept apart from `advanced_telemetry` so that dict and
+        # the persisted snapshot only ever hold what the board reported.
+        self.live: dict[str, Any] = {}
 
         self.rpc = NodeRpcCoordinator(hass=hass, mac=mac, node=node, presence=self.presence)
         self._polling_task: asyncio.Task[None] | None = None
@@ -83,6 +87,21 @@ class NodeTelemetryManager:
     @property
     def _rpc_lock(self) -> asyncio.Lock:
         return self.rpc._rpc_lock
+
+    @property
+    def effective(self) -> dict[str, Any]:
+        """Board telemetry overlaid with live event state: the view health, sensors and the UI read."""
+        return {**self.advanced_telemetry, **self.live}
+
+    def set_live(self, **values: Any) -> None:
+        """Record state announced by a firmware event until the board reports it itself."""
+        self.live.update(values)
+
+    def reset_bus_link(self) -> None:
+        """Forget the bus link verdict (board-reported and event-derived) so a fresh one is required."""
+        for key in ("bus_status", "cable_disconnected"):
+            self.advanced_telemetry.pop(key, None)
+            self.live.pop(key, None)
 
     def hydrate_metadata(self, meta: dict[str, Any]) -> None:
         """Hydrate last known telemetry snapshot from .storage cache."""
@@ -114,6 +133,8 @@ class NodeTelemetryManager:
                 self.hass.async_create_task(self.async_fetch_static_baseline())
 
         self.advanced_telemetry.update(cleaned)
+        for key in cleaned:
+            self.live.pop(key, None)  # the board's own report supersedes the event-derived value
         if self.on_board_payload:
             self.on_board_payload(cleaned)
         self.last_telemetry_snapshot = dict(self.advanced_telemetry)

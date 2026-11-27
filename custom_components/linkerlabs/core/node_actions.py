@@ -183,50 +183,25 @@ class NodeActionsManager:
         )
         return reconnected
 
-    def _find_rollback_button(self) -> str | None:
-        """Find legacy rollback button on parent device if present."""
-        parent = async_get_parent_device(self.hass, self.node.mac)
-        if not parent:
-            return None
-        ent_reg = er.async_get(self.hass)
-        device_entries = er.async_entries_for_device(ent_reg, parent.id)
-        for entry in device_entries:
-            if entry.domain == "button":
-                orig_name = (entry.original_name or "").lower()
-                ent_id = entry.entity_id.lower()
-                if (
-                    "rollback" in orig_name
-                    or "rollback" in ent_id
-                    or "slot" in orig_name
-                    or "slot" in ent_id
-                ):
-                    return entry.entity_id
-        return None
-
     async def async_rollback(self) -> bool:
-        """Trigger slot rollback on ESP32 via native API service or legacy button, then verify reboot."""
+        """Trigger slot rollback on the ESP32 via its native API service, then verify the reboot."""
         _LOGGER.info(
             "Rollback requested for OpenHVAC node %s (%s)", self.node.node_id, self.node.host
         )
         old_slot = self.node.active_slot
         target_slot = "ota_1" if old_slot == "ota_0" else "ota_0"
 
-        # 1. Resolve Native API Service or Legacy Button
+        # 1. Resolve the native API service
         rpc = getattr(getattr(self.node, "telemetry", None), "rpc", None)
         native_service = (
             rpc.resolve_esphome_service_name(SERVICE_SUFFIX_ROLLBACK_BOOT_SLOT)
             if rpc
             else None
         )
-        rollback_btn_id = self._find_rollback_button()
 
-        if not native_service and not rollback_btn_id:
-            _LOGGER.warning("Neither native rollback service nor button found for %s", self.node.mac)
-            self.dispatch_progress(
-                ActionState.FAILED,
-                0.0,
-                "No rollback service or button found on device",
-            )
+        if not native_service:
+            _LOGGER.warning("Native rollback service not found for %s", self.node.mac)
+            self.dispatch_progress(ActionState.FAILED, 0.0, "Rollback service not found on device")
             return False
 
         # Reset event latch before triggering service to capture connection-latched event upon reboot
@@ -241,30 +216,17 @@ class NodeActionsManager:
                 f"Executing guarded slot swap ({old_slot} -> {target_slot})...",
             )
 
-            if native_service:
-                await self.hass.services.async_call(
-                    ESPHOME_DOMAIN,
-                    native_service,
-                    blocking=True,
-                )
-                _LOGGER.info(
-                    "Triggered slot rollback via native service %s.%s on %s",
-                    ESPHOME_DOMAIN,
-                    native_service,
-                    self.node.mac,
-                )
-            else:
-                await self.hass.services.async_call(
-                    "button",
-                    "press",
-                    {"entity_id": rollback_btn_id},
-                    blocking=True,
-                )
-                _LOGGER.info(
-                    "Triggered slot rollback via legacy button %s on %s",
-                    rollback_btn_id,
-                    self.node.mac,
-                )
+            await self.hass.services.async_call(
+                ESPHOME_DOMAIN,
+                native_service,
+                blocking=True,
+            )
+            _LOGGER.info(
+                "Triggered slot rollback via native service %s.%s on %s",
+                ESPHOME_DOMAIN,
+                native_service,
+                self.node.mac,
+            )
         except Exception as err:
             _LOGGER.error(
                 "Failed to trigger slot rollback on %s: %s",
@@ -341,128 +303,49 @@ class NodeActionsManager:
             if self.node.hub:
                 self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
 
-    def get_verbose_debug_entity_id(self) -> str | None:
-        """Resolve legacy companion ESPHome verbose debug switch entity if present."""
-        parent = async_get_parent_device(self.hass, self.node.mac)
-        if not parent:
-            return None
-        ent_reg = er.async_get(self.hass)
-        entries = er.async_entries_for_device(ent_reg, parent.id)
-        switch_entry = next(
-            (
-                e for e in entries
-                if e.domain == "switch"
-                and ("verbose" in e.entity_id or "verbose" in (e.original_name or "").lower())
-            ),
-            None,
-        )
-        return switch_entry.entity_id if switch_entry else None
-
     @property
     def is_verbose_debug(self) -> bool:
-        """Return True if verbose debug is active on hardware."""
-        entity_id = self.get_verbose_debug_entity_id()
-        if entity_id:
-            state = self.hass.states.get(entity_id)
-            if state:
-                return state.state == "on"
+        """Return True if verbose debug was enabled through the native service."""
         return self._verbose_debug_enabled
 
     async def async_set_verbose_debug(self, enable: bool) -> bool:
-        """Toggle verbose debug via native API service or legacy switch."""
+        """Toggle verbose debug via the firmware's native API service."""
         rpc = getattr(getattr(self.node, "telemetry", None), "rpc", None)
         native_service = (
-            rpc.resolve_esphome_service_name(SERVICE_SUFFIX_SET_VERBOSE_DEBUG)
-            if rpc
-            else None
+            rpc.resolve_esphome_service_name(SERVICE_SUFFIX_SET_VERBOSE_DEBUG) if rpc else None
         )
-
-        # 1. Native API Service Call (New Firmware)
-        if native_service:
-            try:
-                await self.hass.services.async_call(
-                    ESPHOME_DOMAIN,
-                    native_service,
-                    {"enable": enable},
-                    blocking=True,
-                )
-                self._verbose_debug_enabled = enable
-                _LOGGER.info(
-                    "Verbose debug for %s set to %s via native service %s",
-                    self.node.mac,
-                    enable,
-                    native_service,
-                )
-                self.node.async_notify_listeners()
-                if self.node.hub:
-                    self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
-                return True
-            except Exception as err:
-                _LOGGER.warning("Could not set verbose debug via native service for %s: %s", self.node.mac, err)
-                return False
-
-        # 2. Legacy Switch Fallback (Older Firmware)
-        entity_id = self.get_verbose_debug_entity_id()
-        if not entity_id:
-            _LOGGER.debug("No verbose debug service or switch found for %s", self.node.mac)
+        if not native_service:
+            _LOGGER.debug("No verbose debug service found for %s", self.node.mac)
             return False
-        service = "turn_on" if enable else "turn_off"
         try:
             await self.hass.services.async_call(
-                "switch",
-                service,
-                {"entity_id": entity_id},
+                ESPHOME_DOMAIN,
+                native_service,
+                {"enable": enable},
                 blocking=True,
             )
-            self._verbose_debug_enabled = enable
-            _LOGGER.info(
-                "Verbose debug for %s set to %s via legacy switch %s",
-                self.node.mac,
-                enable,
-                entity_id,
-            )
-            self.node.async_notify_listeners()
-            if self.node.hub:
-                self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
-            return True
-        except Exception as err:
-            _LOGGER.warning("Could not set verbose debug via switch for %s: %s", self.node.mac, err)
+        except Exception as err:  # noqa: BLE001 - reported to the caller as a False result
+            _LOGGER.warning("Could not set verbose debug via native service for %s: %s", self.node.mac, err)
             return False
+        self._verbose_debug_enabled = enable
+        _LOGGER.info("Verbose debug for %s set to %s via %s", self.node.mac, enable, native_service)
+        self.node.async_notify_listeners()
+        if self.node.hub:
+            self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
+        return True
 
     async def async_reset_hvac_config(self) -> bool:
-        """Reset HVAC configuration to defaults via native service or legacy button."""
+        """Reset HVAC configuration to the compiled defaults via the native API service."""
         rpc = getattr(getattr(self.node, "telemetry", None), "rpc", None)
         native_service = (
-            rpc.resolve_esphome_service_name(SERVICE_SUFFIX_RESET_HVAC_CONFIG)
-            if rpc
-            else None
+            rpc.resolve_esphome_service_name(SERVICE_SUFFIX_RESET_HVAC_CONFIG) if rpc else None
         )
-        if native_service:
-            try:
-                await self.hass.services.async_call(
-                    ESPHOME_DOMAIN,
-                    native_service,
-                    blocking=True,
-                )
-                _LOGGER.info("Reset HVAC config via native service for %s", self.node.mac)
-                return True
-            except Exception as err:
-                _LOGGER.warning("Failed to reset HVAC config via service for %s: %s", self.node.mac, err)
-                return False
-
-        # Fallback to legacy button
-        parent = async_get_parent_device(self.hass, self.node.mac)
-        if parent:
-            ent_reg = er.async_get(self.hass)
-            entries = er.async_entries_for_device(ent_reg, parent.id)
-            btn = next(
-                (e for e in entries if e.domain == "button" and "reset_hvac" in (e.original_name or e.entity_id).lower()),
-                None,
-            )
-            if btn:
-                try:
-                    await self.hass.services.async_call("button", "press", {"entity_id": btn.entity_id}, blocking=True)
-                    return True
-                except Exception as err:
-                    _LOGGER.warning("Failed to press reset button %s: %s", btn.entity_id, err)
-        return False
+        if not native_service:
+            return False
+        try:
+            await self.hass.services.async_call(ESPHOME_DOMAIN, native_service, blocking=True)
+        except Exception as err:  # noqa: BLE001 - reported to the caller as a False result
+            _LOGGER.warning("Failed to reset HVAC config via service for %s: %s", self.node.mac, err)
+            return False
+        _LOGGER.info("Reset HVAC config via native service for %s", self.node.mac)
+        return True

@@ -124,7 +124,7 @@ class OpenHVACFleetHub:
 
     @property
     def focused_node_id(self) -> str | None:
-        """Return the most recently focused node ID (for backward compatibility)."""
+        """Return the most recently focused node ID (the single-focus accessor used by the focus RPC)."""
         return self._focused_node_ids[-1] if self._focused_node_ids else None
 
     @focused_node_id.setter

@@ -75,24 +75,8 @@ def async_get_parent_device(hass: HomeAssistant, mac: str) -> DeviceEntry | None
     dev_reg = dr.async_get(hass)
     conn = (CONNECTION_NETWORK_MAC, formatted)
 
-    devices: list[DeviceEntry] = []
-    # 1. Prefer modern HA Core async_get_devices (cross-entry lookup)
-    if hasattr(dev_reg, "async_get_devices"):
-        try:
-            matching = dev_reg.async_get_devices(connections={conn})
-            if matching:
-                devices.extend(matching)
-        except (TypeError, ValueError):
-            pass
-
-    # 2. Fallback for older Home Assistant versions (< 2026.x without async_get_devices)
-    if not devices and hasattr(dev_reg, "async_get_device"):
-        try:
-            single = dev_reg.async_get_device(connections={conn})
-            if single:
-                devices.append(single)
-        except (TypeError, ValueError):
-            pass
+    device = dev_reg.async_get_device(connections={conn})
+    devices: list[DeviceEntry] = [device] if device else []
 
     # Strictly require that the parent device has an adopted ESPHome config entry
     for dev in devices:

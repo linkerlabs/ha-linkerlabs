@@ -64,11 +64,6 @@ def test_ota_state_machine_lifecycle():
     assert manager.state == OtaState.FAILED
     assert manager.ota_in_progress is False
 
-    # 6. Legacy bool backward compatibility
-    manager.dispatch_progress(True, 10.0, "Downloading release assets...")
-    assert manager.state == OtaState.DOWNLOADING
-    assert manager.ota_in_progress is True
-
 
 def test_action_state_machine_and_ota_isolation():
     """Verify ActionState transitions and strict isolation from OTA in-progress state."""

@@ -94,12 +94,6 @@ class OpenHVACTerminalSession:
         """Return True if the TCP connection is established and active."""
         return self._state == TerminalState.CONNECTED
 
-    @is_connected.setter
-    def is_connected(self, val: bool) -> None:
-        """Legacy setter for backward compatibility."""
-        self._state = TerminalState.CONNECTED if val else TerminalState.DISCONNECTED
-        self._is_connected = val
-
     @property
     def subscriber_count(self) -> int:
         """Return the number of active subscribers watching this terminal."""

@@ -7,13 +7,11 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import (
-    DEFAULT_OTA_PORT,
     GITHUB_UPDATE_CHECK_INTERVAL_HOURS,
     PROBE_TIMEOUT_DEFAULT,
 )
@@ -195,7 +193,7 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Return canonical Home Assistant DeviceInfo from node."""
         return self.node.device_info
 
-    # --- Dynamic Fallback for Test Fixtures & Node Delegation ---
+    # --- Node delegation ---
 
     def __getattr__(self, item: str) -> Any:
         """Dynamically delegate attribute access to the underlying OpenHVACNodeController."""
@@ -204,26 +202,6 @@ class OpenHVACCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return getattr(node, item)
         if f"_{item}" in self.__dict__:
             return self.__dict__[f"_{item}"]
-
-        # Fallbacks for mock objects in test fixtures
-        if item == "clean_mac":
-            return clean_mac(getattr(self, "mac", ""))
-        if item == "host":
-            if getattr(self, "entry", None) and self.entry.data.get(CONF_HOST):
-                return str(self.entry.data[CONF_HOST])
-            return ""
-        if item == "ota_port":
-            return DEFAULT_OTA_PORT
-        if item in ("is_online", "ota_in_progress"):
-            return False
-        if item == "ota_progress_percentage":
-            return 0.0
-        if item == "status_message":
-            return "Idle"
-        if item in ("brand", "target_brand", "installed_version", "active_slot", "model", "board_rev"):
-            return ""
-        if item in ("available_releases", "available_brands", "available_brand_descriptors"):
-            return []
 
         raise AttributeError(f"'{type(self).__name__}' object has no attribute '{item}'")
 

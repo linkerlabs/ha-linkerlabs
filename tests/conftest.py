@@ -54,6 +54,7 @@ if "homeassistant" not in sys.modules:
     sys.modules["homeassistant.helpers.entity_platform"] = ha_mock.helpers.entity_platform
     sys.modules["homeassistant.helpers.entity_registry"] = ha_mock.helpers.entity_registry
     sys.modules["homeassistant.helpers.event"] = ha_mock.helpers.event
+    sys.modules["homeassistant.helpers.issue_registry"] = ha_mock.helpers.issue_registry
     ha_mock.helpers.event.async_track_state_change_event = lambda hass, entity_ids, action: lambda: None
     sys.modules["homeassistant.helpers.storage"] = ha_mock.helpers.storage
     sys.modules["homeassistant.helpers.update_coordinator"] = ha_mock.helpers.update_coordinator

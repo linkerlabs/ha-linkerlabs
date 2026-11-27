@@ -173,11 +173,7 @@ class NodeTelemetryManager:
         node = self.node
         if not node or not node.hub:
             return False
-        # Support bounded multi-focus queue (focused_node_ids) and legacy single-focus (focused_node_id)
-        focused_ids = getattr(node.hub, "focused_node_ids", None)
-        if focused_ids is None:
-            single = getattr(node.hub, "focused_node_id", None)
-            focused_ids = [single] if single else []
+        focused_ids = node.hub.focused_node_ids
 
         node_keys = (
             getattr(node, "node_id", None),
@@ -213,17 +209,7 @@ class NodeTelemetryManager:
 
         # Routine telemetry is shielded only during active binary streaming (port 3232) and board reboot.
         # Once the board boots into trial probation (VERIFYING_SLOT), routine telemetry is unblocked.
-        is_shielded = False
-        flashing_rebooting = getattr(node, "is_flashing_or_rebooting", None)
-        if flashing_rebooting is True:
-            is_shielded = True
-        elif flashing_rebooting is False:
-            is_shielded = False
-        elif getattr(node, "ota_in_progress", False) is True:
-            # Fallback for mock/legacy objects without discrete FSM states
-            is_shielded = True
-
-        if is_shielded:
+        if node.is_flashing_or_rebooting:
             return TelemetryState.OFF
 
         has_subscribers = bool(node.hub and getattr(node.hub, "has_active_subscribers", False))

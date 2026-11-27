@@ -31,7 +31,7 @@ def mock_hass(monkeypatch):
 
     mock_dev_reg = MagicMock()
     mock_dev_reg.devices = {}
-    mock_dev_reg.async_get_devices.return_value = []
+    mock_dev_reg.async_get_device.return_value = None
     mock_dev_reg.async_get.return_value = None
 
     monkeypatch.setattr("custom_components.linkerlabs.core.discovery_fsm.dr.async_get", lambda h: mock_dev_reg)

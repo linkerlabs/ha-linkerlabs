@@ -13,22 +13,11 @@ import logging
 from typing import Any
 
 from homeassistant.core import HomeAssistant
-
-try:
-    from homeassistant.helpers.issue_registry import (
-        IssueSeverity,
-        async_create_issue,
-        async_delete_issue,
-    )
-except ImportError:
-    # Graceful fallback for test runners or minimal environments without issue_registry
-    class IssueSeverity(StrEnum):  # type: ignore[no-redef]
-        CRITICAL = "critical"
-        ERROR = "error"
-        WARNING = "warning"
-
-    async_create_issue = None  # type: ignore[assignment]
-    async_delete_issue = None  # type: ignore[assignment]
+from homeassistant.helpers.issue_registry import (
+    IssueSeverity,
+    async_create_issue,
+    async_delete_issue,
+)
 
 from ..const import DOMAIN, URL_PANEL_NAVIGATE
 from .mac import clean_mac
@@ -67,12 +56,7 @@ def async_raise_node_issue(
     Maintenance-free guarantees:
     - Scopes issue_id deterministically to the node's silicon MAC ({type}_{clean_mac}).
     - Automatically links to the LinkerLabs Fleet Hub panel.
-    - Gracefully handles test runners or older HA versions without crashing.
     """
-    if async_create_issue is None:
-        _LOGGER.debug("Issue registry unavailable; skipping issue '%s'", issue_type)
-        return
-
     mac_val = getattr(mac_or_node, "clean_mac", None) or getattr(mac_or_node, "mac", None) or str(mac_or_node)
     issue_id = _format_issue_id(issue_type, mac_val)
 
@@ -98,9 +82,6 @@ def async_clear_node_issue(
     issue_type: OpenHVACIssue | str,
 ) -> None:
     """Clear an issue from the Repairs dashboard upon resolution."""
-    if async_delete_issue is None:
-        return
-
     mac_val = getattr(mac_or_node, "clean_mac", None) or getattr(mac_or_node, "mac", None) or str(mac_or_node)
     issue_id = _format_issue_id(issue_type, mac_val)
 

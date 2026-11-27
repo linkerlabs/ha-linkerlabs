@@ -99,7 +99,6 @@ class NodeRpcCoordinator:
         self.cooldown_sec = cooldown_sec
         self.singleflight = singleflight or SingleFlightGate()
 
-        self._supports_modern_subpaths: bool | None = None
         self._last_rpc_by_subpath: dict[TelemetrySubpath, float] = {}
         self._rpc_lock = asyncio.Lock()
 
@@ -263,12 +262,7 @@ class NodeRpcCoordinator:
 
         async with self._rpc_lock:
             try:
-                subpath_arg = (
-                    TelemetrySubpath.SYSTEM.value
-                    if self._supports_modern_subpaths is False and subpath == TelemetrySubpath.LIVE
-                    else subpath.value
-                )
-                service_data = {"subpath": subpath_arg}
+                service_data = {"subpath": subpath.value}
                 response = await asyncio.wait_for(
                     self.hass.services.async_call(
                         ESPHOME_DOMAIN,
@@ -303,36 +297,6 @@ class NodeRpcCoordinator:
                         err_code,
                         requested,
                     )
-                    # If legacy baseline firmware rejects live/ota subpaths, immediately query universal 'system' route
-                    if (
-                        err_code == "unknown_subpath"
-                        and subpath in (TelemetrySubpath.LIVE, TelemetrySubpath.OTA)
-                        and self._supports_modern_subpaths is not False
-                    ):
-                        self._supports_modern_subpaths = False
-                        _LOGGER.info(
-                            "Device %s is running legacy baseline firmware without '%s' subpath. Fallback to universal 'system' telemetry.",
-                            self.mac,
-                            subpath.value,
-                        )
-                        try:
-                            fb_resp = await asyncio.wait_for(
-                                self.hass.services.async_call(
-                                    ESPHOME_DOMAIN,
-                                    matched_service,
-                                    service_data={"subpath": TelemetrySubpath.SYSTEM.value},
-                                    blocking=True,
-                                    return_response=True,
-                                ),
-                                timeout=timeout,
-                            )
-                            sanitized_fb = sanitize_telemetry_payload(fb_resp)
-                            if sanitized_fb:
-                                self._last_rpc_by_subpath[subpath] = time.monotonic()
-                                return on_data_fn(sanitized_fb) if on_data_fn else sanitized_fb
-                        except Exception as fb_err:
-                            _LOGGER.debug("Legacy baseline telemetry fallback failed for %s: %s", self.mac, fb_err)
-
                     # Application-level error is NOT a network transport drop; never trigger RPC_TIMEOUT!
                     cached = dict(get_cached_fn() if get_cached_fn else {})
                     if cached:

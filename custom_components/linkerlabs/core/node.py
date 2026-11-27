@@ -528,10 +528,6 @@ class OpenHVACNodeController:
         """Return True if actively downloading, streaming chunks over port 3232, or awaiting reboot."""
         return self._ota.is_flashing_or_rebooting
 
-    @ota_in_progress.setter
-    def ota_in_progress(self, val: bool) -> None:
-        self._ota.ota_in_progress = val
-
     @property
     def ota_progress_percentage(self) -> float:
         """Return live firmware OTA flashing progress percentage (0-100%)."""
@@ -1187,7 +1183,7 @@ class OpenHVACNodeController:
         return await self._actions.async_rollback()
 
     async def async_reset_hvac_config(self) -> bool:
-        """Reset HVAC configuration to defaults via native service or legacy button."""
+        """Reset HVAC configuration to defaults via the native API service."""
         return await self._actions.async_reset_hvac_config()
 
     async def async_refresh_releases(self, force_refresh: bool = False) -> None:

@@ -86,6 +86,3 @@ class OpenHVACButtonEntity(OpenHVACEntity, ButtonEntity):
     async def async_press(self) -> None:
         """Execute press function via descriptor."""
         await self.entity_description.press_fn(self.coordinator)
-
-OpenHVACRestartButton = OpenHVACButtonEntity
-OpenHVACCheckUpdatesButton = OpenHVACButtonEntity

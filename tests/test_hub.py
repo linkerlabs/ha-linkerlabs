@@ -294,13 +294,13 @@ def test_telemetry_cadence_determination():
     node.mac = "A0:A3:B3:97:4B:30"
     node.node_id = "openhvac_a0a3b3974b30"
     node.is_online = True
-    node.ota_in_progress = False
+    node.is_flashing_or_rebooting = False
     node.is_verbose_debug = False
 
     hub = MagicMock()
     hub.nodes = {node.clean_mac: node}
     hub.has_active_subscribers = False
-    hub.focused_node_id = None
+    hub.focused_node_ids = []
     node.hub = hub
 
     mgr = NodeTelemetryManager(hass, node.mac, node=node)
@@ -321,9 +321,13 @@ def test_telemetry_cadence_determination():
     node.is_verbose_debug = True
     assert mgr.evaluate_state() == TelemetryState.REAL
 
-    # Case 5: Debug OFF (even when focused in UI) -> TelemetryState.ECO (5.0s quiet)
+    # Case 5: Debug OFF but this node has UI focus -> TelemetryState.REAL (1.0s)
     node.is_verbose_debug = False
-    hub.focused_node_id = "a0a3b3974b30"
+    hub.focused_node_ids = ["a0a3b3974b30"]
+    assert mgr.evaluate_state() == TelemetryState.REAL
+
+    # Case 6: Focus on a different node -> back to ECO (5.0s quiet)
+    hub.focused_node_ids = ["somebody_else"]
     assert mgr.evaluate_state() == TelemetryState.ECO
 
 

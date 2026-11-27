@@ -8,7 +8,7 @@ import sys
 import pytest
 
 from custom_components.linkerlabs.net.ota_client import OpenHVACOTAClient, OpenHVACOTAError
-from tests.conftest import MockESPHomeOTAServer, MockHTTPServer
+from tests.conftest import MockESPHomeOTAServer
 
 
 async def test_ota_successful_upload(
@@ -96,69 +96,3 @@ async def test_ota_file_not_found() -> None:
     client = OpenHVACOTAClient(host="127.0.0.1", port=3232)
     with pytest.raises(OpenHVACOTAError, match="Firmware binary not found"):
         await client.async_flash_binary(Path("/non/existent/path/firmware.bin"))
-
-
-async def test_ota_http_upload(
-    tmp_path: Path, mock_http_server: MockHTTPServer
-) -> None:
-    """Test HTTP POST (/update) upload transport."""
-    payload = b"WEB_SERVER_HTTP_UPLOAD_TEST_BIN_" * 100
-    test_bin = tmp_path / "test.bin"
-    test_bin.write_bytes(payload)
-
-    client = OpenHVACOTAClient(
-        host="127.0.0.1", port=3232, web_port=mock_http_server.port
-    )
-    progress: list[float] = []
-
-    success = await client.async_flash_binary_http(
-        test_bin, progress_callback=lambda p: progress.append(p)
-    )
-    assert success is True
-    assert bytes(mock_http_server.received_payload) == payload
-    assert progress[-1] == 100.0
-
-
-async def test_ota_resilient_fallback_to_http(
-    tmp_path: Path, mock_http_server: MockHTTPServer
-) -> None:
-    """Test resilient transport falls back to Port 80 HTTP when Port 3232 is unreachable."""
-    payload = b"RESILIENT_FALLBACK_PAYLOAD" * 100
-    test_bin = tmp_path / "test.bin"
-    test_bin.write_bytes(payload)
-
-    # Primary port 59998 is closed, secondary port is mock HTTP server
-    client = OpenHVACOTAClient(
-        host="127.0.0.1", port=59998, web_port=mock_http_server.port
-    )
-    progress: list[float] = []
-
-    success = await client.async_flash_binary_resilient(
-        test_bin, progress_callback=lambda p: progress.append(p)
-    )
-    assert success is True
-    assert bytes(mock_http_server.received_payload) == payload
-    assert progress[-1] == 100.0
-
-
-async def test_ota_resilient_primary_success(
-    tmp_path: Path,
-    mock_ota_server: MockESPHomeOTAServer,
-    mock_http_server: MockHTTPServer,
-) -> None:
-    """Test resilient transport uses primary port 3232 when available."""
-    payload = b"PRIMARY_SUCCESS_PAYLOAD" * 100
-    test_bin = tmp_path / "test.bin"
-    test_bin.write_bytes(payload)
-
-    client = OpenHVACOTAClient(
-        host="127.0.0.1",
-        port=mock_ota_server.port,
-        web_port=mock_http_server.port,
-    )
-
-    success = await client.async_flash_binary_resilient(test_bin)
-    assert success is True
-    assert bytes(mock_ota_server.received_bytes) == payload
-    # Mock HTTP server should not have received anything
-    assert len(mock_http_server.received_payload) == 0

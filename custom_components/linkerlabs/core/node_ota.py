@@ -10,7 +10,6 @@ import time
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from ..const import (
@@ -152,41 +151,9 @@ class NodeOtaManager:
         """Return True if an OTA firmware update is actively running."""
         return self._state not in (OtaState.IDLE, OtaState.COMPLETED, OtaState.FAILED)
 
-    @ota_in_progress.setter
-    def ota_in_progress(self, val: bool) -> None:
-        """Legacy setter for backward compatibility."""
-        if not val and self._state not in (OtaState.IDLE, OtaState.COMPLETED, OtaState.FAILED):
-            self._state = OtaState.IDLE
-        elif val and self._state == OtaState.IDLE:
-            self._state = OtaState.FLASHING
-
-    def dispatch_progress(self, state: OtaState | bool, progress: float, status: str) -> None:
+    def dispatch_progress(self, state: OtaState, progress: float, status: str) -> None:
         """Broadcast live OTA operation progress through the node and hub."""
-        if isinstance(state, bool):
-            if state:
-                lower = status.lower()
-                if "download" in lower:
-                    new_state = OtaState.DOWNLOADING
-                elif "sha" in lower or "verif" in lower and progress < 100:
-                    new_state = OtaState.VERIFYING
-                elif "reboot" in lower:
-                    new_state = OtaState.REBOOTING
-                elif "slot" in lower or "partition" in lower:
-                    new_state = OtaState.VERIFYING_SLOT
-                else:
-                    new_state = OtaState.FLASHING
-            else:
-                lower = status.lower()
-                if "error" in lower or "failed" in lower:
-                    new_state = OtaState.FAILED
-                elif progress >= 100.0 or "updated" in lower or "success" in lower:
-                    new_state = OtaState.COMPLETED
-                else:
-                    new_state = OtaState.IDLE
-        else:
-            new_state = state
-
-        self._state = new_state
+        self._state = state
         self.ota_progress_percentage = progress
         self.status_message = status
         self.node.async_notify_listeners()
@@ -205,7 +172,7 @@ class NodeOtaManager:
                 payload["flash_status"] = flash_status
             self.node.hub.async_dispatch("ota_progress", payload)
 
-    def _dispatch_progress(self, state: OtaState | bool, progress: float, status: str) -> None:
+    def _dispatch_progress(self, state: OtaState, progress: float, status: str) -> None:
         """Internal dispatch delegate ensuring instance method resolution."""
         self.dispatch_progress(state, progress, status)
 
@@ -440,10 +407,7 @@ class NodeOtaManager:
         self.ota_client.host = self.node.host
         self.ota_client.port = self.node.ota_port
         self.ota_client.password = self.node.password
-        session = async_get_clientsession(self.hass)
-        await self.ota_client.async_flash_binary_resilient(
-            binary_path, session=session, progress_callback=_on_progress
-        )
+        await self.ota_client.async_flash_binary(binary_path, progress_callback=_on_progress)
 
         old_slot = self.node.active_slot
         target_slot = "ota_1" if old_slot == "ota_0" else "ota_0"

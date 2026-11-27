@@ -254,8 +254,9 @@ async def test_rpc_skips_service_call_when_parent_is_offline():
 
 
 @pytest.mark.asyncio
-async def test_legacy_firmware_unknown_subpath_signals_heartbeat_and_falls_back():
-    """Verify that an unknown_subpath response from older firmware signals HEARTBEAT (never RPC_TIMEOUT) and attempts fallback."""
+async def test_unknown_subpath_error_signals_heartbeat_and_returns_cache():
+    """An application-level unknown_subpath error proves the board is alive (HEARTBEAT, never RPC_TIMEOUT)
+    and is answered from the cache; there is no fallback to another subpath."""
     mock_hass = MagicMock()
     mock_node = MagicMock()
     mock_presence = MagicMock()
@@ -268,41 +269,19 @@ async def test_legacy_firmware_unknown_subpath_signals_heartbeat_and_falls_back(
         presence=mock_presence,
     )
 
-    # First call returns unknown_subpath, fallback call returns legacy telemetry
-    call_count = 0
+    calls: list[str] = []
+
     async def mock_service_call(domain, service, service_data, blocking, return_response):
-        nonlocal call_count
-        call_count += 1
-        if service_data.get("subpath") == "ota":
-            return {"error": "unknown_subpath", "requested": "ota"}
-        if service_data.get("subpath") == "system":
-            return {"supply_voltage": 3.31, "bus_connected": True}
-        return {}
+        calls.append(service_data.get("subpath"))
+        return {"error": "unknown_subpath", "requested": service_data.get("subpath")}
 
-    with patch.object(coordinator, "resolve_telemetry_service_name", return_value="openhvac_974b30_request_telemetry"), \
-         patch.object(mock_hass.services, "async_call", side_effect=mock_service_call):
-
+    with patch.object(coordinator, "resolve_telemetry_service_name", return_value="openhvac_974b30_request_telemetry"),          patch.object(mock_hass.services, "async_call", side_effect=mock_service_call):
         res = await coordinator.async_request_telemetry(
             subpath="ota",
             force=True,
             get_cached_fn=lambda: {"cached": True},
         )
 
-        # Microcontroller response MUST signal HEARTBEAT!
-        mock_presence.signal.assert_called_with(PresenceSignal.HEARTBEAT)
-
-        # Fallback successfully retrieved legacy payload
-        assert res.get("supply_voltage") == 3.31
-        assert res.get("bus_connected") is True
-
-        # Subsequent calls detect legacy firmware and immediately query ""
-        call_count = 0
-        res2 = await coordinator.async_request_telemetry(
-            subpath="live",
-            force=True,
-        )
-        assert call_count == 1
-        assert res2.get("supply_voltage") == 3.31
-
-
-
+    mock_presence.signal.assert_called_with(PresenceSignal.HEARTBEAT)
+    assert calls == ["ota"]  # asked once, no second query on another subpath
+    assert res.get("_cached") is True

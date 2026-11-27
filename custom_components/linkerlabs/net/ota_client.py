@@ -9,7 +9,6 @@ from pathlib import Path
 import socket
 from typing import Callable
 
-import aiohttp
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -83,58 +82,14 @@ class OpenHVACOTAClient:
         self,
         host: str,
         port: int = 3232,
-        web_port: int = 80,
         password: str | None = None,
     ) -> None:
         """Initialize the hardened OTA client."""
         self.host = host
         self.port = port
-        self.web_port = web_port
         self.password = password
         self._reader: asyncio.StreamReader | None = None
         self._writer: asyncio.StreamWriter | None = None
-
-    async def async_flash_binary_resilient(
-        self,
-        binary_path: Path | str,
-        session: aiohttp.ClientSession | None = None,
-        progress_callback: Callable[[float], None] | None = None,
-    ) -> bool:
-        """Flash firmware with automatic transport fallback (Native Port 3232 -> Web Server Port 80 HTTP)."""
-        try:
-            _LOGGER.info(
-                "Attempting primary native socket OTA (port %d) to %s",
-                self.port,
-                self.host,
-            )
-            return await self.async_flash_binary(
-                binary_path, progress_callback=progress_callback
-            )
-        except OpenHVACOTAError as err:
-            _LOGGER.warning(
-                "Primary OTA port %d push failed on %s (%s). Attempting Port %d HTTP fallback...",
-                self.port,
-                self.host,
-                err,
-                self.web_port,
-            )
-            try:
-                return await self.async_flash_binary_http(
-                    binary_path,
-                    session=session,
-                    progress_callback=progress_callback,
-                )
-            except Exception as http_err:
-                _LOGGER.error(
-                    "Both primary socket OTA (port %d) and HTTP fallback (port %d) failed on %s: %s",
-                    self.port,
-                    self.web_port,
-                    self.host,
-                    http_err,
-                )
-                raise OpenHVACOTAError(
-                    f"OTA flashing failed across all transports (port {self.port}: {err}; port {self.web_port}: {http_err})"
-                ) from http_err
 
     async def async_flash_binary(
         self,
@@ -284,73 +239,6 @@ class OpenHVACOTAClient:
 
         finally:
             await self._async_close_socket()
-
-    async def async_flash_binary_http(
-        self,
-        binary_path: Path | str,
-        session: aiohttp.ClientSession | None = None,
-        progress_callback: Callable[[float], None] | None = None,
-    ) -> bool:
-        """Stream firmware binary to OpenHVAC via Port 80 Web Server HTTP POST (/update)."""
-        path_obj = Path(binary_path)
-        if not path_obj.exists():
-            raise OpenHVACOTAError(f"Firmware binary not found: {path_obj}")
-
-        loop = asyncio.get_running_loop()
-        file_contents = await loop.run_in_executor(None, path_obj.read_bytes)
-        file_size = len(file_contents)
-
-        url = f"http://{self.host}:{self.web_port}/update"
-        _LOGGER.info(
-            "Pushing firmware %s (%d bytes) via HTTP POST to %s",
-            path_obj.name,
-            file_size,
-            url,
-        )
-
-        close_session = False
-        if session is None:
-            session = aiohttp.ClientSession()
-            close_session = True
-
-        try:
-            form = aiohttp.FormData()
-            form.add_field(
-                "file",
-                file_contents,
-                filename=path_obj.name,
-                content_type="application/octet-stream",
-            )
-
-            if progress_callback:
-                progress_callback(10.0)
-
-            async with session.post(
-                url,
-                data=form,
-                timeout=aiohttp.ClientTimeout(total=90.0, connect=10.0),
-            ) as response:
-                if response.status == 200:
-                    if progress_callback:
-                        progress_callback(100.0)
-                    _LOGGER.info(
-                        "HTTP OTA flash succeeded for %s on %s. Board is rebooting.",
-                        path_obj.name,
-                        self.host,
-                    )
-                    return True
-
-                body = await response.text()
-                raise OpenHVACOTAError(
-                    f"HTTP OTA failed on {url} (status {response.status}): {body}"
-                )
-        except Exception as err:
-            if isinstance(err, OpenHVACOTAError):
-                raise
-            raise OpenHVACOTAError(f"HTTP OTA connection error to {url}: {err}") from err
-        finally:
-            if close_session:
-                await session.close()
 
     async def _async_connect_with_retry(
         self,

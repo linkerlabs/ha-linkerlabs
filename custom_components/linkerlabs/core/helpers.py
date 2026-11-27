@@ -66,16 +66,12 @@ from .node_serializer import (
 # Re-export Models
 from .models import LinkerLabsConfigData, OpenHVACDiscoveryCandidate
 
-from ..const import DOMAIN
 
 
 def async_get_entry_coordinator(hass: HomeAssistant, entry: Any) -> Any | None:
-    """Resolve coordinator from modern HA Core runtime_data or domain singleton fallback."""
-    if hasattr(entry, "runtime_data") and getattr(entry, "runtime_data", None) is not None:
-        return getattr(entry.runtime_data, "coordinator", None)
-    hub = hass.data.get(DOMAIN)
-    entry_id = getattr(entry, "entry_id", None)
-    return hub.get_node(entry_id) if hub and entry_id else None
+    """Return the entry's coordinator from `entry.runtime_data` (None before setup completes)."""
+    runtime_data = getattr(entry, "runtime_data", None)
+    return getattr(runtime_data, "coordinator", None)
 
 
 __all__ = [

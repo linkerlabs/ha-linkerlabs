@@ -444,7 +444,7 @@ def test_async_get_unmanaged_openhvac_candidates_filtering():
 
 
 def test_async_get_parent_device_lookup():
-    """Test async_get_parent_device uses async_get_devices and prefers ESPHome parent."""
+    """Test async_get_parent_device resolves the device owning the MAC connection and requires an ESPHome entry."""
     from unittest.mock import MagicMock
     from custom_components.linkerlabs.const import ESPHOME_DOMAIN
     from custom_components.linkerlabs.core.helpers import async_get_parent_device
@@ -452,12 +452,11 @@ def test_async_get_parent_device_lookup():
     mock_hass = MagicMock()
     mock_dev_reg = MagicMock()
 
-    # Device with ESPHome entry
+    # A MAC connection belongs to exactly one device; it is the parent only if an ESPHome entry owns it
     dev_esphome = MagicMock(primary_config_entry="entry_esphome", config_entries={"entry_esphome"})
-    # Device with other entry
     dev_other = MagicMock(primary_config_entry="entry_other", config_entries={"entry_other"})
-
-    mock_dev_reg.async_get_devices.return_value = [dev_other, dev_esphome]
+    owner = {"device": dev_esphome}
+    mock_dev_reg.async_get_device.side_effect = lambda **_kw: owner["device"]
 
     mock_entry_esphome = MagicMock(domain=ESPHOME_DOMAIN)
     mock_entry_other = MagicMock(domain="other_domain")
@@ -471,7 +470,12 @@ def test_async_get_parent_device_lookup():
         result = async_get_parent_device(mock_hass, "a0:a3:b3:97:4b:30")
 
     assert result is dev_esphome
-    mock_dev_reg.async_get_devices.assert_called_once()
+    mock_dev_reg.async_get_device.assert_called_once()
+
+    owner["device"] = dev_other
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("homeassistant.helpers.device_registry.async_get", lambda hass: mock_dev_reg)
+        assert async_get_parent_device(mock_hass, "a0:a3:b3:97:4b:30") is None
 
 
 def test_async_reconcile_device_leaves_parent_untouched_and_links_via_device():
@@ -580,7 +584,7 @@ def test_async_get_parent_device_strictly_requires_adopted_esphome():
         connections={conn},
         config_entries={"some_other_domain_entry"},
     )
-    mock_dev_reg.async_get_devices.return_value = [unadopted_dev]
+    mock_dev_reg.async_get_device.return_value = unadopted_dev
 
     mock_other_entry = MagicMock(domain="other_domain")
     mock_hass.config_entries.async_get_entry.return_value = mock_other_entry
@@ -596,7 +600,7 @@ def test_async_get_parent_device_strictly_requires_adopted_esphome():
         connections={conn},
         config_entries={"esphome_entry_123"},
     )
-    mock_dev_reg.async_get_devices.return_value = [adopted_dev]
+    mock_dev_reg.async_get_device.return_value = adopted_dev
     mock_esphome_entry = MagicMock(domain=ESPHOME_DOMAIN)
     mock_hass.config_entries.async_get_entry.return_value = mock_esphome_entry
 
@@ -619,11 +623,9 @@ def test_format_serial_and_device_name():
 
 
 def test_async_get_entry_coordinator():
-    """Test resolving coordinator from runtime_data or hub fallback."""
+    """Test resolving the coordinator from runtime_data only (no hub fallback)."""
     from unittest.mock import MagicMock
     from custom_components.linkerlabs.core.helpers import async_get_entry_coordinator
-    from custom_components.linkerlabs.const import DOMAIN
-
     mock_hass = MagicMock()
     mock_coord = MagicMock()
 
@@ -631,12 +633,9 @@ def test_async_get_entry_coordinator():
     entry_with_runtime = MagicMock(runtime_data=MagicMock(coordinator=mock_coord))
     assert async_get_entry_coordinator(mock_hass, entry_with_runtime) is mock_coord
 
-    # Case 2: hub fallback
-    mock_hub = MagicMock()
-    mock_hub.get_node.return_value = mock_coord
-    mock_hass.data = {DOMAIN: mock_hub}
+    # Case 2: before setup completes there is no runtime_data -> no coordinator
     entry_without_runtime = MagicMock(runtime_data=None, entry_id="entry_123")
-    assert async_get_entry_coordinator(mock_hass, entry_without_runtime) is mock_coord
+    assert async_get_entry_coordinator(mock_hass, entry_without_runtime) is None
 
 
 @pytest.mark.asyncio

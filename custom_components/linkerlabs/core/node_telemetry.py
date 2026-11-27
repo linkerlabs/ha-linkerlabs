@@ -3,23 +3,18 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
-from enum import StrEnum
-import json
 import logging
 import random
+from collections.abc import Callable
+from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
 
 from ..const import (
     CONF_TELEMETRY_MODE,
-    DEFAULT_MAC_SUFFIX_LEN,
     DEFAULT_TELEMETRY_MODE,
-    ESPHOME_DOMAIN,
-    PROBE_TIMEOUT_DEFAULT,
     PROBE_TIMEOUT_HYDRATION,
-    SERVICE_SUFFIX_REQUEST_TELEMETRY,
     TELEMETRY_FAST_TIMEOUT_SEC,
     TELEMETRY_INTERVAL_FOCUSED_ECO,
     TELEMETRY_INTERVAL_FOCUSED_RESPONSIVE,
@@ -28,7 +23,7 @@ from ..const import (
     TELEMETRY_MODE_ECO,
     TELEMETRY_RPC_TIMEOUT_SEC,
 )
-from .helpers import async_get_parent_device, clean_mac, mac_suffix
+from .helpers import clean_mac
 from .node_presence import PresenceSignal
 from .node_rpc import NodeRpcCoordinator
 from .telemetry_pipeline import (
@@ -352,7 +347,7 @@ class NodeTelemetryManager:
                 try:
                     await asyncio.wait_for(self._wake_event.wait(), timeout=actual_wait)
                     self._wake_event.clear()
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     pass
 
             except asyncio.CancelledError:

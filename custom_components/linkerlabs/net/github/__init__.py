@@ -1,5 +1,7 @@
 """GitHub Release Catalog and Firmware Resolution Package."""
 
+from .api import GitHubApiClient
+from .downloader import FirmwareDownloader
 from .models import (
     BrandDescriptor,
     ReleaseDescriptor,
@@ -9,8 +11,6 @@ from .models import (
     parse_release_tag,
     semver_sort_key,
 )
-from .api import GitHubApiClient
-from .downloader import FirmwareDownloader
 
 __all__ = [
     "BrandDescriptor",

@@ -8,7 +8,9 @@ The product is **not deployed**: no fallbacks, no legacy/compat code, no support
 
 ```powershell
 # Python (Python 3.13; the default `python` is 3.11 and cannot import the code)
-py -3.13 -m pytest tests -q          # expected: 211 passed
+py -3.13 -m pytest tests -q          # expected: 218 passed
+py -3.13 -m ruff check custom_components   # expected: All checks passed
+py -3.13 -m mypy custom_components/linkerlabs   # baseline: 39 errors (HA not installed => stub noise); must only go down
 py -3.13 -m compileall -q custom_components
 
 # Frontend
@@ -19,7 +21,7 @@ npm test                             # 35 tests
 ```
 
 Gotchas:
-- `ruff` / `mypy` are not installed here; the HA stubs in `tests/conftest.py` make `sensor.py` / `button.py` unimportable
+- `ruff` and `mypy` are installed (py 3.13) and listed in `requirements_dev.txt`; the HA stubs in `tests/conftest.py` make `sensor.py` / `button.py` unimportable
   in tests (their base classes are mocks), so those two platforms have no unit tests.
 - When scripting edits, files may be CRLF; read with `newline=''` and normalise, or edits silently miss.
 - The user tested the panel and OTA trial timer on real hardware after the refactors below: responsive, trial timer OK.
@@ -51,12 +53,27 @@ features, `ModalHost` registry (`apps/panel/ModalHost.tsx`), pure fleet event re
 `openhvac-firmware/docs/ha_integration_event_requests.md` (event proposals). No other firmware file was touched.
 Firmware's own handoff to us: `docs/firmware_history_and_brand_switch_handoff.md`.
 
+**Done after the first checkpoint (same day):**
+- Linters: ruff is clean on `custom_components` (auto-fixed imports/UP/SIM, real fixes: undefined `Any`/`Path`, duplicate
+  `CONF_HOST`/`CONF_PASSWORD` import, blocking `Path.exists()` in `ota_client`, unused vars; `SIM102` and `ASYNC109`
+  are deliberately ignored in `pyproject.toml`). mypy: 39 baseline errors, mostly stub noise; fixed the real ones
+  (Active Engine sensor crashed on `brand=None`; brand-less `channels.json` entries are skipped).
+- Audit item 9: `PARALLEL_UPDATES = 0` on sensor/button, entity names via `translation_key` + `entity` section in
+  `strings.json`/`translations/en.json`, `icons.json`. (No `quality_scale.yaml`: not needed for a custom integration.)
+- `node_ota.py` refactor (behaviour-preserving, 660 -> about 640 lines but long methods are gone): entry points share
+  `_busy` / `_require_reachable` / `_run_flash`; the flash is phases `_async_push` -> `_begin_trial_observation` ->
+  `_async_await_reboot` -> `_async_settle` -> `_async_confirm_ac` -> `_finish`; trial fields grouped in
+  `TrialObservation` (`core/node_trial.py`); the duplicated sealed/rollback blocks in the trial watcher became
+  `_async_trial_verdict`. `_dispatch_progress` alias, `_reset_bus_link` and the unused `initial_verdict` param are gone.
+  The loopback-TCP scenario tests (`tests/test_scenario_ota.py`) pass unchanged. New: `tests/test_node_ota_phases.py`.
+  NOT yet re-verified on a real board after this refactor: run one full OTA, a rollback and a manual upload.
+
 ## Decisions already made by the user
 - `hw_sku_name` (and `identity_source_name`) strings come from the firmware; HA stops decoding enums.
 - Add the power-fault event handlers + repair.
 - Revert to previous firmware always asks for confirmation (extra warning when the brand would change).
 - Wait for the firmware contract before building the `history` / `firmware_changed` / new-event work.
-- `node_ota.py` phases refactor only AFTER the user runs a real-board OTA baseline. `hub.py`: leave alone for now.
+- `node_ota.py` phases refactor: done (see above), pending the user's real-board re-check. `hub.py`: leave alone for now.
 
 ## Plan (next steps, in order)
 
@@ -74,9 +91,7 @@ Firmware's own handoff to us: `docs/firmware_history_and_brand_switch_handoff.md
    (`diagnosticsModel.ts`, `fleet/types.ts`, `dev.tsx`); identity statuses are `signed`, `unsigned`,
    `unknown_revision`. Make `hw_sku` string-only for now (decoder already returns undefined for numeric); keep numeric
    `identity_source` decode until `identity_source_name` exists. `identity_source` 2 already reads "Factory data".
-5. Audit item 9: `PARALLEL_UPDATES`, `_attr_translation_key`/`has_entity_name`, `icons.json`, optional
-   `quality_scale.yaml`. Add `ruff` + `mypy` to the dev setup (`requirements_dev.txt`) and fix the unused imports
-   (pre-existing in `node_telemetry.py`, `node_ota.py`, `helpers.py`, ...).
+5. (done: item 9, ruff, mypy; see above)
 
 **Phase B: when `contract/ha_contract.json` contains `history` and `firmware_changed`**
 1. `TelemetrySubpath.HISTORY`; a `PreviousFirmware` state on the node (`prev_slot`, `prev_status`, `prev_brand`,
@@ -93,9 +108,50 @@ Firmware's own handoff to us: `docs/firmware_history_and_brand_switch_handoff.md
 **Phase C: when the new events exist in the firmware** (see the request doc)
 `device_boot` (drop post-boot `static` fetch), `bus_status_changed` (drop 2 s bus polling in
 `NodeOtaManager._async_await_ac_response` and `NodeRecipeEngine`), `recipe_applied`/`recipe_reset`, `verbose_debug`
-key + event (replace HA's `_verbose_debug_enabled` guess), `hw_sku_name` / `identity_source_name`. Then the
-`node_ota.py` refactor (split `_async_stream_and_verify` (164 lines), `async_flash_target_firmware` (92) into named
-phases; move the trial observer next to `TrialStatus`), only after the user's real-board OTA baseline.
+key + event (replace HA's `_verbose_debug_enabled` guess), `hw_sku_name` / `identity_source_name`. 
+
+## Phase D: device authenticity v2 (from `docs/device_authenticity_v2_ha_handoff.md`, firmware session 2026-11-27)
+Not started; contract is optional until the firmware ships the `identity` telemetry slice (`id_block`, `key_id`, `mac`,
+`id_source`). HA verifies an Ed25519 signature over `b"OHVC-DEV-ID-MAC" || block[0:32] || mac_bytes(6)` with
+`cryptography`; public keys in a constant table `{key_id: 32-byte hex}` (key 0 = LinkerLabs Production Root Key v1, get the
+hex from the jig; never ship a private key). Result `verified` / `invalid` / `unsigned` / `unknown_key` -> an
+`authenticity` attribute and a device label ("Authentic LinkerLabs hardware", "Not verified", "Community / DIY hardware",
+"Unknown signing key"). Verify once per (mac, id_block) and cache. Two config entries with the same MAC raise a clone
+repair issue. It is a label, never a gate (never block setup, control or OTA). Suggested home: a pure `authenticity`
+module (no HA imports) plus a table-driven unit test with a fixed test key pair covering every result row. Replace the
+name-based `_has_openhvac_signature()` only if the user agrees (it also gates discovery).
+
+## Backlog: structure and hygiene proposals (NOT approved yet; propose to the user, do not start unasked)
+Proposed 2026-11-27 after the cleanup. Each item needs the user's go-ahead. Do them after the user has verified the
+current work on hardware, and keep the layout move as ONE mechanical commit (no logic changes).
+
+1. **Backend layout.** Keep HA entry points at the top of `custom_components/linkerlabs/` (`__init__`, `config_flow`,
+   `options_flow`, `sensor`, `button`, `entity`, `coordinator`, `diagnostics`, `const`, manifest/strings/icons/services).
+   Split the vague `core/` (25 files) into: `node/` (controller + events, identity, trial, ota, presence, telemetry, rpc,
+   actions, recipe, releases, health, serializer), `fleet/` (hub, discovery_fsm, device_registry, manual_ota, repairs) and
+   `domain/` (pure, no HA: mac, hvac_recipes, telemetry_pipeline, models, io). Delete the `core/helpers.py` re-export
+   facade; modules import what they use. `net/`, `websocket/`, `http/` stay. Script the move, let `ruff` fix imports, update
+   test patch paths (many patch `core.node_events.*`, `core.hub.*`, `core.helpers.*`), regenerate the tree in
+   AGENTS.md section 3 and `docs/`. Names `node/ fleet/ domain/` are a proposal; ask the user.
+2. **CI** (`.github/workflows/` is empty): Python job (`ruff check`, `pytest` on 3.13, `mypy` report that must not grow
+   past the baseline), frontend job (`tsc`, `npm run lint:palette`, `npm test`, `npm run build`), plus the `hassfest` and
+   HACS validation actions. Can be added independently of the layout move.
+3. **Real-HA tests in CI.** The local stubs cannot import `sensor.py` / `button.py`. Add a CI job with
+   `pytest-homeassistant-custom-component` to test entities, config flow and options flow for real (heavier; CI only).
+4. **Tests layout.** After item 1, mirror the package (`tests/node/`, `tests/fleet/`, `tests/websocket/`).
+5. **Docs consolidation** (17 files, overlapping/stale): stale or superseded = `REACTIVE_BOILERPLATE.md` (React era),
+   `ota_engine.md` ("Dropdown-Driven": select/update entities were removed), `FIRMWARE_RECOMMENDATIONS.md`,
+   `quality-scale-audit.md`; overlapping = `architecture.md` vs `architecture_and_philosophy.md`, `3tier_pipeline.md` vs
+   `telemetry_and_event_driven_architecture.md`, the three testing docs. Target: one `docs/architecture.md`,
+   `docs/reference/` (recipes, events, telemetry), `docs/handoffs/` (firmware handoffs), `docs/archive/` (stale),
+   `CHECKPOINT.md` stays the working plan.
+6. **Repo root.** Add `.mypy_cache/` to `.gitignore`; move or delete `history.md` (Nov 17 investigation log; git history
+   keeps it); move rig-specific values in `scripts/dev_config.py` / `scripts/README.md` (test-rig IPs, SSH user) to a
+   git-ignored local config before the repository becomes public.
+7. **Smaller leftovers.** `hub.py` (578 lines): split focus handling / metadata persistence only if it grows past about
+   700 lines or a feature makes it painful. About 60 broad `except Exception` remain (silent ones now log). 24 frontend
+   `any` at HA/Radix/RPC boundaries. Frontend has no component tests. `features/fleet` is really the shared contract
+   (rename considered). `node_serializer` writes `node.last_seen` while serializing (side effect).
 
 ## Reference
 - Firmware contract: `openhvac-firmware/contract/ha_contract.json`; docs `openhvac-firmware/docs/indepth/ha_interface_reference.md`
@@ -103,6 +159,6 @@ phases; move the trial observer next to `TrialStatus`), only after the user's re
 - Where things live now: events `core/node_events.py`; identity `core/node_identity.py`; trial `core/node_trial.py`;
   live/effective telemetry `core/node_telemetry.py`; health `core/node_health.py`; serializer `core/node_serializer.py`;
   panel modals `frontend/src/apps/panel/ModalHost.tsx`; fleet event reducer `frontend/src/store/fleetEvents.ts`.
-- Known loose ends: `node_serializer` writes `node.last_seen` while serializing (side effect); `hub.py` (580 lines) and
-  `node_ota.py` (660) are the largest files; about 20 `any` remain at HA/Radix/RPC boundaries; `features/fleet` is
+- Known loose ends: `node_serializer` writes `node.last_seen` while serializing (side effect); `hub.py` (580 lines) is the
+  largest file left; about 20 `any` remain at HA/Radix/RPC boundaries; `features/fleet` is
   really the shared contract (rename considered, skipped).

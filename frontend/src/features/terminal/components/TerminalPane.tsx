@@ -12,9 +12,6 @@ import { TerminalCommandLine } from "./TerminalCommandLine";
 
 interface TerminalPaneProps {
   node: FleetNode;
-  /** Modal: show the maximize control and size the screen to the viewport. */
-  isMaximized?: boolean;
-  onToggleMaximize?: () => void;
   /** Fill a fixed-height parent (detail tab). The screen scrolls, the pane never grows. */
   fill?: boolean;
   className?: string;
@@ -22,13 +19,11 @@ interface TerminalPaneProps {
 
 /**
  * The whole diagnostic console (stream, filters, command line) as one unit.
- * The TCP stream lives exactly as long as this component is mounted, so a tab
- * or modal that renders it only when visible connects on demand and disconnects on leave.
+ * The TCP stream lives exactly as long as this component is mounted, so the detail tab that renders
+ * it only while visible connects on demand and disconnects on leave.
  */
 export const TerminalPane: React.FC<TerminalPaneProps> = ({
   node,
-  isMaximized = false,
-  onToggleMaximize,
   fill = false,
   className,
 }) => {
@@ -46,7 +41,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({
   });
 
   return (
-    <div className={cn("flex flex-col gap-2 min-h-0", fill && "h-full", className)}>
+    <div className={cn("flex flex-col gap-2 min-h-0 min-w-0", fill && "h-full", className)}>
       <TerminalHeaderActions
         connectionState={session.connectionState}
         statusDetail={session.statusDetail}
@@ -63,8 +58,6 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({
         hasLines={filteredLines.length > 0}
         onExportLogs={session.handleExportLogs}
         onClear={session.handleClear}
-        isMaximized={isMaximized}
-        onToggleMaximize={onToggleMaximize}
       />
       <TerminalToolbar
         totalCount={session.lines.length}
@@ -83,7 +76,6 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({
           connectionState={session.connectionState}
           host={node.host}
           port={node.diag_port}
-          isMaximized={isMaximized}
           fill={fill}
           wrapLines={wrapLines}
           showHaTimestamp={showHaTimestamp}

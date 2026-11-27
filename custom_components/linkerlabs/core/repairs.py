@@ -8,8 +8,8 @@ cleared upon resolution, re-flash, or device removal.
 
 from __future__ import annotations
 
-from enum import StrEnum
 import logging
+from enum import StrEnum
 from typing import Any
 
 from homeassistant.core import HomeAssistant

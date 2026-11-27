@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { selectUpdatableNodes } from "@/store/selectors";
 import { ModalHost } from "./ModalHost";
-import { LiveTerminalModal } from "@/features/terminal";
 import {
   DeviceCard,
   DeviceDetailDialog,
@@ -96,7 +95,6 @@ export const OpenHVACPanelApp: React.FC<PanelProps> = ({ narrow }) => {
   return (
     <div className="h-full w-full flex flex-col bg-ha-bg text-ha-text font-sans overflow-hidden">
       <ModalHost />
-      <LiveTerminalModal />
       {detailMode === "dialog" && <DeviceDetailDialog />}
 
       {/* Home Assistant style app header */}

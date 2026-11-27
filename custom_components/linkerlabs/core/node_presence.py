@@ -3,18 +3,18 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Awaitable, Callable
-from enum import StrEnum
 import logging
 import time
+from collections.abc import Awaitable, Callable
+from enum import StrEnum
 from typing import Any
 
+import homeassistant.util.dt as dt_util
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event
-import homeassistant.util.dt as dt_util
 
 from ..const import (
     CONF_HOST,
@@ -22,8 +22,6 @@ from ..const import (
     DOMAIN,
     ESPHOME_DOMAIN,
     OFFLINE_PROBE_COOLDOWN_SEC,
-    PORT_ESPHOME_API,
-    PORT_HTTP_PROBE,
     PROBE_TIMEOUT_DEFAULT,
     TELEMETRY_CONSECUTIVE_TIMEOUTS_THRESHOLD,
 )
@@ -237,10 +235,7 @@ class NodePresenceManager:
                 or st.state in (STATE_UNAVAILABLE, STATE_UNKNOWN)
                 for e in adopted_entries
             )
-            if all_unavailable:
-                return False
-
-            return True
+            return not all_unavailable
 
         # 2. Inspect ESPHome config entry runtime_data if available
         for entry_id in get_device_config_entry_ids(parent):

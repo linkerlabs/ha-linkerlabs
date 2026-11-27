@@ -16,7 +16,7 @@ import { FirmwareAdvanced } from "./FirmwareAdvanced";
 import { DiagnosticsView } from "../diagnostics/DiagnosticsView";
 import { REASON_COPY, TRACK_LABEL, activeRecipeLabel, brandLine, lineInversion } from "../copy";
 import { useCatalogBrand, useDeviceMenu } from "../hooks/useDeviceActions";
-import { DETAIL_TABS, useDetailTabs, type DetailTabsApi } from "../hooks/useDetailTabs";
+import { DETAIL_TABS, useDetailTabs, useRequestedDetailTab, type DetailTabsApi } from "../hooks/useDetailTabs";
 
 const Section: React.FC<{ title: string; children: React.ReactNode; className?: string }> = ({
   title,
@@ -65,6 +65,8 @@ export const DeviceDetail: React.FC<{ node: FleetNode; tabs?: DetailTabsApi; fix
 }) => {
   const ownTabs = useDetailTabs();
   const { tab, setTab, layout } = tabsProp ?? ownTabs;
+  // Inline use only: the dialog applies requests itself (it also resets the tab per device).
+  useRequestedDetailTab(node.node_id, setTab, !tabsProp);
   // An install started from anywhere: show it where its progress lives.
   React.useEffect(() => {
     if (node.ota_in_progress) setTab("overview");
@@ -151,7 +153,7 @@ export const DeviceDetail: React.FC<{ node: FleetNode; tabs?: DetailTabsApi; fix
     >
       {tabs}
       {tab === "terminal" ? (
-        <div className={paneClass}>
+        <div className={cn(paneClass, "min-w-0")}>
           {online ? (
             <TerminalPane node={node} fill />
           ) : (

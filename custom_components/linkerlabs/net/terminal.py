@@ -8,12 +8,13 @@ manages keep-alive watchdogs, and immediately closes TCP connections upon unmoun
 from __future__ import annotations
 
 import asyncio
-from collections import deque
-from collections.abc import Callable
-from datetime import datetime, timezone
-from enum import StrEnum
+import contextlib
 import logging
 import socket
+from collections import deque
+from collections.abc import Callable
+from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Any
 
 from homeassistant.core import HomeAssistant, callback
@@ -105,7 +106,7 @@ class OpenHVACTerminalSession:
 
     def _format_line(self, raw_text: str) -> dict[str, str]:
         """Format raw stream line with UTC timestamp and semantic level."""
-        now_str = datetime.now(timezone.utc).strftime("%H:%M:%S.%f")[:-3]
+        now_str = datetime.now(UTC).strftime("%H:%M:%S.%f")[:-3]
         level = classify_diagnostic_line(raw_text)
         return {
             "timestamp": now_str,
@@ -163,10 +164,8 @@ class OpenHVACTerminalSession:
 
                 sock = self.writer.get_extra_info("socket")
                 if sock and hasattr(socket, "TCP_NODELAY"):
-                    try:
+                    with contextlib.suppress(OSError, AttributeError):
                         sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-                    except (OSError, AttributeError):
-                        pass
 
                 self._state = TerminalState.CONNECTED
                 self._is_connected = True
@@ -355,7 +354,7 @@ class OpenHVACTerminalManager:
         mac: str | None = None,
     ) -> tuple[Callable[[], None], list[dict[str, str]]]:
         """Subscribe to a node's diagnostic stream on demand.
-        
+
         If this is the first subscriber or if the host IP has changed,
         the TCP connection is cleanly opened or reconnected.
         Returns (unsubscribe_callback, initial_history_buffer).

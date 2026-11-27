@@ -5,7 +5,7 @@ import { OpenModal } from "@/components/layout";
 import { OpenHvacMark } from "@/components/ui/OpenHvacMark";
 import { StatusPill } from "./StatusPill";
 import { DeviceDetail } from "./DeviceDetail";
-import { useDetailTabs } from "../hooks/useDetailTabs";
+import { useDetailTabs, useRequestedDetailTab } from "../hooks/useDetailTabs";
 import { healthLabel } from "../copy";
 
 /** Details for the multi-column layout (single column expands inline instead). */
@@ -20,6 +20,8 @@ export const DeviceDetailDialog: React.FC = () => {
   React.useEffect(() => {
     reset();
   }, [detailNodeId, reset]);
+  // Declared after the reset above so a requested tab wins over "start on the first tab".
+  useRequestedDetailTab(detailNodeId, tabs.setTab);
 
   if (!detailNodeId || !node) return null;
 

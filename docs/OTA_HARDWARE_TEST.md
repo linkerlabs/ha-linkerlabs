@@ -1,0 +1,56 @@
+# OTA / event hardware test checklist
+
+Purpose: verify on a real board what the unit tests cannot (timing, the real HA runtime, real firmware events) after the
+2026-11-27 refactors. The last commit that was tested on hardware is `0347854`. Everything after it is new:
+`node.py` split (`node_events`, `node_identity`, `node_trial`), live/effective telemetry, the `node_ota.py` phases refactor,
+ruff import fixes, entity `translation_key` + `icons.json`, coordinator slimming, and the terminal-in-detail-tab change.
+
+## 0. Gates (do these first; stop if one fails)
+1. **Commit** the working tree so a regression can be bisected against `0347854`.
+2. **hassfest** (Docker, see AGENTS.md 4.1) passes: manifest, `strings.json`, `icons.json`, services.
+3. **Boot real HA** (rig or `ha-dev`), restart it with the new code, then read the log:
+   no `ImportError` / `Traceback` from `custom_components.linkerlabs`; the integration loads; the three sensors
+   (Active Partition, Active Engine, HVAC Bus Status) and two buttons (Restart Controller, Check Firmware Updates) exist
+   with those names; the panel opens; the device card shows the right brand/version/slot.
+4. **Back up** the rig's `.storage/linkerlabs*` so you can return to a known state.
+
+## 1. Observation setup
+- Logger: `custom_components.linkerlabs: debug` (silent `except` blocks now log at debug).
+- Developer tools -> Events -> listen to `esphome.openhvac_event` (the raw board events).
+- Optional: DiagStream TCP 8888 (terminal tab) or `scripts/monitor.py` for the board side.
+- Keep the panel open on the device (focus keeps telemetry at 1 s).
+
+## 2. Matrix (cheapest to riskiest)
+Expected OTA state sequence on a good flash:
+`idle -> downloading -> verifying -> flashing -> rebooting -> verifying_slot -> awaiting_ac -> completed -> (5 s) idle`
+
+| # | Scenario | Do | Expect |
+|---|---|---|---|
+| 1 | Same-brand update, trial seals | Update to a newer release | State sequence above; trial countdown visible in `verifying_slot`; `flash_status` verifying -> verified; `ac_response` ok; version/slot updated on the card; no leftover "rolled back" alert |
+| 2 | Rollback | Flash the deliberately broken image | `verifying_slot` -> `failed` with "Update rolled back: <reason>. Reverted to safe partition"; health `rolled_back`; rollback alert + Repairs issue; `flash_status` rolled_back, `fail_reason` set; old slot/version restored |
+| 3 | After a rollback, start a new update | Update again | Watch for a stale "rolled back" / failure reason shown during the new flash (known: trial status is not cleared at flash start); it must clear once the new trial starts |
+| 4 | Manual upload | Upload a valid image in the panel | Same states as #1; staged binary removed afterwards; foreign/invalid image rejected with a clear message |
+| 5 | Brand switch | Change AC brand | Log "Cleared HVAC recipe ... before brand switch"; brand persisted; device name canonicalised; AC verdict shown; after a failed switch before reboot the old firmware is restarted |
+| 6 | Cancel mid-flash | Cancel during `flashing` | `failed` "Flashing cancelled by user"; board still boots its old image; a new update can start |
+| 7 | Duplicate trigger | Start an update while one runs | Second request ignored (warning in log), first unaffected |
+| 8 | Offline target | Power the board off, try to update | Clear "offline / unreachable" error in the panel; no FAILED state left behind |
+| 9 | HA restart mid-trial | Restart HA while `verifying_slot` | No stuck "verifying"; flash status comes from the board's next telemetry; rollback alert restored if one was active |
+| 10 | AC silent after flash | Unplug the HVAC cable before step `awaiting_ac` | Update still ends `completed` with "- AC not responding", `ac_response` none, health `no_ac_response`; replugging recovers to `ok` |
+| 11 | Bus events while idle | Unplug / replug the HVAC cable | `bus_disconnected` -> health flips immediately (no poll wait) and a Repairs issue; `bus_connected` clears both; raw telemetry on the Diagnostics tab still shows only what the board reported |
+| 12 | Safe recovery (if you can trigger it) | Force repeated crashes | Health `safe_recovery` with unstable boots/reset reason; cleared event restores `ok`; nothing stuck after an HA restart |
+| 13 | Terminal | Card terminal button | Opens the detail view on the Terminal tab (dialog layout and single-column inline); long frames scroll sideways on a phone; closing the tab disconnects the stream |
+
+## 3. Pass criteria
+- No Traceback in the HA log for the whole run; no entity stays `unavailable` while the board is online.
+- Every state sequence matches the table; the panel never shows two contradictory states (for example `completed` and
+  "updating").
+- Health returns to `ok` after each scenario without an HA restart.
+
+## 4. If something fails, capture
+HA log (debug) around the failure, the raw `esphome.openhvac_event` list, the node payload
+(`linkerlabs/fleet/get_devices` result in the browser console), and the rig's `.storage/linkerlabs*`. Compare with
+`git diff 0347854 -- custom_components/linkerlabs/core/` to see which module changed.
+
+## 5. Known and out of scope for this run
+`ota_rejected`, `power_fault_*` events and the new `firmware_changed` / `history` contract are not handled yet (see
+`docs/CHECKPOINT.md`, Phase A and B).

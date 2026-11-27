@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import logging
@@ -328,10 +329,8 @@ class FirmwareDownloader:
                 "Cached binary %s checksum mismatch; removing invalid cache",
                 storage_file.name,
             )
-            try:
+            with contextlib.suppress(OSError):
                 storage_file.unlink()
-            except OSError:
-                pass
 
         flat_cache = self._cache_dir / target_filename
         if flat_cache.exists():
@@ -345,10 +344,8 @@ class FirmwareDownloader:
                 "Flat cached binary %s checksum mismatch; removing invalid cache",
                 flat_cache.name,
             )
-            try:
+            with contextlib.suppress(OSError):
                 flat_cache.unlink()
-            except OSError:
-                pass
 
         # 2. Remote download
         target_tag = (

@@ -27,11 +27,15 @@ export const DeviceCard: React.FC<DeviceCardProps> = ({ nodeId, detailMode }) =>
   const expanded = useOpenHVACStore((s) => s.expandedNodes.has(nodeId));
   const toggleExpanded = useOpenHVACStore((s) => s.toggleExpanded);
   const openDetail = useOpenHVACStore((s) => s.openDetail);
+  const showDetailTab = useOpenHVACStore((s) => s.showDetailTab);
 
   if (!node) return null;
 
   const showInline = detailMode === "inline" && expanded;
   const onDetails = () => (detailMode === "inline" ? toggleExpanded(nodeId) : openDetail(nodeId));
+  // The console lives in the detail view's Terminal tab: same window, no separate dialog.
+  const onTerminal = () =>
+    detailMode === "inline" ? showDetailTab(nodeId, "terminal") : openDetail(nodeId, "terminal");
 
   return (
     <article
@@ -47,7 +51,13 @@ export const DeviceCard: React.FC<DeviceCardProps> = ({ nodeId, detailMode }) =>
           <DeviceDetail node={node} />
         </div>
       )}
-      <CardFooter node={node} onDetails={onDetails} expanded={showInline} detailMode={detailMode} />
+      <CardFooter
+        node={node}
+        onDetails={onDetails}
+        onTerminal={onTerminal}
+        expanded={showInline}
+        detailMode={detailMode}
+      />
     </article>
   );
 };
@@ -107,9 +117,10 @@ const CardSummary: React.FC<{ node: FleetNode; onDetails: () => void; expanded: 
 const CardFooter: React.FC<{
   node: FleetNode;
   onDetails: () => void;
+  onTerminal: () => void;
   expanded: boolean;
   detailMode: "inline" | "dialog";
-}> = ({ node, onDetails, expanded, detailMode }) => {
+}> = ({ node, onDetails, onTerminal, expanded, detailMode }) => {
   const hass = useOpenHVACStore((s) => s.hass);
   const submitting = useOpenHVACStore((s) => Boolean(s.submitting[node.node_id]));
   const error = useOpenHVACStore((s) => s.errors[node.node_id]);
@@ -203,7 +214,7 @@ const CardFooter: React.FC<{
             title="Live terminal"
             aria-label={`Live terminal for ${node.name}`}
             disabled={node.is_online === false}
-            onClick={() => setActiveModal("terminal", node)}
+            onClick={onTerminal}
           >
             <Terminal className="h-5 w-5" />
           </Button>

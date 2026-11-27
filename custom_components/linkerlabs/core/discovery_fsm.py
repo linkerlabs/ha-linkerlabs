@@ -15,11 +15,12 @@ Enforces strict sequential onboarding and the Companion Overlay Pattern:
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from enum import StrEnum
 import logging
 import time
-from typing import Any, Callable
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from enum import StrEnum
+from typing import Any
 
 from homeassistant.config_entries import SOURCE_INTEGRATION_DISCOVERY, ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -30,15 +31,8 @@ from homeassistant.helpers.device_registry import (
 )
 
 from ..const import (
-    CONF_ACTIVE_SLOT,
-    CONF_BOARD_REV,
-    CONF_BRAND,
-    CONF_FIRMWARE_VERSION,
     CONF_HOST,
     CONF_MAC,
-    CONF_MODEL,
-    CONF_OTA_PORT,
-    DEFAULT_OTA_PORT,
     DOMAIN,
     DOMAIN_DISCOVERY_FSM,
     ESPHOME_DOMAIN,
@@ -277,9 +271,7 @@ class DiscoveryFSM:
         # 5. Retrieve cached mDNS metadata or construct clean transport config
         pending = self._devices.get(cleaned)
         if pending:
-            if host and not pending.host:
-                pending.host = host
-            elif host and pending.host != host:
+            if host and not pending.host or host and pending.host != host:
                 pending.host = host
             config_data = pending.to_config_data()
         else:

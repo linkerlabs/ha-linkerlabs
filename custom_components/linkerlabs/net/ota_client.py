@@ -5,10 +5,9 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
-from pathlib import Path
 import socket
-from typing import Callable
-
+from collections.abc import Callable
+from pathlib import Path
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -98,10 +97,10 @@ class OpenHVACOTAClient:
     ) -> bool:
         """Stream a differential .ota.bin image to the OpenHVAC controller over port 3232."""
         path_obj = Path(binary_path)
-        if not path_obj.exists():
+        loop = asyncio.get_running_loop()
+        if not await loop.run_in_executor(None, path_obj.exists):
             raise OpenHVACOTAError(f"Firmware binary not found: {path_obj}")
 
-        loop = asyncio.get_running_loop()
         file_contents = await loop.run_in_executor(None, path_obj.read_bytes)
         file_size = len(file_contents)
         file_md5 = hashlib.md5(file_contents).hexdigest()
@@ -325,7 +324,7 @@ class OpenHVACOTAClient:
                 self._reader.readexactly(n), timeout=timeout
             )
             return data
-        except asyncio.TimeoutError as err:
+        except TimeoutError as err:
             raise OpenHVACOTAError(
                 f"Socket timed out after {timeout}s waiting for {step_desc} on {self.host}:{self.port}"
             ) from err

@@ -10,9 +10,9 @@ from homeassistant.const import CONF_HOST, CONF_PASSWORD
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntry
 
-from .const import CONF_MAC, DOMAIN
-from .core.node import OpenHVACNodeController
+from .const import CONF_MAC
 from .core.helpers import async_get_entry_node
+from .core.node import OpenHVACNodeController
 
 TO_REDACT = {
     CONF_PASSWORD,

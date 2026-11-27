@@ -124,9 +124,7 @@ class GitHubReleaseManager:
         for d in descriptors:
             if not include_prereleases and d.is_prerelease:
                 continue
-            if d.brand and d.brand == target_brand:
-                brand_releases.append(d)
-            elif d.brand is None:
+            if d.brand and d.brand == target_brand or d.brand is None:
                 brand_releases.append(d)
 
         brand_releases.sort(

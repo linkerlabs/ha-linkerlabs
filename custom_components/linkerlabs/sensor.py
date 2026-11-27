@@ -2,18 +2,18 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import logging
-from typing import TYPE_CHECKING, Any, Callable
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.sensor import SensorEntity, SensorEntityDescription
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN
-from .core.helpers import async_get_entry_coordinator
 from .coordinator import OpenHVACCoordinator
+from .core.helpers import async_get_entry_coordinator
 from .entity import OpenHVACEntity
 
 if TYPE_CHECKING:
@@ -21,6 +21,9 @@ if TYPE_CHECKING:
     from .core.node import OpenHVACNodeController
 
 _LOGGER = logging.getLogger(__name__)
+
+# Entities are pushed by the coordinator; no per-platform update throttling needed.
+PARALLEL_UPDATES = 0
 
 
 def resolve_bus_status_display(raw_status: str | None) -> str:
@@ -47,7 +50,6 @@ def resolve_bus_status_extra_attrs(
     raw = str(telem.get("bus_status") or "").lower()
     framing = telem.get("framing_errors", 0)
     parity = telem.get("parity_errors", 0)
-    fifo = telem.get("fifo_overflows", 0)
     latency = telem.get("latency_ms")
 
     diagnosis_map = {
@@ -112,7 +114,7 @@ class OpenHVACSensorEntityDescription(SensorEntityDescription):
 SENSOR_DESCRIPTIONS: tuple[OpenHVACSensorEntityDescription, ...] = (
     OpenHVACSensorEntityDescription(
         key="active_partition",
-        name="Active Partition",
+        translation_key="active_partition",
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda node: node.active_slot,
         extra_attrs_fn=lambda node: {
@@ -122,13 +124,13 @@ SENSOR_DESCRIPTIONS: tuple[OpenHVACSensorEntityDescription, ...] = (
     ),
     OpenHVACSensorEntityDescription(
         key="firmware_brand",
-        name="Active Engine",
+        translation_key="firmware_brand",
         entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda node: node.brand.title(),
+        value_fn=lambda node: node.brand.title() if node.brand else None,
     ),
     OpenHVACSensorEntityDescription(
         key="bus_status",
-        name="HVAC Bus Status",
+        translation_key="bus_status",
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda node: resolve_bus_status_display(
             node.effective_telemetry.get("bus_status")
@@ -169,7 +171,6 @@ class OpenHVACSensorEntity(OpenHVACEntity, SensorEntity):
         """Initialize sensor with descriptor."""
         super().__init__(coordinator, description.key)
         self.entity_description = description
-        self._attr_name = description.name
 
     @property
     def native_value(self) -> Any:

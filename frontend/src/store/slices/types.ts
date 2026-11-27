@@ -13,13 +13,15 @@ export type ModalType =
   | "restart"
   | "rollback"
   | "changelog"
-  | "terminal"
   | "settings"
   | "change_ac"
   | "version_history"
   | "update_all"
   | "recipe"
   | null;
+
+/** Tabs of the device detail view (dialog or inline card). */
+export type DetailTab = "overview" | "diagnostics" | "terminal" | "settings";
 
 export interface ActiveModalState {
   type: ModalType;
@@ -98,12 +100,19 @@ export interface UISlice {
   expandedNodes: Set<string>;
   /** Node whose details are shown in a dialog (multi-column layout). */
   detailNodeId: string | null;
+  /** Tab the detail view should switch to when it next shows `nodeId` (one-shot; see `takeRequestedTab`). */
+  requestedTab: { nodeId: string; tab: DetailTab } | null;
   searchQuery: string;
   activeModal: ActiveModalState;
 
   setSearchQuery: (query: string) => void;
   toggleExpanded: (nodeId: string) => void;
-  openDetail: (nodeId: string | null) => void;
+  /** Open the detail dialog for a node, optionally on a specific tab. */
+  openDetail: (nodeId: string | null, tab?: DetailTab) => void;
+  /** Single-column layout: expand the card's inline detail on a specific tab. */
+  showDetailTab: (nodeId: string, tab: DetailTab) => void;
+  /** Return and clear the tab requested for `nodeId` (null if none). */
+  takeRequestedTab: (nodeId: string) => DetailTab | null;
   setActiveModal: (type: ModalType, node?: FleetNode | null, targetVersion?: string) => void;
 }
 

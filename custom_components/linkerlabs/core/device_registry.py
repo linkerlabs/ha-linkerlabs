@@ -30,7 +30,6 @@ from ..const import (
     DOMAIN,
     ESPHOME_DOMAIN,
     LEGACY_DIAGNOSTIC_ENTITY_SUFFIXES,
-    SKU_PREFIX,
     URL_PANEL_NAVIGATE,
 )
 from .mac import (
@@ -40,7 +39,6 @@ from .mac import (
     format_openhvac_device_name,
     format_openhvac_serial,
     infer_brand_from_text,
-    mac_suffix,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -271,10 +269,7 @@ def async_get_device_area_name(hass: HomeAssistant, device: DeviceEntry | None) 
 def _has_openhvac_signature(*texts: Any) -> bool:
     """Return True if any candidate string matches an OpenHVAC hardware signature."""
     tokens = ("openhvac", "linkerlabs", "linker labs")
-    for t in texts:
-        if isinstance(t, str) and any(tok in t.lower() for tok in tokens):
-            return True
-    return False
+    return any(isinstance(t, str) and any(tok in t.lower() for tok in tokens) for t in texts)
 
 
 def is_openhvac_device_or_entry(

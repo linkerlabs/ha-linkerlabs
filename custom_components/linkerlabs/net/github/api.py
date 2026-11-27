@@ -15,7 +15,6 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from ...const import (
     CACHE_CHANNELS_FILE,
     CACHE_RELEASES_FILE,
-    CHANNELS_FILENAME,
     CHANNELS_PAGES_URL,
     CHANNELS_RAW_URL,
     CONF_GITHUB_TOKEN,
@@ -25,7 +24,6 @@ from ...const import (
     GITHUB_FIRMWARE_REPO,
     GITHUB_TIMEOUT_MANIFEST_SEC,
     GITHUB_TIMEOUT_RELEASES_SEC,
-    MANIFEST_FILENAME,
 )
 from ...core.io import async_read_json_file, async_write_json_file
 from .models import normalize_brand, normalize_version, parse_release_tag
@@ -213,10 +211,7 @@ class GitHubApiClient:
             parsed = parse_release_tag(tag)
             if release_tag and tag == release_tag:
                 return release.get("body") or f"Release notes for {tag}"
-            if clean_tag and parsed["clean_version"] == clean_tag:
-                if not clean_brand or parsed["brand"] in (clean_brand, None):
-                    return release.get("body") or f"Release notes for {tag}"
-            elif not release_tag:
+            if clean_tag and parsed["clean_version"] == clean_tag or not release_tag:
                 if not clean_brand or parsed["brand"] in (clean_brand, None):
                     return release.get("body") or f"Release notes for {tag}"
 

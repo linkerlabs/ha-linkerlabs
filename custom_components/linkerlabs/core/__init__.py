@@ -6,6 +6,7 @@ from .helpers import (
     infer_brand_from_text,
     mac_suffix,
 )
+from .hub import OpenHVACFleetHub
 from .models import LinkerLabsConfigData, OpenHVACDiscoveryCandidate
 from .node import OpenHVACNodeController
 from .node_actions import NodeActionsManager
@@ -13,7 +14,6 @@ from .node_ota import NodeOtaManager
 from .node_presence import NodePresenceManager, PresenceSignal, PresenceState
 from .node_rpc import NodeRpcCoordinator, SingleFlightGate
 from .node_telemetry import NodeTelemetryManager, TelemetryState
-from .hub import OpenHVACFleetHub
 
 __all__ = [
     "LinkerLabsConfigData",

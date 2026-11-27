@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from pathlib import Path
 import re
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
+
 
 def normalize_brand(raw_brand: str | None) -> str | None:
     """Normalize any raw brand slug, project name, or label to canonical key.
@@ -357,6 +358,8 @@ def parse_channels_catalog(data: dict[str, Any]) -> ChannelsCatalog:
             if not isinstance(b_val, dict):
                 continue
             canonical_brand = normalize_brand(b_val.get("brand") or b_key)
+            if not canonical_brand:
+                continue
             stable_rel = parse_channel_release(b_val.get("stable"))
             pre_rel = parse_channel_release(b_val.get("prerelease"))
             history_list: list[ChannelRelease] = []

@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import asyncio
-from enum import StrEnum
 import logging
 import time
-from typing import TYPE_CHECKING, Any
+from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -251,7 +251,7 @@ class NodeActionsManager:
                     if self._confirmed_slot:
                         reconnected = True
                         break
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     pass
 
                 elapsed = int(time.monotonic() - reboot_start)

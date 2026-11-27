@@ -13,7 +13,7 @@ from ...const import (
     DEFAULT_DIAG_PORT,
     TELEMETRY_RPC_TIMEOUT_SEC,
 )
-from ...core.telemetry_pipeline import TelemetrySubpath, VALID_TELEMETRY_SUBPATHS
+from ...core.telemetry_pipeline import VALID_TELEMETRY_SUBPATHS, TelemetrySubpath
 from .common import (
     WS_TYPE_REQUEST_DIAGNOSTICS,
     WS_TYPE_SET_VERBOSE_DEBUG,

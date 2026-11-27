@@ -24,9 +24,11 @@ export const TerminalLineRow: React.FC<TerminalLineRowProps> = React.memo(
       <div
         className={cn(
           "flex items-start gap-2 hover:bg-ha-card-subtle rounded px-1 group",
-          // Off-screen rows skip layout/paint: keeps resizing and streaming cheap with 500 lines.
-          "[content-visibility:auto] [contain-intrinsic-size:auto_15px]",
-          wrapLines ? "whitespace-pre-wrap break-words" : "whitespace-pre"
+          // Wrapped rows reflow on every resize, so off-screen ones skip layout/paint. Not for unwrapped
+          // rows: paint containment would clip long lines to the row box and kill horizontal scrolling.
+          wrapLines
+            ? "whitespace-pre-wrap break-words [content-visibility:auto] [contain-intrinsic-size:auto_15px]"
+            : "whitespace-pre"
         )}
       >
         {showHaTimestamp && (

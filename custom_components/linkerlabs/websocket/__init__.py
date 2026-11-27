@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import logging
+
 from homeassistant.core import HomeAssistant
+
 from .commands import async_register_websocket_commands
 
 _LOGGER = logging.getLogger(__name__)

@@ -9,11 +9,10 @@ This module serves as a backward-compatible facade re-exporting:
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers.device_registry import DeviceEntry
 
 # Re-export Device Registry and reconciliation domain
 from .device_registry import (
@@ -28,13 +27,19 @@ from .device_registry import (
     is_openhvac_device_or_entry,
 )
 
-
 # Re-export Discovery domain
 from .discovery_fsm import (
     async_get_unmanaged_openhvac_candidates,
     async_inspect_and_trigger_companion_discovery,
     async_setup_companion_watcher,
     is_flow_in_progress_or_configured,
+)
+
+# Re-export File I/O helpers
+from .io import (
+    async_read_json_file,
+    async_write_bytes_file,
+    async_write_json_file,
 )
 
 # Re-export MAC and identity formatters
@@ -48,12 +53,8 @@ from .mac import (
     mac_suffix,
 )
 
-# Re-export File I/O helpers
-from .io import (
-    async_read_json_file,
-    async_write_bytes_file,
-    async_write_json_file,
-)
+# Re-export Models
+from .models import LinkerLabsConfigData, OpenHVACDiscoveryCandidate
 
 # Re-export Release & Serializer Managers
 from .node_releases import NodeReleaseManager
@@ -62,10 +63,6 @@ from .node_serializer import (
     extract_device_friendly_name,
     serialize_fleet_node,
 )
-
-# Re-export Models
-from .models import LinkerLabsConfigData, OpenHVACDiscoveryCandidate
-
 
 
 def async_get_entry_coordinator(hass: HomeAssistant, entry: Any) -> Any | None:
@@ -97,6 +94,7 @@ __all__ = [
     "dr",
     "er",
     "get_device_config_entry_ids",
+    "async_canonicalize_openhvac_device_name",
     "async_get_parent_device",
     "async_reconcile_device_attachment",
     "async_get_device_area_name",

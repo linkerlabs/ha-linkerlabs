@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import logging
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import voluptuous as vol
-
-from homeassistant import config_entries
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
@@ -40,7 +38,6 @@ from .core.helpers import (
     format_mac_address,
 )
 from .core.hub import OpenHVACFleetHub
-from .core.models import LinkerLabsConfigData
 from .core.node import OpenHVACNodeController
 from .http.ota_upload import OpenHVACManualOtaUploadView
 from .websocket import async_setup_websocket

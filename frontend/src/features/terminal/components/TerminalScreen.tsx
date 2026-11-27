@@ -13,7 +13,6 @@ interface TerminalScreenProps {
   connectionState: TerminalState;
   host?: string;
   port?: number;
-  isMaximized: boolean;
   /** Fill a fixed-height parent instead of sizing to the viewport. */
   fill?: boolean;
   wrapLines: boolean;
@@ -31,7 +30,6 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
   connectionState,
   host,
   port = 8888,
-  isMaximized,
   fill = false,
   wrapLines,
   showHaTimestamp,
@@ -45,13 +43,9 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       className={cn(
-        "flex-1 overflow-auto rounded-lg p-2.5 sm:p-3 font-terminal text-xs select-text shadow-2xl border border-ha-border/80",
+        "flex-1 min-w-0 max-w-full overflow-auto overscroll-contain rounded-lg p-2.5 sm:p-3 font-terminal text-xs select-text shadow-2xl border border-ha-border/80",
         "bg-[#070a11] text-slate-100",
-        fill
-          ? "min-h-0 h-full"
-          : isMaximized
-          ? "min-h-[380px] max-h-none h-full"
-          : "min-h-[260px] sm:min-h-[360px] max-h-[50vh] sm:max-h-[56vh]"
+        fill ? "min-h-0 h-full" : "min-h-[260px] sm:min-h-[360px] max-h-[50vh] sm:max-h-[56vh]"
       )}
     >
       {lines.length === 0 ? (
@@ -88,7 +82,9 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
           )}
         </div>
       ) : (
-        <div className="space-y-0.5">
+        // Unwrapped lines make the list as wide as the longest one, so the screen scrolls horizontally
+        // (touch, trackpad or shift+wheel) instead of cutting long frames off.
+        <div className={cn("space-y-0.5", !wrapLines && "w-max min-w-full")}>
           {lines.map((l, idx) => (
             <TerminalLineRow
               key={l.id ?? idx}

@@ -25,10 +25,10 @@ interface ModalEntry {
 
 /**
  * The one place that maps a `ModalType` to its dialog. To add a dialog: add its type to
- * `ModalType` (store/slices/types.ts) and one entry here. The live terminal is mounted separately
- * (`LiveTerminalModal`) and is not part of this registry.
+ * `ModalType` (store/slices/types.ts) and one entry here. The console is not a modal: it is the
+ * Terminal tab of the device detail view.
  */
-const MODALS: Record<Exclude<ModalType, null | "terminal">, ModalEntry> = {
+const MODALS: Record<Exclude<ModalType, null>, ModalEntry> = {
   restart: { needsNode: true, render: ({ node, close }) => <RestartDialog node={node} onClose={close} /> },
   rollback: { needsNode: true, render: ({ node, close }) => <RollbackDialog node={node} onClose={close} /> },
   changelog: {
@@ -60,7 +60,7 @@ export const ModalHost: React.FC = () => {
   const { type, node, targetVersion } = useOpenHVACStore((s) => s.activeModal);
   const setActiveModal = useOpenHVACStore((s) => s.setActiveModal);
 
-  if (!type || type === "terminal") return null;
+  if (!type) return null;
   const entry = MODALS[type];
   if (entry.needsNode && !node) return null;
 

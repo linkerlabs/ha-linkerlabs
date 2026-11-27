@@ -11,9 +11,9 @@ Strict domain isolation across:
 
 from __future__ import annotations
 
-from enum import StrEnum
 import json
 import logging
+from enum import StrEnum
 from typing import Any, Final
 
 _LOGGER = logging.getLogger(__name__)

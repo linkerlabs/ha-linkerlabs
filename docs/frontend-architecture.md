@@ -66,7 +66,7 @@ frontend/src/
 │   │   ├── types.ts                     # FlashTargetParams
 │   │   └── index.ts
 │   ├── terminal/                # Live TCP diagnostic streaming & bus sniffer (Port 8888)
-│   │   ├── components/                  # LiveTerminalModal (xterm-like log stream & command input)
+│   │   ├── components/                  # TerminalPane (log stream & command input; shown in the device detail Terminal tab)
 │   │   ├── types.ts                     # TerminalLine, TerminalWebSocketEvent
 │   │   └── index.ts
 │   └── node-actions/            # Administrative actions & modals

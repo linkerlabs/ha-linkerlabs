@@ -17,10 +17,10 @@ Firmware contract (see docs/hvac-recipes.md):
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from enum import IntFlag, StrEnum
 from fnmatch import fnmatchcase
-import re
 from typing import Any
 
 from ..net.github.models import (

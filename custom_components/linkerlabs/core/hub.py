@@ -3,20 +3,18 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import Callable, Mapping
 from types import MappingProxyType
-import logging
 from typing import Any
 
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import EVENT_DEVICE_REGISTRY_UPDATED
 from homeassistant.helpers.entity_registry import EVENT_ENTITY_REGISTRY_UPDATED
 from homeassistant.helpers.storage import Store
 
 from ..const import (
-    CONF_MAX_FOCUSED_NODES,
     DEFAULT_FLEET_PROBE_CONCURRENCY,
     DEFAULT_MAX_FOCUSED_NODES,
     DOMAIN,
@@ -40,7 +38,7 @@ STORAGE_VERSION = STORAGE_METADATA_VERSION
 
 class OpenHVACFleetHub:
     """Singleton domain manager for LinkerLabs OpenHVAC fleet state and WebSockets.
-    
+
     Nodes are keyed by config-entry id; read them through `nodes` / `get_node()` and change
     them through `async_register_node()` / `async_unregister_node()`.
     """
@@ -297,7 +295,7 @@ class OpenHVACFleetHub:
             "stable_brand_versions": stable_brand_versions,
             "fleet_status": fleet_status,
             "channel": "stable" if has_stable_release else "no_stable_release",
-            "available_versions": sorted(list(all_versions), reverse=True),
+            "available_versions": sorted(all_versions, reverse=True),
             "brands": brands,
         }
 

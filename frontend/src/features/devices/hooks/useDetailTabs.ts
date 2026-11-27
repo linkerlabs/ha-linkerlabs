@@ -1,7 +1,9 @@
 import * as React from "react";
 import type { DialogSize } from "@/components/ui/dialog";
+import { useOpenHVACStore } from "@/store/useOpenHVACStore";
+import type { DetailTab } from "@/store/slices/types";
 
-export type DetailTab = "overview" | "diagnostics" | "terminal" | "settings";
+export type { DetailTab };
 
 export const DETAIL_TABS: ReadonlyArray<readonly [DetailTab, string]> = [
   ["overview", "Overview"],
@@ -57,4 +59,22 @@ export function useDetailTabs(initial: DetailTab = "overview"): DetailTabsApi {
   const layout = TAB_LAYOUT[tab] ?? NORMAL;
   const reset = React.useCallback(() => setTab(initial), [initial]);
   return React.useMemo(() => ({ tab, setTab, layout, reset }), [tab, layout, reset]);
+}
+
+/**
+ * Switch to the tab another part of the UI asked for (e.g. the card's terminal button) when it is
+ * addressed to `nodeId`. The request is one-shot: it is cleared as soon as it is applied.
+ */
+export function useRequestedDetailTab(
+  nodeId: string | null,
+  setTab: (tab: DetailTab) => void,
+  enabled = true
+): void {
+  const requested = useOpenHVACStore((s) => s.requestedTab);
+  const takeRequestedTab = useOpenHVACStore((s) => s.takeRequestedTab);
+  React.useEffect(() => {
+    if (!enabled || !nodeId || requested?.nodeId !== nodeId) return;
+    const tab = takeRequestedTab(nodeId);
+    if (tab) setTab(tab);
+  }, [enabled, nodeId, requested, takeRequestedTab, setTab]);
 }

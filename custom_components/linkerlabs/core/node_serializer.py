@@ -6,12 +6,11 @@ import logging
 import re
 from typing import TYPE_CHECKING, Any
 
+import homeassistant.util.dt as dt_util
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-import homeassistant.util.dt as dt_util
 
 from ..net.github_client import normalize_version
-from .node_health import HealthInputs, TrackState, UpdateInfo, resolve_health
 from .helpers import (
     async_get_device_area_name,
     async_get_parent_device,
@@ -19,6 +18,7 @@ from .helpers import (
     format_openhvac_serial,
     mac_suffix,
 )
+from .node_health import HealthInputs, TrackState, UpdateInfo, resolve_health
 
 if TYPE_CHECKING:
     from .node import OpenHVACNodeController

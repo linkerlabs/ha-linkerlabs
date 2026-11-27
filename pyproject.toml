@@ -28,7 +28,9 @@ select = [
     "ASYNC", # flake8-async
 ]
 ignore = [
-    "E501", # line too long (handled by formatter)
+    "E501",     # line too long (handled by formatter)
+    "SIM102",   # collapsible-if: nested ifs are often clearer for guard-then-act code
+    "ASYNC109", # async-function-with-timeout: `timeout` is forwarded to asyncio.wait_for
 ]
 
 [tool.ruff.lint.isort]
@@ -43,3 +45,9 @@ norecursedirs = [".git", ".storage", ".venv", "custom_components"]
 filterwarnings = [
     "ignore::DeprecationWarning",
 ]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+# Home Assistant is not installed in the dev environment, so many errors are stub noise; the
+# baseline is tracked in docs/CHECKPOINT.md and should only go down.

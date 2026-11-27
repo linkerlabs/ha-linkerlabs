@@ -179,7 +179,7 @@ ha-openhvac/
 │       │   ├── devices/         # DeviceCard grid, DeviceDetail, ChangeAcDialog, VersionHistory, UpdateAll, copy.ts
 │       │   ├── fleet/           # Contract types, NodeDiagnosticsGrid, presenters
 │       │   ├── firmware/        # Manual .bin upload & install
-│       │   ├── terminal/        # LiveTerminalModal (real-time TCP diagnostic stream)
+│       │   ├── terminal/        # TerminalPane (real-time TCP diagnostic stream; the detail view's Terminal tab)
 │       │   └── node-actions/    # ActionConfirmDialog, Restart/Rollback dialogs, settings pane (reboot, rollback, notes)
 │       ├── store/               # Zustand reactive store composed from domain slices
 │       │   ├── slices/          # fleetSlice, firmwareSlice, terminalSlice, uiSlice
@@ -255,3 +255,16 @@ docker start ha-dev
 - [ ] Zero synthetic fallbacks: missing telemetry/version fields strictly render "—" rather than hardcoded mock strings or fallback dictionaries.
 - [ ] Any Preact compatibility issues or pattern conflicts are immediately announced to the user.
 - [ ] **NO autonomous git commits or git pushes performed.**
+
+---
+
+## 6. Open Backlog & Checkpoint (READ BEFORE STARTING WORK)
+
+`docs/CHECKPOINT.md` is the living plan: what was done, the user's decisions, the next phases (A: no-firmware items,
+B/C/D: waiting on the firmware contract) and a **Backlog of structure and hygiene proposals** (backend `node/ fleet/
+domain/` layout, CI, real-HA tests, docs consolidation, repo-root cleanup).
+* At the start of a session, read it, run its verification commands, and **propose** the next step from it to the user.
+* Backlog items are proposals, not approved work: do not start them unasked; present them, get a go-ahead, then do them
+  as separate, mechanical, reviewable steps (the user commits).
+* Keep the checkpoint current: when you finish or change something it lists, update it in the same session.
+* Product is pre-release (target January 2027): no legacy/compat code or old-firmware fallbacks.

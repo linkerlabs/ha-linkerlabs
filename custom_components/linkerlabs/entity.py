@@ -6,9 +6,6 @@ import logging
 
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from typing import Any
-
-from .const import DOMAIN
 from .coordinator import OpenHVACCoordinator
 from .core.helpers import async_get_parent_device
 

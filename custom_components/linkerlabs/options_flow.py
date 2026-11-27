@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from typing import Any
-import voluptuous as vol
 
+import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import selector
@@ -28,7 +28,6 @@ from .const import (
     DEFAULT_OTA_PORT,
     DEFAULT_RELEASE_CHANNEL,
     DEFAULT_TELEMETRY_MODE,
-    DOMAIN,
     GITHUB_FIRMWARE_REPO,
     TELEMETRY_MODE_ECO,
     TELEMETRY_MODE_RESPONSIVE,

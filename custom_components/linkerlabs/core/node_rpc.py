@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable, Coroutine
 import logging
 import time
-from typing import TYPE_CHECKING, Any, Final
+from collections.abc import Callable, Coroutine
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
 
@@ -20,7 +20,6 @@ from ..const import (
 from .helpers import async_get_parent_device, clean_mac, mac_suffix
 from .node_presence import PresenceSignal
 from .telemetry_pipeline import (
-    INTERNAL_TRANSPORT_KEYS,
     OTA_EXEMPT_SUBPATHS,
     TelemetrySubpath,
     extract_telemetry_error,
@@ -312,7 +311,7 @@ class NodeRpcCoordinator:
                 if not caller_is_probe and self.presence:
                     self.presence.signal(PresenceSignal.RPC_TIMEOUT)
 
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 _LOGGER.debug(
                     "Timed out (%.1fs) waiting for direct api.respond from %s (subpath=%s, probe=%s)",
                     timeout,

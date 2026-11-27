@@ -78,5 +78,26 @@
       "title": "Firmware version unsupported on {device_name}",
       "description": "The controller is running {firmware_version}, which does not meet the minimum supported firmware floor ({min_version}). Please update firmware via LinkerLabs Fleet Hub."
     }
+  },
+  "entity": {
+    "sensor": {
+      "active_partition": {
+        "name": "Active Partition"
+      },
+      "firmware_brand": {
+        "name": "Active Engine"
+      },
+      "bus_status": {
+        "name": "HVAC Bus Status"
+      }
+    },
+    "button": {
+      "restart": {
+        "name": "Restart Controller"
+      },
+      "check_updates": {
+        "name": "Check Firmware Updates"
+      }
+    }
   }
 }

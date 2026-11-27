@@ -5,10 +5,9 @@ from __future__ import annotations
 import asyncio
 import logging
 from typing import Any
-import voluptuous as vol
 
+import voluptuous as vol
 from homeassistant import config_entries
-from homeassistant.const import CONF_HOST, CONF_PASSWORD
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
@@ -32,7 +31,6 @@ from .const import (
     DEFAULT_OTA_PORT,
     DOMAIN,
     ESPHOME_DOMAIN,
-    PORT_ESPHOME_API,
     PROBE_TIMEOUT_DISCOVERY,
 )
 from .core.discovery_fsm import (
@@ -41,7 +39,6 @@ from .core.discovery_fsm import (
     get_discovery_fsm,
 )
 from .core.helpers import (
-    async_get_parent_device,
     clean_mac,
     format_mac_address,
     mac_suffix,
@@ -357,14 +354,14 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         )
                         reachable = True
                         break
-                    except (OSError, asyncio.TimeoutError):
+                    except (TimeoutError, OSError):
                         continue
                     finally:
                         if writer is not None:
                             try:
                                 writer.close()
                                 await writer.wait_closed()
-                            except (OSError, asyncio.TimeoutError):
+                            except (TimeoutError, OSError):
                                 pass
 
                 if not reachable:

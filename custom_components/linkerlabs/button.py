@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Coroutine
-from dataclasses import dataclass
 import logging
-from typing import TYPE_CHECKING, Any, Callable
+from collections.abc import Callable, Coroutine
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.button import (
     ButtonDeviceClass,
@@ -16,9 +16,8 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN
-from .core.helpers import async_get_entry_coordinator
 from .coordinator import OpenHVACCoordinator
+from .core.helpers import async_get_entry_coordinator
 from .entity import OpenHVACEntity
 
 if TYPE_CHECKING:
@@ -26,6 +25,9 @@ if TYPE_CHECKING:
     from .core.node import OpenHVACNodeController
 
 _LOGGER = logging.getLogger(__name__)
+
+# Entities are pushed by the coordinator; no per-platform update throttling needed.
+PARALLEL_UPDATES = 0
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -38,14 +40,14 @@ class OpenHVACButtonEntityDescription(ButtonEntityDescription):
 BUTTON_DESCRIPTIONS: tuple[OpenHVACButtonEntityDescription, ...] = (
     OpenHVACButtonEntityDescription(
         key="restart",
-        name="Restart Controller",
+        translation_key="restart",
         device_class=ButtonDeviceClass.RESTART,
         entity_category=EntityCategory.CONFIG,
         press_fn=lambda node: node.async_restart(),
     ),
     OpenHVACButtonEntityDescription(
         key="check_updates",
-        name="Check Firmware Updates",
+        translation_key="check_updates",
         device_class=ButtonDeviceClass.UPDATE,
         entity_category=EntityCategory.DIAGNOSTIC,
         press_fn=lambda node: node.async_refresh_releases(force_refresh=True),
@@ -82,7 +84,6 @@ class OpenHVACButtonEntity(OpenHVACEntity, ButtonEntity):
         """Initialize button with descriptor."""
         super().__init__(coordinator, description.key)
         self.entity_description = description
-        self._attr_name = description.name
 
     async def async_press(self) -> None:
         """Execute press function via descriptor."""

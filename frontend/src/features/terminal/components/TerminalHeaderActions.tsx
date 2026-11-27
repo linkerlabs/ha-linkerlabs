@@ -8,8 +8,6 @@ import {
   Copy,
   Check,
   Trash2,
-  Maximize2,
-  Minimize2,
   Download,
   Pause,
   Play,
@@ -35,8 +33,6 @@ interface TerminalHeaderActionsProps {
   onExportLogs: () => void;
   onClear: () => void;
   /** Omit both to hide the maximize control (embedded pane). */
-  isMaximized?: boolean;
-  onToggleMaximize?: () => void;
 }
 
 export const TerminalHeaderActions: React.FC<TerminalHeaderActionsProps> = ({
@@ -55,8 +51,6 @@ export const TerminalHeaderActions: React.FC<TerminalHeaderActionsProps> = ({
   hasLines,
   onExportLogs,
   onClear,
-  isMaximized,
-  onToggleMaximize,
 }) => {
   return (
     <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
@@ -218,21 +212,6 @@ export const TerminalHeaderActions: React.FC<TerminalHeaderActionsProps> = ({
         <Trash2 className="h-3.5 w-3.5" />
         <span className="hidden sm:inline">Clear</span>
       </Button>
-
-      {/* Maximize / Restore Toggle (modal only) */}
-      {onToggleMaximize && <Button
-        variant="outline"
-        size="sm"
-        onClick={onToggleMaximize}
-        className="h-7 sm:h-8 px-2 sm:px-2.5 text-xs border-ha-border bg-ha-card text-ha-text hover:bg-ha-card-subtle flex items-center gap-1"
-        title={isMaximized ? "Restore default window" : "Expand to fullscreen"}
-      >
-        {isMaximized ? (
-          <Minimize2 className="h-3.5 w-3.5" />
-        ) : (
-          <Maximize2 className="h-3.5 w-3.5" />
-        )}
-      </Button>}
     </div>
   );
 };

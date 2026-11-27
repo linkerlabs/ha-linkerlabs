@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import logging
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
+import homeassistant.util.dt as dt_util
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
-import homeassistant.util.dt as dt_util
 
 from ..const import (
     CONF_API_PORT,
@@ -43,18 +43,18 @@ from .node_actions import ActionState, NodeActionsManager
 from .node_events import NodeEventRouter
 from .node_health import resolve_effective_channel
 from .node_identity import NodeIdentitySync
-from .node_presence import NodePresenceManager, PresenceSignal, PresenceState
 from .node_ota import NodeOtaManager, OtaState
+from .node_presence import NodePresenceManager, PresenceSignal, PresenceState
 from .node_recipe import NodeRecipeEngine
 from .node_releases import NodeReleaseManager
 from .node_serializer import serialize_fleet_node
 from .node_telemetry import NodeTelemetryManager, TelemetryState
-from .telemetry_pipeline import TelemetrySubpath
 from .repairs import (
     OpenHVACIssue,
     async_clear_node_issue,
     async_raise_node_issue,
 )
+from .telemetry_pipeline import TelemetrySubpath
 
 if TYPE_CHECKING:
     from .hub import OpenHVACFleetHub

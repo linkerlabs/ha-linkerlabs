@@ -12,6 +12,8 @@ the board reported.
 
 from __future__ import annotations
 
+import asyncio
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
 
@@ -72,3 +74,32 @@ class TrialStatus:
         if "fail_reason" in payload:
             reason = str(payload["fail_reason"] or "").strip()
             self.fail_reason = None if reason.lower() in _NO_FAILURE else reason
+
+
+@dataclass
+class TrialObservation:
+    """What the OTA manager has seen of the current trial, fed by lifecycle events.
+
+    The OTA flow waits on `event` and reads the other fields to decide whether the new image
+    booted, sealed or rolled back. `reset()` clears everything before a new flash.
+    """
+
+    event: asyncio.Event = field(default_factory=asyncio.Event)
+    started: bool = False
+    sealed: bool = False
+    rollback_reason: str | None = None
+    slot: str | None = None
+    version: str | None = None
+
+    def reset(self) -> None:
+        self.event.clear()
+        self.started = False
+        self.sealed = False
+        self.rollback_reason = None
+        self.slot = None
+        self.version = None
+
+    @property
+    def decided(self) -> bool:
+        """True once the board has said anything about the new image (started, sealed or rolled back)."""
+        return self.started or self.sealed or self.rollback_reason is not None

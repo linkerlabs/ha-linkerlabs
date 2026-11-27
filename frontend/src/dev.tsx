@@ -20,7 +20,6 @@ import type {
   UartProfile,
   UnmanagedCandidate,
 } from "@/features/fleet";
-import { normalizeTelemetry } from "@/core/telemetry/telemetryNormalizer";
 
 const rel = (version: string, channel: string, published_at: string): CatalogRelease => ({
   version,
@@ -414,7 +413,7 @@ const DevWorkbench: React.FC = () => {
 
   useEffect(() => {
     store.setState({
-      fleetNodes: INITIAL_NODES.map((n) => ({ ...n, telemetry: normalizeTelemetry(n.advanced_telemetry) })),
+      fleetNodes: INITIAL_NODES,
       unmanagedCandidates: INITIAL_UNMANAGED,
       catalog: CATALOG,
       isLoading: false,

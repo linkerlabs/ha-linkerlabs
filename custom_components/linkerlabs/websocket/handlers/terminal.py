@@ -30,6 +30,7 @@ _LOGGER = logging.getLogger(__name__)
     vol.Required("type"): WS_TYPE_TERMINAL_SUBSCRIBE,
     vol.Required("entry_id"): str,
 })
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_subscribe_terminal(
     hass: HomeAssistant,
@@ -97,6 +98,7 @@ async def ws_subscribe_terminal(
     vol.Required("entry_id"): str,
     vol.Required("data"): str,
 })
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_send_terminal(
     hass: HomeAssistant,
@@ -125,6 +127,7 @@ async def ws_send_terminal(
     vol.Optional("timeout", default=TELEMETRY_RPC_TIMEOUT_SEC): vol.Coerce(float),
     vol.Optional("subpath", default=TelemetrySubpath.LIVE.value): vol.In(list(VALID_TELEMETRY_SUBPATHS)),
 })
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_request_diagnostics(
     hass: HomeAssistant,
@@ -154,6 +157,7 @@ async def ws_request_diagnostics(
     vol.Required("entry_id"): str,
     vol.Required("enabled"): bool,
 })
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_set_verbose_debug(
     hass: HomeAssistant,

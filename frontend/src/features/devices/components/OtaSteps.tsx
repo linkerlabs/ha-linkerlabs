@@ -20,27 +20,30 @@ interface OtaStepsProps {
  */
 function useTrialTimer(state: OtaState | undefined, probationS: number | null | undefined) {
   const active = state === "verifying_slot";
-  const startedAt = React.useRef<number | null>(null);
-  const total = React.useRef<number | null>(null);
-  const [, tick] = React.useReducer((n: number) => n + 1, 0);
+  const [run, setRun] = React.useState<{ startedAt: number; total: number | null } | null>(null);
+  const [now, setNow] = React.useState(() => Date.now());
 
-  if (!active) {
-    startedAt.current = null;
-    total.current = null;
-  } else {
-    if (startedAt.current === null) startedAt.current = Date.now();
-    if (total.current === null && probationS && probationS > 0) total.current = probationS;
-  }
-
+  // Start/stop with the step; tick once a second only while it runs.
   React.useEffect(() => {
-    if (!active) return undefined;
-    const id = setInterval(tick, 1000);
+    if (!active) {
+      setRun(null);
+      return undefined;
+    }
+    setRun((r) => r ?? { startedAt: Date.now(), total: null });
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, [active]);
 
-  if (!active || startedAt.current === null) return null;
-  const elapsed = Math.floor((Date.now() - startedAt.current) / 1000);
-  return { elapsed, total: total.current };
+  // The reported length is captured once; later values (it is zeroed when the trial seals) are ignored.
+  React.useEffect(() => {
+    if (active && probationS && probationS > 0) {
+      setRun((r) => (r && r.total === null ? { ...r, total: probationS } : r));
+    }
+  }, [active, probationS]);
+
+  if (!run) return null;
+  return { elapsed: Math.max(0, Math.floor((now - run.startedAt) / 1000)), total: run.total };
 }
 
 /** "18 s left" / "Almost done" / "12 s" (when no length was reported). */

@@ -148,8 +148,6 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
     # 2. Register WebSocket API commands for fleet management
     async_setup_websocket(hass)
-    from .recipe_mock import async_setup_recipe_mock  # DEV-ONLY recipe simulation: delete these 2 lines + recipe_mock.py
-    await async_setup_recipe_mock(hass)  # DEV-ONLY (no-op unless <config>/linkerlabs_recipe_mock.json exists)
 
     # 3. Register HTTP upload view for manual OTA binaries
     hass.http.register_view(OpenHVACManualOtaUploadView(hub))

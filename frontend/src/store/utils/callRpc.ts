@@ -1,4 +1,5 @@
 import type { HomeAssistant } from "@/core/types";
+import { errorCode } from "@/core/utils";
 
 /**
  * Generic typed WebSocket RPC helper.
@@ -11,8 +12,8 @@ export async function callRpc<T = unknown>(
   if (!hass?.connection) return null;
   try {
     return await hass.connection.sendMessagePromise<T>(msg);
-  } catch (err: any) {
-    if (err?.code === "unknown_command") {
+  } catch (err) {
+    if (errorCode(err) === "unknown_command") {
       // Integration is not yet active or unlinked on Home Assistant backend
       console.debug(`WebSocket RPC endpoint [${msg.type}] not registered on backend.`);
     } else {

@@ -70,7 +70,7 @@ frontend/src/
 │   │   ├── types.ts                     # TerminalLine, TerminalWebSocketEvent
 │   │   └── index.ts
 │   └── node-actions/            # Administrative actions & modals
-│       ├── components/                  # ActionModals, ActionConfirmDialog (Restart, Rollback, Changelog)
+│       ├── components/                  # ActionConfirmDialog, Restart/Rollback dialogs, NodeSettings
 │       └── index.ts
 │
 ├── store/                       # Zustand reactive state store

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import type { FleetNode } from "@/features/fleet";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { OpenModal, SettingRow } from "@/components/layout";
+import { getErrorMessage } from "@/core/utils";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { NodeFieldNotesInputs } from "./NodeFieldNotesInputs";
@@ -58,8 +59,8 @@ export const NodeSettingsPane: React.FC<NodeSettingsPaneProps> = ({ node, onSave
     if (!node.is_online) return;
     try {
       await setVerboseDebug(node.entry_id, checked);
-    } catch (err: any) {
-      setErrorMessage(err?.message || "Failed to toggle debug logging.");
+    } catch (err) {
+      setErrorMessage(getErrorMessage(err, "Failed to toggle debug logging."));
     }
   };
 
@@ -81,8 +82,8 @@ export const NodeSettingsPane: React.FC<NodeSettingsPaneProps> = ({ node, onSave
       } else {
         setErrorMessage("Failed to save configuration to Home Assistant backend.");
       }
-    } catch (err: any) {
-      setErrorMessage(err?.message || "An unexpected error occurred while saving.");
+    } catch (err) {
+      setErrorMessage(getErrorMessage(err, "An unexpected error occurred while saving."));
     } finally {
       setIsSaving(false);
     }

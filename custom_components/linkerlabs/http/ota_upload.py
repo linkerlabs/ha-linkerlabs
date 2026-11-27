@@ -28,6 +28,10 @@ class OpenHVACManualOtaUploadView(HomeAssistantView):
 
     async def post(self, request: web.Request) -> web.Response:
         """Handle incoming binary upload."""
+        user = request.get("hass_user")
+        if user is None or not user.is_admin:
+            return self.json_message("Admin access required", status_code=403, message_code="unauthorized")
+
         content_length = request.content_length
         if content_length is not None and content_length > MAX_OTA_BINARY_SIZE_BYTES:
             return self.json_message(
@@ -96,7 +100,7 @@ class OpenHVACManualOtaUploadView(HomeAssistantView):
         except Exception as err:
             _LOGGER.error("Unexpected error processing manual OTA upload: %s", err, exc_info=True)
             return self.json_message(
-                f"Internal server error: {err}",
+                "Internal server error; see the Home Assistant log for details",
                 status_code=500,
                 message_code="server_error",
             )

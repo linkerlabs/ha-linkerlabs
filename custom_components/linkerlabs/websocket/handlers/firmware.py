@@ -34,6 +34,7 @@ _LOGGER = logging.getLogger(__name__)
     vol.Optional("target_brand"): str,
     vol.Optional("target_version"): str,
 })
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_flash_node(
     hass: HomeAssistant,
@@ -92,6 +93,7 @@ async def ws_flash_node(
     vol.Required("entry_id"): str,
     vol.Required("staging_id"): str,
 })
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_flash_manual(
     hass: HomeAssistant,
@@ -144,6 +146,7 @@ async def ws_flash_manual(
     vol.Required("type"): WS_TYPE_RESTART_NODE,
     vol.Required("entry_id"): str,
 })
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_restart_node(
     hass: HomeAssistant,
@@ -163,6 +166,7 @@ async def ws_restart_node(
     vol.Required("type"): WS_TYPE_ROLLBACK_NODE,
     vol.Required("entry_id"): str,
 })
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_rollback_node(
     hass: HomeAssistant,
@@ -188,6 +192,7 @@ async def ws_rollback_node(
     vol.Required("type"): WS_TYPE_CANCEL_FLASH,
     vol.Required("entry_id"): str,
 })
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_cancel_flash(
     hass: HomeAssistant,
@@ -208,6 +213,7 @@ async def ws_cancel_flash(
     vol.Optional("version"): str,
     vol.Optional("brand"): str,
 })
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_get_release_notes(
     hass: HomeAssistant,
@@ -228,6 +234,7 @@ async def ws_get_release_notes(
     vol.Optional("target_version"): str,
     vol.Optional("target_brand"): str,
 })
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_batch_flash(
     hass: HomeAssistant,
@@ -249,6 +256,7 @@ async def ws_batch_flash(
     vol.Optional("entry_id"): str,
     vol.Optional("node_id"): str,
 })
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_dismiss_rollback_alert(
     hass: HomeAssistant,
@@ -269,6 +277,7 @@ async def ws_dismiss_rollback_alert(
     vol.Optional("entry_id"): str,
     vol.Optional("node_id"): str,
 })
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_acknowledge_rollback(
     hass: HomeAssistant,
@@ -284,6 +293,7 @@ async def ws_acknowledge_rollback(
     vol.Required("entry_id"): str,
     vol.Required("channel"): vol.Any(vol.In(["stable", "prerelease"]), None),
 })
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_set_node_channel(
     hass: HomeAssistant,

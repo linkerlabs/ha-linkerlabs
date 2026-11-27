@@ -14,9 +14,10 @@ import {
   formatCommitSha,
   formatTelemetryTimestamp,
   formatUptime,
+  toNumber,
   formatWifiSignal,
 } from "@/core/utils";
-import { decodeHwSku, decodeIdentitySource } from "@/core/telemetry/telemetryNormalizer";
+import { decodeHwSku, decodeIdentitySource } from "./decoders";
 import { activeRecipeLabel, lineInversion, uartFormat } from "../copy";
 import { buildInfo } from "../buildInfo";
 
@@ -43,11 +44,7 @@ export interface DiagSection {
   fields: DiagField[];
 }
 
-const num = (v: unknown): number | null => {
-  if (v === null || v === undefined || v === "") return null;
-  const n = typeof v === "number" ? v : parseFloat(String(v));
-  return Number.isFinite(n) ? n : null;
-};
+const num = toNumber;
 const str = (v: unknown): string | null => {
   if (v === null || v === undefined) return null;
   const s = String(v).trim();
@@ -97,7 +94,7 @@ function refreshRate(node: FleetNode): string | null {
 }
 
 export function buildDiagnostics(node: FleetNode, hass?: HomeAssistant | null): DiagSection[] {
-  const t: Record<string, any> = node.advanced_telemetry || {};
+  const t: Record<string, unknown> = node.advanced_telemetry || {};
   const online = node.is_online !== false;
   const active = node.recipe?.active ?? null;
 
@@ -257,7 +254,7 @@ export function buildDiagnostics(node: FleetNode, hass?: HomeAssistant | null): 
         { key: "mac", label: "MAC address", value: str(node.mac), code: true },
         { key: "serial", label: "Serial number", value: str(node.serial_number), code: true },
         { key: "identity", label: "Authenticity", value: identityLabel, ok: signed, advanced: true },
-        { key: "sku", label: "Hardware SKU", value: decodeHwSku(t.hw_sku, str(t.board_rev)) ?? null, code: true, advanced: true },
+        { key: "sku", label: "Hardware SKU", value: decodeHwSku(t.hw_sku) ?? null, code: true, advanced: true },
         { key: "batch", label: "Manufacturing batch", value: str(t.mfg_batch), code: true, advanced: true },
         { key: "id_source", label: "Identity source", value: decodeIdentitySource(t.identity_source) ?? null, advanced: true },
         { key: "temp", label: "Chip temperature", value: temp !== null ? `${temp.toFixed(1)} °C` : null, tone: temp !== null && temp > 80 ? "warn" : undefined, advanced: true },

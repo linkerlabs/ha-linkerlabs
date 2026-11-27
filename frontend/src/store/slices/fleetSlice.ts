@@ -1,19 +1,12 @@
 import type { StateCreator } from "zustand";
 import type { RootStore, FleetSlice } from "./types";
-import type { FleetNode, FleetResponse, FleetWebSocketEvent } from "@/features/fleet";
-import { normalizeTelemetry } from "@/core/telemetry/telemetryNormalizer";
+import type { FleetResponse, FleetWebSocketEvent } from "@/features/fleet";
+import { errorCode } from "@/core/utils";
+import { applyFleetEvent } from "../fleetEvents";
 import { callRpc } from "../utils/callRpc";
 
-// Authoritative node enricher: canonicalizes telemetry payload upon store ingestion
-function enrichNode(node: FleetNode): FleetNode {
-  return {
-    ...node,
-    telemetry: normalizeTelemetry(node.advanced_telemetry),
-  };
-}
-
 // Module-level in-flight request tracker to coalesce concurrent fetches across component mounts
-const inFlightFetches = new Map<string, Promise<Record<string, any> | null>>();
+const inFlightFetches = new Map<string, Promise<Record<string, unknown> | null>>();
 
 export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (set, get) => ({
   fleetNodes: [],
@@ -37,140 +30,13 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
         (event) => {
           if (!event || !event.event) return;
 
-          switch (event.event) {
-            case "snapshot":
-            case "fleet_updated": {
-              const snapshotData = event.data;
-              const rawNodes =
-                snapshotData?.managed_nodes || event.managed_nodes || [];
-              const nodes = rawNodes.map(enrichNode);
-              const candidates =
-                snapshotData?.unmanaged_candidates ||
-                event.unmanaged_candidates ||
-                [];
-              const summary = snapshotData?.summary || null;
-
-              set((state) => ({
-                fleetNodes: nodes,
-                unmanagedCandidates: candidates,
-                fleetSummary: summary,
-                catalog: snapshotData?.catalog ?? state.catalog,
-                isLoading: false,
-              }));
-              break;
-            }
-
-            case "ota_progress": {
-              const { node_id, entry_id, in_progress, progress, status, state: ota_state, flash_status, ac_response } = event.data;
-              const isFinished = in_progress === false || ota_state === "completed" || ota_state === "failed";
-              set((state) => ({
-                fleetNodes: state.fleetNodes.map((n) => {
-                  const match =
-                    n.node_id === node_id ||
-                    (entry_id && n.entry_id === entry_id) ||
-                    (n.clean_mac && node_id && node_id.includes(n.clean_mac));
-                  if (!match) return n;
-                  return {
-                    ...n,
-                    ota_in_progress: !isFinished && Boolean(in_progress),
-                    ota_state: ota_state || n.ota_state,
-                    ota_progress: progress,
-                    status_message: status,
-                    // flash_status is STRICTLY event-driven from backend — never inferred on the frontend.
-                    // Only update if the backend explicitly sends a value in this ota_progress payload.
-                    flash_status: (flash_status as any) ?? n.flash_status,
-                    ac_response: ac_response !== undefined ? ac_response : n.ac_response,
-                  };
-                }),
-              }));
-              break;
-            }
-
-            case "action_progress": {
-              const { node_id, entry_id, in_progress, progress, status, state: action_state } = event.data;
-              const isFinished = in_progress === false || action_state === "completed" || action_state === "failed";
-              set((state) => ({
-                fleetNodes: state.fleetNodes.map((n) => {
-                  const match =
-                    n.node_id === node_id ||
-                    (entry_id && n.entry_id === entry_id) ||
-                    (n.clean_mac && node_id && node_id.includes(n.clean_mac));
-                  if (!match) return n;
-                  return {
-                    ...n,
-                    action_in_progress: !isFinished && Boolean(in_progress),
-                    action_state: action_state || n.action_state,
-                    action_progress: typeof progress === "number" ? progress : n.action_progress,
-                    status_message: status,
-                  };
-                }),
-              }));
-              break;
-            }
-
-            case "node_status": {
-              const { node_id, entry_id, is_online } = event.data;
-              set((state) => ({
-                fleetNodes: state.fleetNodes.map((n) => {
-                  const match =
-                    n.node_id === node_id ||
-                    (entry_id && n.entry_id === entry_id) ||
-                    (n.clean_mac && node_id && node_id.includes(n.clean_mac));
-                  return match ? { ...n, is_online } : n;
-                }),
-              }));
-              break;
-            }
-
-            case "node_registered":
-            case "node_updated": {
-              const updatedNode = enrichNode(event.data.node);
-              set((state) => {
-                const exists = state.fleetNodes.some(
-                  (n) => n.node_id === updatedNode.node_id
-                );
-                return {
-                  fleetNodes: exists
-                    ? state.fleetNodes.map((n) =>
-                        n.node_id === updatedNode.node_id ? updatedNode : n
-                      )
-                    : [...state.fleetNodes, updatedNode],
-                };
-              });
-              break;
-            }
-
-            case "node_unregistered": {
-              const { node_id } = event.data;
-              set((state) => ({
-                fleetNodes: state.fleetNodes.filter((n) => n.node_id !== node_id),
-              }));
-              break;
-            }
-
-            case "candidates_updated": {
-              set({ unmanagedCandidates: event.data.candidates || [] });
-              break;
-            }
-
-            case "telemetry_updated": {
-              const { node_id, advanced_telemetry } = event.data;
-              set((state) => ({
-                fleetNodes: state.fleetNodes.map((n) =>
-                  n.node_id === node_id || n.entry_id === node_id
-                    ? enrichNode({ ...n, advanced_telemetry })
-                    : n
-                ),
-              }));
-              break;
-            }
-          }
+          set((state) => applyFleetEvent(state, event));
         },
         { type: "linkerlabs/fleet/subscribe" }
       );
       return unsub;
-    } catch (err: any) {
-      if (err?.code === "unknown_command") {
+    } catch (err) {
+      if (errorCode(err) === "unknown_command") {
         console.debug("LinkerLabs fleet subscription endpoint not registered; backend integration not yet active.");
         set({ isLoading: false });
         return () => {};
@@ -192,8 +58,7 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
     });
 
     if (resp) {
-      const rawNodes = resp.managed_nodes || [];
-      const nodes = rawNodes.map(enrichNode);
+      const nodes = resp.managed_nodes || [];
       const candidates = resp.unmanaged_candidates || [];
       const summary = resp.summary || null;
 
@@ -331,7 +196,7 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
             },
             fleetNodes: s.fleetNodes.map((n) =>
               n.entry_id === resolvedEntryId || n.node_id === nodeId
-                ? enrichNode({ ...n, advanced_telemetry: { ...(n.advanced_telemetry || {}), ...res.diagnostics } })
+                ? { ...n, advanced_telemetry: { ...(n.advanced_telemetry || {}), ...res.diagnostics } }
                 : n
             ),
           }));

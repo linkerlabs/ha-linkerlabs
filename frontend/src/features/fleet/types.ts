@@ -1,4 +1,4 @@
-import type { NormalizedTelemetry } from "@/core/telemetry/telemetryNormalizer";
+export type FlashStatus = "verified" | "verifying" | "rolled_back" | "degraded";
 
 export interface DiagnosticEntry {
   entity_id: string;
@@ -244,7 +244,7 @@ export interface FleetNode {
   action_state?: ActionState;
   action_progress?: number;
   status_message: string;
-  flash_status?: "verified" | "verifying" | "rolled_back" | "degraded";
+  flash_status?: FlashStatus;
   trial_remaining_s?: number;
   fail_reason?: string;
   bus_status?:
@@ -267,8 +267,7 @@ export interface FleetNode {
   identity_status?: "signed" | "unsigned" | "unknown_revision" | "genuine_calibrated" | "genuine_signed" | "bench_prototype" | "profile_mismatch";
   is_verbose_debug?: boolean;
   diagnostics?: Record<string, DiagnosticEntry>;
-  advanced_telemetry?: Record<string, any>;
-  telemetry?: NormalizedTelemetry;
+  advanced_telemetry?: Record<string, unknown>;
   custom_notes?: string;
   indoor_model?: string;
   outdoor_model?: string;
@@ -342,7 +341,7 @@ export type FleetWebSocketEvent =
         state?: OtaState;
         progress: number;
         status: string;
-        flash_status?: string;
+        flash_status?: FlashStatus;
         ac_response?: AcResponse | null;
       };
     }
@@ -396,6 +395,6 @@ export type FleetWebSocketEvent =
       data: {
         node_id: string;
         entry_id: string;
-        advanced_telemetry: Record<string, any>;
+        advanced_telemetry: Record<string, unknown>;
       };
     };

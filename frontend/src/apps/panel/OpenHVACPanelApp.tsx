@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { selectUpdatableNodes } from "@/store/selectors";
-import { ActionModals } from "@/features/node-actions";
+import { ModalHost } from "./ModalHost";
 import { LiveTerminalModal } from "@/features/terminal";
 import {
   DeviceCard,
@@ -95,7 +95,7 @@ export const OpenHVACPanelApp: React.FC<PanelProps> = ({ narrow }) => {
 
   return (
     <div className="h-full w-full flex flex-col bg-ha-bg text-ha-text font-sans overflow-hidden">
-      <ActionModals />
+      <ModalHost />
       <LiveTerminalModal />
       {detailMode === "dialog" && <DeviceDetailDialog />}
 

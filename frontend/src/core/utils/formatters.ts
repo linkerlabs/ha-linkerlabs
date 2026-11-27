@@ -319,3 +319,10 @@ export function formatUptimeShort(secondsStr: string | number | null | undefined
   // Otherwise drop seconds (no per-second churn) and keep the two largest units.
   return parts.filter((p) => !p.endsWith("s")).slice(0, 2).join(" ");
 }
+
+/** Telemetry values arrive untyped; a finite number or null (never a guess). */
+export function toNumber(v: unknown): number | null {
+  if (v === null || v === undefined || v === "") return null;
+  const n = typeof v === "number" ? v : parseFloat(String(v));
+  return Number.isFinite(n) ? n : null;
+}

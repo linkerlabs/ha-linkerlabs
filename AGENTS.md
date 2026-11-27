@@ -177,7 +177,7 @@ ha-openhvac/
 │       │   ├── fleet/           # Contract types, NodeDiagnosticsGrid, presenters
 │       │   ├── firmware/        # Manual .bin upload & install
 │       │   ├── terminal/        # LiveTerminalModal (real-time TCP diagnostic stream)
-│       │   └── node-actions/    # ActionModals, ActionConfirmDialog (reboot, rollback, notes)
+│       │   └── node-actions/    # ActionConfirmDialog, Restart/Rollback dialogs, settings pane (reboot, rollback, notes)
 │       ├── store/               # Zustand reactive store composed from domain slices
 │       │   ├── slices/          # fleetSlice, firmwareSlice, terminalSlice, uiSlice
 │       │   ├── utils/           # callRpc typed WebSocket helper

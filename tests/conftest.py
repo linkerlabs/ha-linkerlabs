@@ -28,6 +28,7 @@ if "homeassistant" not in sys.modules:
     sys.modules["homeassistant.components.websocket_api"] = ha_mock.components.websocket_api
     ha_mock.components.websocket_api.websocket_command = lambda schema: lambda func: func
     ha_mock.components.websocket_api.async_response = lambda func: func
+    ha_mock.components.websocket_api.require_admin = lambda func: func
     ha_mock.core.callback = lambda func: func
     ha_mock.config_entries.SOURCE_INTEGRATION_DISCOVERY = "integration_discovery"
     ha_mock.config_entries.SOURCE_USER = "user"

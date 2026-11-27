@@ -2,11 +2,11 @@ import * as React from "react";
 import { cn, formatTelemetryTimestamp } from "@/core/utils";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { Button } from "@/components/ui/button";
-import { TelemetrySlot } from "@/components/layout";
+import { InspectorRow, TelemetrySlot } from "@/components/layout";
 import { AlertCircle, AlertTriangle, Info, WifiOff } from "@/components/ui/icons";
 import type { FleetNode, HealthReason, ReleaseChannel } from "@/features/fleet";
-import { TerminalPane } from "@/features/terminal/components/TerminalPane";
-import { NodeSettingsPane } from "@/features/node-actions/components/NodeSettingsModal";
+import { TerminalPane } from "@/features/terminal";
+import { NodeSettingsPane } from "@/features/node-actions";
 import { RotateCcw } from "@/components/ui/icons";
 import { FirmwareProgress } from "./FirmwareProgress";
 import { AtAGlance } from "./AtAGlance";
@@ -27,18 +27,6 @@ const Section: React.FC<{ title: string; children: React.ReactNode; className?: 
     <h4 className="text-sm font-medium text-ha-muted">{title}</h4>
     {children}
   </section>
-);
-
-const Row: React.FC<{ label: string; children: React.ReactNode; action?: React.ReactNode }> = ({
-  label,
-  children,
-  action,
-}) => (
-  <div className="flex items-center justify-between gap-3 py-1.5 text-sm min-h-[36px]">
-    <span className="text-ha-muted w-28 shrink-0">{label}</span>
-    <span className="flex-1 min-w-0 break-words select-text">{children}</span>
-    {action && <span className="shrink-0">{action}</span>}
-  </div>
 );
 
 const ReasonItem: React.FC<{ reason: HealthReason; port: string | null; stale: boolean }> = ({
@@ -220,7 +208,7 @@ export const DeviceDetail: React.FC<{ node: FleetNode; tabs?: DetailTabsApi; fix
       {/* 2. AC & firmware */}
       <Section title="AC & firmware">
         <div className="divide-y divide-ha-divider">
-          <Row
+          <InspectorRow
             label="Connected to"
             action={
               <Button
@@ -234,9 +222,9 @@ export const DeviceDetail: React.FC<{ node: FleetNode; tabs?: DetailTabsApi; fix
             }
           >
             <TelemetrySlot value={brandLine(brand, node.brand)} />
-          </Row>
+          </InspectorRow>
           {node.brand && node.recipe && (
-            <Row
+            <InspectorRow
               label="Connection"
               action={
                 node.recipe.supported ? (
@@ -264,9 +252,9 @@ export const DeviceDetail: React.FC<{ node: FleetNode; tabs?: DetailTabsApi; fix
               ) : (
                 <span className="text-ha-muted">Needs a firmware update to change</span>
               )}
-            </Row>
+            </InspectorRow>
           )}
-          <Row
+          <InspectorRow
             label="Firmware"
             action={
               node.update?.available && node.update.to_version && !busy ? (
@@ -277,8 +265,8 @@ export const DeviceDetail: React.FC<{ node: FleetNode; tabs?: DetailTabsApi; fix
             }
           >
             <TelemetrySlot value={node.installed_version} />
-          </Row>
-          <Row label="Build">
+          </InspectorRow>
+          <InspectorRow label="Build">
             {build.kind || build.commit ? (
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 {build.kind && (
@@ -297,7 +285,7 @@ export const DeviceDetail: React.FC<{ node: FleetNode; tabs?: DetailTabsApi; fix
             ) : (
               <TelemetrySlot value={null} />
             )}
-          </Row>
+          </InspectorRow>
           <div className="py-2 space-y-2">
             <div className="flex items-center justify-between gap-3 text-sm">
               <span className="text-ha-muted w-28 shrink-0">Updates</span>

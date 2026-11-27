@@ -28,6 +28,7 @@ _LOGGER = logging.getLogger(__name__)
 @websocket_api.websocket_command({
     vol.Required("type"): WS_TYPE_GET_FLEET,
 })
+@websocket_api.require_admin
 def ws_get_fleet(
     hass: HomeAssistant,
     connection: websocket_api.ActiveConnection,
@@ -41,6 +42,7 @@ def ws_get_fleet(
 @websocket_api.websocket_command({
     vol.Required("type"): WS_TYPE_SUBSCRIBE_FLEET,
 })
+@websocket_api.require_admin
 def ws_subscribe_fleet(
     hass: HomeAssistant,
     connection: websocket_api.ActiveConnection,
@@ -98,6 +100,7 @@ def ws_subscribe_fleet(
 @websocket_api.websocket_command({
     vol.Required("type"): WS_TYPE_REFRESH_FLEET,
 })
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_refresh_fleet(
     hass: HomeAssistant,
@@ -115,6 +118,7 @@ async def ws_refresh_fleet(
     vol.Optional("entry_id"): str,
     vol.Optional("force"): bool,
 })
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_probe_node(
     hass: HomeAssistant,
@@ -153,6 +157,7 @@ async def ws_probe_node(
     vol.Optional("outdoor_model"): str,
     vol.Optional("location_tag"): str,
 })
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_save_metadata(
     hass: HomeAssistant,
@@ -184,6 +189,7 @@ async def ws_save_metadata(
     vol.Required("type"): WS_TYPE_FOCUS_NODE,
     vol.Optional("node_id"): vol.Any(str, None),
 })
+@websocket_api.require_admin
 @callback
 def ws_focus_node(
     hass: HomeAssistant,

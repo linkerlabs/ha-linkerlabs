@@ -1,5 +1,5 @@
 import * as React from "react";
-import { cn, formatTelemetryTimestamp } from "@/core/utils";
+import { cn, formatTelemetryTimestamp, toNumber } from "@/core/utils";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { useNode } from "@/store/selectors";
 import { Button } from "@/components/ui/button";
@@ -137,7 +137,7 @@ const CardFooter: React.FC<{
   if (node.ota_in_progress) {
     primary = (
       <div className="flex items-center gap-3 w-full min-w-0">
-        <OtaSteps state={node.ota_state} progress={node.ota_progress} probationS={node.advanced_telemetry?.trial_remaining_s} compact />
+        <OtaSteps state={node.ota_state} progress={node.ota_progress} probationS={toNumber(node.advanced_telemetry?.trial_remaining_s)} compact />
         {node.ota_state && CANCELLABLE.includes(node.ota_state) && (
           <Button variant="ghost" size="sm" onClick={() => cancelFlash(node.entry_id)}>
             Cancel

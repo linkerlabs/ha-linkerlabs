@@ -1,5 +1,5 @@
 import * as React from "react";
-import { formatUptimeShort } from "@/core/utils/formatters";
+import { formatUptimeShort, toNumber } from "@/core/utils/formatters";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { Clock } from "@/components/ui/icons";
 import { WifiBars } from "./WifiBars";
@@ -11,10 +11,10 @@ import { WifiBars } from "./WifiBars";
 export const TelemetryStrip: React.FC<{ nodeId: string }> = ({ nodeId }) => {
   const rssi = useOpenHVACStore((s) => {
     const t = s.fleetNodes.find((n) => n.node_id === nodeId)?.advanced_telemetry;
-    return t?.wifi_rssi ?? t?.initial_rssi ?? null;
+    return toNumber(t?.wifi_rssi ?? t?.initial_rssi);
   });
   const uptime = useOpenHVACStore(
-    (s) => s.fleetNodes.find((n) => n.node_id === nodeId)?.advanced_telemetry?.uptime_s ?? null
+    (s) => toNumber(s.fleetNodes.find((n) => n.node_id === nodeId)?.advanced_telemetry?.uptime_s)
   );
 
   return (

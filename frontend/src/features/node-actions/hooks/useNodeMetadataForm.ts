@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { getErrorMessage } from "@/core/utils";
 import type { FleetNode } from "@/features/fleet";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 
@@ -42,8 +43,8 @@ export function useNodeMetadataForm(node: FleetNode | null) {
         setTimeout(() => setSaveSuccess(false), 2500);
       }
       return ok;
-    } catch (err: any) {
-      setErrorMessage(err?.message || "Failed to save field notes.");
+    } catch (err) {
+      setErrorMessage(getErrorMessage(err, "Failed to save field notes."));
       return false;
     } finally {
       setIsSaving(false);

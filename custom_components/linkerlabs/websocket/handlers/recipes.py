@@ -57,6 +57,7 @@ def _run(
         vol.Exclusive("custom", "target"): CUSTOM_SCHEMA,
     }
 )
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_apply_recipe(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
@@ -68,6 +69,7 @@ async def ws_apply_recipe(
 @websocket_api.websocket_command(
     {vol.Required("type"): WS_TYPE_REVERT_RECIPE, vol.Required("entry_id"): str}
 )
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_revert_recipe(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
@@ -79,6 +81,7 @@ async def ws_revert_recipe(
 @websocket_api.websocket_command(
     {vol.Required("type"): WS_TYPE_USE_DEFAULT_RECIPE, vol.Required("entry_id"): str}
 )
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_use_default_recipe(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]

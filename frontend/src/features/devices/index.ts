@@ -8,6 +8,7 @@ export * from "./components/DeviceCard";
 export * from "./components/DeviceDetail";
 export * from "./components/DeviceDetailDialog";
 export * from "./components/ChangeAcDialog";
+export * from "./components/ChangelogDialog";
 export * from "./components/RecipeDialog";
 export * from "./components/VersionHistoryDialog";
 export * from "./components/UpdateAllDialog";

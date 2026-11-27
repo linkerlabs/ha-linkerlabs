@@ -25,6 +25,7 @@ _LOGGER = logging.getLogger(__name__)
     vol.Optional("mac"): str,
     vol.Optional("host"): str,
 })
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_adopt_node(
     hass: HomeAssistant,
@@ -60,6 +61,7 @@ async def ws_adopt_node(
     vol.Optional("mac"): str,
     vol.Optional("host"): str,
 })
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_adopt_device(
     hass: HomeAssistant,

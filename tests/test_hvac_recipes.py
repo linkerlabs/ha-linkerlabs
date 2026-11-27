@@ -83,6 +83,37 @@ def test_catalog_without_recipe_fields_is_backward_compatible() -> None:
     assert brand.recipes == ()
 
 
+def test_malformed_recipe_shapes_never_break_the_catalog() -> None:
+    """A bad entry from the firmware repo must drop that entry only, never the brand or other brands."""
+    good = {"id": "GOOD", "uart": {"inv_rx": True}}
+    junk = [
+        None,
+        "AS-12",
+        42,
+        ["list"],
+        {},
+        {"id": None, "uart": {"inv_rx": True}},
+        {"id": "bad id with spaces", "uart": {"inv_rx": True}},
+        {"id": "NO-UART"},
+        {"id": "UART-STR", "uart": "inverted"},
+        {"id": "FLAG-STR", "uart": {"inv_rx": "yes"}},
+        {"id": "PARITY", "uart": {"parity": "mark"}},
+        {"id": "STOPS", "uart": {"stop_bits": 3}},
+        {"id": "MODELS-STR", "uart": {"inv_rx": True}, "models": "AS-12*"},
+    ]
+    raw = {
+        "brands": {
+            "hisense": {"brand": "hisense", "stable": {"version": "1.0.0"}, "recipes": [*junk, good]},
+            "daikin": {"brand": "daikin", "stable": {"version": "1.0.0"}, "recipes": "not-a-list"},
+            "midea": {"brand": "midea", "stable": {"version": "1.0.0"}, "recipes": None},
+        }
+    }
+    brands = parse_channels_catalog(raw).brands
+    assert [r.id for r in brands["hisense"].recipes] == ["GOOD"]
+    assert brands["daikin"].recipes == ()
+    assert brands["midea"].recipes == ()
+
+
 def test_serialized_catalog_exposes_base_and_recipes() -> None:
     out = serialize_catalog(_catalog())["brands"][0]
     assert out["uart"]["baud"] == 9600

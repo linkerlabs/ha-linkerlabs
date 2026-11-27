@@ -70,7 +70,7 @@ function lastRunLines(node: FleetNode): string[] {
     line("Failure reason", node.fail_reason),
     line("Last status message", node.status_message),
   ];
-  const trial = node.advanced_telemetry?.trial_remaining_s;
+  const trial = node.trial_remaining_s;
   if (typeof trial === "number" && trial > 0) out.push(line("Trial length (s)", trial));
   if (node.action_in_progress) out.push(line("Maintenance action", `${node.action_state} (${Math.round(node.action_progress ?? 0)}%)`));
   const rb = node.rollback_alert;

@@ -245,8 +245,8 @@ export interface FleetNode {
   action_progress?: number;
   status_message: string;
   flash_status?: FlashStatus;
-  trial_remaining_s?: number;
-  fail_reason?: string;
+  trial_remaining_s?: number | null;
+  fail_reason?: string | null;
   bus_status?:
     | "boot_grace"
     | "synced"

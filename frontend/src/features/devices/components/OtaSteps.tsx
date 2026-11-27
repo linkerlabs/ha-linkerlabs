@@ -8,7 +8,7 @@ import { OTA_STEPS, otaStepIndex } from "../copy";
 interface OtaStepsProps {
   state: OtaState | undefined;
   progress: number;
-  /** Trial length the adapter reported (`trial_remaining_s` when the trial starts). */
+  /** Trial length the adapter reported (`trial_remaining_s` on the node). */
   probationS?: number | null;
   compact?: boolean;
 }

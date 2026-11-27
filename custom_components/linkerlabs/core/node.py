@@ -4,24 +4,16 @@ from __future__ import annotations
 
 from collections.abc import Callable
 import logging
-import re
-import time
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
 import homeassistant.util.dt as dt_util
 
 from ..const import (
-    CONF_ACTIVE_SLOT,
     CONF_API_PORT,
-    CONF_BOARD_REV,
-    CONF_BRAND,
     CONF_DIAG_PORT,
-    CONF_FIRMWARE_VERSION,
-    CONF_MODEL,
     CONF_OTA_PORT,
     CONF_RELEASE_CHANNEL,
     CONF_TARGET_BRAND,
@@ -40,7 +32,6 @@ from ..net.github_client import (
 )
 from ..net.ota_client import OpenHVACOTAClient
 from .helpers import (
-    async_canonicalize_openhvac_device_name,
     async_get_parent_device,
     clean_mac,
     format_mac_address,
@@ -48,9 +39,10 @@ from .helpers import (
     mac_suffix,
 )
 from .models import LinkerLabsConfigData, NodeInventoryData
-from .mac import KNOWN_BRANDS
 from .node_actions import ActionState, NodeActionsManager
+from .node_events import NodeEventRouter
 from .node_health import resolve_effective_channel
+from .node_identity import NodeIdentitySync
 from .node_presence import NodePresenceManager, PresenceSignal, PresenceState
 from .node_ota import NodeOtaManager, OtaState
 from .node_recipe import NodeRecipeEngine
@@ -68,14 +60,6 @@ if TYPE_CHECKING:
     from .hub import OpenHVACFleetHub
 
 _LOGGER = logging.getLogger(__name__)
-
-
-def _is_esphome_framework_version(ver: str | None) -> bool:
-    """Return True if version string is an ESPHome compiler framework release (e.g. 2024.x, 2026.x)."""
-    if not ver:
-        return False
-    v = ver.lstrip("v").strip()
-    return bool(re.match(r"^202\d\.\d+", v))
 
 
 class OpenHVACNodeController:
@@ -133,6 +117,7 @@ class OpenHVACNodeController:
             mac=self.mac,
             node=self,
             on_telemetry_updated=self._on_telemetry_updated,
+            on_board_payload=lambda payload: self._ota.trial.sync_from_board(payload),
             presence=self._presence,
         )
         self._ota = NodeOtaManager(
@@ -146,6 +131,8 @@ class OpenHVACNodeController:
             node=self,
         )
         self._recipe = NodeRecipeEngine(hass, self)
+        self._events = NodeEventRouter(self)
+        self._identity = NodeIdentitySync(self)
 
     # =========================================================================
     # Grouped Properties & Attribute Delegations
@@ -172,11 +159,6 @@ class OpenHVACNodeController:
     def actions(self) -> NodeActionsManager:
         """Return hardware actions manager."""
         return self._actions
-
-    @property
-    def releases(self) -> NodeReleaseManager:
-        """Return release and catalog manager."""
-        return self._releases
 
     # --- 2. Identity & Home Assistant Device Properties ---
 
@@ -238,33 +220,17 @@ class OpenHVACNodeController:
     def custom_notes(self) -> str:
         return self._inventory.custom_notes
 
-    @custom_notes.setter
-    def custom_notes(self, val: str) -> None:
-        self._inventory.custom_notes = val
-
     @property
     def indoor_model(self) -> str:
         return self._inventory.indoor_model
-
-    @indoor_model.setter
-    def indoor_model(self, val: str) -> None:
-        self._inventory.indoor_model = val
 
     @property
     def outdoor_model(self) -> str:
         return self._inventory.outdoor_model
 
-    @outdoor_model.setter
-    def outdoor_model(self, val: str) -> None:
-        self._inventory.outdoor_model = val
-
     @property
     def location_tag(self) -> str:
         return self._inventory.location_tag
-
-    @location_tag.setter
-    def location_tag(self, val: str) -> None:
-        self._inventory.location_tag = val
 
     @property
     def release_channel_override(self) -> str | None:
@@ -402,10 +368,6 @@ class OpenHVACNodeController:
     def _is_reachable(self) -> bool:
         return self._presence._is_reachable
 
-    @_is_reachable.setter
-    def _is_reachable(self, val: bool) -> None:
-        self._presence._is_reachable = val
-
     # --- 5. Telemetry & Focus Properties ---
 
     @property
@@ -428,18 +390,10 @@ class OpenHVACNodeController:
         """Live advanced telemetry metrics."""
         return self._telemetry.advanced_telemetry
 
-    @advanced_telemetry.setter
-    def advanced_telemetry(self, val: dict[str, Any]) -> None:
-        self._telemetry.advanced_telemetry = val
-
     @property
     def last_telemetry_snapshot(self) -> dict[str, Any]:
         """Last captured snapshot of telemetry."""
         return self._telemetry.last_telemetry_snapshot
-
-    @last_telemetry_snapshot.setter
-    def last_telemetry_snapshot(self, val: dict[str, Any]) -> None:
-        self._telemetry.last_telemetry_snapshot = val
 
     # --- 6. Firmware Catalog & Release Track Properties ---
 
@@ -447,57 +401,29 @@ class OpenHVACNodeController:
     def available_releases(self) -> list[str]:
         return self._releases.available_releases
 
-    @available_releases.setter
-    def available_releases(self, val: list[str]) -> None:
-        self._releases.available_releases = val
-
     @property
     def available_brands(self) -> list[str]:
         return self._releases.available_brands
-
-    @available_brands.setter
-    def available_brands(self, val: list[str]) -> None:
-        self._releases.available_brands = val
 
     @property
     def available_brand_descriptors(self) -> list[dict[str, Any]]:
         return self._releases.available_brand_descriptors
 
-    @available_brand_descriptors.setter
-    def available_brand_descriptors(self, val: list[dict[str, Any]]) -> None:
-        self._releases.available_brand_descriptors = val
-
     @property
     def brand_available_versions(self) -> dict[str, list[str]]:
         return self._releases.brand_available_versions
-
-    @brand_available_versions.setter
-    def brand_available_versions(self, val: dict[str, list[str]]) -> None:
-        self._releases.brand_available_versions = val
 
     @property
     def latest_version(self) -> str:
         return self._releases.latest_version
 
-    @latest_version.setter
-    def latest_version(self, val: str) -> None:
-        self._releases.latest_version = val
-
     @property
     def latest_stable_version(self) -> str | None:
         return self._releases.latest_stable_version
 
-    @latest_stable_version.setter
-    def latest_stable_version(self, val: str | None) -> None:
-        self._releases.latest_stable_version = val
-
     @property
     def latest_release_info(self) -> dict[str, Any] | None:
         return self._releases.latest_release_info
-
-    @latest_release_info.setter
-    def latest_release_info(self, val: dict[str, Any] | None) -> None:
-        self._releases.latest_release_info = val
 
     @property
     def target_firmware_version(self) -> str | None:
@@ -515,11 +441,6 @@ class OpenHVACNodeController:
         return self._ota.state
 
     @property
-    def flash_status(self) -> str | None:
-        """Return the authoritative flash qualification status."""
-        return (self.advanced_telemetry or {}).get("flash_status")
-
-    @property
     def ota_in_progress(self) -> bool:
         return self._ota.ota_in_progress
 
@@ -532,10 +453,6 @@ class OpenHVACNodeController:
     def ota_progress_percentage(self) -> float:
         """Return live firmware OTA flashing progress percentage (0-100%)."""
         return self._ota.ota_progress_percentage
-
-    @ota_progress_percentage.setter
-    def ota_progress_percentage(self, val: float) -> None:
-        self._ota.ota_progress_percentage = val
 
     @property
     def action_progress_percentage(self) -> float:
@@ -550,10 +467,6 @@ class OpenHVACNodeController:
         if self._ota.ota_in_progress:
             return self._ota.status_message
         return "Idle"
-
-    @status_message.setter
-    def status_message(self, val: str) -> None:
-        self._ota.status_message = val
 
     # --- 8. Hardware Maintenance Action Properties ---
 
@@ -586,264 +499,18 @@ class OpenHVACNodeController:
         return serialize_fleet_node(self)
 
     async def async_setup(self) -> None:
-        """Initial setup: attach presence tracking, start adaptive poller, and offload releases/probe."""
+        """Initial setup: attach presence tracking, start the poller and event router, probe the board."""
         self.async_setup_state_tracking()
         self._telemetry.async_start_polling()
+        self._events.start()
 
-        event_timestamps: list[float] = []
-
-        PRIORITY_LIFECYCLE_EVENTS = {
-            "ota_trial_started",
-            "flash_stability_sealed",
-            "ota_rollback",
-            "safe_recovery_entered",
-            "safe_recovery_cleared",
-            "ota_slot_swap_initiated",
-        }
-
-        @callback
-        def _handle_openhvac_event(event: Any) -> None:
-            data = getattr(event, "data", {})
-            event_mac = data.get("mac") or data.get("device_id")
-            if event_mac:
-                if clean_mac(str(event_mac)) != self.clean_mac:
-                    return
-            elif data.get("node_id"):
-                if str(data.get("node_id")) != self.node_id:
-                    return
-            else:
-                # Untargeted events without MAC or node_id cannot be attributed in multi-node fleet
-                return
-
-            evt_type = (data.get("event") or data.get("event_type") or "").lower()
-
-            # Lifecycle and safety alert events bypass throttling to guarantee delivery
-            if evt_type not in PRIORITY_LIFECYCLE_EVENTS:
-                now = time.monotonic()
-                event_timestamps[:] = [t for t in event_timestamps if now - t < 1.0]
-                if len(event_timestamps) >= 4:
-                    _LOGGER.warning(
-                        "Throttling event flood from OpenHVAC node %s (%s events/sec)",
-                        self.clean_mac,
-                        len(event_timestamps),
-                    )
-                    return
-                event_timestamps.append(now)
-
-            # Any authentic hardware event from this MAC confirms device is live and connected
-            self._presence.signal(PresenceSignal.HEARTBEAT)
-
-            self.ota.handle_lifecycle_event(evt_type, data)
-
-            if evt_type == "ota_trial_started":
-                running_slot = data.get("slot") or data.get("running_slot") or "ota_1"
-                version = data.get("version") or data.get("installed_version") or "unknown"
-                probation_s = int(data.get("probation_s", 30))
-                self.active_slot = running_slot
-                if self._telemetry.advanced_telemetry is None:
-                    self._telemetry.advanced_telemetry = {}
-                self._telemetry.advanced_telemetry["flash_status"] = "verifying"
-                self._telemetry.advanced_telemetry["trial_remaining_s"] = probation_s
-
-                if version != "unknown":
-                    self.installed_version = normalize_version(version)
-                    self.async_persist_firmware_state(active_slot=running_slot, firmware_version=self.installed_version)
-
-                # Invalidate stale static build/commit telemetry from previous firmware session
-                for stale_key in ("commit", "git_commit", "build_time", "compile_time", "compilation_time"):
-                    self._telemetry.advanced_telemetry.pop(stale_key, None)
-                self._telemetry.rpc.invalidate_slice()
-
-                if hasattr(self, "_actions") and hasattr(self._actions, "handle_trial_started"):
-                    self._actions.handle_trial_started(running_slot, version)
-
-                # Wake up telemetry poller and eagerly fetch authentic static baseline for newly booted firmware
-                self._telemetry.trigger_wake()
-                if hasattr(self.hass, "async_create_task"):
-                    self.hass.async_create_task(self._telemetry.async_fetch_static_baseline())
-
-                # If update happened outside HA (e.g. Web UI / CLI), launch probation qualification watcher
-                if not self.ota.ota_in_progress:
-                    self.ota.dispatch_progress(
-                        OtaState.VERIFYING_SLOT,
-                        100.0,
-                        f"Probation: Qualifying stability on {running_slot} ({version})...",
-                    )
-                    if hasattr(self.hass, "async_create_task"):
-                        self.hass.async_create_task(
-                            self.ota.async_watch_trial_qualification(
-                                target_slot=running_slot,
-                                expected_version=version,
-                                brand=self.brand or "openhvac",
-                            )
-                        )
-                self.async_notify_listeners()
-                if self.hub:
-                    self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
-
-            elif evt_type == "flash_stability_sealed":
-                slot = data.get("slot")
-                if slot:
-                    self.active_slot = slot
-                    self.async_persist_firmware_state(active_slot=slot)
-                if self._telemetry.advanced_telemetry is None:
-                    self._telemetry.advanced_telemetry = {}
-                self._telemetry.advanced_telemetry["flash_status"] = "verified"
-                self._telemetry.advanced_telemetry["trial_remaining_s"] = 0
-                if hasattr(self.hass, "async_create_task"):
-                    self.hass.async_create_task(self.async_clear_rollback_alert())
-
-                # If flashing task is not actively managing progress, dispatch completed and reset to idle
-                if not getattr(self.ota, "_active_flash_task", None):
-                    if self.ota.ota_in_progress or self.ota.state == OtaState.VERIFYING_SLOT:
-                        self.ota.dispatch_progress(
-                            OtaState.COMPLETED,
-                            100.0,
-                            f"Updated successfully to {self.clean_brand_title} {self.installed_version} ({self.active_slot}) [Sealed]",
-                        )
-                        async def _async_reset_idle_from_seal() -> None:
-                            await asyncio.sleep(5.0)
-                            if self.ota.state == OtaState.COMPLETED:
-                                self.ota.dispatch_progress(OtaState.IDLE, 0.0, "Idle")
-                                if self.hub:
-                                    self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
-
-                        if hasattr(self.hass, "async_create_task"):
-                            self.hass.async_create_task(_async_reset_idle_from_seal())
-
-                self.async_notify_listeners()
-                if self.hub:
-                    self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
-
-            elif evt_type == "ota_rollback":
-                reverted_slot = data.get("reverted_slot") or data.get("running_slot") or "ota_0"
-                attempted_version = data.get("failed_ver") or data.get("failed_version") or "unknown"
-                reason = data.get("reason") or data.get("fail_reason") or "bootloop_detected"
-                self.active_slot = reverted_slot
-                if self._telemetry.advanced_telemetry is None:
-                    self._telemetry.advanced_telemetry = {}
-                self._telemetry.advanced_telemetry["flash_status"] = "rolled_back"
-                self._telemetry.advanced_telemetry["fail_reason"] = reason
-                self._telemetry.advanced_telemetry["trial_remaining_s"] = 0
-                self.async_persist_firmware_state(active_slot=reverted_slot)
-                self.hass.async_create_task(
-                    self.async_set_rollback_alert(
-                        reverted_slot=reverted_slot,
-                        attempted_version=attempted_version,
-                        reason=reason,
-                    )
-                )
-                self.async_notify_listeners()
-                if self.hub:
-                    self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
-
-            elif evt_type == "safe_recovery_entered":
-                unstable_boots = str(data.get("unstable_boots", "3"))
-                reset_reason = str(data.get("reset_reason") or "Repeated Crashes")
-                if self._telemetry.advanced_telemetry is None:
-                    self._telemetry.advanced_telemetry = {}
-                self._telemetry.advanced_telemetry["safe_recovery"] = True
-                self._telemetry.advanced_telemetry["bus_status"] = "safe_recovery"
-                self._telemetry.advanced_telemetry["unstable_boots"] = unstable_boots
-                self._telemetry.advanced_telemetry["reset_reason"] = reset_reason
-
-                async_raise_node_issue(
-                    self.hass,
-                    self,
-                    OpenHVACIssue.SAFE_RECOVERY,
-                    placeholders={
-                        "device_name": f"{self.clean_brand_title} ({mac_suffix(self.mac)})",
-                        "reason": reset_reason,
-                        "unstable_boots": unstable_boots,
-                    },
-                )
-                self.async_notify_listeners()
-                if self.hub:
-                    self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
-
-            elif evt_type == "safe_recovery_cleared":
-                async_clear_node_issue(self.hass, self, OpenHVACIssue.SAFE_RECOVERY)
-                if self._telemetry.advanced_telemetry is not None:
-                    self._telemetry.advanced_telemetry["safe_recovery"] = False
-                    if self._telemetry.advanced_telemetry.get("bus_status") == "safe_recovery":
-                        self._telemetry.advanced_telemetry["bus_status"] = "synced"
-                self.async_notify_listeners()
-                if self.hub:
-                    self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
-
-            elif evt_type == "ota_slot_swap_initiated":
-                target_slot = data.get("target_slot") or "alternate partition"
-                target_version = data.get("target_version") or ""
-                _LOGGER.info(
-                    "Node %s acknowledged manual slot swap to %s (%s). Reboot in progress.",
-                    self.mac,
-                    target_slot,
-                    target_version,
-                )
-                self.actions.handle_slot_swap_initiated(target_slot, target_version)
-                self.async_notify_listeners()
-
-            elif evt_type in ("profile_mismatch", "hardware_profile_mismatch"):
-                async_raise_node_issue(
-                    self.hass,
-                    self,
-                    OpenHVACIssue.HARDWARE_PROFILE_MISMATCH,
-                    placeholders={
-                        "device_name": f"{self.clean_brand_title} ({mac_suffix(self.mac)})",
-                        "flashed_profile": data.get("profile") or self.brand,
-                    },
-                )
-            elif evt_type == "profile_matched":
-                async_clear_node_issue(self.hass, self, OpenHVACIssue.HARDWARE_PROFILE_MISMATCH)
-            elif evt_type == "bus_disconnected":
-                if self._telemetry.advanced_telemetry is None:
-                    self._telemetry.advanced_telemetry = {}
-                bus_status = data.get("bus_status") or data.get("reason") or "cable_disconnected"
-                self._telemetry.advanced_telemetry["bus_status"] = bus_status
-                self._telemetry.cable_disconnected = True
-                async_raise_node_issue(
-                    self.hass,
-                    self,
-                    OpenHVACIssue.BUS_DISCONNECTED,
-                    placeholders={
-                        "device_name": f"{self.clean_brand_title} ({mac_suffix(self.mac)})",
-                    },
-                )
-                self.async_notify_listeners()
-            elif evt_type in ("bus_connected", "bus_link"):
-                async_clear_node_issue(self.hass, self, OpenHVACIssue.BUS_DISCONNECTED)
-                if self._telemetry.advanced_telemetry is None:
-                    self._telemetry.advanced_telemetry = {}
-                self._telemetry.cable_disconnected = False
-                if (
-                    str(data.get("polarity_inverted", "")).lower() in ("true", "1")
-                    or data.get("reason") == "polarity_inverted"
-                ):
-                    self._telemetry.advanced_telemetry["bus_status"] = "polarity_inverted"
-                else:
-                    self._telemetry.advanced_telemetry["bus_status"] = data.get("bus_status") or "synced"
-                self.async_notify_listeners()
-
-        self._unsub_event = self.hass.bus.async_listen("esphome.openhvac_event", _handle_openhvac_event)
-        self._unsub_event_direct = self.hass.bus.async_listen("openhvac_event", _handle_openhvac_event)
-
-        if hasattr(self.hass, "async_create_task"):
-            self.hass.async_create_task(self.async_refresh_releases())
-            self.hass.async_create_task(self.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED))
-            self.hass.async_create_task(self.async_hydrate_telemetry())
-        else:
-            await self.async_refresh_releases()
-            await self.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED)
-            await self.async_hydrate_telemetry()
+        self.hass.async_create_task(self.async_refresh_releases())
+        self.hass.async_create_task(self.async_check_reachability(timeout=PROBE_TIMEOUT_EXTENDED))
+        self.hass.async_create_task(self.async_hydrate_telemetry())
 
     async def async_teardown(self) -> None:
         """Clean teardown on unload."""
-        if hasattr(self, "_unsub_event") and self._unsub_event:
-            self._unsub_event()
-            self._unsub_event = None
-        if hasattr(self, "_unsub_event_direct") and self._unsub_event_direct:
-            self._unsub_event_direct()
-            self._unsub_event_direct = None
+        self._events.stop()
         self._telemetry.async_stop_polling()
         self._presence.async_teardown()
         self._listeners.clear()
@@ -965,88 +632,11 @@ class OpenHVACNodeController:
             caller_is_probe=caller_is_probe,
         )
 
-    def _sync_hardware_from_telemetry(self, data: dict[str, Any]) -> None:
-        """Sync firmware version, active slot, and board rev from observational telemetry."""
-        device_updated = False
-
-        fw_ver = data.get("firmware_version")
-        if (
-            fw_ver
-            and str(fw_ver).strip()
-            and str(fw_ver).strip() != "unknown"
-            and not _is_esphome_framework_version(str(fw_ver))
-        ):
-            norm_fw = normalize_version(str(fw_ver).strip())
-            if norm_fw != self.installed_version:
-                self.installed_version = norm_fw
-                self._persist_healed_version()
-                device_updated = True
-
-        slot = data.get("running_slot") or data.get("active_slot") or data.get("slot")
-        if slot and str(slot).strip():
-            norm_slot = str(slot).strip()
-            if norm_slot != self.active_slot:
-                self.active_slot = norm_slot
-                self.async_persist_firmware_state(active_slot=norm_slot)
-
-        b_name = data.get("board_name") or data.get("model")
-        if b_name and str(b_name).strip():
-            norm_model = str(b_name).strip().lower()
-            if norm_model != self.model:
-                self.model = norm_model
-                device_updated = True
-
-        b_rev = data.get("board_rev") or data.get("hw_rev")
-        if b_rev and str(b_rev).strip():
-            norm_rev = str(b_rev).replace("Rev ", "").strip()
-            if norm_rev != self.board_rev:
-                self.board_rev = norm_rev
-                device_updated = True
-
-        brand = data.get("brand")
-        if brand and str(brand).strip().lower() in KNOWN_BRANDS:
-            norm_brand = str(brand).strip().lower()
-            if norm_brand != self.brand:
-                self.brand = norm_brand
-                self.async_persist_firmware_state(brand=norm_brand)
-                if self.hass and self.entry:
-                    parent = async_get_parent_device(self.hass, self.mac)
-                    if parent:
-                        async_canonicalize_openhvac_device_name(
-                            self.hass, parent, self.mac, self.entry.entry_id
-                        )
-
-        if device_updated and self.hass:
-            try:
-                dev_reg = dr.async_get(self.hass)
-                dev = dev_reg.async_get_device(identifiers={(DOMAIN, self.clean_mac)})
-                if dev:
-                    dev_reg.async_update_device(
-                        dev.id,
-                        sw_version=self.installed_version,
-                        hw_version=f"Rev {self.board_rev}" if self.board_rev else None,
-                        model=self.clean_model,
-                    )
-            except Exception as err:
-                _LOGGER.debug("Could not update device registry for %s: %s", self.mac, err)
-
-        flash_status = data.get("flash_status")
-        if flash_status == "rolled_back":
-            # Only record alert if not already tracked (prevents resurrecting user-dismissed alerts on telemetry refresh)
-            if not self.rollback_alert:
-                self.hass.async_create_task(
-                    self.async_set_rollback_alert(
-                        reverted_slot=data.get("running_slot", "ota_0"),
-                        attempted_version=data.get("failed_ver", "unknown"),
-                        reason=data.get("fail_reason", "ota_rollback_triggered"),
-                    )
-                )
-
     def handle_telemetry_event(self, data: dict[str, Any]) -> None:
         """Process incoming telemetry event and sync slot/board rev."""
         self._telemetry.handle_telemetry_event(data)
         self._presence.signal(PresenceSignal.HEARTBEAT)
-        self._sync_hardware_from_telemetry(data)
+        self._identity.sync_from_telemetry(data)
         self.async_notify_listeners()
         if self.hub:
             self.hub.async_dispatch("telemetry_updated", {
@@ -1059,7 +649,7 @@ class OpenHVACNodeController:
     @callback
     def _on_telemetry_updated(self, telemetry: dict[str, Any]) -> None:
         """Callback fired by telemetry manager when fresh metrics arrive."""
-        self._sync_hardware_from_telemetry(telemetry)
+        self._identity.sync_from_telemetry(telemetry)
         self.async_notify_listeners()
         if self.hub:
             self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
@@ -1070,7 +660,7 @@ class OpenHVACNodeController:
         self._telemetry.hydrate_metadata(meta)
         last_telem = meta.get("last_telemetry") or {}
         if isinstance(last_telem, dict):
-            self._sync_hardware_from_telemetry(last_telem)
+            self._identity.sync_from_telemetry(last_telem)
 
         # Restore active Repairs issue if node was persisted in rolled back state
         if self.has_rollback_alert:
@@ -1087,68 +677,9 @@ class OpenHVACNodeController:
                 },
             )
 
-    def async_persist_firmware_state(
-        self,
-        *,
-        firmware_version: str | None = None,
-        active_slot: str | None = None,
-        brand: str | None = None,
-        board_rev: str | None = None,
-        model: str | None = None,
-    ) -> bool:
-        """Persist authoritative firmware version, slot, brand, and hardware identity to ConfigEntry.data."""
-        if firmware_version is not None:
-            self.installed_version = firmware_version
-        if active_slot is not None:
-            self.active_slot = active_slot
-        if brand is not None:
-            self.brand = brand
-        if board_rev is not None:
-            self.board_rev = board_rev
-        if model is not None:
-            self.model = model
-
-        if not self.entry or not self.hass:
-            return False
-
-        try:
-            new_data = dict(self.entry.data)
-            changed = False
-            if firmware_version is not None and new_data.get(CONF_FIRMWARE_VERSION) != firmware_version:
-                new_data[CONF_FIRMWARE_VERSION] = firmware_version
-                changed = True
-            if active_slot is not None and new_data.get(CONF_ACTIVE_SLOT) != active_slot:
-                new_data[CONF_ACTIVE_SLOT] = active_slot
-                changed = True
-            if brand is not None and new_data.get(CONF_BRAND) != brand:
-                new_data[CONF_BRAND] = brand
-                changed = True
-            if board_rev is not None and new_data.get(CONF_BOARD_REV) != board_rev:
-                new_data[CONF_BOARD_REV] = board_rev
-                changed = True
-            if model is not None and new_data.get(CONF_MODEL) != model:
-                new_data[CONF_MODEL] = model
-                changed = True
-
-            if changed:
-                self.hass.config_entries.async_update_entry(self.entry, data=new_data)
-                _LOGGER.debug(
-                    "Persisted firmware state for %s: ver=%s, slot=%s, brand=%s, rev=%s, model=%s",
-                    self.mac,
-                    self.installed_version,
-                    self.active_slot,
-                    self.brand,
-                    self.board_rev,
-                    self.model,
-                )
-            return True
-        except Exception as err:
-            _LOGGER.debug("Failed to persist firmware state for %s: %s", self.mac, err)
-            return False
-
-    def _persist_healed_version(self) -> None:
-        """Update entry data with healed firmware version if needed."""
-        self.async_persist_firmware_state(firmware_version=self.installed_version)
+    def async_persist_firmware_state(self, **fields: str | None) -> bool:
+        """Set and persist identity fields (firmware_version, active_slot, brand, board_rev, model)."""
+        return self._identity.persist(**fields)
 
     # =========================================================================
     # Actions, Maintenance & OTA Methods

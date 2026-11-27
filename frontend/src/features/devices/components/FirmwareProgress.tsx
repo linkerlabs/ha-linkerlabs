@@ -1,5 +1,5 @@
 import * as React from "react";
-import { cn, toNumber } from "@/core/utils";
+import { cn } from "@/core/utils";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -104,7 +104,7 @@ export const FirmwareProgress: React.FC<{ node: FleetNode }> = ({ node }) => {
             </Button>
           )}
         </div>
-        <OtaSteps state={node.ota_state} progress={node.ota_progress} probationS={toNumber(node.advanced_telemetry?.trial_remaining_s)} />
+        <OtaSteps state={node.ota_state} progress={node.ota_progress} probationS={node.trial_remaining_s} />
         {node.ota_state === "flashing" && <Progress value={node.ota_progress} className="h-1.5 border-0" />}
         <p className="text-xs text-ha-muted">Keep the adapter powered. Your AC keeps running.</p>
       </div>

@@ -61,6 +61,7 @@ class NodeTelemetryManager:
         mac: str,
         node: OpenHVACNodeController | None = None,
         on_telemetry_updated: Callable[[dict[str, Any]], None] | None = None,
+        on_board_payload: Callable[[dict[str, Any]], None] | None = None,
         presence: Any = None,
     ) -> None:
         """Initialize the telemetry manager."""
@@ -69,6 +70,7 @@ class NodeTelemetryManager:
         self.node = node
         self.presence = presence or (node.presence if node and hasattr(node, "presence") else None)
         self.on_telemetry_updated = on_telemetry_updated
+        self.on_board_payload = on_board_payload
 
         self._state: TelemetryState = TelemetryState.OFF
         self.advanced_telemetry: dict[str, Any] = {}
@@ -112,6 +114,8 @@ class NodeTelemetryManager:
                 self.hass.async_create_task(self.async_fetch_static_baseline())
 
         self.advanced_telemetry.update(cleaned)
+        if self.on_board_payload:
+            self.on_board_payload(cleaned)
         self.last_telemetry_snapshot = dict(self.advanced_telemetry)
 
         if self.presence:

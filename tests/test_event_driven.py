@@ -279,7 +279,7 @@ async def test_event_driven_profile_mismatch_and_matched(mock_hass: Any, node: O
 
     await node.async_setup()
 
-    with patch("custom_components.linkerlabs.core.node.async_raise_node_issue") as mock_raise:
+    with patch("custom_components.linkerlabs.core.node_events.async_raise_node_issue") as mock_raise:
         await mock_hass.bus.async_fire(
             "openhvac_event",
             {
@@ -295,7 +295,7 @@ async def test_event_driven_profile_mismatch_and_matched(mock_hass: Any, node: O
         assert args[2] == OpenHVACIssue.HARDWARE_PROFILE_MISMATCH
         assert kwargs["placeholders"]["flashed_profile"] == "daikin"
 
-    with patch("custom_components.linkerlabs.core.node.async_clear_node_issue") as mock_clear:
+    with patch("custom_components.linkerlabs.core.node_events.async_clear_node_issue") as mock_clear:
         await mock_hass.bus.async_fire(
             "openhvac_event",
             {
@@ -320,7 +320,7 @@ async def test_event_driven_bus_disconnected_and_connected(mock_hass: Any, node:
     await node.async_setup()
 
     # 1. Bus disconnected (timeout)
-    with patch("custom_components.linkerlabs.core.node.async_raise_node_issue") as mock_raise:
+    with patch("custom_components.linkerlabs.core.node_events.async_raise_node_issue") as mock_raise:
         await mock_hass.bus.async_fire(
             "openhvac_event",
             {
@@ -339,7 +339,7 @@ async def test_event_driven_bus_disconnected_and_connected(mock_hass: Any, node:
         assert node.advanced_telemetry.get("bus_status") == "timeout"
 
     # 2. Bus reconnected
-    with patch("custom_components.linkerlabs.core.node.async_clear_node_issue") as mock_clear:
+    with patch("custom_components.linkerlabs.core.node_events.async_clear_node_issue") as mock_clear:
         await mock_hass.bus.async_fire(
             "openhvac_event",
             {
@@ -430,7 +430,7 @@ async def test_event_driven_safe_recovery_lifecycle(mock_hass: Any, node: OpenHV
     await node.async_setup()
 
     # 1. Device enters Safe Recovery after 3 consecutive crashes
-    with patch("custom_components.linkerlabs.core.node.async_raise_node_issue") as mock_raise:
+    with patch("custom_components.linkerlabs.core.node_events.async_raise_node_issue") as mock_raise:
         await mock_hass.bus.async_fire(
             "openhvac_event",
             {
@@ -454,7 +454,7 @@ async def test_event_driven_safe_recovery_lifecycle(mock_hass: Any, node: OpenHV
         assert node.advanced_telemetry.get("bus_status") == "safe_recovery"
 
     # 2. Device runs stably for 30s and clears Safe Recovery
-    with patch("custom_components.linkerlabs.core.node.async_clear_node_issue") as mock_clear:
+    with patch("custom_components.linkerlabs.core.node_events.async_clear_node_issue") as mock_clear:
         await mock_hass.bus.async_fire(
             "openhvac_event",
             {

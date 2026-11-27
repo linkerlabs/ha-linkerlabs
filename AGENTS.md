@@ -150,6 +150,9 @@ ha-openhvac/
 │       │   ├── hub.py           # FleetHub central orchestrator
 │       │   ├── node.py          # OpenHVACNodeController lifecycle
 │       │   ├── node_ota.py      # OTA flashing FSM & streaming coordinator
+│       │   ├── node_trial.py    # Flash trial status (verifying/verified/rolled_back), merged from events and board telemetry
+│       │   ├── node_events.py   # Hardware lifecycle event router (attribution, throttling, handlers)
+│       │   ├── node_identity.py # Identity reconciliation from telemetry & persistence to the config entry
 │       │   ├── node_presence.py # Presence FSM & reachability watchdog
 │       │   ├── node_telemetry.py # Adaptive telemetry engine
 │       │   ├── node_actions.py  # Maintenance actions FSM (reboot, rollback)

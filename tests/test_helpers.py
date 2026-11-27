@@ -826,7 +826,7 @@ async def test_node_serializer_and_release_manager():
 
 
 def test_sync_hardware_from_telemetry_board_identity_and_canonicalization():
-    """Verify _sync_hardware_from_telemetry ingests board_name, board_rev, and triggers canonicalization on brand discovery."""
+    """Verify NodeIdentitySync.sync_from_telemetry ingests board_name, board_rev, and triggers canonicalization on brand discovery."""
     from unittest.mock import MagicMock, patch
     from custom_components.linkerlabs.core.node import OpenHVACNodeController
 
@@ -852,12 +852,12 @@ def test_sync_hardware_from_telemetry_board_identity_and_canonicalization():
         "firmware_version": "0.1.0-alpha.6",
     }
 
-    with patch("custom_components.linkerlabs.core.node.async_get_parent_device") as mock_get_parent, \
-         patch("custom_components.linkerlabs.core.node.async_canonicalize_openhvac_device_name") as mock_canonicalize:
+    with patch("custom_components.linkerlabs.core.node_identity.async_get_parent_device") as mock_get_parent, \
+         patch("custom_components.linkerlabs.core.node_identity.async_canonicalize_openhvac_device_name") as mock_canonicalize:
         mock_parent = MagicMock()
         mock_get_parent.return_value = mock_parent
 
-        node._sync_hardware_from_telemetry(telemetry_payload)
+        node._identity.sync_from_telemetry(telemetry_payload)
 
         assert node.model == "openhvac"
         assert node.board_rev == "1.0"

@@ -25,6 +25,7 @@ from ..const import (
     TELEMETRY_RPC_TIMEOUT_SEC,
     format_rollback_reason,
 )
+from ..failures import ProcessFailures
 from ..net.github_client import (
     GitHubReleaseManager,
     normalize_brand,
@@ -101,6 +102,9 @@ class OpenHVACNodeController:
         self._inventory: NodeInventoryData = NodeInventoryData()
         self._listeners: list[Callable[[], None]] = []
 
+        # Latest failure of each process (OTA, actions, recipes), shown until dismissed or re-run.
+        self._failures = ProcessFailures(self.mac, self._on_failures_changed)
+
         # Domain Sub-Managers
         self._releases = NodeReleaseManager(self)
         self._presence = NodePresenceManager(
@@ -139,6 +143,17 @@ class OpenHVACNodeController:
     # =========================================================================
 
     # --- 1. Sub-Manager Properties ---
+
+    @property
+    def failures(self) -> ProcessFailures:
+        """Return the per-process failure store."""
+        return self._failures
+
+    def _on_failures_changed(self) -> None:
+        """Push a changed failure set to local listeners and fleet subscribers."""
+        self.async_notify_listeners()
+        if self.hub:
+            self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
 
     @property
     def presence(self) -> NodePresenceManager:

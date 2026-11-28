@@ -21,6 +21,7 @@ from ..const import (
     SERVICE_SUFFIX_ROLLBACK_BOOT_SLOT,
     SERVICE_SUFFIX_SET_VERBOSE_DEBUG,
 )
+from ..failures import FailureCode, ProcessKind
 from .helpers import async_get_parent_device
 
 if TYPE_CHECKING:
@@ -119,11 +120,22 @@ class NodeActionsManager:
                 },
             )
 
+    def _fail(self, cause: BaseException | FailureCode, detail: str | None = None) -> None:
+        """Record why the running maintenance action failed (typed, see `failures.py`)."""
+        self.node.failures.report(
+            ProcessKind.ACTION,
+            cause,
+            stage=self._state.value,
+            progress=self.action_progress_percentage,
+            detail=detail,
+        )
+
     async def async_restart(self) -> bool:
         """Trigger controller restart over ESPHome Native API or child restart button."""
         _LOGGER.info(
             "Restart requested for OpenHVAC node %s (%s)", self.node.node_id, self.node.host
         )
+        self.node.failures.clear(ProcessKind.ACTION)
         self.dispatch_progress(ActionState.RESTARTING, 0.0, "Initiating controller reboot...")
         button_pressed = False
         parent = async_get_parent_device(self.hass, self.node.mac)
@@ -151,10 +163,12 @@ class NodeActionsManager:
 
         if not button_pressed:
             _LOGGER.warning("No valid restart button found for node %s (%s)", self.node.node_id, self.node.host)
-            self.dispatch_progress(ActionState.FAILED, 0.0, "No restart button found")
+            self._fail(FailureCode.NOT_AVAILABLE, "No restart button found")
+            self.dispatch_progress(ActionState.FAILED, 0.0, "Restart failed")
             return False
 
         reconnected = False
+        restart_error: BaseException | None = None
         try:
             await asyncio.sleep(REBOOT_INITIAL_SETTLE_SEC)
             reboot_start = time.monotonic()
@@ -172,14 +186,15 @@ class NodeActionsManager:
         except asyncio.CancelledError:
             self.dispatch_progress(ActionState.FAILED, 0.0, "Restart cancelled")
             raise
-        except Exception as err:
-            _LOGGER.warning("Error waiting for restart on %s: %s", self.node.mac, err)
+        except Exception as err:  # noqa: BLE001 - recorded as the restart's failure below
+            restart_error = err
 
-        final_state = ActionState.COMPLETED if reconnected else ActionState.FAILED
+        if not reconnected:
+            self._fail(restart_error or FailureCode.BOARD_UNREACHABLE)
         self.dispatch_progress(
-            final_state,
+            ActionState.COMPLETED if reconnected else ActionState.FAILED,
             100.0 if reconnected else 0.0,
-            "Controller online" if reconnected else "Restart timeout",
+            "Controller online" if reconnected else "Restart failed",
         )
         return reconnected
 
@@ -188,6 +203,7 @@ class NodeActionsManager:
         _LOGGER.info(
             "Rollback requested for OpenHVAC node %s (%s)", self.node.node_id, self.node.host
         )
+        self.node.failures.clear(ProcessKind.ACTION)
         old_slot = self.node.active_slot
         target_slot = "ota_1" if old_slot == "ota_0" else "ota_0"
 
@@ -201,7 +217,8 @@ class NodeActionsManager:
 
         if not native_service:
             _LOGGER.warning("Native rollback service not found for %s", self.node.mac)
-            self.dispatch_progress(ActionState.FAILED, 0.0, "Rollback service not found on device")
+            self._fail(FailureCode.NOT_AVAILABLE, "Rollback service not found on device")
+            self.dispatch_progress(ActionState.FAILED, 0.0, "Rollback failed")
             return False
 
         # Reset event latch before triggering service to capture connection-latched event upon reboot
@@ -227,18 +244,15 @@ class NodeActionsManager:
                 native_service,
                 self.node.mac,
             )
-        except Exception as err:
-            _LOGGER.error(
-                "Failed to trigger slot rollback on %s: %s",
-                self.node.mac,
-                err,
-            )
-            self.dispatch_progress(ActionState.FAILED, 0.0, f"Rollback failed: {err}")
+        except Exception as err:  # noqa: BLE001 - recorded as the rollback's failure
+            self._fail(err)
+            self.dispatch_progress(ActionState.FAILED, 0.0, "Rollback failed")
             return False
 
         # Await maiden boot into alternate partition via Event Stream (Zero Polling)
         reconnected = False
         is_verified = False
+        failure: FailureCode | None = None
         final_status = "Rollback in progress..."
         try:
             reboot_start = time.monotonic()
@@ -285,7 +299,8 @@ class NodeActionsManager:
                     )
                 else:
                     is_verified = False
-                    final_status = f"Rollback slot swap failed: Board booted on {running_slot}"
+                    failure = FailureCode.VERIFICATION_FAILED
+                    final_status = "Rollback failed"
                     _LOGGER.warning(
                         "Rollback verification failed on %s: expected %s, got %s",
                         self.node.mac,
@@ -293,12 +308,15 @@ class NodeActionsManager:
                         running_slot,
                     )
             else:
-                final_status = "Board did not reconnect within 45s after rollback"
+                failure = FailureCode.BOARD_UNREACHABLE
+                final_status = "Rollback failed"
                 _LOGGER.warning("Rollback reachability timeout for %s", self.node.mac)
 
             return reconnected and is_verified
         finally:
             final_state = ActionState.COMPLETED if (reconnected and is_verified) else ActionState.FAILED
+            if final_state is ActionState.FAILED and failure is not None:
+                self._fail(failure)
             self.dispatch_progress(final_state, 100.0 if (reconnected and is_verified) else 0.0, final_status)
             if self.node.hub:
                 self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})

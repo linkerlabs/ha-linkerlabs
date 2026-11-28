@@ -9,6 +9,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant
 
 from .handlers.candidates import ws_adopt_node
+from .handlers.failures import ws_dismiss_failure
 from .handlers.firmware import (
     ws_acknowledge_rollback,
     ws_batch_flash,
@@ -62,6 +63,7 @@ ALL_WS_COMMANDS: Sequence[Any] = (
     ws_batch_flash,
     ws_set_node_channel,
     ws_get_release_notes,
+    ws_dismiss_failure,
     # HVAC connection recipes
     ws_apply_recipe,
     ws_revert_recipe,

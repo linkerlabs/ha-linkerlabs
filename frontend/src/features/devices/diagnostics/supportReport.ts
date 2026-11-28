@@ -73,6 +73,12 @@ function lastRunLines(node: FleetNode): string[] {
   const trial = node.trial_remaining_s;
   if (typeof trial === "number" && trial > 0) out.push(line("Trial length (s)", trial));
   if (node.action_in_progress) out.push(line("Maintenance action", `${node.action_state} (${Math.round(node.action_progress ?? 0)}%)`));
+  for (const f of Object.values(node.failures ?? {})) {
+    if (!f) continue;
+    const where = [f.stage, f.progress != null ? `${Math.round(f.progress)}%` : null].filter(Boolean).join(" at ");
+    out.push(line(`Last ${f.process} failure`, `${f.code}${where ? ` (${where})` : ""} at ${f.at}`));
+    if (f.detail) out.push(line(`Last ${f.process} failure detail`, f.detail));
+  }
   const rb = node.rollback_alert;
   if (rb?.active) {
     out.push(
@@ -94,7 +100,6 @@ function acLines(node: FleetNode): string[] {
     out.push(line("Profile source", r.active?.source));
     out.push(line("Overrides", r.active?.overrides?.length ? r.active.overrides.join(", ") : null));
     out.push(line("Profile change state", r.state));
-    if (r.error) out.push(line("Profile error", r.error));
   } else {
     out.push("- Connection profile: not supported by the backend for this node");
   }

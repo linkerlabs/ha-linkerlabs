@@ -226,6 +226,10 @@ class MockESPHomeOTAServer:
         self.reject_prepare: bool = False
         self.reject_md5: bool = False
         self.send_extended_flags: bool = False
+        # Mid-stream faults, counted in 8 KiB chunks: stop acking, hang up, or answer with an error byte.
+        self.stall_after_chunks: int | None = None
+        self.drop_after_chunks: int | None = None
+        self.error_after_chunks: tuple[int, int] | None = None
 
     async def start(self) -> None:
         """Start listening on an ephemeral loopback port."""
@@ -303,6 +307,18 @@ class MockESPHomeOTAServer:
                 chunk = await reader.readexactly(to_read)
                 self.received_bytes.extend(chunk)
                 total_read += len(chunk)
+                chunks_done = total_read // 8192 + (1 if total_read % 8192 else 0)
+                if self.stall_after_chunks is not None and chunks_done > self.stall_after_chunks:
+                    await reader.read()  # the board went silent: no ack until the client hangs up
+                    return
+                if self.drop_after_chunks is not None and chunks_done > self.drop_after_chunks:
+                    writer.close()
+                    return
+                if self.error_after_chunks is not None and chunks_done > self.error_after_chunks[0]:
+                    writer.write(bytes([self.error_after_chunks[1]]))
+                    await writer.drain()
+                    writer.close()
+                    return
                 # Send chunk ack
                 writer.write(bytes([OTA_RESPONSE_CHUNK_OK]))
                 await writer.drain()

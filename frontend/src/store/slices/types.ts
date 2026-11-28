@@ -1,6 +1,7 @@
 import type { HomeAssistant } from "@/core/types";
 import type {
   FleetNode,
+  ProcessKind,
   UnmanagedCandidate,
   FleetSummary,
   FirmwareCatalog,
@@ -45,6 +46,8 @@ export interface FleetSlice {
   refreshFleet: () => Promise<void>;
   probeNode: (entryId?: string) => Promise<void>;
   restartNode: (nodeIdOrEntryId: string) => Promise<boolean>;
+  /** Dismiss a recorded process failure (optimistic; the backend's node update confirms it). */
+  dismissFailure: (node: FleetNode, process: ProcessKind) => Promise<boolean>;
   adoptCandidate: (candidateId: string) => Promise<boolean>;
   requestDiagnostics: (
     entryId: string,

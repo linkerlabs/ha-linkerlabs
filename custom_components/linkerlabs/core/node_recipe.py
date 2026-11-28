@@ -23,6 +23,7 @@ from ..const import (
     SERVICE_SUFFIX_APPLY_HVAC_RECIPE,
     SERVICE_SUFFIX_RESET_HVAC_CONFIG,
 )
+from ..failures import FailureCode, ProcessKind
 from ..net.github.models import UartProfile
 from .hvac_recipes import (
     CUSTOM_RECIPE_ID,
@@ -62,7 +63,6 @@ class NodeRecipeEngine:
         self._state = RecipeState.IDLE
         self._lock = asyncio.Lock()
         self.ac_response: str | None = None  # "ok" | "none"
-        self.error: str | None = None
         self.target_id: str | None = None  # None = brand default
         self._previous: ActiveRecipe | None = None
 
@@ -119,7 +119,6 @@ class NodeRecipeEngine:
             "state": self._state.value,
             "target_id": self.target_id,
             "ac_response": self.ac_response,
-            "error": self.error,
             "can_revert": self.can_revert,
         }
 
@@ -229,7 +228,7 @@ class NodeRecipeEngine:
             self._previous = self.active if remember_previous else None
             self.target_id = target_id
             self.ac_response = None
-            self.error = None
+            self.node.failures.clear(ProcessKind.RECIPE)
             self._set_state(RecipeState.APPLYING)
             try:
                 if target_id is None:
@@ -241,22 +240,25 @@ class NodeRecipeEngine:
                 self._set_state(RecipeState.AWAITING_AC)
                 confirmed, link_ok = await self._async_await_verdict(target_id, overlay)
             except RecipeError as err:
-                self.error = str(err)
-                self._set_state(RecipeState.FAILED)
+                self._fail(FailureCode.NOT_AVAILABLE, str(err))
                 return False
             except Exception as err:  # noqa: BLE001 - surfaced to the user, never raised into HA
-                _LOGGER.warning("Recipe apply failed on %s: %s", self.node.host, err)
-                self.error = "The adapter did not accept the settings"
-                self._set_state(RecipeState.FAILED)
+                self._fail(FailureCode.BOARD_REJECTED, str(err))
                 return False
 
             if not confirmed:
-                self.error = "The adapter did not confirm the new settings"
-                self._set_state(RecipeState.FAILED)
+                self._fail(FailureCode.VERIFICATION_FAILED)
                 return False
             self.ac_response = "ok" if link_ok else "none"
             self._set_state(RecipeState.COMPLETED)
             return True
+
+    def _fail(self, code: FailureCode, detail: str | None = None) -> None:
+        """Record the failure (typed, see `failures.py`), then enter FAILED."""
+        self.node.failures.report(
+            ProcessKind.RECIPE, code, stage=self._state.value, detail=detail
+        )
+        self._set_state(RecipeState.FAILED)
 
     async def _async_fetch_bus(self) -> dict[str, Any]:
         telemetry = getattr(self.node, "_telemetry", None)

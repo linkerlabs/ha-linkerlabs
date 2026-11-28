@@ -113,6 +113,24 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
     return resp?.success ?? false;
   },
 
+  dismissFailure: async (node, process) => {
+    const { hass } = get();
+    if (!hass) return false;
+    set((state) => ({
+      fleetNodes: state.fleetNodes.map((n) => {
+        if (n.entry_id !== node.entry_id) return n;
+        const { [process]: _dismissed, ...rest } = n.failures;
+        return { ...n, failures: rest };
+      }),
+    }));
+    const res = await callRpc<{ success: boolean }>(hass, {
+      type: "linkerlabs/fleet/dismiss_failure",
+      entry_id: node.entry_id,
+      process,
+    });
+    return res?.success ?? false;
+  },
+
   adoptCandidate: async (candidateId: string) => {
     const { hass, unmanagedCandidates, fetchFleet } = get();
     const candidate = unmanagedCandidates.find(

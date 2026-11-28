@@ -9,6 +9,8 @@ import socket
 from collections.abc import Callable
 from pathlib import Path
 
+from ..failures import FailureCode, ProcessFailureError
+
 _LOGGER = logging.getLogger(__name__)
 
 # ESPHome OTA Protocol Magic Bytes (5 bytes)
@@ -67,11 +69,27 @@ HANDSHAKE_TIMEOUT = 15.0
 PREPARE_TIMEOUT = 45.0  # SPI flash sector erase can pause network responses
 CHUNK_TIMEOUT = 15.0    # Per-chunk write and ACK
 COMMIT_TIMEOUT = 30.0   # Final MD5 verification and partition boot flag commit
+WRITE_TIMEOUT = 15.0    # Draining a write into a stalled socket must never hang the flash
 MAX_CONNECT_ATTEMPTS = 3
 
 
-class OpenHVACOTAError(Exception):
-    """Base exception for OpenHVAC OTA failures."""
+# Stable stage tokens reported with every failure (the panel never shows them verbatim).
+STAGE_CONNECT = "connect"
+STAGE_HANDSHAKE = "handshake"
+STAGE_PREPARE = "prepare"
+STAGE_CHECKSUM = "checksum"
+STAGE_TRANSFER = "transfer"
+STAGE_COMMIT = "commit"
+
+# Board error codes that have a more specific meaning than "the board refused".
+_ERROR_CODE_FAILURES: dict[int, FailureCode] = {
+    0x82: FailureCode.AUTH_FAILED,
+    0x8B: FailureCode.CHECKSUM_MISMATCH,
+}
+
+
+class OpenHVACOTAError(ProcessFailureError):
+    """Typed OTA failure: `code` says why, `stage` says where (see `failures.py`)."""
 
 
 class OpenHVACOTAClient:
@@ -89,6 +107,7 @@ class OpenHVACOTAClient:
         self.password = password
         self._reader: asyncio.StreamReader | None = None
         self._writer: asyncio.StreamWriter | None = None
+        self._stage: str = STAGE_CONNECT
 
     async def async_flash_binary(
         self,
@@ -99,7 +118,9 @@ class OpenHVACOTAClient:
         path_obj = Path(binary_path)
         loop = asyncio.get_running_loop()
         if not await loop.run_in_executor(None, path_obj.exists):
-            raise OpenHVACOTAError(f"Firmware binary not found: {path_obj}")
+            raise OpenHVACOTAError(
+                f"Firmware binary not found: {path_obj}", FailureCode.FILE_NOT_FOUND, STAGE_CONNECT
+            )
 
         file_contents = await loop.run_in_executor(None, path_obj.read_bytes)
         file_size = len(file_contents)
@@ -115,26 +136,26 @@ class OpenHVACOTAClient:
         )
 
         # 1. Connect with multi-attempt retry and socket hardening
+        self._stage = STAGE_CONNECT
         self._reader, self._writer = await self._async_connect_with_retry()
 
         try:
             # 2. Send Magic Bytes
-            self._writer.write(MAGIC_BYTES)
-            await self._writer.drain()
+            self._stage = STAGE_HANDSHAKE
+            await self._send(MAGIC_BYTES)
 
             # 3. Read Protocol Version Response (Expects [OTA_RESPONSE_OK, version])
             resp = await self._read_exactly(2, "magic preamble response", timeout=HANDSHAKE_TIMEOUT)
             if resp[0] != OTA_RESPONSE_OK or resp[1] not in (OTA_VERSION_1_0, OTA_VERSION_2_0):
                 self._check_error_code(resp[0], "magic handshake")
-                raise OpenHVACOTAError(
+                raise self._err(
                     f"Unexpected handshake response: {resp.hex()} (expected OK + OTA v1/v2)"
                 )
             version = resp[1]
             _LOGGER.debug("OTA session established; device supports protocol v%d", version)
 
             # 4. Send Feature Flags (0x00 for standard uncompressed stream)
-            self._writer.write(bytes([0x00]))
-            await self._writer.drain()
+            await self._send(bytes([0x00]))
 
             # 5. Read Feature Acknowledgment
             feat_ack = await self._read_exactly(1, "feature acknowledgment", timeout=HANDSHAKE_TIMEOUT)
@@ -142,7 +163,7 @@ class OpenHVACOTAClient:
                 await self._read_exactly(1, "server feature flags", timeout=HANDSHAKE_TIMEOUT)
             elif feat_ack[0] not in (OTA_RESPONSE_HEADER_OK, OTA_RESPONSE_SUPPORTS_COMPRESSION):
                 self._check_error_code(feat_ack[0], "feature negotiation")
-                raise OpenHVACOTAError(
+                raise self._err(
                     f"Controller rejected features: 0x{feat_ack[0]:02X} (expected 0x40 or 0x48)"
                 )
 
@@ -152,13 +173,13 @@ class OpenHVACOTAClient:
                 await self._handle_auth_challenge(auth_ack[0])
             elif auth_ack[0] != OTA_RESPONSE_AUTH_OK:
                 self._check_error_code(auth_ack[0], "authentication")
-                raise OpenHVACOTAError(
+                raise self._err(
                     f"Controller authentication failed: 0x{auth_ack[0]:02X} (expected 0x41)"
                 )
 
             # 7. Send Firmware Image Size (4 bytes MSB first / big-endian)
-            self._writer.write(file_size.to_bytes(4, byteorder="big"))
-            await self._writer.drain()
+            self._stage = STAGE_PREPARE
+            await self._send(file_size.to_bytes(4, byteorder="big"))
 
             # 8. Await Flash Erase / Update Prepare Response (Expects OTA_RESPONSE_UPDATE_PREPARE_OK = 0x42)
             prepare_resp = await self._read_exactly(
@@ -166,13 +187,13 @@ class OpenHVACOTAClient:
             )
             if prepare_resp[0] != OTA_RESPONSE_UPDATE_PREPARE_OK:
                 self._check_error_code(prepare_resp[0], "flash erase / prepare")
-                raise OpenHVACOTAError(
+                raise self._err(
                     f"Controller rejected update preparation: 0x{prepare_resp[0]:02X} (expected 0x42)"
                 )
 
             # 9. Send File MD5 Hex Digest (32 bytes ASCII)
-            self._writer.write(file_md5.encode("ascii"))
-            await self._writer.drain()
+            self._stage = STAGE_CHECKSUM
+            await self._send(file_md5.encode("ascii"))
 
             # 10. Await MD5 Checksum Acknowledgment (Expects OTA_RESPONSE_BIN_MD5_OK = 0x43)
             md5_resp = await self._read_exactly(
@@ -180,16 +201,16 @@ class OpenHVACOTAClient:
             )
             if md5_resp[0] != OTA_RESPONSE_BIN_MD5_OK:
                 self._check_error_code(md5_resp[0], "MD5 verification")
-                raise OpenHVACOTAError(
+                raise self._err(
                     f"Controller rejected MD5 checksum: 0x{md5_resp[0]:02X} (expected 0x43)"
                 )
 
             # 11. Stream Binary Chunks with Paced Acknowledgment
+            self._stage = STAGE_TRANSFER
             offset = 0
             while offset < file_size:
                 chunk = file_contents[offset : offset + CHUNK_SIZE]
-                self._writer.write(chunk)
-                await self._writer.drain()
+                await self._send(chunk)
                 offset += len(chunk)
 
                 if version >= OTA_VERSION_2_0:
@@ -198,35 +219,32 @@ class OpenHVACOTAClient:
                     )
                     if chunk_ack[0] != OTA_RESPONSE_CHUNK_OK:
                         self._check_error_code(chunk_ack[0], f"streaming chunk at {offset}")
-                        raise OpenHVACOTAError(
+                        raise self._err(
                             f"Chunk acknowledgment failed at byte offset {offset}: 0x{chunk_ack[0]:02X}"
                         )
 
-                if progress_callback:
-                    pct = round((offset / file_size) * 100.0, 1)
-                    progress_callback(pct)
+                self._report_progress(progress_callback, round((offset / file_size) * 100.0, 1))
 
             # 12. Finalize Commit & Verification
+            self._stage = STAGE_COMMIT
             commit_resp = await self._read_exactly(
                 1, "receive result", timeout=COMMIT_TIMEOUT
             )
             if commit_resp[0] != OTA_RESPONSE_RECEIVE_OK:
                 self._check_error_code(commit_resp[0], "receive result")
-                raise OpenHVACOTAError(f"Firmware receive check failed: 0x{commit_resp[0]:02X}")
+                raise self._err(f"Firmware receive check failed: 0x{commit_resp[0]:02X}")
 
             end_resp = await self._read_exactly(
                 1, "end update result", timeout=COMMIT_TIMEOUT
             )
             if end_resp[0] != OTA_RESPONSE_UPDATE_END_OK:
                 self._check_error_code(end_resp[0], "firmware commit / end")
-                raise OpenHVACOTAError(f"Firmware commit failed: 0x{end_resp[0]:02X}")
+                raise self._err(f"Firmware commit failed: 0x{end_resp[0]:02X}")
 
             # 13. Send End Acknowledgement (OTA_RESPONSE_OK = 0x00)
-            self._writer.write(bytes([OTA_RESPONSE_OK]))
-            await self._writer.drain()
+            await self._send(bytes([OTA_RESPONSE_OK]))
 
-            if progress_callback:
-                progress_callback(100.0)
+            self._report_progress(progress_callback, 100.0)
 
             _LOGGER.info(
                 "OTA transfer of %s complete on %s:%d. Controller rebooting.",
@@ -275,62 +293,95 @@ class OpenHVACOTAClient:
                     await asyncio.sleep(1.0 * attempt)
 
         raise OpenHVACOTAError(
-            f"Failed to connect to OpenHVAC OTA port {self.port} on {self.host} after {MAX_CONNECT_ATTEMPTS} attempts: {last_error}"
+            f"Failed to connect to OpenHVAC OTA port {self.port} on {self.host} after {MAX_CONNECT_ATTEMPTS} attempts: {last_error}",
+            FailureCode.CONNECT_FAILED,
+            STAGE_CONNECT,
         ) from last_error
 
     async def _handle_auth_challenge(self, challenge_type: int) -> None:
         """Handle device authentication challenge."""
         if not self.password:
             raise OpenHVACOTAError(
-                f"Controller requested authentication (0x{challenge_type:02X}) but no OTA password was configured"
+                f"Controller requested authentication (0x{challenge_type:02X}) but no OTA password was configured",
+                FailureCode.AUTH_FAILED,
+                self._stage,
             )
 
         if challenge_type == OTA_RESPONSE_REQUEST_AUTH:
             pass_md5 = hashlib.md5(self.password.encode("utf-8")).hexdigest()
-            self._writer.write(pass_md5.encode("ascii"))
-            await self._writer.drain()
+            await self._send(pass_md5.encode("ascii"))
         elif challenge_type == OTA_RESPONSE_REQUEST_SHA256_AUTH:
             pass_sha = hashlib.sha256(self.password.encode("utf-8")).hexdigest()
-            self._writer.write(pass_sha.encode("ascii"))
-            await self._writer.drain()
+            await self._send(pass_sha.encode("ascii"))
 
         auth_ack = await self._read_exactly(1, "post-auth acknowledgment", timeout=HANDSHAKE_TIMEOUT)
         if auth_ack[0] != OTA_RESPONSE_AUTH_OK:
             self._check_error_code(auth_ack[0], "password verification")
-            raise OpenHVACOTAError(
-                f"Password authentication failed: 0x{auth_ack[0]:02X} (expected 0x41)"
+            raise self._err(
+                f"Password authentication failed: 0x{auth_ack[0]:02X} (expected 0x41)",
+                FailureCode.AUTH_FAILED,
             )
 
-    @staticmethod
-    def _check_error_code(code: int, context: str) -> None:
-        """Raise descriptive OpenHVACOTAError if response code is an error."""
+    def _err(self, message: str, code: FailureCode = FailureCode.BOARD_REJECTED) -> OpenHVACOTAError:
+        """Build a typed error for the stage the transfer is in."""
+        return OpenHVACOTAError(message, code, self._stage)
+
+    def _check_error_code(self, code: int, context: str) -> None:
+        """Raise a typed OpenHVACOTAError if the response code is a board error."""
         if code in ERROR_DESCRIPTIONS:
-            raise OpenHVACOTAError(
-                f"Controller reported error during {context}: {ERROR_DESCRIPTIONS[code]} (0x{code:02X})"
+            raise self._err(
+                f"Controller reported error during {context}: {ERROR_DESCRIPTIONS[code]} (0x{code:02X})",
+                _ERROR_CODE_FAILURES.get(code, FailureCode.BOARD_REJECTED),
             )
         if code >= 0x80:
-            raise OpenHVACOTAError(
-                f"Controller reported unknown error during {context}: 0x{code:02X}"
-            )
+            raise self._err(f"Controller reported unknown error during {context}: 0x{code:02X}")
+
+    async def _send(self, data: bytes) -> None:
+        """Write and drain with a bound: a stalled or dead socket must fail, never hang."""
+        if not self._writer:
+            raise self._err("Writer not initialized", FailureCode.CONNECTION_LOST)
+        try:
+            self._writer.write(data)
+            await asyncio.wait_for(self._writer.drain(), timeout=WRITE_TIMEOUT)
+        except TimeoutError as err:
+            raise self._err(
+                f"Socket write stalled for {WRITE_TIMEOUT}s on {self.host}:{self.port}", FailureCode.TIMEOUT
+            ) from err
+        except OSError as err:  # reset, broken pipe, aborted...
+            raise self._err(
+                f"Connection lost while sending to {self.host}:{self.port}: {err}", FailureCode.CONNECTION_LOST
+            ) from err
+
+    @staticmethod
+    def _report_progress(callback: Callable[[float], None] | None, pct: float) -> None:
+        """Progress is cosmetic: a failing listener must never abort a flash mid-stream."""
+        if callback is None:
+            return
+        try:
+            callback(pct)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("OTA progress callback failed: %s", err)
 
     async def _read_exactly(
         self, n: int, step_desc: str, timeout: float = CHUNK_TIMEOUT
     ) -> bytes:
         """Read exact byte count with per-step safety timeout."""
         if not self._reader:
-            raise OpenHVACOTAError("Reader not initialized")
+            raise self._err("Reader not initialized", FailureCode.CONNECTION_LOST)
         try:
             data = await asyncio.wait_for(
                 self._reader.readexactly(n), timeout=timeout
             )
             return data
         except TimeoutError as err:
-            raise OpenHVACOTAError(
-                f"Socket timed out after {timeout}s waiting for {step_desc} on {self.host}:{self.port}"
+            raise self._err(
+                f"Socket timed out after {timeout}s waiting for {step_desc} on {self.host}:{self.port}",
+                FailureCode.TIMEOUT,
             ) from err
-        except asyncio.IncompleteReadError as err:
-            raise OpenHVACOTAError(
-                f"Connection closed prematurely waiting for {step_desc} on {self.host}"
+        except (asyncio.IncompleteReadError, OSError) as err:
+            raise self._err(
+                f"Connection closed prematurely waiting for {step_desc} on {self.host}",
+                FailureCode.CONNECTION_LOST,
             ) from err
 
     async def _async_close_socket(self) -> None:

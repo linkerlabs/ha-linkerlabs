@@ -7,11 +7,14 @@ import type {
   ActionState,
   ActiveRecipe,
   CatalogBrand,
+  FailureCode,
   HealthReason,
   HealthReasonCode,
   NodeRecipe,
   NodeHealth,
   OtaState,
+  ProcessFailure,
+  ProcessKind,
   RecipeBlock,
   RecipeState,
   ReleaseChannel,
@@ -170,3 +173,45 @@ export const ACTION_COPY: Partial<Record<ActionState, string>> = {
   rolling_back: "Going back to the previous version",
   verifying: "Checking the adapter came back",
 };
+
+/* ------------------------------------------------------------------ */
+/* Process failures (OTA, maintenance actions, recipes)                */
+/* ------------------------------------------------------------------ */
+
+/** Headline per process: what didn't happen. */
+export const PROCESS_FAILURE_TITLE: Record<ProcessKind, string> = {
+  ota: "The update didn't finish",
+  action: "The adapter didn't finish restarting",
+  recipe: "The settings weren't applied",
+};
+
+/** What happened and what to do, per failure code. Never shows IPs, ports or exception text. */
+export const FAILURE_HINT: Record<FailureCode, string> = {
+  offline: "The adapter can't be reached. Check that the indoor unit has power and the adapter is on your Wi-Fi.",
+  connect_failed: "Couldn't connect to the adapter. Check that it's on your Wi-Fi, then try again.",
+  connection_lost: "The connection to the adapter dropped. Check your Wi-Fi signal, then try again.",
+  timeout: "The adapter stopped responding. Give it a minute (or switch its power off and on), then try again.",
+  board_rejected: "The adapter refused the request. Try again; if it keeps happening, copy the support report.",
+  checksum_mismatch: "The file didn't pass the adapter's integrity check. Choose it again, or download a fresh copy.",
+  auth_failed: "The adapter refused the update password. Check the OTA password for this adapter.",
+  file_not_found: "The firmware file is no longer available. Choose it again.",
+  download_failed: "The firmware couldn't be downloaded. Check your internet connection, then try again.",
+  no_release: "There is no firmware published to install for this adapter yet.",
+  not_available: "This adapter doesn't offer that yet. Update its firmware, then try again.",
+  board_unreachable: "The adapter didn't come back in time. Check its power and Wi-Fi; it can take a minute.",
+  verification_failed: "The adapter came back, but the change wasn't confirmed, so don't count on it.",
+  unknown: "Something unexpected went wrong. Try again; if it keeps happening, copy the support report.",
+};
+
+/** "It stopped at 14%." only when the backend reported a real partial progress. */
+export function failureProgressNote(f: ProcessFailure): string | null {
+  if (f.process !== "ota" || f.progress == null || f.progress <= 0 || f.progress >= 100) return null;
+  return `It stopped at ${Math.round(f.progress)}%.`;
+}
+
+/** Headline and body for one failure (pure: the single place failure wording is composed). */
+export function failureView(f: ProcessFailure): { title: string; hint: string } {
+  const hint = FAILURE_HINT[f.code] ?? FAILURE_HINT.unknown;
+  const note = failureProgressNote(f);
+  return { title: PROCESS_FAILURE_TITLE[f.process], hint: note ? `${note} ${hint}` : hint };
+}

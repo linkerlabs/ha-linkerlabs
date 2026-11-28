@@ -8,6 +8,7 @@ import sys
 import pytest
 
 from custom_components.linkerlabs.net.ota_client import OpenHVACOTAClient, OpenHVACOTAError
+from custom_components.linkerlabs.failures import FailureCode
 from tests.conftest import MockESPHomeOTAServer
 
 
@@ -96,3 +97,87 @@ async def test_ota_file_not_found() -> None:
     client = OpenHVACOTAClient(host="127.0.0.1", port=3232)
     with pytest.raises(OpenHVACOTAError, match="Firmware binary not found"):
         await client.async_flash_binary(Path("/non/existent/path/firmware.bin"))
+
+
+# --- typed failures (what the panel reports) -------------------------------------------------
+
+
+def _bin(tmp_path: Path, chunks: int = 4) -> Path:
+    path = tmp_path / "fw.bin"
+    path.write_bytes(b"\xa5" * (8192 * chunks))
+    return path
+
+
+async def test_ota_stall_mid_transfer_is_a_typed_timeout(
+    tmp_path: Path, mock_ota_server: MockESPHomeOTAServer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A board that stops acking fails as TIMEOUT in the transfer stage, not as free text."""
+    monkeypatch.setattr("custom_components.linkerlabs.net.ota_client.CHUNK_TIMEOUT", 0.2)
+    mock_ota_server.stall_after_chunks = 1
+    client = OpenHVACOTAClient(host="127.0.0.1", port=mock_ota_server.port)
+
+    with pytest.raises(OpenHVACOTAError) as exc:
+        await client.async_flash_binary(_bin(tmp_path))
+
+    assert exc.value.code == FailureCode.TIMEOUT
+    assert exc.value.stage == "transfer"
+
+
+async def test_ota_peer_hangup_mid_transfer_is_connection_lost(
+    tmp_path: Path, mock_ota_server: MockESPHomeOTAServer
+) -> None:
+    mock_ota_server.drop_after_chunks = 1
+    client = OpenHVACOTAClient(host="127.0.0.1", port=mock_ota_server.port)
+
+    with pytest.raises(OpenHVACOTAError) as exc:
+        await client.async_flash_binary(_bin(tmp_path))
+
+    assert exc.value.code == FailureCode.CONNECTION_LOST
+    assert exc.value.stage == "transfer"
+
+
+async def test_ota_board_error_byte_mid_transfer_is_board_rejected(
+    tmp_path: Path, mock_ota_server: MockESPHomeOTAServer
+) -> None:
+    mock_ota_server.error_after_chunks = (1, 0x83)  # "Error writing to flash"
+    client = OpenHVACOTAClient(host="127.0.0.1", port=mock_ota_server.port)
+
+    with pytest.raises(OpenHVACOTAError) as exc:
+        await client.async_flash_binary(_bin(tmp_path))
+
+    assert exc.value.code == FailureCode.BOARD_REJECTED
+    assert exc.value.stage == "transfer"
+
+
+async def test_ota_error_codes_map_to_specific_failures(
+    tmp_path: Path, mock_ota_server: MockESPHomeOTAServer
+) -> None:
+    mock_ota_server.reject_md5 = True  # board answers 0x8B
+    client = OpenHVACOTAClient(host="127.0.0.1", port=mock_ota_server.port)
+
+    with pytest.raises(OpenHVACOTAError) as exc:
+        await client.async_flash_binary(_bin(tmp_path, 1))
+
+    assert exc.value.code == FailureCode.CHECKSUM_MISMATCH
+    assert exc.value.stage == "checksum"
+
+
+async def test_ota_connect_and_missing_file_codes(tmp_path: Path) -> None:
+    with pytest.raises(OpenHVACOTAError) as missing:
+        await OpenHVACOTAClient("127.0.0.1", 3232).async_flash_binary(tmp_path / "nope.bin")
+    assert missing.value.code == FailureCode.FILE_NOT_FOUND
+
+    with pytest.raises(OpenHVACOTAError) as refused:
+        await OpenHVACOTAClient("127.0.0.1", 59999).async_flash_binary(_bin(tmp_path, 1))
+    assert refused.value.code == FailureCode.CONNECT_FAILED
+    assert refused.value.stage == "connect"
+
+
+async def test_ota_progress_callback_errors_never_abort_the_flash(
+    tmp_path: Path, mock_ota_server: MockESPHomeOTAServer
+) -> None:
+    def broken(_pct: float) -> None:
+        raise RuntimeError("listener bug")
+
+    client = OpenHVACOTAClient(host="127.0.0.1", port=mock_ota_server.port)
+    assert await client.async_flash_binary(_bin(tmp_path, 2), progress_callback=broken) is True

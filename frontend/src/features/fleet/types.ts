@@ -89,6 +89,41 @@ export type TrackState = "available" | "early_access_only" | "no_releases";
 
 export type AcResponse = "ok" | "none";
 
+/* ---------------- Process failures: 1:1 with custom_components/linkerlabs/failures.py ---------------- */
+
+/** The long-running processes whose failures are tracked per node. */
+export type ProcessKind = "ota" | "action" | "recipe";
+
+/** Why a process failed. Every code has wording in `features/devices/copy.ts`. */
+export type FailureCode =
+  | "offline"
+  | "connect_failed"
+  | "connection_lost"
+  | "timeout"
+  | "board_rejected"
+  | "checksum_mismatch"
+  | "auth_failed"
+  | "file_not_found"
+  | "download_failed"
+  | "no_release"
+  | "not_available"
+  | "board_unreachable"
+  | "verification_failed"
+  | "unknown";
+
+export interface ProcessFailure {
+  process: ProcessKind;
+  code: FailureCode;
+  /** Machine stage the process was in (e.g. "transfer"); null when not reported. */
+  stage: string | null;
+  /** Progress reached (0-100) when it failed; null when the process has no progress. */
+  progress: number | null;
+  /** ISO timestamp. */
+  at: string;
+  /** Technical text for the support report only; never rendered as UI wording. */
+  detail: string | null;
+}
+
 export interface NodeUpdate {
   available: boolean;
   from_version: string | null;
@@ -162,7 +197,6 @@ export interface NodeRecipe {
   /** null = brand default. */
   target_id: string | null;
   ac_response: AcResponse | null;
-  error: string | null;
   can_revert: boolean;
 }
 
@@ -284,6 +318,8 @@ export interface FleetNode {
   ac_response: AcResponse | null;
   /** HVAC connection recipe block (null when the backend has no recipe engine for this node). */
   recipe: NodeRecipe | null;
+  /** Latest failure per process; an entry stays until the process runs again or it is dismissed. */
+  failures: Partial<Record<ProcessKind, ProcessFailure>>;
 }
 
 export interface UnmanagedCandidate {

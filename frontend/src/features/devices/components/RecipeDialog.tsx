@@ -14,6 +14,7 @@ import {
   lineInversion,
   overlaySummary,
   uartFormat,
+  failureView,
 } from "../copy";
 
 type Step = "pick" | "custom" | "applying" | "result";
@@ -212,7 +213,7 @@ export const RecipeDialog: React.FC<{ nodeId: string; onClose: () => void }> = (
           <AlertTriangle className="h-6 w-6 shrink-0 text-fault" />
           <div className="space-y-1">
             <p className="text-sm font-medium">The settings weren't applied</p>
-            <p className="text-sm text-ha-muted">{error || recipe.error || "The adapter kept its previous settings."}</p>
+            <p className="text-sm text-ha-muted">{error || (node.failures.recipe ? failureView(node.failures.recipe).hint : "The adapter kept its previous settings.")}</p>
           </div>
         </div>
       );

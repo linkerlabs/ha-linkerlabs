@@ -82,7 +82,6 @@ function recipeBlock(brandKey: string, opts: Partial<NodeRecipe> & { layered?: b
     state: "idle",
     target_id: null,
     ac_response: null,
-    error: null,
     can_revert: false,
     ...rest,
   };
@@ -176,6 +175,7 @@ function makeNode(partial: Partial<FleetNode>): FleetNode {
     track_state: "available",
     update: { available: false, from_version: "0.1.0-alpha.6", to_version: "0.1.0-alpha.6", channel: "prerelease" },
     ac_response: null,
+    failures: {},
     recipe: null,
     ...partial,
   };
@@ -320,7 +320,7 @@ function simulateRecipe(msg: Record<string, any>) {
   const silent = msg.custom && msg.custom.inv_tx && !msg.custom.inv_rx;
   const setRecipe = (patch: Partial<NodeRecipe>) =>
     patchNode(msg.entry_id, { recipe: { ...store.getState().fleetNodes.find((n) => n.entry_id === msg.entry_id)!.recipe!, ...patch } });
-  setRecipe({ state: "applying", target_id: active.id, ac_response: null, error: null });
+  setRecipe({ state: "applying", target_id: active.id, ac_response: null });
   setTimeout(() => setRecipe({ state: "awaiting_ac", active }), 900);
   setTimeout(() => {
     setRecipe({ state: "completed", ac_response: silent ? "none" : "ok", can_revert: msg.type !== "linkerlabs/node/revert_recipe" && previous !== null });

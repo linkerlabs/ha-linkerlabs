@@ -112,6 +112,7 @@ All asynchronous subsystems must be governed by explicit, strictly-typed Finite 
    * **DiagStream Terminal (`net/terminal.py`)**: `TerminalState` (`DISCONNECTED`, `CONNECTING`, `CONNECTED`, `RECONNECTING`, `ERROR`).
    * **HVAC Connection Recipes (`core/node_recipe.py`)**: `RecipeState` (`IDLE`, `APPLYING`, `AWAITING_AC`, `COMPLETED`, `FAILED`). Model-specific, additive UART overrides (`core/hvac_recipes.py`) published in `channels.json` and gated by the firmware's `recipe_caps`; the board, not HA, reports the active recipe. A silent AC after apply is `ac_response = "none"` and is never auto-reverted. Contract and firmware handoff: `docs/hvac-recipes.md`.
    * **Node Health (`core/node_health.py`)**: `NodeHealth` (`OFFLINE`, `UPDATING`, `MAINTENANCE`, `VERIFYING`, `NOT_CONFIGURED`, `ROLLED_BACK`, `SAFE_RECOVERY`, `FAULT`, `NO_AC_RESPONSE`, `UPDATE_AVAILABLE`, `OK`) resolved in strict priority order with `HealthReasonCode` reasons, plus `TrackState` and `UpdateInfo`. The frontend renders these verbatim (wording lives in `frontend/src/features/devices/copy.ts`) and never re-derives health, track or update availability.
+   * **Process Failures (`failures.py`)**: every process failure goes through one mechanism. Low-level code raises `ProcessFailureError(message, FailureCode, stage)` (or passes a `FailureCode`); the owning manager calls `node.failures.report(ProcessKind.X, cause, stage=…, progress=…)` and `node.failures.clear(ProcessKind.X)` when a new run starts. The node serializes `failures` (`{process: {code, stage, progress, at, detail}}`), pushes it via `node_updated`, and `linkerlabs/fleet/dismiss_failure` removes it. The panel renders it with `ProcessFailures` using per-code wording in `copy.ts` and never shows `detail` (support report only). Never put exception text in `status_message`, never parse messages to classify; a new process = a `ProcessKind` + its codes/wording on both sides.
 2. **Zero Domain Conflation (Action vs OTA Isolation)**:
    * Maintenance actions (e.g., slot rollback via button press, hardware reboot) must **NEVER** borrow or hijack `node.ota.dispatch_progress()` or mutate `node.ota_in_progress`.
    * `node.ota_in_progress` must strictly reflect active firmware OTA flashing over port 3232. Fleet Hub aggregate metrics (`flashing`) must never falsely count nodes undergoing board maintenance.
@@ -134,6 +135,7 @@ ha-openhvac/
 │   └── linkerlabs/          # Home Assistant custom component
 │       ├── __init__.py          # Coordinator setup, platform forwarding, unload handling
 │       ├── manifest.json        # Domain, version, requirements, zeroconf patterns
+│       ├── failures.py          # Shared typed process-failure model (codes, per-node store, wire shape)
 │       ├── const.py             # DOMAIN, ports, config keys, default intervals
 │       ├── config_flow.py       # Zeroconf discovery with ESPHome suppression & manual IP flow
 │       ├── options_flow.py      # Options flow handler for release channel & telemetry settings

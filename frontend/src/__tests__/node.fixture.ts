@@ -36,6 +36,7 @@ export function makeNode(overrides: Partial<FleetNode> = {}): FleetNode {
     update: null,
     ac_response: null,
     recipe: null,
+    failures: {},
     advanced_telemetry: {},
     ...overrides,
   } as FleetNode;

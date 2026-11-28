@@ -121,8 +121,9 @@ async def ws_flash_manual(
             try:
                 await target_node.async_flash_manual_binary(staging_id=staging_id)
             except Exception as err:
-                _LOGGER.error(
-                    "Background manual OTA flash task failed for %s: %s",
+                # Already recorded on the node (typed) and logged once by `node.failures`.
+                _LOGGER.debug(
+                    "Background manual OTA flash task completed with error for %s: %s",
                     getattr(target_node, "mac", entry_id),
                     err,
                 )

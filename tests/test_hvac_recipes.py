@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from custom_components.linkerlabs.core import node_recipe as node_recipe_mod
+from custom_components.linkerlabs.failures import FailureCode, ProcessFailures, ProcessKind
 from custom_components.linkerlabs.core.hvac_recipes import (
     RecipeBlock,
     RecipeCap,
@@ -224,6 +225,7 @@ def _make_engine(board_after_apply: dict[str, Any] | None, telemetry: dict[str, 
         ota_in_progress=False,
         action_in_progress=False,
         hub=None,
+        failures=ProcessFailures("test"),
         evaluate_is_online=lambda: True,
         async_notify_listeners=lambda: None,
         to_dict=lambda: {},
@@ -287,10 +289,11 @@ async def test_engine_reports_silent_ac_without_reverting(clock: _Clock) -> None
 
 @pytest.mark.asyncio
 async def test_engine_fails_when_board_never_confirms(clock: _Clock) -> None:
-    engine, _, _ = _make_engine(None)
+    engine, _, node = _make_engine(None)
     assert await engine.async_apply(recipe_id="AS-12UW4RYDTV02") is False
     assert engine.state == RecipeState.FAILED
-    assert engine.error
+    failure = node.failures.get(ProcessKind.RECIPE)
+    assert failure is not None and failure.code == FailureCode.VERIFICATION_FAILED
 
 
 @pytest.mark.asyncio

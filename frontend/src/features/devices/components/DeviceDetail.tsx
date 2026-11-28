@@ -9,6 +9,7 @@ import { TerminalPane } from "@/features/terminal";
 import { NodeSettingsPane } from "@/features/node-actions";
 import { RotateCcw } from "@/components/ui/icons";
 import { FirmwareProgress } from "./FirmwareProgress";
+import { ProcessFailures } from "./ProcessFailures";
 import { AtAGlance } from "./AtAGlance";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { BUILD_KIND_LABEL, buildInfo } from "../buildInfo";
@@ -174,6 +175,7 @@ export const DeviceDetail: React.FC<{ node: FleetNode; tabs?: DetailTabsApi; fix
       <div className={cn(fixed ? "flex-1 min-h-0 overflow-y-auto pr-1" : layout.paneMin, "space-y-5")}>
       {/* 0. What the adapter is doing right now */}
       <FirmwareProgress node={node} />
+      <ProcessFailures node={node} />
 
       {/* 1. What's going on */}
       {(!online || reasons.length > 0) && (

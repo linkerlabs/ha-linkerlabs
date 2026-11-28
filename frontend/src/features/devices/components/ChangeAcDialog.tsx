@@ -6,7 +6,7 @@ import { OpenModal } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { AirConditioner, AlertTriangle, Check, CheckCircle2, Info } from "@/components/ui/icons";
 import type { CatalogBrand, CatalogRelease, FleetNode, ReleaseChannel } from "@/features/fleet";
-import { TRACK_LABEL } from "../copy";
+import { TRACK_LABEL, failureView } from "../copy";
 import { OtaSteps } from "./OtaSteps";
 
 type Step = "pick" | "confirm" | "installing" | "result";
@@ -226,8 +226,8 @@ export const ChangeAcDialog: React.FC<{ nodeId: string; onClose: () => void }> =
           <div className="space-y-1">
             <p className="text-sm font-medium">The installation didn't finish</p>
             <p className="text-sm text-ha-muted">
-              {storeError || node.status_message || "The adapter kept its previous firmware."} Your adapter is
-              still usable.
+              {storeError || (node.failures.ota ? failureView(node.failures.ota).hint : "The adapter kept its previous firmware.")}{" "}
+              Your adapter is still usable.
             </p>
           </div>
         </div>

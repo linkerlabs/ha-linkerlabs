@@ -3,7 +3,7 @@ import { cn } from "@/core/utils";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { AlertCircle, AlertTriangle, CheckCircle2, Loader2, X } from "@/components/ui/icons";
+import { AlertTriangle, CheckCircle2, Loader2, X } from "@/components/ui/icons";
 import type { FleetNode, OtaState } from "@/features/fleet";
 import { ACTION_COPY } from "../copy";
 import { OtaSteps } from "./OtaSteps";
@@ -12,20 +12,14 @@ import type { Tone } from "../copy";
 const CANCELLABLE: OtaState[] = ["preflight", "downloading", "verifying", "flashing"];
 
 interface RunResult {
-  tone: Extract<Tone, "ok" | "warn" | "fault">;
+  tone: Extract<Tone, "ok" | "warn">;
   title: string;
   detail?: string;
 }
 
 /** What to tell the user once an install ends. Reads only backend-reported fields. */
 function otaResult(node: FleetNode): RunResult | null {
-  if (node.ota_state === "failed") {
-    return {
-      tone: "fault",
-      title: "The update didn't finish",
-      detail: node.fail_reason || node.status_message || undefined,
-    };
-  }
+  // A failed install is reported by `ProcessFailures` (typed, persistent): nothing to say here.
   if (node.ota_state === "completed") {
     if (node.flash_status === "rolled_back") {
       return {
@@ -68,10 +62,9 @@ function useFinishedRun(node: FleetNode) {
 const TONE_BOX: Record<RunResult["tone"], string> = {
   ok: "border-ok/30 bg-ok/10",
   warn: "border-warn/30 bg-warn/10",
-  fault: "border-fault/30 bg-fault/10",
 };
-const TONE_ICON = { ok: CheckCircle2, warn: AlertTriangle, fault: AlertCircle } as const;
-const TONE_TEXT = { ok: "text-ok", warn: "text-warn", fault: "text-fault" } as const;
+const TONE_ICON = { ok: CheckCircle2, warn: AlertTriangle } as const;
+const TONE_TEXT = { ok: "text-ok", warn: "text-warn" } as const;
 
 /**
  * Everything the adapter is doing right now, in one place at the top of the details:

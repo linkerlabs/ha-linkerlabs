@@ -202,6 +202,8 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
         "update": update_info.as_dict() if update_info is not None else None,
         "ac_response": getattr(node, "ac_response", None),
         "recipe": _serialize_recipe(node),
+        # Latest failure per process ({} when none): see failures.py
+        "failures": node.failures.as_dict(),
     }
 
 

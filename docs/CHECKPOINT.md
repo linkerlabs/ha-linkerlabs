@@ -8,7 +8,7 @@ The product is **not deployed**: no fallbacks, no legacy/compat code, no support
 
 ```powershell
 # Python (Python 3.13; the default `python` is 3.11 and cannot import the code)
-py -3.13 -m pytest tests -q          # expected: 218 passed
+py -3.13 -m pytest tests -q          # expected: 231 passed
 py -3.13 -m ruff check custom_components   # expected: All checks passed
 py -3.13 -m mypy custom_components/linkerlabs   # baseline: 39 errors (HA not installed => stub noise); must only go down
 py -3.13 -m compileall -q custom_components
@@ -52,6 +52,7 @@ features, `ModalHost` registry (`apps/panel/ModalHost.tsx`), pure fleet event re
 **Firmware repo (read-only, one exception granted by the user):** wrote
 `openhvac-firmware/docs/ha_integration_event_requests.md` (event proposals). No other firmware file was touched.
 Firmware's own handoff to us: `docs/firmware_history_and_brand_switch_handoff.md`.
+OTA trial, rollback reasons, Wi-Fi gate: `docs/ota_trial_and_rollback_handoff.md`.
 
 **Done after the first checkpoint (same day):**
 - Linters: ruff is clean on `custom_components` (auto-fixed imports/UP/SIM, real fixes: undefined `Any`/`Path`, duplicate
@@ -67,6 +68,13 @@ Firmware's own handoff to us: `docs/firmware_history_and_brand_switch_handoff.md
   `_async_trial_verdict`. `_dispatch_progress` alias, `_reset_bus_link` and the unused `initial_verdict` param are gone.
   The loopback-TCP scenario tests (`tests/test_scenario_ota.py`) pass unchanged. New: `tests/test_node_ota_phases.py`.
   NOT yet re-verified on a real board after this refactor: run one full OTA, a rollback and a manual upload.
+- **Process failure mechanism (2026-11-28)**: `failures.py` (`ProcessKind`, `FailureCode`, `ProcessFailureError`,
+  per-node `ProcessFailures`), wired into OTA (`_run_flash`, `_report_unsealed`), maintenance actions and recipes
+  (the free-text `recipe.error` is gone). The OTA client raises typed errors with a stage, bounds every write/drain,
+  and isolates progress-callback errors. Wire: `failures` on the node + `linkerlabs/fleet/dismiss_failure`. Panel:
+  `ProcessFailures` banner, per-code wording in `copy.ts`, support report carries code/stage/detail. Triggered by a
+  real mid-transfer stall (chunk-ack timeout at 14%). Not done (proposals): whole-push retry before the board seals,
+  a `NodeHealth` reason for a failed last update, keeping the staged manual binary after a failure, a card-level hint.
 
 ## Decisions already made by the user
 - `hw_sku_name` (and `identity_source_name`) strings come from the firmware; HA stops decoding enums.

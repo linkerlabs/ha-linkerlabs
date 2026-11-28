@@ -27,6 +27,7 @@ from ..const import (
     REBOOT_MAX_TIMEOUT_SEC,
     format_rollback_reason,
 )
+from ..failures import FailureCode, ProcessFailureError, ProcessKind
 from ..net.github_client import GitHubReleaseManager, normalize_brand, normalize_version
 from ..net.ota_client import OpenHVACOTAClient
 from .node_health import BusLink, resolve_bus_link
@@ -182,11 +183,13 @@ class NodeOtaManager:
             return False
 
         async with self._flash_lock:
-            self._require_reachable()
-            brand_to_flash, version_to_flash = self._resolve_target(brand, version)
-            return await self._run_flash(
-                "OTA update", lambda: self._async_download_and_flash(brand_to_flash, version_to_flash)
-            )
+
+            async def work() -> bool:
+                self._require_reachable()
+                brand_to_flash, version_to_flash = self._resolve_target(brand, version)
+                return await self._async_download_and_flash(brand_to_flash, version_to_flash)
+
+            return await self._run_flash("OTA update", work)
 
     async def async_flash_manual_binary(self, staging_id: str) -> bool:
         """Stream a staged manual OTA binary image over port 3232, monitor reboot, and verify edge slot."""
@@ -194,32 +197,35 @@ class NodeOtaManager:
             return False
 
         hub = self.node.hub
-        if not hub or not hasattr(hub, "manual_ota"):
-            raise UpdateFailed("Manual OTA manager not available on fleet hub")
+        manual_ota = getattr(hub, "manual_ota", None)
 
-        staged_info = hub.manual_ota.get_staged_binary(staging_id)
-        if not staged_info or not staged_info.file_path.is_file():
-            raise UpdateFailed(f"Staged firmware binary '{staging_id}' has expired or was not found on disk")
-
-        _LOGGER.info(
-            "Initiating manual OTA flash for %s with staged image %s (brand=%s, ver=%s)",
-            self.node.mac,
-            staging_id,
-            staged_info.brand,
-            staged_info.version,
-        )
+        async def work() -> bool:
+            self._require_reachable()
+            if manual_ota is None:
+                raise ProcessFailureError("Manual OTA manager not available on fleet hub", FailureCode.NOT_AVAILABLE)
+            staged_info = manual_ota.get_staged_binary(staging_id)
+            if not staged_info or not staged_info.file_path.is_file():
+                raise ProcessFailureError(
+                    f"Staged firmware binary '{staging_id}' has expired or was not found on disk",
+                    FailureCode.FILE_NOT_FOUND,
+                )
+            _LOGGER.info(
+                "Initiating manual OTA flash for %s with staged image %s (brand=%s, ver=%s)",
+                self.node.mac,
+                staging_id,
+                staged_info.brand,
+                staged_info.version,
+            )
+            return await self._async_stream_and_verify(
+                staged_info.file_path, brand=staged_info.brand, version=staged_info.version
+            )
 
         async with self._flash_lock:
-            self._require_reachable()
             try:
-                return await self._run_flash(
-                    "Manual OTA update",
-                    lambda: self._async_stream_and_verify(
-                        staged_info.file_path, brand=staged_info.brand, version=staged_info.version
-                    ),
-                )
+                return await self._run_flash("Manual OTA update", work)
             finally:
-                await hub.manual_ota.async_remove_staged(staging_id)
+                if manual_ota is not None:
+                    await manual_ota.async_remove_staged(staging_id)
 
     async def async_flash_binary_image(
         self,
@@ -232,10 +238,12 @@ class NodeOtaManager:
             return False
 
         async with self._flash_lock:
-            self._require_reachable()
-            return await self._run_flash(
-                "OTA flash", lambda: self._async_stream_and_verify(binary_path, brand=brand, version=version)
-            )
+
+            async def work() -> bool:
+                self._require_reachable()
+                return await self._async_stream_and_verify(binary_path, brand=brand, version=version)
+
+            return await self._run_flash("OTA flash", work)
 
     async def async_cancel_flash(self) -> bool:
         """Cancel an in-flight OTA streaming operation if running."""
@@ -270,22 +278,27 @@ class NodeOtaManager:
             else False
         )
         if not self.node.evaluate_is_online() and not parent_connected:
-            raise UpdateFailed(
-                f"Device at {self.node.host} is offline / unreachable. Please check power and Wi-Fi."
+            raise ProcessFailureError(
+                f"Device at {self.node.host} is offline / unreachable. Please check power and Wi-Fi.",
+                FailureCode.OFFLINE,
             )
 
     async def _run_flash(self, label: str, work: Callable[[], Awaitable[bool]]) -> bool:
         """Run `work` as the active flash task (caller holds the lock).
 
-        On any error the FSM goes to FAILED and `UpdateFailed` is raised; on exit the manager is
-        returned to IDLE unless it already reached a terminal state.
+        A new run forgets the previous failure. On any error the FSM goes to FAILED, the failure is
+        recorded on the node (typed, see `failures.py`) and `UpdateFailed` is raised; on exit the
+        manager is returned to IDLE unless it already reached a terminal state.
         """
         self._active_flash_task = asyncio.current_task()
+        self.node.failures.clear(ProcessKind.OTA)
         try:
             return await work()
         except Exception as err:
-            _LOGGER.error("%s failed for %s: %s", label, self.node.host, err, exc_info=True)
-            self.dispatch_progress(OtaState.FAILED, self.ota_progress_percentage, f"Error: {err}")
+            stage = self._state.value
+            progress = self.ota_progress_percentage
+            self.dispatch_progress(OtaState.FAILED, progress, "Update failed")
+            self.node.failures.report(ProcessKind.OTA, err, stage=stage, progress=progress)
             raise UpdateFailed(f"{label} failed: {err}") from err
         finally:
             self._active_flash_task = None
@@ -312,8 +325,9 @@ class NodeOtaManager:
             if same_brand and node.available_releases:
                 raw_version = node.available_releases[0]
             else:
-                raise UpdateFailed(
-                    f"No firmware releases published on Git for brand '{brand_to_flash}' on {node.host}"
+                raise ProcessFailureError(
+                    f"No firmware releases published on Git for brand '{brand_to_flash}' on {node.host}",
+                    FailureCode.NO_RELEASE,
                 )
         return brand_to_flash, normalize_version(raw_version)
 
@@ -329,8 +343,9 @@ class NodeOtaManager:
                 if token
                 else " (Repository may be private; please configure a GitHub Token in LinkerLabs options)"
             )
-            raise UpdateFailed(
-                f"Failed to resolve and download firmware for brand '{brand}' from release '{version}'{token_hint}"
+            raise ProcessFailureError(
+                f"Failed to resolve and download firmware for brand '{brand}' from release '{version}'{token_hint}",
+                FailureCode.DOWNLOAD_FAILED,
             )
 
         # Brand switch: the HVAC recipe in NVS belongs to the old brand's UART (baud/parity/inversion)
@@ -400,7 +415,8 @@ class NodeOtaManager:
             brand_to_flash,
             version_to_flash,
         )
-        if await self._async_await_reboot():
+        rebooted = await self._async_await_reboot()
+        if rebooted:
             is_success, final_status = await self._async_settle(target_slot, brand_to_flash, version_to_flash)
         else:
             is_success = False
@@ -409,9 +425,23 @@ class NodeOtaManager:
 
         if is_success:
             final_status = await self._async_confirm_ac(final_status)
+        else:
+            self._report_unsealed(rebooted)
 
         self._finish(is_success, final_status)
         return is_success
+
+    def _report_unsealed(self, rebooted: bool) -> None:
+        """Record why the image did not end up sealed. A rollback is owned by the rollback alert."""
+        if self._observed.rollback_reason is not None:
+            return
+        self.node.failures.report(
+            ProcessKind.OTA,
+            FailureCode.VERIFICATION_FAILED if rebooted else FailureCode.BOARD_UNREACHABLE,
+            stage=OtaState.REBOOTING.value if not rebooted else OtaState.VERIFYING_SLOT.value,
+            progress=100.0,
+            detail=self.status_message,
+        )
 
     async def _async_push(self, binary_path: Path | str) -> None:
         """Phase 1: stream the binary over the ESPHome native OTA protocol v2 (port 3232)."""

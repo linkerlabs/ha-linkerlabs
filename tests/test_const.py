@@ -35,7 +35,7 @@ def test_manifest_structure() -> None:
 
     data = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert data["domain"] == DOMAIN
-    assert data["name"] == "LinkerLabs Firmware Manager"
+    assert data["name"] == "LinkerLabs Companion"
     assert data["config_flow"] is True
     assert data["iot_class"] == "local_push"
     assert any(

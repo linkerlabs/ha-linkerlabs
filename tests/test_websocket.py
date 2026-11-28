@@ -61,7 +61,7 @@ async def test_ws_get_fleet_empty():
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(
-            "custom_components.linkerlabs.core.hub.async_get_unmanaged_openhvac_candidates",
+            "custom_components.linkerlabs.core.hub.async_list_candidates",
             lambda hass: [],
         )
         ws_get_fleet(mock_hass, mock_connection, msg)
@@ -101,7 +101,7 @@ async def test_ws_get_fleet_with_nodes():
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(
-            "custom_components.linkerlabs.core.hub.async_get_unmanaged_openhvac_candidates",
+            "custom_components.linkerlabs.core.hub.async_list_candidates",
             lambda hass: [],
         )
         ws_get_fleet(mock_hass, mock_connection, msg)
@@ -228,7 +228,7 @@ async def test_ws_subscribe_fleet():
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(
-            "custom_components.linkerlabs.core.hub.async_get_unmanaged_openhvac_candidates",
+            "custom_components.linkerlabs.core.hub.async_list_candidates",
             lambda hass: [],
         )
         ws_subscribe_fleet(mock_hass, mock_connection, msg)

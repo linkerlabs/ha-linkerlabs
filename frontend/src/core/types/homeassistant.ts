@@ -31,6 +31,8 @@ export interface HomeAssistant {
     theme?: string;
   };
   locale?: FrontendLocaleData;
+  /** Home Assistant's area registry as the frontend holds it. */
+  areas?: Record<string, { area_id: string; name: string }>;
   config?: {
     time_zone?: string;
     version?: string;

@@ -116,7 +116,7 @@ class NodeIdentitySync:
         node = self.node
         try:
             dev_reg = dr.async_get(node.hass)
-            dev = dev_reg.async_get_device(identifiers={(DOMAIN, node.clean_mac)})
+            dev = async_get_parent_device(node.hass, node.mac)
             if dev:
                 dev_reg.async_update_device(
                     dev.id,

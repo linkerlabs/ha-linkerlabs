@@ -162,7 +162,9 @@ async def test_dhcp_discovery_flow(mock_hass):
     discovery_info.ip = "192.168.3.214"
     discovery_info.hostname = "openhvac-974b30"
 
-    # 1. When ESPHome is NOT adopted, DHCP flow must be suppressed to avoid competing cards
+    # 1. When ESPHome is NOT adopted and LinkerLabs is already set up, DHCP flow must be suppressed
+    #    to avoid competing cards (the panel lists the board instead)
+    mock_hass.config_entries.async_entries.return_value = [MagicMock()]
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(
             "custom_components.linkerlabs.core.discovery_fsm.async_get_parent_device",
@@ -308,3 +310,80 @@ async def test_device_registry_companion_watcher():
     assert call_args[1]["data"]["mac"] == "a0:a3:b3:97:4b:30"
 
 
+
+
+# --------------------------------------------------------------------------- the device-less companion
+
+
+def _flow(mock_hass, entries):
+    from unittest.mock import AsyncMock
+
+    mock_hass.config_entries.async_entries.return_value = entries
+    flow = LinkerLabsConfigFlow()
+    flow.hass = mock_hass
+    flow.context = {}
+    flow.async_set_unique_id = AsyncMock()
+    flow._abort_if_unique_id_configured = MagicMock()
+    return flow
+
+
+@pytest.mark.asyncio
+async def test_a_board_heard_before_any_setup_offers_the_companion(mock_hass):
+    """Nothing of ours is loaded, so no panel exists: one companion card brings it, whatever board is heard."""
+    from custom_components.linkerlabs.const import CONF_ENTRY_KIND, ENTRY_KIND_HUB, HUB_UNIQUE_ID
+
+    flow = _flow(mock_hass, [])
+    info = MagicMock(macaddress="a0a3b3974b30", ip="192.168.3.214", hostname="openhvac-974b30")
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("custom_components.linkerlabs.core.discovery_fsm.async_get_parent_device", lambda h, m: None)
+        result = await flow.async_step_dhcp(info)
+
+    assert result["type"] == "form"
+    assert result["step_id"] == "hub_confirm"
+    flow.async_set_unique_id.assert_called_with(HUB_UNIQUE_ID)  # one card for every board: later ones abort
+
+    created = await flow.async_step_hub_confirm(user_input={})
+    assert created["type"] == "create_entry"
+    assert created["data"] == {CONF_ENTRY_KIND: ENTRY_KIND_HUB}
+
+
+@pytest.mark.asyncio
+async def test_add_integration_offers_the_companion_when_nothing_is_set_up(mock_hass):
+    flow = _flow(mock_hass, [])
+    result = await flow.async_step_user()
+    assert result["type"] == "menu"
+    assert result["menu_options"] == ["hub_confirm", "device"]
+
+
+@pytest.mark.asyncio
+async def test_add_integration_goes_straight_to_devices_once_set_up(mock_hass):
+    flow = _flow(mock_hass, [MagicMock()])
+    result = await flow.async_step_user()
+    assert result["type"] != "menu"
+
+
+def test_the_companion_entry_is_recognised():
+    from custom_components.linkerlabs.const import CONF_ENTRY_KIND, ENTRY_KIND_HUB
+    from custom_components.linkerlabs.core.models import is_hub_entry
+
+    assert is_hub_entry(MagicMock(data={CONF_ENTRY_KIND: ENTRY_KIND_HUB}))
+    assert not is_hub_entry(MagicMock(data={"mac": "a0:a3:b3:97:4b:30"}))
+
+
+@pytest.mark.asyncio
+async def test_an_ignored_companion_does_not_block_setting_it_up(mock_hass):
+    """Ignoring the companion card leaves an ignore entry; asking for the companion later must remove it."""
+    from unittest.mock import AsyncMock
+
+    from custom_components.linkerlabs.const import HUB_UNIQUE_ID
+
+    ignored = MagicMock(source="ignore", unique_id=HUB_UNIQUE_ID, entry_id="ign")
+    other = MagicMock(source="user", unique_id="a0:a3:b3:97:4b:30", entry_id="dev")
+    flow = _flow(mock_hass, [ignored, other])
+    mock_hass.config_entries.async_remove = AsyncMock()
+
+    created = await flow.async_step_hub_confirm(user_input={})
+
+    mock_hass.config_entries.async_remove.assert_awaited_once_with("ign")  # the device entry stays
+    assert created["type"] == "create_entry"

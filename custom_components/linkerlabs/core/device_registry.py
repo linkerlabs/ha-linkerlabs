@@ -73,16 +73,12 @@ def async_get_parent_device(hass: HomeAssistant, mac: str) -> DeviceEntry | None
     dev_reg = dr.async_get(hass)
     conn = (CONNECTION_NETWORK_MAC, formatted)
 
-    device = dev_reg.async_get_device(connections={conn})
-    devices: list[DeviceEntry] = [device] if device else []
-
-    # Strictly require that the parent device has an adopted ESPHome config entry
-    for dev in devices:
-        entry_ids = get_device_config_entry_ids(dev)
-        for entry_id in entry_ids:
-            if entry_id and (entry := hass.config_entries.async_get_entry(entry_id)):
-                if entry.domain == ESPHOME_DOMAIN:
-                    return dev
+    # Devices are unique per config entry, so several entries may share this MAC connection.
+    # Take the one owned by an adopted ESPHome entry.
+    for dev in dev_reg.async_get_devices(connections={conn}):
+        for entry_id in get_device_config_entry_ids(dev):
+            if (entry := hass.config_entries.async_get_entry(entry_id)) and entry.domain == ESPHOME_DOMAIN:
+                return dev
 
     return None
 
@@ -266,7 +262,7 @@ def async_get_device_area_name(hass: HomeAssistant, device: DeviceEntry | None) 
     return area.name if area else None
 
 
-def _has_openhvac_signature(*texts: Any) -> bool:
+def has_openhvac_signature(*texts: Any) -> bool:
     """Return True if any candidate string matches an OpenHVAC hardware signature."""
     tokens = ("openhvac", "linkerlabs", "linker labs")
     return any(isinstance(t, str) and any(tok in t.lower() for tok in tokens) for t in texts)
@@ -282,7 +278,7 @@ def is_openhvac_device_or_entry(
     authentic OpenHVAC controllers trigger companion discovery and fleet management.
     """
     if device is not None:
-        if _has_openhvac_signature(
+        if has_openhvac_signature(
             getattr(device, "manufacturer", None),
             getattr(device, "model", None),
             getattr(device, "name_by_user", None),
@@ -292,7 +288,7 @@ def is_openhvac_device_or_entry(
 
     if entry is not None:
         data = entry.data if hasattr(entry, "data") and isinstance(entry.data, dict) else {}
-        if _has_openhvac_signature(
+        if has_openhvac_signature(
             getattr(entry, "title", None),
             data.get("device_name"),
             data.get("project_name"),

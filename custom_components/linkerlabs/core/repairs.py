@@ -36,6 +36,34 @@ class OpenHVACIssue(StrEnum):
     FIRMWARE_FLOOR_VIOLATION = "firmware_floor_violation"
 
 
+ISSUE_ADAPTERS_WAITING = "adapters_waiting"
+
+
+def async_sync_waiting_adapters(hass: HomeAssistant, count: int) -> None:
+    """Keep one Repairs issue while discovered adapters wait to be added (clears itself at zero).
+
+    Home Assistant gives a custom panel no badge, but pending repairs count on the Settings entry, so this is
+    the supported way to say "something needs you". It is not fixable: the link opens the panel, where each
+    adapter is added in a click.
+    """
+    try:
+        if count > 0:
+            async_create_issue(
+                hass=hass,
+                domain=DOMAIN,
+                issue_id=ISSUE_ADAPTERS_WAITING,
+                is_fixable=False,
+                severity=IssueSeverity.WARNING,
+                translation_key=ISSUE_ADAPTERS_WAITING,
+                translation_placeholders={"count": str(count)},
+                learn_more_url=URL_PANEL_NAVIGATE,
+            )
+        else:
+            async_delete_issue(hass=hass, domain=DOMAIN, issue_id=ISSUE_ADAPTERS_WAITING)
+    except Exception as err:  # noqa: BLE001 - a notice must never break discovery
+        _LOGGER.warning("Repairs: Could not sync the waiting-adapters issue: %s", err)
+
+
 def _format_issue_id(issue_type: OpenHVACIssue | str, mac_val: str) -> str:
     """Generate canonical issue identifier scoped to the physical hardware MAC."""
     clean = clean_mac(mac_val)

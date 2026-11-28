@@ -8,6 +8,7 @@ import { StatusDot } from "@/components/ui/StatusDot";
 import { Switch } from "@/components/ui/switch";
 import { AlertCircle, AlertTriangle, Check, ChevronDown, Copy } from "@/components/ui/icons";
 import { buildDiagnostics, type DiagField } from "./diagnosticsModel";
+import { ActivityLog } from "./ActivityLog";
 import { buildSupportReport } from "./supportReport";
 
 const FieldRow: React.FC<{ field: DiagField }> = ({ field }) => {
@@ -49,6 +50,7 @@ export const DiagnosticsView: React.FC<{ node: FleetNode }> = ({ node }) => {
   const hass = useOpenHVACStore((s) => s.hass);
   const focusNode = useOpenHVACStore((s) => s.focusNode);
   const probeNode = useOpenHVACStore((s) => s.probeNode);
+  const fetchActivity = useOpenHVACStore((s) => s.fetchActivity);
   const online = node.is_online !== false;
 
   const [live, setLive] = React.useState(true);
@@ -83,7 +85,8 @@ export const DiagnosticsView: React.FC<{ node: FleetNode }> = ({ node }) => {
           className="allow-offline gap-2"
           onClick={async () => {
             try {
-              await navigator.clipboard.writeText(buildSupportReport(node, hass));
+              const activity = await fetchActivity(node.entry_id, { limit: 60 });
+              await navigator.clipboard.writeText(buildSupportReport(node, hass, activity));
               setCopied("done");
             } catch {
               setCopied("failed");
@@ -118,6 +121,8 @@ export const DiagnosticsView: React.FC<{ node: FleetNode }> = ({ node }) => {
         <ChevronDown className={cn("h-4 w-4 transition-transform", showAll && "rotate-180")} />
         {showAll ? "Show less" : "Show all details"}
       </button>
+
+      <ActivityLog node={node} />
     </div>
   );
 };

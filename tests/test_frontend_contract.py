@@ -201,8 +201,15 @@ def _ts_union(name: str) -> set[str]:
 
 
 def _wire_enums() -> dict[str, type]:
+    from custom_components.linkerlabs.core.activity import ActivitySource
+    from custom_components.linkerlabs.core.adoption import AdoptOutcome
+    from custom_components.linkerlabs.core.models import CandidateStage
     from custom_components.linkerlabs.core.node_actions import ActionState
-    from custom_components.linkerlabs.core.node_health import HealthReasonCode, NodeHealth, TrackState
+    from custom_components.linkerlabs.core.node_health import (
+        HealthReasonCode,
+        NodeHealth,
+        TrackState,
+    )
     from custom_components.linkerlabs.core.node_history import FirmwareChangeKind, PrevSlotStatus
     from custom_components.linkerlabs.core.node_ota import OtaState
     from custom_components.linkerlabs.core.node_recipe import RecipeState
@@ -211,6 +218,9 @@ def _wire_enums() -> dict[str, type]:
 
     return {
         "ActionState": ActionState,
+        "ActivitySource": ActivitySource,
+        "AdoptOutcome": AdoptOutcome,
+        "CandidateStage": CandidateStage,
         "FailureCode": FailureCode,
         "FirmwareChangeKind": FirmwareChangeKind,
         "FlashStatus": FlashStatus,

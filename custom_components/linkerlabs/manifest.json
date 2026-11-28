@@ -1,6 +1,6 @@
 {
   "domain": "linkerlabs",
-  "name": "LinkerLabs Firmware Manager",
+  "name": "LinkerLabs Companion",
   "after_dependencies": ["esphome", "lovelace"],
   "codeowners": ["@linkerlabs"],
   "config_flow": true,

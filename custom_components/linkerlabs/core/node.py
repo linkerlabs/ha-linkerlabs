@@ -24,13 +24,14 @@ from ..const import (
     PROBE_TIMEOUT_HYDRATION,
     TELEMETRY_RPC_TIMEOUT_SEC,
 )
-from ..failures import ProcessFailures
+from ..failures import ProcessFailure, ProcessFailures
 from ..net.github_client import (
     GitHubReleaseManager,
     normalize_brand,
     normalize_version,
 )
 from ..net.ota_client import OpenHVACOTAClient
+from .activity import ActivityLog, ActivitySource
 from .firmware_reasons import rollback_reason_text
 from .helpers import (
     async_get_parent_device,
@@ -105,8 +106,11 @@ class OpenHVACNodeController:
         self._inventory: NodeInventoryData = NodeInventoryData()
         self._listeners: list[Callable[[], None]] = []
 
+        # What this device did, in short payload-free records (see core/activity.py).
+        self._activity = ActivityLog(self.clean_mac)
+
         # Latest failure of each process (OTA, actions, recipes), shown until dismissed or re-run.
-        self._failures = ProcessFailures(self.mac, self._on_failures_changed)
+        self._failures = ProcessFailures(self.mac, self._on_failures_changed, self._record_failure)
 
         # Domain Sub-Managers
         self._releases = NodeReleaseManager(self)
@@ -153,6 +157,20 @@ class OpenHVACNodeController:
     def failures(self) -> ProcessFailures:
         """Return the per-process failure store."""
         return self._failures
+
+    @property
+    def activity(self) -> ActivityLog:
+        """Return this device's activity trail."""
+        return self._activity
+
+    def _record_failure(self, failure: ProcessFailure) -> None:
+        self._activity.record(
+            ActivitySource.FAILURE,
+            "failed",
+            process=failure.process.value,
+            code=failure.code.value,
+            stage=failure.stage or "",
+        )
 
     def _on_failures_changed(self) -> None:
         """Push a changed failure set to local listeners and fleet subscribers."""
@@ -631,6 +649,7 @@ class OpenHVACNodeController:
     @callback
     def _on_presence_transition(self, new_online: bool) -> None:
         """Callback fired by presence manager when online status transitions."""
+        self._activity.record(ActivitySource.PRESENCE, "online" if new_online else "offline")
         self.async_notify_listeners()
         self._telemetry.trigger_wake()
         if new_online and hasattr(self.hass, "async_create_task"):

@@ -365,13 +365,36 @@ export interface PreviousFirmware {
   revert_changes_brand: boolean | null;
 }
 
+/** Where an activity record comes from: 1:1 with `ActivitySource` in core/activity.py. */
+export type ActivitySource = "presence" | "telemetry" | "firmware" | "ota" | "failure" | "adopt";
+
+/** One short, payload-free record of what the integration did (core/activity.py). */
+export interface ActivityEntry {
+  first_at: string;
+  at: string;
+  /** How many times it happened in a row (identical records are counted, not repeated). */
+  count: number;
+  source: ActivitySource;
+  event: string;
+  fields: Record<string, string | number | boolean>;
+}
+
+/** How far a discovered board is: 1:1 with `CandidateStage` in core/models.py. */
+export type CandidateStage = "esphome_pending" | "ready";
+
+/** What an add attempt achieved: 1:1 with `AdoptOutcome` in core/adoption.py. */
+export type AdoptOutcome = "added" | "waiting" | "needs_input" | "not_found" | "failed";
+
 export interface UnmanagedCandidate {
+  /** The ESPHome entry (`ready`) or the pending ESPHome flow (`esphome_pending`). */
   entry_id: string;
   title: string;
+  /** Empty until the network address is known. */
   host: string;
   mac: string;
   brand: string;
   hw_rev?: string;
+  stage: CandidateStage;
 }
 
 export interface FleetSummary {

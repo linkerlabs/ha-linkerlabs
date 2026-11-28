@@ -92,8 +92,14 @@ if "homeassistant" not in sys.modules:
         def _abort_if_unique_id_configured(self, updates: dict[str, Any] | None = None, reload_on_update: bool = True) -> None:
             pass
 
+        def _async_current_entries(self, include_ignore: bool | None = None) -> list[Any]:
+            return list(self.hass.config_entries.async_entries(self.DOMAIN))
+
         def async_show_form(self, **kwargs: Any) -> dict[str, Any]:
             return {"type": "form", **kwargs}
+
+        def async_show_menu(self, **kwargs: Any) -> dict[str, Any]:
+            return {"type": "menu", **kwargs}
 
         def async_abort(self, reason: str = "") -> dict[str, Any]:
             return {"type": "abort", "reason": reason}

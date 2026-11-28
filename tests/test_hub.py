@@ -69,7 +69,7 @@ async def test_fleet_hub_node_registration_lifecycle(mock_hass):
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(
-            "custom_components.linkerlabs.core.hub.async_get_unmanaged_openhvac_candidates",
+            "custom_components.linkerlabs.core.hub.async_list_candidates",
             lambda hass: [],
         )
         await hub.async_register_node(mock_node)
@@ -334,3 +334,45 @@ def test_telemetry_cadence_determination():
 
 
 
+
+
+# --------------------------------------------------------------------------- the "adapters waiting" notice
+
+
+def test_waiting_adapters_raise_one_repairs_issue_and_clear_it(mock_hass, monkeypatch):
+    """Discovered adapters surface as one Repairs notice that follows the count and clears at zero."""
+    calls: list[int] = []
+    monkeypatch.setattr("custom_components.linkerlabs.core.hub.async_sync_waiting_adapters", lambda _h, n: calls.append(n))
+    waiting = [{"entry_id": "a"}, {"entry_id": "b"}]
+    monkeypatch.setattr(OpenHVACFleetHub, "get_unmanaged_candidates", lambda self: list(waiting))
+
+    hub = OpenHVACFleetHub(mock_hass)
+    hub._publish_candidates()
+    hub._publish_candidates()  # unchanged: nothing is re-raised
+    waiting.pop()
+    hub._publish_candidates()
+    waiting.clear()
+    hub._publish_candidates()
+
+    assert calls == [2, 1, 0]
+
+
+def test_the_notice_points_at_the_panel_and_carries_the_count(monkeypatch):
+    from unittest.mock import MagicMock
+
+    from custom_components.linkerlabs.const import URL_PANEL_NAVIGATE
+    from custom_components.linkerlabs.core import repairs
+
+    create, delete = MagicMock(), MagicMock()
+    monkeypatch.setattr(repairs, "async_create_issue", create)
+    monkeypatch.setattr(repairs, "async_delete_issue", delete)
+
+    repairs.async_sync_waiting_adapters(MagicMock(), 3)
+    kwargs = create.call_args.kwargs
+    assert kwargs["issue_id"] == "adapters_waiting"
+    assert kwargs["translation_placeholders"] == {"count": "3"}
+    assert kwargs["learn_more_url"] == URL_PANEL_NAVIGATE
+    assert kwargs["is_fixable"] is False
+
+    repairs.async_sync_waiting_adapters(MagicMock(), 0)
+    assert delete.call_args.kwargs["issue_id"] == "adapters_waiting"

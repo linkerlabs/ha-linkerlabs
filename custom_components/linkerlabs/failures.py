@@ -112,9 +112,15 @@ def classify(cause: BaseException | FailureCode) -> tuple[FailureCode, str | Non
 class ProcessFailures:
     """Latest failure per process for one node; notifies `on_change` when the set changes."""
 
-    def __init__(self, label: str, on_change: Callable[[], None] | None = None) -> None:
+    def __init__(
+        self,
+        label: str,
+        on_change: Callable[[], None] | None = None,
+        on_report: Callable[[ProcessFailure], None] | None = None,
+    ) -> None:
         self._label = label
         self._on_change = on_change
+        self._on_report = on_report
         self._failures: dict[ProcessKind, ProcessFailure] = {}
 
     def report(
@@ -136,6 +142,8 @@ class ProcessFailures:
             detail=detail if detail is not None else (str(cause) if isinstance(cause, BaseException) else ""),
         )
         self._failures[process] = failure
+        if self._on_report is not None:
+            self._on_report(failure)
         _LOGGER.warning(
             "%s failed on %s: %s%s%s",
             process.value,

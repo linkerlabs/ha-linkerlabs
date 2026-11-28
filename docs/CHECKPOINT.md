@@ -75,6 +75,42 @@ OTA trial, rollback reasons, Wi-Fi gate: `docs/ota_trial_and_rollback_handoff.md
   `ProcessFailures` banner, per-code wording in `copy.ts`, support report carries code/stage/detail. Triggered by a
   real mid-transfer stall (chunk-ack timeout at 14%). Not done (proposals): whole-push retry before the board seals,
   a `NodeHealth` reason for a failed last update, keeping the staged manual binary after a failure, a card-level hint.
+- **Adding boards from the panel (2026-11-28)**:
+  - `core/adoption.py`: one "Add adapter" press drives whatever is missing. Candidates have a `stage`
+    (`esphome_pending` = announced, ESPHome flow waiting; `ready` = in ESPHome, LinkerLabs missing). Adopt confirms the
+    pending ESPHome flow through the public `flow.async_configure` (only a plain confirm; any step with a required field,
+    e.g. an encryption key, returns `needs_input` and the panel links to Home Assistant, so no secret passes through us),
+    waits (30 s, event-driven) for the ESPHome device, then finishes the LinkerLabs flow that already exists (the old
+    "start a second flow" aborted as `already_in_progress`, which is why the button looked dead) or starts one. An
+    earlier "Ignore" of the board is dropped. Typed result `AdoptOutcome` (`added | waiting | needs_input | not_found |
+    failed`); `adopt_node` now takes only `candidate_id`.
+  - **Companion (hub) entry** (`entry_kind: hub`, unique id `linkerlabs_companion`): Home Assistant only loads an
+    integration, and so its panel, once an entry exists. The hub entry holds no device; it is offered by "Add
+    integration" (menu: companion / adapter now) and by the `_linkerlabs._tcp` / DHCP flows when nothing of ours is set
+    up (one card for every board, keyed by the unique id). `async_setup_entry`/`async_unload_entry` return early for it.
+  - **Activity trail** (`core/activity.py`): per-node and fleet ring buffer (300) of short scalar records, identical
+    repeats counted (`x142`), mirrored to the `custom_components.linkerlabs.activity` logger. Hooks: presence, telemetry
+    slices, firmware events, OTA phases, failures, adoption. Read via `linkerlabs/fleet/get_activity`, the panel's
+    Diagnostics ("Show activity log"), the support report and the HA diagnostics download. Replaces turning on global
+    debug: the flood in HA's log is `aioesphomeapi.connection` printing every service call/response, not ours.
+  - Registry lookups moved off the deprecated `async_get_device(...)` (removal in HA 2027.8) to
+    `async_get_device_by_connection` / `async_get_device_by_identifier`. NOT verified against a real HA: the test
+    environment stubs Home Assistant; check the deprecation warning is gone and discovery still finds the parent device.
+  - Recommended `configuration.yaml` while testing: `logger: {default: warning, logs: {custom_components.linkerlabs:
+    debug, homeassistant.components.esphome.config_flow: debug}}`.
+  - **Onboarding pass (2026-11-28)**: HA gives a custom panel no sidebar badge (no API; DOM injection needs the bundle
+    loaded globally, which AGENTS forbids), so waiting adapters raise ONE Repairs issue `adapters_waiting`
+    (`core/repairs.py`, not fixable, links to the panel; counts on the Settings badge, clears itself at zero). The hub
+    publishes every candidate change through `_publish_candidates()` (panel event + issue) and rescans every 30 s
+    because an ESPHome discovery flow raises no registry event. An ignored companion card no longer blocks setting the
+    companion up by hand. Naming: integration, entry and panel are "LinkerLabs Companion"; the hardware/device is
+    "LinkerLabs OpenHVAC". README rewritten (UTF-16 file, kept): fixed `domain=` link, steps 1-4 / 2 / 3, troubleshooting
+    replaces a stale technical-debt box; panel empty state lists the three real steps.
+  - **Area at add time**: the card has an Area select (HA's area list from `hass.areas`; hidden when absent, never
+    invented). `adopt_node` takes an optional `area_id`; `WantedAreas` (`core/adoption.py`) applies it to the board's
+    ESPHome device once that exists (hub registry listener), drops it if the add fails, ignores an unknown area.
+  - Not done: un-ignore as a separate panel action, a panel view of the fleet activity (adopt steps are only in the
+    diagnostics download and the logger), config subentries instead of one entry per board (proposal).
 
 ## Decisions already made by the user
 - `hw_sku_name` (and `identity_source_name`) strings come from the firmware; HA stops decoding enums.

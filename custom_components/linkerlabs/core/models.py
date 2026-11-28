@@ -1,8 +1,9 @@
-"""Data models and typed structures for LinkerLabs Firmware Manager."""
+"""Data models and typed structures for LinkerLabs Companion."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from enum import StrEnum
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -14,6 +15,7 @@ from ..const import (
     CONF_BOARD_REV,
     CONF_BRAND,
     CONF_DIAG_PORT,
+    CONF_ENTRY_KIND,
     CONF_FIRMWARE_VERSION,
     CONF_MAC,
     CONF_MODEL,
@@ -22,6 +24,7 @@ from ..const import (
     DEFAULT_DIAG_PORT,
     DEFAULT_MAC_SUFFIX_LEN,
     DEFAULT_OTA_PORT,
+    ENTRY_KIND_HUB,
 )
 from .mac import mac_suffix
 
@@ -94,17 +97,30 @@ class LinkerLabsConfigData:
         return result
 
 
+def is_hub_entry(entry: ConfigEntry) -> bool:
+    """True for the device-less companion entry (see `ENTRY_KIND_HUB`)."""
+    return entry.data.get(CONF_ENTRY_KIND) == ENTRY_KIND_HUB
+
+
+class CandidateStage(StrEnum):
+    """How far a discovered OpenHVAC board is from being managed (1:1 with `CandidateStage` in the panel)."""
+
+    ESPHOME_PENDING = "esphome_pending"  # announced on the network; ESPHome has not been set up for it yet
+    READY = "ready"  # set up in ESPHome; only LinkerLabs is missing
+
+
 @dataclass(frozen=True)
 class OpenHVACDiscoveryCandidate:
-    """Represents an adopted ESPHome OpenHVAC controller available for companion linking."""
+    """A discovered OpenHVAC controller that LinkerLabs does not manage yet."""
 
-    entry_id: str
+    entry_id: str  # the ESPHome config entry (READY) or the pending ESPHome flow id (ESPHOME_PENDING)
     title: str
     host: str
     mac: str
     brand: str | None = None
     model: str | None = None
     hw_rev: str | None = None
+    stage: CandidateStage = CandidateStage.READY
 
     @property
     def display_name(self) -> str:

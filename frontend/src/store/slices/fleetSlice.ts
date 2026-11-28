@@ -1,6 +1,6 @@
 import type { StateCreator } from "zustand";
 import type { RootStore, FleetSlice } from "./types";
-import type { FleetResponse, FleetWebSocketEvent } from "@/features/fleet";
+import type { ActivityEntry, AdoptOutcome, FleetResponse, FleetWebSocketEvent } from "@/features/fleet";
 import { errorCode } from "@/core/utils";
 import { applyFleetEvent } from "../fleetEvents";
 import { callRpc } from "../utils/callRpc";
@@ -131,26 +131,28 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
     return res?.success ?? false;
   },
 
-  adoptCandidate: async (candidateId: string) => {
-    const { hass, unmanagedCandidates, fetchFleet } = get();
-    const candidate = unmanagedCandidates.find(
-      (c) => c.entry_id === candidateId || c.mac === candidateId
-    );
-    if (!candidate || !hass) return false;
-
-    const res = await callRpc<{ success: boolean }>(hass, {
+  adoptCandidate: async (candidateId: string, areaId?: string) => {
+    const { hass, fetchFleet } = get();
+    if (!hass) return "failed";
+    const res = await callRpc<{ outcome: AdoptOutcome }>(hass, {
       type: "linkerlabs/fleet/adopt_node",
-      candidate_id: candidate.entry_id,
-      entry_id: candidate.entry_id,
-      mac: candidate.mac,
-      host: candidate.host,
+      candidate_id: candidateId,
+      ...(areaId ? { area_id: areaId } : {}),
     });
+    await fetchFleet(true);
+    return res?.outcome ?? "failed";
+  },
 
-    if (res && res.success !== false) {
-      await fetchFleet(true);
-      return true;
-    }
-    return false;
+  fetchActivity: async (entryId, options) => {
+    const { hass } = get();
+    if (!hass) return [];
+    const res = await callRpc<{ entries: ActivityEntry[] }>(hass, {
+      type: "linkerlabs/fleet/get_activity",
+      entry_id: entryId,
+      limit: options?.limit ?? 150,
+      ...(options?.source ? { source: options.source } : {}),
+    });
+    return res?.entries ?? [];
   },
 
   requestDiagnostics: async (

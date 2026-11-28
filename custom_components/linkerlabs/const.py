@@ -1,4 +1,4 @@
-"""Constants for the LinkerLabs Firmware Manager integration."""
+"""Constants for the LinkerLabs Companion integration."""
 
 from __future__ import annotations
 
@@ -37,6 +37,12 @@ DEFAULT_DIAG_PORT: Final = 8888
 DIAG_HEARTBEAT_INTERVAL_SEC: Final = 4
 DIAG_BUFFER_MAX_LINES: Final = 500
 DIAG_CONNECT_TIMEOUT_SEC: Final = 5.0
+
+# The companion (hub) entry: it holds no device. It exists so the integration, and with it the sidebar
+# panel, is loaded before any board has been added; boards are then added from the panel.
+CONF_ENTRY_KIND: Final = "entry_kind"
+ENTRY_KIND_HUB: Final = "hub"
+HUB_UNIQUE_ID: Final = "linkerlabs_companion"
 
 # Configuration & Options Keys
 CONF_HOST: Final = "host"

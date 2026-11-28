@@ -5,9 +5,17 @@
         "title": "LinkerLabs Device Discovered",
         "description": "Do you want to configure LinkerLabs Firmware Manager for {model} (Rev {hw_rev}) on {host}?"
       },
+      "hub_confirm": {
+        "title": "Set up LinkerLabs Companion",
+        "description": "Adds the LinkerLabs sidebar panel, where OpenHVAC adapters are found, added and kept up to date. No adapter is needed yet."
+      },
       "user": {
-        "title": "Attach LinkerLabs Companion",
+        "title": "Set up LinkerLabs",
         "description": "Select the discovered ESPHome OpenHVAC controller to attach LinkerLabs firmware lifecycle management.",
+        "menu_options": {
+          "hub_confirm": "Set up the LinkerLabs Companion panel",
+          "device": "Add an OpenHVAC adapter now"
+        },
         "data": {
           "device_entry": "ESPHome Controller"
         }
@@ -73,6 +81,10 @@
     "bus_disconnected": {
       "title": "HVAC serial bus disconnected on {device_name}",
       "description": "No communication frames detected on the HVAC CN105/S21 interface cable. Check the physical connector."
+    },
+    "adapters_waiting": {
+      "title": "OpenHVAC adapters ready to add",
+      "description": "{count} OpenHVAC adapter(s) were found on your network and are waiting to be added.\n\nOpen LinkerLabs Companion in the sidebar and press Set up adapter. This notice goes away by itself once they are added."
     },
     "firmware_floor_violation": {
       "title": "Firmware version unsupported on {device_name}",

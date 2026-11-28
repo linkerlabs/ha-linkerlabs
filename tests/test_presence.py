@@ -246,6 +246,7 @@ async def test_config_flow_dhcp_updates_configured_entry(mock_hass):
 
     from custom_components.linkerlabs.config_flow import LinkerLabsConfigFlow
 
+    mock_hass.config_entries.async_entries.return_value = [MagicMock()]  # LinkerLabs is already set up
     flow = LinkerLabsConfigFlow()
     flow.hass = mock_hass
     flow.async_set_unique_id = AsyncMock()

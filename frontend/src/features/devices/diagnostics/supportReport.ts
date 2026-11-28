@@ -10,10 +10,11 @@
  * Missing values print as "—", never a guess (AGENTS.md section 2.7).
  */
 import type { HomeAssistant } from "@/core/types";
-import type { FleetNode } from "@/features/fleet";
+import type { ActivityEntry, FleetNode } from "@/features/fleet";
 import { BUILD_KIND_LABEL, buildInfo, runningBuildLabel } from "../buildInfo";
 import { sealReasonLabel, wifiGateView } from "../firmwareReasons";
 import { HEALTH_COPY, REASON_COPY, TRACK_LABEL, activeRecipeLabel } from "../copy";
+import { activityLine } from "./activityModel";
 import { buildDiagnostics } from "./diagnosticsModel";
 
 const DASH = "\u2014";
@@ -111,7 +112,11 @@ function acLines(node: FleetNode): string[] {
   return out;
 }
 
-export function buildSupportReport(node: FleetNode, hass?: HomeAssistant | null): string {
+export function buildSupportReport(
+  node: FleetNode,
+  hass?: HomeAssistant | null,
+  activity: ActivityEntry[] = []
+): string {
   const parts: string[] = [
     "# OpenHVAC support report",
     [
@@ -143,6 +148,10 @@ export function buildSupportReport(node: FleetNode, hass?: HomeAssistant | null)
         })
       )
     );
+  }
+
+  if (activity.length) {
+    parts.push(section("Recent activity", activity.map(activityLine)));
   }
 
   parts.push(

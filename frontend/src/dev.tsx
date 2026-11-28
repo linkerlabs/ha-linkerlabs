@@ -253,7 +253,8 @@ const INITIAL_NODES: FleetNode[] = [
 ];
 
 const INITIAL_UNMANAGED: UnmanagedCandidate[] = [
-  { entry_id: "esphome_new", title: "openhvac-9f12ab", host: "192.168.1.150", mac: "E8:6B:EA:9F:12:AB", brand: "" },
+  { entry_id: "esphome_new", title: "openhvac-9f12ab", host: "192.168.1.150", mac: "E8:6B:EA:9F:12:AB", brand: "", stage: "ready" },
+  { entry_id: "flow_new", title: "openhvac-4c8d01", host: "", mac: "E8:6B:EA:4C:8D:01", brand: "", stage: "esphome_pending" },
 ];
 
 const store = useOpenHVACStore;
@@ -365,7 +366,7 @@ function createMockHass(dark: boolean): HomeAssistant {
         return { started: true };
       case "linkerlabs/fleet/adopt_node":
         store.setState({ unmanagedCandidates: [] });
-        return { success: true };
+        return { outcome: "added" };
       case "linkerlabs/fleet/get_devices":
         return null;
       case "linkerlabs/fleet/get_release_notes":

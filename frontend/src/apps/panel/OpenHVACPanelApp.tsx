@@ -163,13 +163,19 @@ export const OpenHVACPanelApp: React.FC<PanelProps> = ({ narrow }) => {
               <span className="text-sm">Loading adapters…</span>
             </div>
           ) : isEmpty ? (
-            <div className="text-center py-20 px-6 max-w-md mx-auto space-y-2">
-              <AirConditioner className="h-12 w-12 mx-auto text-ha-muted" />
-              <p className="text-base font-medium">No OpenHVAC adapters yet</p>
-              <p className="text-sm text-ha-muted">
-                Plug an adapter into your indoor unit and add it when Home Assistant discovers it. It will show up
-                here automatically.
-              </p>
+            <div className="py-16 px-6 max-w-md mx-auto space-y-4">
+              <div className="text-center space-y-2">
+                <AirConditioner className="h-12 w-12 mx-auto text-ha-muted" />
+                <p className="text-base font-medium">No OpenHVAC adapters yet</p>
+              </div>
+              <ol className="list-decimal pl-5 space-y-1.5 text-sm text-ha-muted">
+                <li>Plug the adapter into your indoor unit.</li>
+                <li>
+                  Connect to its Wi-Fi network <span className="text-ha-text font-medium">OpenHVAC … Setup</span> and
+                  choose your home Wi-Fi.
+                </li>
+                <li>Within a minute it appears here. Press Set up adapter.</li>
+              </ol>
             </div>
           ) : (
             <>

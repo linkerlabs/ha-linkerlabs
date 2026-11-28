@@ -44,6 +44,9 @@ Home Assistant runs on a single async Python event loop (`asyncio`). Any blockin
 5. **Single Device UX & Device Merging**: All LinkerLabs entities dynamically attach to the primary ESPHome parent device via `async_reconcile_device_attachment()`. Duplicate standalone devices are purged, keeping a clean, unified device card in Home Assistant.
 6. **Strict Entity Categorization**: All internal diagnostic, bus monitoring, and rail voltage sensors must be tagged with `EntityCategory.DIAGNOSTIC` or `EntityCategory.CONFIG`. This prevents Home Assistant's default dashboard from auto-generating 20+ separate cards.
 
+7. **Companion (hub) Entry**: Home Assistant loads an integration (and so its sidebar panel) only once an entry exists. The device-less `entry_kind: hub` entry (`HUB_UNIQUE_ID`) keeps the panel available before any board is added; boards are then added from the panel (`core/adoption.py`). It is offered by "Add integration" and by the `_linkerlabs._tcp`/DHCP flows only while nothing of ours is set up, as one card for every board. Never create it without the user's confirmation.
+8. **Diagnostics Without Global Debug**: what the integration did is kept in `core/activity.py` (short scalar records, no payloads, repeats counted) and shown in the panel, the support report and the HA diagnostics download. Never log telemetry payloads or exception text into it.
+
 ### 2.3 Differential Firmware OTA Flashing Engine & Elimination of Standard Update Entities
 1. **Rate-Limit Safe Polling**: Query GitHub Releases API with HTTP `ETag` (`If-None-Match`) caching to prevent exhausting the 60 req/hr unauthenticated limit.
 2. **Release Manifest Resolution**: Always parse `dist/release_manifest.json` from the release assets to match the exact hardware revision (`rev1_0`) and brand (`mitsubishi`, `daikin`, etc.).
@@ -158,6 +161,8 @@ ha-openhvac/
 │       │   ├── node_trial_poller.py # Keeps the `ota` slice fresh while the running image is on probation
 │       │   ├── node_ac_verdict.py # AC handshake verdict of the firmware that started last (install, revert, rollback)
 │       │   ├── node_history.py  # Typed view of the `history` slice (other OTA slot, last firmware change)
+│       │   ├── adoption.py      # One-click adding of discovered boards (candidate stages, ESPHome + LinkerLabs flows, AdoptOutcome)
+│       │   ├── activity.py      # Bounded payload-free activity trail per node and for the fleet (the clean alternative to global debug)
 │       │   ├── firmware_reasons.py / firmware_log.py # Pure wording: rollback causes, logbook sentences (registry DESCRIBERS)
 │       │   ├── node_identity.py # Identity reconciliation from telemetry & persistence to the config entry
 │       │   ├── node_presence.py # Presence FSM & reachability watchdog
@@ -168,7 +173,7 @@ ha-openhvac/
 │       │   ├── ota_client.py    # Asynchronous ESPHome OTA v2 streaming client (Port 3232)
 │       │   ├── github_client.py # GitHub Releases fetcher with ETag caching
 │       │   └── terminal.py      # DiagStream TCP terminal client
-│       ├── websocket/           # Typed WebSocket RPC subsystem (25 commands)
+│       ├── websocket/           # Typed WebSocket RPC subsystem (26 commands)
 │       └── dist/                # Bundled frontend assets (openhvac-panel.js)
 ├── frontend/                    # Vite + TypeScript + React + shadcn + Zustand workspace
 │   ├── package.json

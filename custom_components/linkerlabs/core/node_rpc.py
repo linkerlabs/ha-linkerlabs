@@ -17,6 +17,7 @@ from ..const import (
     TELEMETRY_COOLDOWN_SEC,
     TELEMETRY_RPC_TIMEOUT_SEC,
 )
+from .activity import ActivitySource
 from .helpers import async_get_parent_device, clean_mac, mac_suffix
 from .node_presence import PresenceSignal
 from .telemetry_pipeline import (
@@ -100,6 +101,12 @@ class NodeRpcCoordinator:
 
         self._last_rpc_by_subpath: dict[TelemetrySubpath, float] = {}
         self._rpc_lock = asyncio.Lock()
+
+    def _note(self, event: str, **fields: Any) -> None:
+        """Add a record to the node's activity trail (no-op without a node)."""
+        activity = getattr(self.node, "activity", None)
+        if activity is not None:
+            activity.record(ActivitySource.TELEMETRY, event, **fields)
 
     def is_cached_fresh(
         self,
@@ -277,12 +284,7 @@ class NodeRpcCoordinator:
                 if sanitized:
                     if self.presence:
                         self.presence.signal(PresenceSignal.HEARTBEAT)
-                    _LOGGER.debug(
-                        "Received direct api.respond telemetry (subpath=%s) from %s: %s keys",
-                        subpath.value,
-                        self.mac,
-                        len(sanitized),
-                    )
+                    self._note("slice", name=subpath.value, keys=len(sanitized))
                     self._last_rpc_by_subpath[subpath] = time.monotonic()
                     return on_data_fn(sanitized) if on_data_fn else sanitized
 
@@ -290,12 +292,7 @@ class NodeRpcCoordinator:
                 if err_code:
                     if self.presence:
                         self.presence.signal(PresenceSignal.HEARTBEAT)
-                    _LOGGER.debug(
-                        "Device %s returned application-level telemetry error: %s (requested=%s)",
-                        self.mac,
-                        err_code,
-                        requested,
-                    )
+                    self._note("slice_error", name=subpath.value, code=err_code, requested=requested)
                     # Application-level error is NOT a network transport drop; never trigger RPC_TIMEOUT!
                     cached = dict(get_cached_fn() if get_cached_fn else {})
                     if cached:
@@ -303,34 +300,18 @@ class NodeRpcCoordinator:
                     return cached
 
                 # Empty or invalid response -> Treat as RPC timeout / no data received only if response was truly empty
-                _LOGGER.debug(
-                    "Received empty or invalid direct api.respond response from %s (subpath=%s)",
-                    self.mac,
-                    subpath.value,
-                )
+                self._note("slice_empty", name=subpath.value)
                 if not caller_is_probe and self.presence:
                     self.presence.signal(PresenceSignal.RPC_TIMEOUT)
 
             except TimeoutError:
-                _LOGGER.debug(
-                    "Timed out (%.1fs) waiting for direct api.respond from %s (subpath=%s, probe=%s)",
-                    timeout,
-                    self.mac,
-                    subpath.value,
-                    caller_is_probe,
-                )
+                self._note("slice_timeout", name=subpath.value, probe=caller_is_probe)
                 if not caller_is_probe and self.presence:
                     self.presence.signal(PresenceSignal.RPC_TIMEOUT)
 
             except Exception as err:
                 err_msg = str(err)
-                _LOGGER.debug(
-                    "Could not call telemetry service %s (subpath=%s): %s (probe=%s)",
-                    matched_service,
-                    subpath.value,
-                    err_msg,
-                    caller_is_probe,
-                )
+                self._note("slice_failed", name=subpath.value, error=type(err).__name__, probe=caller_is_probe)
                 if not caller_is_probe and self.presence:
                     # Action validation errors (e.g. service does not support return_response on older/recovery firmware)
                     # are software schema mismatches, NOT hardware transport drops.

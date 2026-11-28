@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant
 
+from .handlers.activity import ws_get_activity
 from .handlers.candidates import ws_adopt_node
 from .handlers.failures import ws_dismiss_failure
 from .handlers.firmware import (
@@ -64,6 +65,7 @@ ALL_WS_COMMANDS: Sequence[Any] = (
     ws_set_node_channel,
     ws_get_release_notes,
     ws_dismiss_failure,
+    ws_get_activity,
     # HVAC connection recipes
     ws_apply_recipe,
     ws_revert_recipe,

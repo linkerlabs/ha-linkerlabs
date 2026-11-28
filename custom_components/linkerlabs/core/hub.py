@@ -5,34 +5,42 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Callable, Mapping
+from datetime import timedelta
 from types import MappingProxyType
 from typing import Any
 
-from homeassistant import config_entries
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import EVENT_DEVICE_REGISTRY_UPDATED
 from homeassistant.helpers.entity_registry import EVENT_ENTITY_REGISTRY_UPDATED
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 
 from ..const import (
     DEFAULT_FLEET_PROBE_CONCURRENCY,
     DEFAULT_MAX_FOCUSED_NODES,
-    DOMAIN,
     PROBE_TIMEOUT_EXTENDED,
     STORAGE_METADATA_KEY,
     STORAGE_METADATA_VERSION,
 )
 from ..net.github_client import GitHubReleaseManager
 from ..net.terminal import OpenHVACTerminalManager
-from .helpers import async_get_unmanaged_openhvac_candidates, clean_mac
+from .activity import ActivityLog
+from .adoption import (
+    AdoptOutcome,
+    WantedAreas,
+    async_adopt,
+    async_list_candidates,
+    serialize_candidate,
+)
+from .helpers import clean_mac
 from .manual_ota import ManualOtaManager
-from .models import LinkerLabsConfigData
 from .node_health import NodeHealth, serialize_catalog
-from .repairs import async_clear_all_node_issues
+from .repairs import async_clear_all_node_issues, async_sync_waiting_adapters
 
 _LOGGER = logging.getLogger(__name__)
 
 STORAGE_KEY = STORAGE_METADATA_KEY
+CANDIDATE_SCAN_INTERVAL_SEC = 30
 STORAGE_VERSION = STORAGE_METADATA_VERSION
 
 
@@ -48,6 +56,7 @@ class OpenHVACFleetHub:
         self.hass = hass
         self.github_manager = GitHubReleaseManager(hass)
         self.terminal_manager = OpenHVACTerminalManager(hass)
+        self.activity = ActivityLog("fleet")  # adding boards; per-device trails live on the nodes
         self.manual_ota = ManualOtaManager(hass)
         self._store = Store[dict[str, Any]](hass, STORAGE_METADATA_VERSION, STORAGE_METADATA_KEY)
         self._metadata: dict[str, dict[str, Any]] = {}
@@ -57,6 +66,8 @@ class OpenHVACFleetHub:
         self._subscribers: dict[int, Callable[[str, dict[str, Any]], None]] = {}
         self._sub_counter: int = 0
         self._unsub_listeners: list[Callable[[], None]] = []
+        self._waiting_count: int | None = None  # last count given to Repairs
+        self._wanted_areas = WantedAreas()  # areas picked while adding, applied once the device exists
 
     @property
     def nodes(self) -> Mapping[str, Any]:
@@ -303,17 +314,7 @@ class OpenHVACFleetHub:
         """Serialize all managed nodes and unmanaged candidates into standard DTO."""
         managed_nodes = [node.to_dict() for node in self._nodes.values()]
 
-        unmanaged = [
-            {
-                "entry_id": c.entry_id,
-                "title": c.title,
-                "host": c.host,
-                "mac": c.mac,
-                "brand": c.brand,
-                "hw_rev": c.hw_rev,
-            }
-            for c in async_get_unmanaged_openhvac_candidates(self.hass)
-        ]
+        unmanaged = self.get_unmanaged_candidates()
 
         return {
             "product": "OpenHVAC",
@@ -357,7 +358,7 @@ class OpenHVACFleetHub:
         _LOGGER.info("FleetHub: registered node %s (%s)", getattr(node, "mac", "unknown"), entry_id)
 
         self.async_dispatch("node_registered", {"node": node.to_dict()})
-        self.async_dispatch("candidates_updated", {"candidates": self.get_unmanaged_candidates()})
+        self._publish_candidates()
 
     async def async_save_node_metadata(
         self, clean_mac_val: str, metadata_updates: dict[str, Any]
@@ -390,21 +391,20 @@ class OpenHVACFleetHub:
                 await node.async_teardown()
             async_clear_all_node_issues(self.hass, clean_mac)
             self.async_dispatch("node_unregistered", {"entry_id": entry_id, "node_id": node_id})
-            self.async_dispatch("candidates_updated", {"candidates": self.get_unmanaged_candidates()})
+            self._publish_candidates()
+
+    @callback
+    def _publish_candidates(self) -> None:
+        """Tell the panel the candidate list changed and keep the Repairs notice in step with it."""
+        candidates = self.get_unmanaged_candidates()
+        self.async_dispatch("candidates_updated", {"candidates": candidates})
+        if len(candidates) != self._waiting_count:
+            self._waiting_count = len(candidates)
+            async_sync_waiting_adapters(self.hass, self._waiting_count)
 
     def get_unmanaged_candidates(self) -> list[dict[str, Any]]:
         """Return list of candidate OpenHVAC devices not yet managed."""
-        return [
-            {
-                "entry_id": c.entry_id,
-                "title": c.title,
-                "host": c.host,
-                "mac": c.mac,
-                "brand": c.brand,
-                "hw_rev": c.hw_rev,
-            }
-            for c in async_get_unmanaged_openhvac_candidates(self.hass)
-        ]
+        return [serialize_candidate(c) for c in async_list_candidates(self.hass)]
 
     async def async_probe_nodes(self, entry_id: str | None = None, force: bool = False) -> list[dict[str, Any]]:
         """Probe targeted node or all nodes concurrently over TCP."""
@@ -467,36 +467,17 @@ class OpenHVACFleetHub:
                 await node.async_refresh_releases(force_refresh=True)
 
         await self.async_probe_nodes(force=True)
-        self.async_dispatch("candidates_updated", {"candidates": self.get_unmanaged_candidates()})
+        self._publish_candidates()
         for node in list(self._nodes.values()):
             if hasattr(node, "to_dict"):
                 self.async_dispatch("node_updated", {"node": node.to_dict()})
 
-    async def async_adopt_candidate(self, candidate_entry_id: str) -> bool:
-        """Adopt an unmanaged ESPHome OpenHVAC candidate by triggering a companion discovery flow."""
-        candidates = async_get_unmanaged_openhvac_candidates(self.hass)
-        target = next(
-            (c for c in candidates if c.entry_id == candidate_entry_id or c.mac == candidate_entry_id),
-            None,
-        )
-        if not target:
-            _LOGGER.warning("Candidate %s not found for adoption", candidate_entry_id)
-            return False
-
-        config_data = LinkerLabsConfigData(
-            host=target.host,
-            mac=target.mac,
-            brand=target.brand,
-        )
-        self.hass.async_create_task(
-            self.hass.config_entries.flow.async_init(
-                DOMAIN,
-                context={"source": config_entries.SOURCE_INTEGRATION_DISCOVERY},
-                data=config_data.to_dict(),
-            )
-        )
-        _LOGGER.info("Triggered companion adoption flow for %s (%s)", target.host, target.mac)
-        return True
+    async def async_adopt_candidate(self, candidate_id: str, area_id: str | None = None) -> AdoptOutcome:
+        """Bring a discovered board under LinkerLabs (see `core/adoption.py`)."""
+        outcome = await async_adopt(self.hass, candidate_id, self.activity, self._wanted_areas, area_id)
+        _LOGGER.info("Adopt %s: %s", candidate_id, outcome.value)
+        self._publish_candidates()
+        return outcome
 
     async def async_batch_flash(
         self,
@@ -559,7 +540,8 @@ class OpenHVACFleetHub:
         @callback
         def _on_registry_change(event: Any) -> None:
             if getattr(event, "data", {}).get("action") in ("create", "remove", "update"):
-                self.async_dispatch("candidates_updated", {"candidates": self.get_unmanaged_candidates()})
+                self._wanted_areas.apply_due(self.hass)
+                self._publish_candidates()
 
         self._unsub_listeners.append(
             self.hass.bus.async_listen(EVENT_DEVICE_REGISTRY_UPDATED, _on_registry_change)
@@ -567,6 +549,14 @@ class OpenHVACFleetHub:
         self._unsub_listeners.append(
             self.hass.bus.async_listen(EVENT_ENTITY_REGISTRY_UPDATED, _on_registry_change)
         )
+
+        # Discovery flows (an ESPHome card waiting for the user) raise no registry event, so look now and then.
+        self._unsub_listeners.append(
+            async_track_time_interval(
+                self.hass, lambda _now: self._publish_candidates(), timedelta(seconds=CANDIDATE_SCAN_INTERVAL_SEC)
+            )
+        )
+        self._publish_candidates()
 
     async def async_teardown(self) -> None:
         """Clean teardown on integration unload."""

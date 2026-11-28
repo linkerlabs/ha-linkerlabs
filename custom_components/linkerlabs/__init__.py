@@ -1,4 +1,4 @@
-"""LinkerLabs Firmware Manager integration."""
+"""LinkerLabs Companion integration."""
 
 from __future__ import annotations
 
@@ -38,6 +38,7 @@ from .core.helpers import (
     format_mac_address,
 )
 from .core.hub import OpenHVACFleetHub
+from .core.models import is_hub_entry
 from .core.node import OpenHVACNodeController
 from .http.ota_upload import OpenHVACManualOtaUploadView
 from .websocket import async_setup_websocket
@@ -245,6 +246,11 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: OpenHVACConfigEntry) -> bool:
     """Set up LinkerLabs from a config entry."""
     hub: OpenHVACFleetHub = hass.data[DOMAIN]
+    if is_hub_entry(entry):
+        # The companion holds no device: it only keeps the integration, and so the panel, loaded.
+        hass.async_create_task(async_register_panel(hass))
+        return True
+
     node = OpenHVACNodeController(hass, entry, hub=hub)
 
     # HA Core Bronze Standard: Register into the FleetHub singleton early so UI snapshot always sees the node
@@ -327,6 +333,8 @@ async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 async def async_unload_entry(hass: HomeAssistant, entry: OpenHVACConfigEntry) -> bool:
     """Unload a LinkerLabs config entry."""
+    if is_hub_entry(entry):
+        return True
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
         hub: OpenHVACFleetHub = hass.data.get(DOMAIN)

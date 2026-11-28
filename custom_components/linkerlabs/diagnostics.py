@@ -1,4 +1,4 @@
-"""Diagnostics platform for LinkerLabs Firmware Manager."""
+"""Diagnostics platform for LinkerLabs Companion."""
 
 from __future__ import annotations
 
@@ -10,8 +10,10 @@ from homeassistant.const import CONF_HOST, CONF_PASSWORD
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntry
 
-from .const import CONF_MAC
+from .const import CONF_MAC, DOMAIN
+from .core.adoption import async_list_candidates
 from .core.helpers import async_get_entry_node
+from .core.models import is_hub_entry
 from .core.node import OpenHVACNodeController
 
 TO_REDACT = {
@@ -28,6 +30,9 @@ async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: ConfigEntry
 ) -> dict[str, Any]:
     """Return diagnostic snapshot for a LinkerLabs config entry."""
+    if is_hub_entry(entry):
+        return _companion_diagnostics(hass)
+
     node: OpenHVACNodeController | None = async_get_entry_node(entry)
     if not node:
         return {}
@@ -62,9 +67,31 @@ async def async_get_config_entry_diagnostics(
             "ota_progress_percentage": node.ota_progress_percentage,
             "status_message": node.status_message,
         },
+        # Typed codes only: the failure's technical `detail` can carry addresses.
+        "failures": {
+            process: {k: v for k, v in failure.items() if k != "detail"}
+            for process, failure in node.failures.as_dict().items()
+        },
+        # What the integration did, newest last (see core/activity.py): no payloads, no addresses.
+        "activity": node.activity.entries(),
     }
 
     return diag_data
+
+
+def _companion_diagnostics(hass: HomeAssistant) -> dict[str, Any]:
+    """Snapshot of the device-less companion: what was discovered and what adding it did."""
+    hub = hass.data.get(DOMAIN)
+    candidates = async_list_candidates(hass)
+    return {
+        "companion": True,
+        "managed_nodes": len(hub.nodes) if hub else 0,
+        "candidates": {
+            stage: sum(1 for c in candidates if c.stage.value == stage)
+            for stage in sorted({c.stage.value for c in candidates})
+        },
+        "activity": hub.activity.entries() if hub else [],
+    }
 
 
 async def async_get_device_diagnostics(

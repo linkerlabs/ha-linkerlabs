@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.core import callback
 
 from ..net.github_client import normalize_version
+from .activity import ActivitySource
 from .helpers import clean_mac, mac_suffix
 from .node_firmware_events import FirmwareLifecycle
 from .node_ota import OtaState
@@ -43,6 +44,22 @@ PRIORITY_LIFECYCLE_EVENTS = frozenset(
         "recipe_cleared",
         "slot_swap_refused",
     }
+)
+
+# The only event fields the activity trail keeps (short scalars that say what happened, never payloads).
+ACTIVITY_FIELDS = (
+    "slot",
+    "running_slot",
+    "target_slot",
+    "previous_slot",
+    "version",
+    "installed_version",
+    "attempted_version",
+    "reason",
+    "seal_reason",
+    "count",
+    "rollback_count",
+    "verdict",
 )
 
 THROTTLE_WINDOW_SEC = 1.0
@@ -126,6 +143,9 @@ class NodeEventRouter:
             return
 
         node = self.node
+        node.activity.record(
+            ActivitySource.FIRMWARE, evt_type or "event", **{k: data[k] for k in ACTIVITY_FIELDS if k in data}
+        )
         # Any authentic hardware event from this MAC confirms the device is live and connected.
         node.presence.signal(PresenceSignal.HEARTBEAT)
         node.ota.handle_lifecycle_event(evt_type, data)

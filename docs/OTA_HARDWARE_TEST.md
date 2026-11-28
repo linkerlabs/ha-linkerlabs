@@ -15,7 +15,9 @@ ruff import fixes, entity `translation_key` + `icons.json`, coordinator slimming
 4. **Back up** the rig's `.storage/linkerlabs*` so you can return to a known state.
 
 ## 1. Observation setup
-- Logger: `custom_components.linkerlabs: debug` (silent `except` blocks now log at debug).
+- Logger: `custom_components.linkerlabs: debug` (silent `except` blocks now log at debug); keep `default: warning` so
+  `aioesphomeapi` stays quiet. The clean per-step trail is `custom_components.linkerlabs.activity` and, in the panel,
+  Diagnostics -> "Show activity log".
 - Developer tools -> Events -> listen to `esphome.openhvac_event` (the raw board events).
 - Optional: DiagStream TCP 8888 (terminal tab) or `scripts/monitor.py` for the board side.
 - Keep the panel open on the device (focus keeps telemetry at 1 s).
@@ -43,6 +45,10 @@ Expected OTA state sequence on a good flash:
 | 16 | Revert during a trial | Press revert from the console / bypass the UI | `slot_swap_refused`: logbook "Revert refused: ..."; the panel shows the "still being verified" failure, not a timeout |
 | 17 | Revert, then AC verdict | Revert Hisense -> Mitsubishi | Logbook "Reverted from ..."; `AC answering` shows a fresh verdict (not "—" and not the previous install's); version line says Local build / Community for a dev image, never a channel |
 | 18 | Rollback re-delivery | Roll back, dismiss the alert, reboot HA | One logbook entry and no resurrected alert (same `rollback_count`) |
+| 20 | Add from a clean HA | Fresh `.storage`, boards on, no integration set up | One "LinkerLabs Companion" card appears (not one per board); after adding it the sidebar item exists with no device; the boards show as "New OpenHVAC adapter found" |
+| 21 | One-click add | Press "Set up adapter" on a board whose ESPHome is not set up | ESPHome is set up and LinkerLabs added with no card in Settings; an encrypted board ends in "Home Assistant needs something from you" with a link, never a prompt for the key |
+| 22 | Ready board | Pick an Area, then press "Add adapter" on a board already in ESPHome | The card disappears and the device appears in that area (Settings -> Devices); a second press is not needed; an earlier "Ignore" does not block it; with "No area" the device has none |
+| 23 | Waiting notice | With a board announced but not added, open Settings | Repairs shows "OpenHVAC adapters ready to add" (count) with a link into the panel; it disappears within about 30 s of adding the last one |
 | 19 | Wi-Fi verdicts | Update with the router off / wrong password (if you can) | Logbook text per seal reason (`router_absent`, `credentials_changed`); `Wi-Fi check` row in Diagnostics |
 | 13 | Terminal | Card terminal button | Opens the detail view on the Terminal tab (dialog layout and single-column inline); long frames scroll sideways on a phone; closing the tab disconnects the stream |
 

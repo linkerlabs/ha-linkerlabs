@@ -28,6 +28,7 @@ from ..const import (
 from ..failures import FailureCode, ProcessFailureError, ProcessKind
 from ..net.github_client import GitHubReleaseManager, normalize_brand, normalize_version
 from ..net.ota_client import OpenHVACOTAClient
+from .activity import ActivitySource
 from .firmware_reasons import rollback_reason_text
 from .node_trial import TrialObservation, TrialStatus
 
@@ -109,6 +110,7 @@ class NodeOtaManager:
         self._state = state
         self.ota_progress_percentage = progress
         self.status_message = status
+        self.node.activity.record(ActivitySource.OTA, "state", state=state.value)
         self.node.async_notify_listeners()
         if self.node.hub:
             payload = {

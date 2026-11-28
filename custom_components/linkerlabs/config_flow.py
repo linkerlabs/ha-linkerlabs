@@ -1,4 +1,4 @@
-"""Config flow for LinkerLabs Firmware Manager."""
+"""Config flow for LinkerLabs Companion."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from .const import (
     CONF_BOARD_REV,
     CONF_BRAND,
     CONF_DIAG_PORT,
+    CONF_ENTRY_KIND,
     CONF_FIRMWARE_VERSION,
     CONF_GITHUB_TOKEN,
     CONF_HOST,
@@ -30,7 +31,9 @@ from .const import (
     DEFAULT_MAC_SUFFIX_LEN,
     DEFAULT_OTA_PORT,
     DOMAIN,
+    ENTRY_KIND_HUB,
     ESPHOME_DOMAIN,
+    HUB_UNIQUE_ID,
     PROBE_TIMEOUT_DISCOVERY,
 )
 from .core.discovery_fsm import (
@@ -145,6 +148,8 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             source="zeroconf",
         )
         if state == DiscoveryState.WAITING_ESPHOME:
+            if not self._async_current_entries(include_ignore=False):
+                return await self._async_offer_companion(formatted_mac)
             _LOGGER.info(
                 "OpenHVAC controller at %s (%s) detected via mDNS, waiting for ESPHome adoption before presenting LinkerLabs card",
                 discovery_info.host,
@@ -203,6 +208,8 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             source="dhcp",
         )
         if state == DiscoveryState.WAITING_ESPHOME:
+            if not self._async_current_entries(include_ignore=False):
+                return await self._async_offer_companion(formatted_mac)
             return self.async_abort(reason="esphome_not_adopted")
 
         fsm.mark_flow_active(formatted_mac)
@@ -211,6 +218,39 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             "name": f"LinkerLabs OpenHVAC ({suffix})",
         }
         return await self.async_step_zeroconf_confirm()
+
+    async def _async_offer_companion(self, mac: str) -> FlowResult:
+        """A board was heard before anything of ours is set up: offer the companion (and so the panel).
+
+        Boards that are not in ESPHome yet cannot get a card of their own. The companion entry loads the
+        integration and its sidebar panel, where each one is added in a click. One card covers every board:
+        the flow is keyed by the companion's unique id, so the next announcement aborts as in-progress.
+        """
+        _LOGGER.info("OpenHVAC controller %s heard before any setup: offering the LinkerLabs companion", mac)
+        await self.async_set_unique_id(HUB_UNIQUE_ID)
+        self._abort_if_unique_id_configured()
+        self.context["title_placeholders"] = {"name": "LinkerLabs Companion"}
+        return await self.async_step_hub_confirm()
+
+    async def _async_forget_ignored_companion(self) -> None:
+        """The user asks for the companion: an earlier "Ignore" of its card must not turn that into an abort."""
+        for entry in self._async_current_entries(include_ignore=True):
+            if entry.source == config_entries.SOURCE_IGNORE and entry.unique_id == HUB_UNIQUE_ID:
+                await self.hass.config_entries.async_remove(entry.entry_id)
+
+    async def async_step_hub_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Set up the device-less LinkerLabs companion: the sidebar panel, where boards are added."""
+        if user_input is not None:
+            await self._async_forget_ignored_companion()
+            await self.async_set_unique_id(HUB_UNIQUE_ID)
+            self._abort_if_unique_id_configured()
+            return self.async_create_entry(
+                title="LinkerLabs Companion",
+                data={CONF_ENTRY_KIND: ENTRY_KIND_HUB},
+            )
+        return self.async_show_form(step_id="hub_confirm")
 
     async def async_step_zeroconf_confirm(
         self, user_input: dict[str, Any] | None = None
@@ -275,6 +315,14 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return await self.async_step_zeroconf_confirm()
 
     async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Entry point of "Add integration": the companion first, or a device when one is already set up."""
+        if user_input is None and not self._async_current_entries(include_ignore=False):
+            return self.async_show_menu(step_id="user", menu_options=["hub_confirm", "device"])
+        return await self.async_step_device(user_input)
+
+    async def async_step_device(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         """Handle setup by selecting an adopted ESPHome OpenHVAC device."""

@@ -58,6 +58,7 @@ export type NodeHealth =
   | "updating"
   | "maintenance"
   | "verifying"
+  | "identifying"
   | "not_configured"
   | "rolled_back"
   | "safe_recovery"

@@ -30,6 +30,7 @@ export const HEALTH_COPY: Record<NodeHealth, { label: string; tone: Tone }> = {
   updating: { label: "Updating", tone: "info" },
   verifying: { label: "Checking", tone: "info" },
   maintenance: { label: "Restarting", tone: "info" },
+  identifying: { label: "Reading adapter", tone: "info" },
   not_configured: { label: "Needs setup", tone: "warn" },
   rolled_back: { label: "Update reverted", tone: "warn" },
   safe_recovery: { label: "Paused", tone: "warn" },

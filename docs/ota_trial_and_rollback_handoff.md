@@ -199,3 +199,80 @@ passes `profile`/brand as `flashed_profile`), so the placeholders need changing.
   `ota_slot_swap_initiated.target_version` changes meaning, the contract will say so.
 - `Hardware SKU: -` because HA cannot decode numeric `hw_sku: 1`. Already planned: `hw_sku_name` string from firmware
   (HA Phase C in `docs/CHECKPOINT.md`).
+
+## 10. Board test 2026-11-28 evening (firmware WP-OTA-2c + event-drop race fix, Mitsubishi alpha.6 `36135aa-dirty`)
+Evidence: two HA support reports and the activity log, MAC 88:f1:55:93:63:a8. Scenarios run: OTA onto the new firmware, OTA from
+it (identical image), `rollback_boot_slot` (revert, identical image), power cut at 53 % of an OTA transfer.
+
+**What is now correct on the HA side (keep):** after the seal the report shows `trial_active: false`, `flash_status: "verified"`,
+`seal_reason: "probation_passed"` (section 9.1 is largely fixed); all trial, change and seal events arrived once each;
+`ota_slot_swap_initiated` arrived; the failed-transfer message ("stopped at 53 %, switch power off and on") is good.
+
+### 10.1 MUST: a slice replaces, it does not merge (omitted key = absent)
+The firmware omits keys that have no meaning right now, so HA must not keep the last value of an omitted key.
+| Slice | Key | Firmware rule | Seen |
+|---|---|---|---|
+| `ota` | `trial_remaining_s` | emitted only while a trial is running (`telemetry_dispatcher.h:187`) | support report 1 (uptime 66 s): `1`; report 2 (uptime 38 s): `2`, both long after the seal at 30 s |
+| `history` | `changed_from_brand/version/commit/sha` | emitted only when the boot has a change to report | report 2: `last_change: "none"` but `changed_from_commit: "f54435f-dirty"`, `changed_from_sha: "31c83aa3b8214f9a"` from an OLDER boot |
+Required: when a full slice for a subpath arrives, REPLACE the stored slice for that subpath; keys that are not in it disappear.
+Do not special-case these two keys (more can become conditional); `TRIAL_OTA_KEYS` / `STALE_BUILD_KEYS` in
+`core/telemetry_pipeline.py` then only matter for the window before the first fresh slice arrives. Applies to every subpath
+(`static`, `live`, `ota`, `history`, `power`, `bus`, `system`). Acceptance: after a seal `trial_remaining_s` is absent within
+one refresh; after a reboot with `last_change: none` no `changed_from_*` is shown; the support report matches the raw slice.
+
+### 10.2 "Previous firmware" shows `Checking…` for about 40 s
+Observed: boot at 19:20:27, `history` re-polled with `keys=4` (pending) at 19:20:41, 19:20:53, first complete slice
+(`keys=10`) at 19:21:08. Cause 1 is firmware (the other-slot inspection ran 30 s after Wi-Fi): changed in the firmware build that
+follows this handoff to **about 3 s after Wi-Fi**, so the first request may already be complete. Cause 2 is HA: the re-poll while
+`prev_status == "pending"` is too slow (about 12 s apart; the board was ready about 8 s before HA asked).
+Required: while `prev_status == "pending"` re-request `history` every 1 s, up to 30 attempts, then every 10 s; stop the moment it
+is not pending. Re-request once also after `firmware_changed` and after `ota_slot_swap_initiated`. The revert row text stays
+"Checking…" (`previousFirmware.ts`) only while pending. Acceptance: with the new firmware the row is final within about 6 s of
+the device coming online.
+
+### 10.3 Wi-Fi gate evidence is shown while connected
+Support report: `Networks seen: 0`, `Your network visible: No` while `Wi-Fi: Excellent (-50 dBm)` and `wifi_gate: "connected"`
+(`wifi_aps: 0`, `wifi_own_ssid: false`, `wifi_last_reason: 0`). These are the radio-scan evidence for the 300 s Wi-Fi gate and
+mean nothing once connected. Required: show them only while `wifi_gate` is not `connected` (or not at all outside a trial); in
+the support report print "n/a (connected)".
+
+### 10.4 Presence (investigate; no firmware dependency)
+- Every reboot logs `presence offline ×2` and `presence online ×2` (19:17:31 and 19:17:35/36, 19:20:26 to 28, 19:22:03/04).
+  Expect one pair per reboot. Find the second source (API connect/disconnect plus a ping or the OTA flow?) and de-duplicate.
+- After the power cut during the transfer the OTA failed at 19:25:42 (`failed process=ota code=timeout stage=transfer`), but
+  `presence offline` was logged only at 19:26:03, one second before the device came back (19:26:04). With a power loss the
+  offline state is detected late. Decide if that is acceptable (API keepalive) or if a failed OTA should trigger an immediate
+  reachability probe.
+- `telemetry slice_timeout name=live probe=false` appears right after each reboot (HA asks before the board is ready). Benign;
+  consider not requesting `live` until presence is online plus about 2 s, to keep the activity log clean.
+
+### 10.5 After a failed OTA transfer
+Verify on the board (owner) and in tests: the install state returns to `idle` once the device is back (the log shows
+`state=failed` at 19:25:42 and no later `idle`), the update entity is available again, and the failure is dismissible. The
+power cut leaves the OTHER slot half written: the firmware inspects headers only, so `prev_status` may still read `bootable`
+and "Ready to revert" may show for an image that cannot boot. The firmware protects the swap (the full image check happens inside
+`esp_ota_set_boot_partition`, and a failure cancels the swap, see `system_lifecycle_and_ota.md` 3.3). HA must show the
+refusal when it arrives: `slot_swap_refused` with `trial_active` or `inactive_slot_invalid`, and a swap that did not start must not
+leave HA waiting for a reboot. Confirm `firmwareReasons.ts` and `node_firmware_events.py` cover both reasons with text.
+
+### 10.6 Firmware-side facts for your tests (information only)
+- A revert or OTA between IDENTICAL images reports `last_change: none` and no `firmware_changed` (stored SHA equals running SHA).
+  Test `kind=revert` / `rollback` / `brand_switch` with two DIFFERENT builds. `ota_slot_swap_initiated` and `ota_trial_started`
+  are still sent.
+- The board ignores the HA buttons' state: it refuses on its own (`slot_swap_refused`), so keeping the buttons disabled during
+  a trial is a UX layer, not the only protection.
+- Latched events (`ota_trial_started`, `firmware_changed`, `flash_stability_sealed`, `ota_rollback`, ...) are now held until a
+  client that SUBSCRIBED to actions receives them (retry every 500 ms), so they can arrive a few seconds after the connection;
+  do not treat a short delay as loss.
+- `Hardware SKU: -` stays until the firmware sends `hw_sku_name` / `identity_source_name` (WP-ID-1, firmware side).
+
+### 10.7 HA test matrix (continue section 7)
+| # | Scenario | Expected |
+|---|---|---|
+| 13 | Seal after an OTA | no `trial_remaining_s` in the node state or support report within one refresh |
+| 14 | Reboot after a change, then a plain reboot | after the plain reboot `last_change` is none and no `changed_from_*` shown |
+| 15 | Fresh boot with the new firmware | "Previous firmware" final within about 6 s; revert enabled once `can_revert` |
+| 16 | Connected node | no "Networks seen / Your network visible" rows |
+| 17 | One reboot | exactly one offline and one online presence entry |
+| 18 | OTA power cut mid transfer, device returns | state back to `idle`, update available, no trial shown |
+| 19 | Revert to a half-written other slot | refusal text shown, no waiting spinner |

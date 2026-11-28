@@ -112,6 +112,17 @@ OTA trial, rollback reasons, Wi-Fi gate: `docs/ota_trial_and_rollback_handoff.md
   - Not done: un-ignore as a separate panel action, a panel view of the fleet activity (adopt steps are only in the
     diagnostics download and the logger), config subentries instead of one entry per board (proposal).
 
+- **Real-HA findings (2026-11-28, verified on the Ubuntu rig, see memory `real-ha-test-rig`)**:
+  - HA core now makes devices unique per config entry: `async_get_device_by_connection/identifier` need a `config_entry_id`. 
+    `async_get_parent_device` now uses `async_get_devices(connections=...)` and picks the ESPHome-owned device (this crashed the 
+    zeroconf step and the candidate scan, so no companion card appeared). Tests use a registry fake with the real signature.
+    `NodeIdentitySync._update_device_registry` writes sw/hw/model onto that parent device (open question: leave those to ESPHome?).
+  - A board adopted from the panel could stay on "Needs setup" with AC/Firmware "—": the identity (`static`) read at setup came back empty
+    (ESPHome service not registered yet) and nothing retried. Now: `NodeTelemetryManager.baseline_read` + poller retry every 15 s, 
+    `slice_skipped` / `baseline_missing` activity records, and `NodeHealth.IDENTIFYING` ("Reading adapter") for a brand that is merely
+    unread; `NOT_CONFIGURED` only after the board answered without a brand. The retry path itself is unit-tested, not yet seen live.
+  - Firmware repo note (read-only): boards log `[W][ac_hi:2399] Ignoring invalid setpoint 0` on every Hisense poll.
+
 ## Decisions already made by the user
 - `hw_sku_name` (and `identity_source_name`) strings come from the firmware; HA stops decoding enums.
 - Add the power-fault event handlers + repair.

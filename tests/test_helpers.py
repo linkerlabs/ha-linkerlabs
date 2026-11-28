@@ -449,6 +449,16 @@ def test_async_get_unmanaged_openhvac_candidates_filtering():
     assert candidates[0].brand == "mitsubishi"
 
 
+class _StrictDeviceRegistry:
+    """Device registry with HA's real lookup signature: a call shaped like a removed/changed API raises."""
+
+    def __init__(self, finder):
+        self._finder = finder
+
+    def async_get_devices(self, *, identifiers=None, connections=None, config_entry_id=None):
+        return self._finder(connections)
+
+
 def test_async_get_parent_device_lookup():
     """Test async_get_parent_device resolves the device owning the MAC connection and requires an ESPHome entry."""
     from unittest.mock import MagicMock
@@ -463,7 +473,7 @@ def test_async_get_parent_device_lookup():
     dev_esphome = MagicMock(primary_config_entry="entry_esphome", config_entries={"entry_esphome"})
     dev_other = MagicMock(primary_config_entry="entry_other", config_entries={"entry_other"})
     owner = {"device": dev_esphome}
-    mock_dev_reg.async_get_device_by_connection.side_effect = lambda _conn: owner["device"]
+    mock_dev_reg = _StrictDeviceRegistry(lambda connections: [owner["device"]])
 
     mock_entry_esphome = MagicMock(domain=ESPHOME_DOMAIN)
     mock_entry_other = MagicMock(domain="other_domain")
@@ -477,7 +487,6 @@ def test_async_get_parent_device_lookup():
         result = async_get_parent_device(mock_hass, "a0:a3:b3:97:4b:30")
 
     assert result is dev_esphome
-    mock_dev_reg.async_get_device_by_connection.assert_called_once()
 
     owner["device"] = dev_other
     with pytest.MonkeyPatch.context() as mp:
@@ -597,7 +606,7 @@ def test_async_get_parent_device_strictly_requires_adopted_esphome():
         connections={conn},
         config_entries={"some_other_domain_entry"},
     )
-    mock_dev_reg.async_get_device_by_connection.return_value = unadopted_dev
+    mock_dev_reg = _StrictDeviceRegistry(lambda connections: [unadopted_dev])
 
     mock_other_entry = MagicMock(domain="other_domain")
     mock_hass.config_entries.async_get_entry.return_value = mock_other_entry
@@ -613,7 +622,7 @@ def test_async_get_parent_device_strictly_requires_adopted_esphome():
         connections={conn},
         config_entries={"esphome_entry_123"},
     )
-    mock_dev_reg.async_get_device_by_connection.return_value = adopted_dev
+    mock_dev_reg = _StrictDeviceRegistry(lambda connections: [adopted_dev])
     mock_esphome_entry = MagicMock(domain=ESPHOME_DOMAIN)
     mock_hass.config_entries.async_get_entry.return_value = mock_esphome_entry
 

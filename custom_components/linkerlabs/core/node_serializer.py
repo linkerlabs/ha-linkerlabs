@@ -129,6 +129,7 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
             telemetry=dict(advanced_telemetry),
             update_available=bool(update_info and update_info.available),
             trial_active=bool(node.trial_active),
+            identity_read=bool(node.telemetry.baseline_read),
         )
     )
 

@@ -169,3 +169,10 @@ def test_reason_params_are_authoritative_only() -> None:
     assert reasons[0].code == HealthReasonCode.SAFE_RECOVERY
     # No synthetic defaults (e.g. "3 crashes", "Panic") when the firmware didn't report them.
     assert reasons[0].params == {}
+
+
+def test_unread_identity_is_identifying_not_needs_setup():
+    """No brand because the board has not answered yet is unknown, not 'needs setup'."""
+    assert resolve_health(_inputs(brand=None, identity_read=False))[0] == NodeHealth.IDENTIFYING
+    assert resolve_health(_inputs(brand=None, identity_read=True))[0] == NodeHealth.NOT_CONFIGURED
+    assert resolve_health(_inputs(brand="hisense", identity_read=False))[0] == NodeHealth.OK

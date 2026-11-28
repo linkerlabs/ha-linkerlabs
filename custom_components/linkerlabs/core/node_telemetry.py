@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import random
+import time
 from collections.abc import Callable
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
@@ -44,6 +45,8 @@ _LOGGER = logging.getLogger(__name__)
 # The board inspects the other OTA slot about 30 s after Wi-Fi; until then `prev_status` is "pending".
 HISTORY_INSPECTION_INTERVAL_SEC = 15.0
 HISTORY_INSPECTION_ATTEMPTS = 6
+# While the boot baseline (identity) has not been read, the poller asks for it again at most this often.
+BASELINE_RETRY_INTERVAL_SEC = 15.0
 
 
 class TelemetryState(StrEnum):
@@ -87,6 +90,11 @@ class NodeTelemetryManager:
         self._wake_event = asyncio.Event()
         self._history_retry_task: asyncio.Task[None] | None = None
         self._baseline_task: asyncio.Future[dict[str, Any]] | None = None
+        # True once the board itself has answered the `static` slice this session. Until then the
+        # node's identity (brand, firmware, slot) is unknown, which is not the same as "no brand".
+        self.baseline_read = False
+        # Setup hydration is the first attempt; the poller retries one interval after it.
+        self._baseline_attempt_at = time.monotonic()
 
     @property
     def _rpc_lock(self) -> asyncio.Lock:
@@ -117,6 +125,7 @@ class NodeTelemetryManager:
         for key in (*STALE_BUILD_KEYS, *TRIAL_OTA_KEYS):
             self.advanced_telemetry.pop(key, None)
             self.live.pop(key, None)
+        self.baseline_read = False
         self.rpc.invalidate_slice()
 
     def hydrate_metadata(self, meta: dict[str, Any]) -> None:
@@ -191,9 +200,25 @@ class NodeTelemetryManager:
             timeout=timeout,
             force=True,
         )
+        # A cached answer (no service yet, board unreachable) is not the board speaking.
+        self.baseline_read = bool(static) and not static.get("_cached")
+        if not self.baseline_read:
+            self._note_baseline_missing()
         await self.async_fetch_ota(timeout=timeout)
         await self.async_fetch_history(timeout=timeout)
         return static
+
+    def _note_baseline_missing(self) -> None:
+        """Say in the activity trail that the identity read came back empty (it is retried by the poller)."""
+        self.rpc.note("baseline_missing")
+
+    async def _async_retry_baseline(self) -> None:
+        """Poller hook: the identity read failed earlier; ask again, but not on every tick."""
+        now = time.monotonic()
+        if self.baseline_read or now - self._baseline_attempt_at < BASELINE_RETRY_INTERVAL_SEC:
+            return
+        self._baseline_attempt_at = now
+        await self.async_fetch_boot_baseline()
 
     async def async_fetch_ota(self, timeout: float = PROBE_TIMEOUT_HYDRATION) -> dict[str, Any]:
         """Fetch the `ota` slice now: running slot, trial state, seal/rollback reason, Wi-Fi gate verdict."""
@@ -416,6 +441,10 @@ class NodeTelemetryManager:
                         self.mac,
                         poll_err,
                     )
+                try:
+                    await self._async_retry_baseline()
+                except Exception as baseline_err:  # noqa: BLE001 - retried on a later tick
+                    _LOGGER.debug("Baseline retry failed for %s: %s", self.mac, baseline_err)
 
                 # 4. Adaptive wait driven by single authoritative effective_interval_s with small jitter (±0.25s)
                 poll_interval = self.effective_interval_s

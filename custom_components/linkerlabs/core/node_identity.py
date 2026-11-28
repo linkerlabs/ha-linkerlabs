@@ -19,7 +19,6 @@ from ..const import (
     CONF_BRAND,
     CONF_FIRMWARE_VERSION,
     CONF_MODEL,
-    DOMAIN,
 )
 from ..net.github_client import normalize_version
 from .helpers import async_canonicalize_openhvac_device_name, async_get_parent_device

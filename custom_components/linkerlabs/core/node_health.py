@@ -25,6 +25,7 @@ class NodeHealth(StrEnum):
     UPDATING = "updating"
     MAINTENANCE = "maintenance"
     VERIFYING = "verifying"
+    IDENTIFYING = "identifying"
     NOT_CONFIGURED = "not_configured"
     ROLLED_BACK = "rolled_back"
     SAFE_RECOVERY = "safe_recovery"
@@ -293,6 +294,8 @@ class HealthInputs:
     update_available: bool
     # The running image is on probation (not yet sealed), however the install was started.
     trial_active: bool = False
+    # The board has answered its identity slice this session. False means the brand is merely unknown.
+    identity_read: bool = True
 
 
 def collect_reasons(inputs: HealthInputs) -> list[HealthReason]:
@@ -349,7 +352,8 @@ def resolve_health(inputs: HealthInputs) -> tuple[NodeHealth, list[HealthReason]
     if inputs.action_in_progress:
         return NodeHealth.MAINTENANCE, reasons
     if not inputs.brand:
-        return NodeHealth.NOT_CONFIGURED, reasons
+        # Unknown is not "unconfigured": only a board that has told us its identity can need setup.
+        return (NodeHealth.NOT_CONFIGURED if inputs.identity_read else NodeHealth.IDENTIFYING), reasons
     if HealthReasonCode.ROLLED_BACK in codes:
         return NodeHealth.ROLLED_BACK, reasons
     if HealthReasonCode.SAFE_RECOVERY in codes:

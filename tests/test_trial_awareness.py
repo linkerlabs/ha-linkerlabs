@@ -141,6 +141,29 @@ async def test_boot_baseline_reads_static_ota_history_once_for_concurrent_caller
     assert asked == [TelemetrySubpath.STATIC, TelemetrySubpath.OTA, TelemetrySubpath.HISTORY]
 
 
+@pytest.mark.asyncio
+async def test_identity_stays_unread_until_the_board_answers_and_the_poller_asks_again(node: Any) -> None:  # noqa: F811
+    t = node.telemetry
+    answers: list[dict[str, Any]] = [{"_cached": True, "x": 1}, {"brand": "hisense"}]
+
+    async def fake(subpath: Any = None, **_: Any) -> dict[str, Any]:
+        return answers[0] if subpath == TelemetrySubpath.STATIC and len(answers) > 1 else (
+            answers[-1] if subpath == TelemetrySubpath.STATIC else {}
+        )
+
+    t.async_request_advanced_telemetry = fake
+    await t.async_fetch_boot_baseline()
+    assert t.baseline_read is False  # a cached answer is not the board speaking
+
+    answers.pop(0)
+    t._baseline_attempt_at = 0.0
+    await t._async_retry_baseline()
+    assert t.baseline_read is True
+
+    t.forget_boot_state()  # a new image is running: identity must be read again
+    assert t.baseline_read is False
+
+
 # --------------------------------------------------------------------------- trial poller
 
 

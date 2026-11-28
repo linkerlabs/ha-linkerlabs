@@ -101,6 +101,7 @@ async def test_node_serializes_previous_firmware(node: Any) -> None:  # noqa: F8
 
 @pytest.mark.asyncio
 async def test_firmware_changed_refetches_boot_baseline(mock_hass: Any, node: Any) -> None:  # noqa: F811
+    node.async_hydrate_telemetry = AsyncMock()  # setup hydration is not what this test is about
     await node.async_setup()
     node.telemetry.async_fetch_boot_baseline = AsyncMock(return_value={})
     node._events._fire_log_event = MagicMock()

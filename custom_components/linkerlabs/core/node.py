@@ -669,21 +669,10 @@ class OpenHVACNodeController:
     async def async_hydrate_telemetry(self) -> None:
         """Perform authoritative 3-tier telemetry hydration: static baseline followed by live metrics."""
         try:
-            # 1. Ingest static silicon identity, library version, and hardware calibration
-            await self.async_request_advanced_telemetry(
-                subpath=TelemetrySubpath.STATIC,
-                timeout=PROBE_TIMEOUT_HYDRATION,
-                force=True,
-            )
-            # 2. Ingest active partition slot and flash metadata (subpath=ota)
-            await self.async_request_advanced_telemetry(
-                subpath=TelemetrySubpath.OTA,
-                timeout=PROBE_TIMEOUT_HYDRATION,
-                force=True,
-            )
-            # 3. Ingest the other slot and the last firmware change (subpath=history)
-            await self._telemetry.async_fetch_history(timeout=PROBE_TIMEOUT_HYDRATION)
-            # 4. Ingest initial real-time operational metrics snapshot (subpath=live)
+            # 1. Ingest identity, build, calibration, active slot, trial state and firmware history.
+            #    If the board cannot answer yet (service not registered, link down) the poller retries.
+            await self._telemetry.async_fetch_boot_baseline(timeout=PROBE_TIMEOUT_HYDRATION)
+            # 2. Ingest initial real-time operational metrics snapshot (subpath=live)
             await self.async_request_advanced_telemetry(
                 subpath=TelemetrySubpath.LIVE,
                 timeout=PROBE_TIMEOUT_HYDRATION,

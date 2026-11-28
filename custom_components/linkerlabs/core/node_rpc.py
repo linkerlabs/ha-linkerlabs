@@ -102,6 +102,10 @@ class NodeRpcCoordinator:
         self._last_rpc_by_subpath: dict[TelemetrySubpath, float] = {}
         self._rpc_lock = asyncio.Lock()
 
+    def note(self, event: str, **fields: Any) -> None:
+        """Record a telemetry event in the node's activity trail."""
+        self._note(event, **fields)
+
     def _note(self, event: str, **fields: Any) -> None:
         """Add a record to the node's activity trail (no-op without a node)."""
         activity = getattr(self.node, "activity", None)
@@ -249,6 +253,7 @@ class NodeRpcCoordinator:
         """Internal worker executing direct api.respond request-response via Native API."""
         matched_service = self.resolve_telemetry_service_name()
         if not matched_service:
+            self._note("slice_skipped", name=subpath.value, why="no_service")
             cached = dict(get_cached_fn() if get_cached_fn else {})
             if cached:
                 cached["_cached"] = True
@@ -257,6 +262,7 @@ class NodeRpcCoordinator:
         # Parent ESPHome connection gate: Never fire service calls if parent device is known disconnected
         if self.presence and hasattr(self.presence, "is_parent_available"):
             if self.presence.is_parent_available() is False:
+                self._note("slice_skipped", name=subpath.value, why="parent_offline")
                 _LOGGER.debug(
                     "Skipping telemetry RPC for %s: parent ESPHome connection is offline/unavailable",
                     self.mac,

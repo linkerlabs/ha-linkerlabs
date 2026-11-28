@@ -140,6 +140,7 @@ class NodeIdentitySync:
                 reverted_slot=data.get("running_slot", "ota_0"),
                 attempted_version=data.get("failed_ver", "unknown"),
                 reason=data.get("fail_reason", "ota_rollback_triggered"),
+                rollback_count=data.get("rollback_cnt") if isinstance(data.get("rollback_cnt"), int) else None,
             )
         )
 

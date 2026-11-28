@@ -19,7 +19,7 @@ describe("failureView", () => {
     const codes: FailureCode[] = [
       "offline", "connect_failed", "connection_lost", "timeout", "board_rejected", "checksum_mismatch",
       "auth_failed", "file_not_found", "download_failed", "no_release", "not_available",
-      "board_unreachable", "verification_failed", "unknown",
+      "board_unreachable", "verification_failed", "trial_active", "slot_not_bootable", "unknown",
     ];
     for (const c of codes) expect(FAILURE_HINT[c]).toBeTruthy();
   });

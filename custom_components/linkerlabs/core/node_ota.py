@@ -23,14 +23,12 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from ..const import (
-    AC_RESPONSE_TIMEOUT_SEC,
     REBOOT_MAX_TIMEOUT_SEC,
-    format_rollback_reason,
 )
 from ..failures import FailureCode, ProcessFailureError, ProcessKind
 from ..net.github_client import GitHubReleaseManager, normalize_brand, normalize_version
 from ..net.ota_client import OpenHVACOTAClient
-from .node_health import BusLink, resolve_bus_link
+from .firmware_reasons import rollback_reason_text
 from .node_trial import TrialObservation, TrialStatus
 
 if TYPE_CHECKING:
@@ -82,8 +80,6 @@ class NodeOtaManager:
         self._observed = TrialObservation()
         self._flash_lock = asyncio.Lock()
         self._active_flash_task: asyncio.Task[Any] | None = None
-        # Post-OTA AC handshake verdict of the last successful flash: "ok" | "none" | None.
-        self.ac_response: str | None = None
 
     # ------------------------------------------------------------------ state
 
@@ -122,7 +118,7 @@ class NodeOtaManager:
                 "state": self._state.value,
                 "progress": progress,
                 "status": status,
-                "ac_response": self.ac_response,
+                "ac_response": self.node.ac_response,
             }
             if self.trial.flash_status:
                 payload["flash_status"] = self.trial.flash_status.value
@@ -140,7 +136,7 @@ class NodeOtaManager:
                 obs.slot = slot
                 self.node.active_slot = slot
                 self.node.async_persist_firmware_state(active_slot=slot)
-            self.trial.verified()
+            self.trial.verified(data.get("reason"))
             obs.event.set()
         elif event_type == "ota_rollback":
             obs.rollback_reason = data.get("reason") or data.get("fail_reason") or "ota_rollback_triggered"
@@ -422,8 +418,7 @@ class NodeOtaManager:
     def _begin_trial_observation(self) -> None:
         """Forget the previous trial and the pre-flash bus verdict so neither can satisfy this flash."""
         self._observed.reset()
-        self.ac_response = None
-        self.node.telemetry.reset_bus_link()
+        self.node.ac_verdict.reset()
         self.dispatch_progress(OtaState.REBOOTING, 100.0, "Binary written to flash. Awaiting board reboot...")
 
     async def _async_await_reboot(self) -> bool:
@@ -464,7 +459,7 @@ class NodeOtaManager:
                 reason=fail_reason,
             )
             _LOGGER.error("OTA rollback confirmed via event on %s (%s)", node.mac, fail_reason)
-            return False, f"Update failed: Board rolled back ({format_rollback_reason(fail_reason)})"
+            return False, f"Update failed: Board rolled back ({rollback_reason_text(fail_reason)})"
 
         sealed_status = f"Updated successfully to {brand} {running_ver} ({effective_target}) [Sealed]"
         if obs.sealed:
@@ -506,8 +501,11 @@ class NodeOtaManager:
         A silent bus does not fail the update (the image is good); it surfaces as
         `NodeHealth.NO_AC_RESPONSE` so the user can check the cable or pick another brand.
         """
-        ac_ok = await self._async_await_ac_response()
-        self.ac_response = "ok" if ac_ok else "none"
+        ac_ok = await self.node.ac_verdict.async_confirm(
+            on_wait=lambda left, total: self.dispatch_progress(
+                OtaState.AWAITING_AC, 100.0, f"Waiting for the AC to respond ({left}s)..."
+            )
+        )
         return final_status if ac_ok else f"{final_status} - AC not responding"
 
     def _finish(self, is_success: bool, final_status: str) -> None:
@@ -532,25 +530,6 @@ class NodeOtaManager:
         if self.node.hub:
             active = self.node.hub.get_node(self.node.clean_mac) or self.node
             self.node.hub.async_dispatch("node_updated", {"node": active.to_dict()})
-
-    async def _async_await_ac_response(self) -> bool:
-        """Wait for the freshly flashed protocol engine to report a working HVAC bus."""
-        total = int(AC_RESPONSE_TIMEOUT_SEC)
-        self.node.telemetry.trigger_wake()
-        for elapsed in range(total):
-            link = resolve_bus_link(self.node.effective_telemetry)
-            if link == BusLink.OK:
-                return True
-            if link == BusLink.SILENT and elapsed >= 10:
-                # Firmware has positively reported a dead bus for a while; stop waiting.
-                return False
-            self.dispatch_progress(
-                OtaState.AWAITING_AC,
-                100.0,
-                f"Waiting for the AC to respond ({total - elapsed}s)...",
-            )
-            await asyncio.sleep(1.0)
-        return resolve_bus_link(self.node.effective_telemetry) == BusLink.OK
 
     # ------------------------------------------------------------------ trial qualification
 
@@ -621,7 +600,7 @@ class NodeOtaManager:
             self.dispatch_progress(
                 OtaState.FAILED,
                 100.0,
-                f"Update rolled back: {format_rollback_reason(obs.rollback_reason)}. Reverted to safe partition",
+                f"Update rolled back: {rollback_reason_text(obs.rollback_reason)}. Reverted to safe partition",
             )
             return False
 

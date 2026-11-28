@@ -176,6 +176,7 @@ function makeNode(partial: Partial<FleetNode>): FleetNode {
     update: { available: false, from_version: "0.1.0-alpha.6", to_version: "0.1.0-alpha.6", channel: "prerelease" },
     ac_response: null,
     failures: {},
+    trial_active: false,
     recipe: null,
     previous_firmware: {
       slot: "ota_1", status: "bootable", brand: "hisense", version: "v0.3.1", commit: "abc1234",

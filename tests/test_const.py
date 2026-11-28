@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-import sys
 
 from custom_components.linkerlabs.const import (
     DEFAULT_OTA_PORT,

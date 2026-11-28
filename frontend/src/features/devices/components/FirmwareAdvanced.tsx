@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronDown, FileUp, Undo } from "@/components/ui/icons";
 import { ManualInstallPanel } from "@/features/firmware/manual";
 import { revertHint, type FleetNode } from "@/features/fleet";
+import { TRIAL_HINT } from "../busy";
 
 const AdvancedRow: React.FC<{
   title: string;
@@ -67,7 +68,7 @@ export const FirmwareAdvanced: React.FC<{ node: FleetNode; disabled: boolean }> 
           )}
           <AdvancedRow
             title="Go back to the previous firmware"
-            hint={revertHint(node.previous_firmware)}
+            hint={node.trial_active ? TRIAL_HINT : revertHint(node.previous_firmware)}
             action={
               <Button
                 variant="outline"

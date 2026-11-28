@@ -4,17 +4,13 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
-import sys
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-
-from typing import Any
-from unittest.mock import AsyncMock, MagicMock
 
 from custom_components.linkerlabs.const import MAX_OTA_BINARY_SIZE_BYTES
 from custom_components.linkerlabs.net.github_client import (
     BrandChannelData,
-    BrandDescriptor,
     ChannelRelease,
     ChannelsCatalog,
     GitHubReleaseManager,
@@ -298,8 +294,9 @@ async def test_async_get_versions_for_brand_filtering(tmp_path: Path) -> None:
 
 def test_token_resolution_from_config_entries(tmp_path: Path) -> None:
     """Verify GitHubReleaseManager resolves token from Home Assistant config entries."""
-    from custom_components.linkerlabs.const import CONF_GITHUB_TOKEN, DOMAIN
     from unittest.mock import patch
+
+    from custom_components.linkerlabs.const import CONF_GITHUB_TOKEN
 
     mock_hass = MagicMock()
     mock_hass.config.path.return_value = str(tmp_path / "cache")
@@ -619,6 +616,7 @@ def test_parse_channels_catalog_auto_populates_history_when_empty() -> None:
 async def test_channels_storage_cache_fallback(tmp_path: Path) -> None:
     """Verify runtime fallback reads .storage/openhvac_cache/channels.json when remote returns 404."""
     import json
+
     from custom_components.linkerlabs.const import CACHE_CHANNELS_FILE
 
     mock_hass = MagicMock()
@@ -676,7 +674,11 @@ async def test_channels_storage_cache_fallback(tmp_path: Path) -> None:
 async def test_node_refresh_releases_from_channels(tmp_path: Path) -> None:
     """Verify node.async_refresh_releases populates versions directly from channels.json."""
     from custom_components.linkerlabs.core.node import OpenHVACNodeController
-    from custom_components.linkerlabs.net.github.models import BrandChannelData, ChannelRelease, ChannelsCatalog
+    from custom_components.linkerlabs.net.github.models import (
+        BrandChannelData,
+        ChannelRelease,
+        ChannelsCatalog,
+    )
 
     mock_hass = MagicMock()
     mock_hass.config.path.return_value = str(tmp_path / "cache")

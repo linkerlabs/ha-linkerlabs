@@ -587,7 +587,7 @@ async def test_ota_pipeline_silicon_crash_panic_mapping(
 
         assert success is False
         assert ota_node.ota.state == OtaState.FAILED
-        assert "Software Crash (Panic / Exception)" in ota_node.ota.status_message
+        assert "Software crash (panic or exception)" in ota_node.ota.status_message
         assert ota_node.rollback_alert["reason"] == "panic_crash"
 
 

@@ -1,6 +1,7 @@
 import * as React from "react";
 import type { CatalogBrand, FleetNode } from "@/features/fleet";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
+import { nodeBusy } from "../busy";
 import {
   FileText,
   History,
@@ -21,7 +22,7 @@ export function useCatalogBrand(brandKey: string | null | undefined): CatalogBra
 export function useDeviceMenu(node: FleetNode): MenuItem[] {
   const setActiveModal = useOpenHVACStore((s) => s.setActiveModal);
   const online = node.is_online !== false;
-  const busy = node.ota_in_progress || Boolean(node.action_in_progress);
+  const busy = nodeBusy(node);
 
   return React.useMemo<MenuItem[]>(
     () => [

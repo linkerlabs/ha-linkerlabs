@@ -109,6 +109,8 @@ export type FailureCode =
   | "not_available"
   | "board_unreachable"
   | "verification_failed"
+  | "trial_active"
+  | "slot_not_bootable"
   | "unknown";
 
 export interface ProcessFailure {
@@ -279,6 +281,8 @@ export interface FleetNode {
   action_progress?: number;
   status_message: string;
   flash_status?: FlashStatus;
+  /** The running image is on probation (not yet sealed): installs, reverts and restarts should wait. */
+  trial_active: boolean;
   trial_remaining_s?: number | null;
   fail_reason?: string | null;
   bus_status?:

@@ -38,6 +38,12 @@ Expected OTA state sequence on a good flash:
 | 10 | AC silent after flash | Unplug the HVAC cable before step `awaiting_ac` | Update still ends `completed` with "- AC not responding", `ac_response` none, health `no_ac_response`; replugging recovers to `ok` |
 | 11 | Bus events while idle | Unplug / replug the HVAC cable | `bus_disconnected` -> health flips immediately (no poll wait) and a Repairs issue; `bus_connected` clears both; raw telemetry on the Diagnostics tab still shows only what the board reported |
 | 12 | Safe recovery (if you can trigger it) | Force repeated crashes | Health `safe_recovery` with unstable boots/reset reason; cleared event restores `ok`; nothing stuck after an HA restart |
+| 14 | Trial gating | During the 30 s trial open the detail view | "Go back", "Change AC brand", "Restart", "Install from a file" are disabled with "The firmware is still being verified"; health `verifying`; `Trial run` counts down (Diagnostics, Show all); within about 5 s of the seal everything is enabled again and `flash_status` reads verified with no leftover countdown (also after a revert) |
+| 15 | Stale slice after reboot | OTA, then read the support report at 40-60 s uptime | `Running partition` is the new slot; no `trial_active: true` after the seal; `Verified by` filled |
+| 16 | Revert during a trial | Press revert from the console / bypass the UI | `slot_swap_refused`: logbook "Revert refused: ..."; the panel shows the "still being verified" failure, not a timeout |
+| 17 | Revert, then AC verdict | Revert Hisense -> Mitsubishi | Logbook "Reverted from ..."; `AC answering` shows a fresh verdict (not "—" and not the previous install's); version line says Local build / Community for a dev image, never a channel |
+| 18 | Rollback re-delivery | Roll back, dismiss the alert, reboot HA | One logbook entry and no resurrected alert (same `rollback_count`) |
+| 19 | Wi-Fi verdicts | Update with the router off / wrong password (if you can) | Logbook text per seal reason (`router_absent`, `credentials_changed`); `Wi-Fi check` row in Diagnostics |
 | 13 | Terminal | Card terminal button | Opens the detail view on the Terminal tab (dialog layout and single-column inline); long frames scroll sideways on a phone; closing the tab disconnects the stream |
 
 ## 3. Pass criteria

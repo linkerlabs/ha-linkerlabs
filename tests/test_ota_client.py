@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
-import sys
+
 import pytest
 
-from custom_components.linkerlabs.net.ota_client import OpenHVACOTAClient, OpenHVACOTAError
 from custom_components.linkerlabs.failures import FailureCode
+from custom_components.linkerlabs.net.ota_client import OpenHVACOTAClient, OpenHVACOTAError
 from tests.conftest import MockESPHomeOTAServer
 
 

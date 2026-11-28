@@ -30,46 +30,64 @@ class FlashStatus(StrEnum):
 _NO_FAILURE = {"", "none", "unknown"}
 
 
+def _as_int(value: Any) -> int | None:
+    try:
+        return int(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
 class TrialStatus:
-    """Current flash qualification status, remaining probation and last failure reason."""
+    """Current flash qualification status, remaining probation and last failure reason.
+
+    `trial_active` is the flag the panel gates controls on: the running image is on probation and not
+    yet sealed. It is set instantly by lifecycle events and confirmed by the board's `ota` slice.
+    """
 
     def __init__(self) -> None:
         self.flash_status: FlashStatus | None = None
+        self.trial_active: bool = False
         self.trial_remaining_s: int | None = None
         self.fail_reason: str | None = None
+        self.seal_reason: str | None = None
 
     # ------------------------------------------------------------------ events
 
     def verifying(self, probation_s: int) -> None:
         self.flash_status = FlashStatus.VERIFYING
+        self.trial_active = True
         self.trial_remaining_s = probation_s
+        self.seal_reason = None
 
-    def verified(self) -> None:
+    def verified(self, reason: str | None = None) -> None:
         self.flash_status = FlashStatus.VERIFIED
+        self.trial_active = False
         self.trial_remaining_s = 0
+        if reason:
+            self.seal_reason = reason
 
     def rolled_back(self, reason: str | None) -> None:
         self.flash_status = FlashStatus.ROLLED_BACK
+        self.trial_active = False
         self.trial_remaining_s = 0
         self.fail_reason = reason
 
     # ------------------------------------------------------------------ board telemetry
 
     def sync_from_board(self, payload: dict[str, Any]) -> None:
-        """Adopt the keys present in a fresh board telemetry payload (not the merged snapshot)."""
-        status = payload.get("flash_status")
-        if status is not None:
+        """Adopt a fresh board payload (never the merged snapshot).
+
+        A payload carrying `flash_status` is a complete `ota` slice, so a key it leaves out means "not
+        applicable" (`trial_remaining_s` only exists while the countdown runs): it is cleared, not kept.
+        """
+        if "flash_status" in payload:
             try:
-                self.flash_status = FlashStatus(str(status))
+                self.flash_status = FlashStatus(str(payload["flash_status"]))
             except ValueError:
                 self.flash_status = None
-
-        remaining = payload.get("trial_remaining_s")
-        if remaining is not None:
-            try:
-                self.trial_remaining_s = int(remaining)
-            except (TypeError, ValueError):
-                self.trial_remaining_s = None
+            self.trial_active = payload.get("trial_active") is True
+            self.trial_remaining_s = _as_int(payload.get("trial_remaining_s"))
+            self.seal_reason = str(payload["seal_reason"]) if payload.get("seal_reason") else None
 
         if "fail_reason" in payload:
             reason = str(payload["fail_reason"] or "").strip()

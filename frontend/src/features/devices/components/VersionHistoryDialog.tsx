@@ -6,6 +6,7 @@ import { OpenModal } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { History } from "@/components/ui/icons";
 import { TRACK_LABEL } from "../copy";
+import { nodeBusy } from "../busy";
 import { useCatalogBrand } from "../hooks/useDeviceActions";
 import type { ReleaseChannel } from "@/features/fleet";
 
@@ -23,7 +24,7 @@ export const VersionHistoryDialog: React.FC<{ nodeId: string; onClose: () => voi
   if (!node) return null;
   const installed = strip(node.installed_version);
   const online = node.is_online !== false;
-  const busy = node.ota_in_progress || Boolean(node.action_in_progress);
+  const busy = nodeBusy(node);
 
   return (
     <OpenModal

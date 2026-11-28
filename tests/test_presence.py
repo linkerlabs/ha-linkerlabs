@@ -6,12 +6,11 @@ import asyncio
 from contextlib import contextmanager
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
-import pytest
 
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+import pytest
+from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
-from custom_components.linkerlabs.const import DOMAIN
 from custom_components.linkerlabs.coordinator import OpenHVACCoordinator
 from custom_components.linkerlabs.core.node import OpenHVACNodeController
 from custom_components.linkerlabs.entity import OpenHVACEntity
@@ -243,8 +242,9 @@ async def test_terminal_manager_reconnects_on_ip_change(mock_hass):
 @pytest.mark.asyncio
 async def test_config_flow_dhcp_updates_configured_entry(mock_hass):
     """Test that DHCP discovery triggers _abort_if_unique_id_configured with updated host."""
-    from custom_components.linkerlabs.config_flow import LinkerLabsConfigFlow
     from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
+
+    from custom_components.linkerlabs.config_flow import LinkerLabsConfigFlow
 
     flow = LinkerLabsConfigFlow()
     flow.hass = mock_hass
@@ -605,7 +605,10 @@ async def test_offline_device_probe_cooldown_backoff(mock_hass, mock_entry):
 @pytest.mark.asyncio
 async def test_offline_device_bypasses_cooldown_and_immediately_shows_online_when_reconnected(mock_hass, mock_entry):
     """Test that when an offline device comes back online, the 60s cooldown is completely bypassed and presence recovers immediately."""
-    from custom_components.linkerlabs.core.node_presence import NodePresenceManager, PresenceSignal, PresenceState
+    from custom_components.linkerlabs.core.node_presence import (
+        NodePresenceManager,
+        PresenceState,
+    )
 
     ent = MagicMock(entity_id="climate.living_room_ac", platform="esphome")
     transitions: list[bool] = []

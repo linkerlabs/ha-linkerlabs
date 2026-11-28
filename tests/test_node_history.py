@@ -1,3 +1,4 @@
+# ruff: noqa: F811  (the shared fixtures are imported, then used by name as test arguments)
 """Firmware history: the `PreviousFirmware` view and the firmware_changed / recipe_cleared handling."""
 
 from __future__ import annotations

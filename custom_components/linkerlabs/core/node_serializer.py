@@ -128,6 +128,7 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
             rollback_alert=dict(getattr(node, "rollback_alert", {}) or {}),
             telemetry=dict(advanced_telemetry),
             update_available=bool(update_info and update_info.available),
+            trial_active=bool(node.trial_active),
         )
     )
 
@@ -177,6 +178,7 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
         "action_progress": getattr(node, "action_progress_percentage", 0.0),
         "status_message": node.status_message,
         "flash_status": node.ota.trial.flash_status.value if node.ota.trial.flash_status else None,
+        "trial_active": bool(node.trial_active),
         "trial_remaining_s": node.ota.trial.trial_remaining_s,
         "fail_reason": node.ota.trial.fail_reason,
         "bus_status": advanced_telemetry.get("bus_status"),

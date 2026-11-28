@@ -3,6 +3,7 @@
  * The backend decides *what* is true (NodeHealth, HealthReasonCode, OtaState);
  * this file only decides *how it reads*. Keep all user-facing wording here.
  */
+import { rollbackReasonLabel } from "./firmwareReasons";
 import type {
   ActionState,
   ActiveRecipe,
@@ -74,10 +75,13 @@ export const REASON_COPY: Record<HealthReasonCode, ReasonCopy> = {
   },
   rolled_back: {
     title: "The last update was reverted",
-    fix: ({ params }) =>
-      params.attempted_version
+    fix: ({ params }) => {
+      const why = rollbackReasonLabel(params.reason);
+      const what = params.attempted_version
         ? `Version ${params.attempted_version} didn't start correctly, so the adapter went back to its previous version.`
-        : "The new version didn't start correctly, so the adapter went back to its previous version.",
+        : "The new version didn't start correctly, so the adapter went back to its previous version.";
+      return why ? `${what} Reason: ${why}.` : what;
+    },
   },
   safe_recovery: {
     title: "Communication paused after repeated errors",
@@ -200,6 +204,8 @@ export const FAILURE_HINT: Record<FailureCode, string> = {
   not_available: "This adapter doesn't offer that yet. Update its firmware, then try again.",
   board_unreachable: "The adapter didn't come back in time. Check its power and Wi-Fi; it can take a minute.",
   verification_failed: "The adapter came back, but the change wasn't confirmed, so don't count on it.",
+  trial_active: "The new firmware is still being verified. Try again in a minute.",
+  slot_not_bootable: "The other firmware slot holds nothing that can start, so there is nothing to go back to.",
   unknown: "Something unexpected went wrong. Try again; if it keeps happening, copy the support report.",
 };
 

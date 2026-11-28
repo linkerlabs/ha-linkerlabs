@@ -4,38 +4,12 @@ from __future__ import annotations
 
 import asyncio
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import MagicMock
 
 import pytest
 
-from custom_components.linkerlabs.const import DOMAIN
 from custom_components.linkerlabs.core.node import OpenHVACNodeController
-
-
-class MockEventBus:
-    """Authentic minimal Home Assistant EventBus mock supporting async_listen and async_fire."""
-
-    def __init__(self) -> None:
-        self._listeners: dict[str, list[Any]] = {}
-
-    def async_listen(self, event_type: str, listener: Any) -> Any:
-        if event_type not in self._listeners:
-            self._listeners[event_type] = []
-        self._listeners[event_type].append(listener)
-
-        def _remove() -> None:
-            if listener in self._listeners.get(event_type, []):
-                self._listeners[event_type].remove(listener)
-
-        return _remove
-
-    async def async_fire(self, event_type: str, event_data: dict[str, Any]) -> None:
-        listeners = list(self._listeners.get(event_type, []))
-        event = MagicMock(data=event_data, event_type=event_type)
-        for listener in listeners:
-            res = listener(event)
-            if asyncio.iscoroutine(res):
-                await res
+from tests.mock_event_bus import MockEventBus
 
 
 @pytest.fixture
@@ -274,8 +248,9 @@ async def test_event_driven_bus_connected_polarity_inverted(mock_hass: Any, node
 @pytest.mark.asyncio
 async def test_event_driven_profile_mismatch_and_matched(mock_hass: Any, node: OpenHVACNodeController):
     """Verify profile_mismatch event raises repair issue and profile_matched clears it."""
-    from custom_components.linkerlabs.core.repairs import OpenHVACIssue
     from unittest.mock import patch
+
+    from custom_components.linkerlabs.core.repairs import OpenHVACIssue
 
     await node.async_setup()
 
@@ -314,8 +289,9 @@ async def test_event_driven_profile_mismatch_and_matched(mock_hass: Any, node: O
 @pytest.mark.asyncio
 async def test_event_driven_bus_disconnected_and_connected(mock_hass: Any, node: OpenHVACNodeController):
     """Verify bus_disconnected raises repair issue and bus_connected clears it."""
-    from custom_components.linkerlabs.core.repairs import OpenHVACIssue
     from unittest.mock import patch
+
+    from custom_components.linkerlabs.core.repairs import OpenHVACIssue
 
     await node.async_setup()
 
@@ -423,8 +399,9 @@ async def test_event_driven_ota_trial_started(mock_hass: Any, node: OpenHVACNode
 @pytest.mark.asyncio
 async def test_event_driven_safe_recovery_lifecycle(mock_hass: Any, node: OpenHVACNodeController):
     """Verify safe_recovery_entered raises issue and safe_recovery_cleared clears it."""
-    from custom_components.linkerlabs.core.repairs import OpenHVACIssue
     from unittest.mock import patch
+
+    from custom_components.linkerlabs.core.repairs import OpenHVACIssue
 
     await node.async_setup()
 

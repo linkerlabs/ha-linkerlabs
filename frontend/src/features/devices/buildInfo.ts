@@ -1,5 +1,5 @@
 import { formatCommitSha } from "@/core/utils";
-import type { FleetNode } from "@/features/fleet";
+import type { FleetNode, ReleaseChannel } from "@/features/fleet";
 
 export interface BuildInfo {
   /**
@@ -36,4 +36,27 @@ export function buildInfo(node: FleetNode): BuildInfo {
     ? "community"
     : null;
   return { kind, commit: raw ? raw.replace(/-dirty$/, "") : null, dirty };
+}
+
+export const CHANNEL_LABEL: Record<ReleaseChannel, string> = { stable: "Stable", prerelease: "Early access" };
+
+/** A version with a pre-release suffix (`0.1.0-alpha.6`, `1.0.0-rc.1`) came from the early-access channel. */
+export function versionChannel(version: string | null | undefined): ReleaseChannel | null {
+  const v = (version ?? "").trim().replace(/^v/i, "");
+  if (!/^\d+\.\d+\.\d+/.test(v)) return null;
+  return /^\d+\.\d+\.\d+-/.test(v) ? "prerelease" : "stable";
+}
+
+/**
+ * What the RUNNING image is, for the version line: an official build says which channel it was
+ * published on; a local or community build says so and never names a channel (it was not published on
+ * one). The channel the adapter FOLLOWS for updates (`node.track`) is a setting, shown separately.
+ */
+export function runningBuildLabel(node: FleetNode): string | null {
+  const { kind } = buildInfo(node);
+  if (kind === "official") {
+    const channel = versionChannel(node.installed_version);
+    return channel ? CHANNEL_LABEL[channel] : null;
+  }
+  return kind ? BUILD_KIND_LABEL[kind] : null;
 }

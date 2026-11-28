@@ -123,6 +123,25 @@ rollback (no download) when `previous_firmware` is revertable to that brand, els
 WS contract guard: `tests/test_frontend_contract.py` statically compares every panel call (`type: "linkerlabs/..."`) with the backend
 `@websocket_command` schemas (unknown command, key outside the schema, missing required key). It caught the real bug where `rollback_node`,
 `dismiss_rollback_alert` and `cancel_flash` sent a `node_id` their schemas reject.
+**OTA trial and rollback handoff (`docs/ota_trial_and_rollback_handoff.md`) DONE 2026-11-28, untested on a board:** sections 1-9 except 9.4/9.5.
+- Stale `ota` slice (section 8, 9.1): `NodeTelemetryManager.forget_boot_state()` (drops `STALE_BUILD_KEYS` + `TRIAL_OTA_KEYS` on trial start, `firmware_changed`
+  and a detected reboot), boot baseline = static + ota + history (coalesced), `async_fetch_ota()` on sealed / rollback / refused, and
+  `core/node_trial_poller.py` polling `ota` every 2 s while `trial_active`. `TrialStatus` treats a payload with `flash_status` as a complete slice
+  (a missing `trial_remaining_s` clears it). Panel shows the running partition from `node.active_slot` only.
+- Trial awareness: `node.trial_active` -> `HealthInputs.trial_active` (health `verifying`), `trial_active` on the wire, `features/devices/busy.ts` (`nodeBusy`) is
+  the single "busy" definition used by every control (installs, revert, restart, Change AC, recipes, update-all); hint `TRIAL_HINT`.
+  There are no `update` entities by design, so the handoff's "disable the update entity" became "disable the panel's install controls".
+- Events: `slot_swap_refused` -> actions manager ends a waiting rollback with `FailureCode.TRIAL_ACTIVE` / `SLOT_NOT_BOOTABLE` (mirrored in `types.ts` and
+  `copy.ts`) + logbook; sealed -> logbook once per (slot, version); rollback -> logbook; new reason wording in `core/firmware_reasons.py` (+ `firmwareReasons.ts`);
+  `ota_rollback` re-sends de-duplicated on `rollback_count` (kept in the persisted alert, also after dismissal; telemetry path uses `rollback_cnt`).
+  New modules: `node_firmware_events.py` (logbook + dedupe + verdict + refresh), `node_ac_verdict.py`, `node_trial_poller.py`, `firmware_log.py` registry `DESCRIBERS`.
+- AC verdict (9.3): `AcVerdict` is shared by the OTA flow and `firmware_changed` kinds revert / rollback / brand_switch (skipped while HA's own install runs).
+- Track (9.2): `runningBuildLabel()` (official -> channel from the version, local/community -> that label, never a channel); the followed channel is shown only as
+  "Updates" / "Updates follow".
+- Wi-Fi gate (section 4): Diagnostics rows `Wi-Fi check`, `Networks seen`, `Your network visible`, `Last Wi-Fi disconnect code`, `Verified by`, `Trial run`.
+- Guards: `tests/test_frontend_contract.py` also pins every Python wire enum to its TypeScript union (11 enums).
+- Open from that handoff: 9.4 `profile_mismatch` keys (Phase A item 3), 9.5 info only. Not built: a durable rollback alert from `history.last_change == rollback` /
+  `rollback_pending` when the event was lost to a power cut.
 Remaining for Phase B: per-kind panel hints are optional; real-board acceptance (section 3 of the firmware handoff).
 Original list:
 

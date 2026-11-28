@@ -11,7 +11,8 @@
  */
 import type { HomeAssistant } from "@/core/types";
 import type { FleetNode } from "@/features/fleet";
-import { BUILD_KIND_LABEL, buildInfo } from "../buildInfo";
+import { BUILD_KIND_LABEL, buildInfo, runningBuildLabel } from "../buildInfo";
+import { sealReasonLabel, wifiGateView } from "../firmwareReasons";
 import { HEALTH_COPY, REASON_COPY, TRACK_LABEL, activeRecipeLabel } from "../copy";
 import { buildDiagnostics } from "./diagnosticsModel";
 
@@ -49,10 +50,14 @@ function firmwareLines(node: FleetNode): string[] {
   const kind = b.kind ? BUILD_KIND_LABEL[b.kind] : null;
   const out = [
     line("Installed", node.installed_version),
-    line("Track", node.track ? TRACK_LABEL[node.track] : null),
+    line("Updates follow", node.track ? TRACK_LABEL[node.track] : null),
     line("Build", kind),
+    line("Running as", runningBuildLabel(node)),
     line("Commit", b.commit ? `${b.commit}${b.dirty ? " (uncommitted changes)" : ""}` : null),
-    line("Running partition", t.running_slot ?? node.active_slot),
+    line("Running partition", node.active_slot),
+    line("Trial run", node.trial_active ? "in progress" : "no"),
+    line("Verified by", sealReasonLabel(t.seal_reason)),
+    line("Wi-Fi check", wifiGateView(t.wifi_gate)?.label),
     line("Automatic rollbacks", t.rollback_cnt),
   ];
   if (node.update?.available) {

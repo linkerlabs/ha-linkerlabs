@@ -16,13 +16,12 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import callback
 
-from ..const import EVENT_FIRMWARE_CHANGED, EVENT_RECIPE_CLEARED
 from ..net.github_client import normalize_version
-from .helpers import async_get_parent_device, clean_mac, mac_suffix
+from .helpers import clean_mac, mac_suffix
+from .node_firmware_events import FirmwareLifecycle
 from .node_ota import OtaState
 from .node_presence import PresenceSignal
 from .repairs import OpenHVACIssue, async_clear_node_issue, async_raise_node_issue
-from .telemetry_pipeline import TelemetrySubpath
 
 if TYPE_CHECKING:
     from .node import OpenHVACNodeController
@@ -42,14 +41,12 @@ PRIORITY_LIFECYCLE_EVENTS = frozenset(
         "ota_slot_swap_initiated",
         "firmware_changed",
         "recipe_cleared",
+        "slot_swap_refused",
     }
 )
 
 THROTTLE_WINDOW_SEC = 1.0
 THROTTLE_MAX_EVENTS = 4
-
-# Static build telemetry from the previous firmware session; stale once a new trial starts.
-STALE_BUILD_KEYS = ("commit", "git_commit", "build_time", "compile_time", "compilation_time")
 
 
 class NodeEventRouter:
@@ -59,6 +56,7 @@ class NodeEventRouter:
         self.node = node
         self._timestamps: list[float] = []
         self._unsubs: list[Callable[[], None]] = []
+        self._firmware = FirmwareLifecycle(node)
         self._handlers: dict[str, Callable[[dict[str, Any]], None]] = {
             "ota_trial_started": self._on_trial_started,
             "flash_stability_sealed": self._on_stability_sealed,
@@ -66,8 +64,9 @@ class NodeEventRouter:
             "safe_recovery_entered": self._on_safe_recovery_entered,
             "safe_recovery_cleared": self._on_safe_recovery_cleared,
             "ota_slot_swap_initiated": self._on_slot_swap_initiated,
-            "firmware_changed": self._on_firmware_changed,
-            "recipe_cleared": self._on_recipe_cleared,
+            "firmware_changed": self._firmware.on_firmware_changed,
+            "recipe_cleared": self._firmware.on_recipe_cleared,
+            "slot_swap_refused": self._firmware.on_slot_swap_refused,
             "profile_mismatch": self._on_profile_mismatch,
             "hardware_profile_mismatch": self._on_profile_mismatch,
             "profile_matched": self._on_profile_matched,
@@ -141,9 +140,7 @@ class NodeEventRouter:
         self.node.async_notify_listeners()
 
     def _notify_and_broadcast(self) -> None:
-        self.node.async_notify_listeners()
-        if self.node.hub:
-            self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
+        self.node.publish_state()
 
     def _device_name(self) -> str:
         return f"{self.node.clean_brand_title} ({mac_suffix(self.node.mac)})"
@@ -155,22 +152,20 @@ class NodeEventRouter:
         running_slot = data.get("slot") or data.get("running_slot") or "ota_1"
         version = data.get("version") or data.get("installed_version") or "unknown"
         node.active_slot = running_slot
-        telemetry = node.telemetry.advanced_telemetry
 
         if version != "unknown":
             node.installed_version = normalize_version(version)
             node.async_persist_firmware_state(active_slot=running_slot, firmware_version=node.installed_version)
 
-        # Invalidate stale static build/commit telemetry from the previous firmware session.
-        for stale_key in STALE_BUILD_KEYS:
-            telemetry.pop(stale_key, None)
-        node.telemetry.rpc.invalidate_slice()
+        # Everything the previous boot reported (build identity, running slot, trial state) is wrong now.
+        node.telemetry.forget_boot_state()
 
         node.actions.handle_trial_started(running_slot, version)
 
-        # Wake the poller and eagerly fetch the authentic static baseline of the new firmware.
+        # Wake the poller, fetch the new firmware's baseline, and follow the trial until it ends.
         node.telemetry.trigger_wake()
         node.hass.async_create_task(node.telemetry.async_fetch_boot_baseline())
+        node.trial_poller.ensure_running()
 
         # An update made outside HA (Web UI / CLI) still gets a probation qualification watcher.
         if not node.ota.ota_in_progress:
@@ -195,6 +190,7 @@ class NodeEventRouter:
             node.active_slot = slot
             node.async_persist_firmware_state(active_slot=slot)
         node.hass.async_create_task(node.async_clear_rollback_alert())
+        self._firmware.on_sealed(data)
 
         # If no flash task is managing progress, finish the OTA FSM here and settle back to idle.
         if not getattr(node.ota, "_active_flash_task", None) and (
@@ -218,6 +214,8 @@ class NodeEventRouter:
                 node.hub.async_dispatch("node_updated", {"node": node.to_dict()})
 
     def _on_rollback(self, data: dict[str, Any]) -> None:
+        if self._firmware.is_duplicate_rollback(data):
+            return  # the firmware re-sent a rollback that was already handled
         node = self.node
         reverted_slot = data.get("reverted_slot") or data.get("running_slot") or "ota_0"
         attempted_version = data.get("failed_ver") or data.get("failed_version") or "unknown"
@@ -229,8 +227,10 @@ class NodeEventRouter:
                 reverted_slot=reverted_slot,
                 attempted_version=attempted_version,
                 reason=reason,
+                rollback_count=data.get("rollback_count") if isinstance(data.get("rollback_count"), int) else None,
             )
         )
+        self._firmware.on_rollback(data)
         self._notify_and_broadcast()
 
     def _on_safe_recovery_entered(self, data: dict[str, Any]) -> None:
@@ -275,60 +275,6 @@ class NodeEventRouter:
         )
         node.actions.handle_slot_swap_initiated(target_slot, target_version)
         self._notify()
-
-    def _on_firmware_changed(self, data: dict[str, Any]) -> None:
-        """A new image booted. The event names the old firmware, not the new brand, so ask the board.
-
-        The boot baseline (static + history) carries the running brand; identity sync adopts it,
-        clears the pending target brand and re-resolves releases. Nothing is inferred from the event.
-        """
-        node = self.node
-        _LOGGER.info("Node %s firmware changed (%s) on %s", node.mac, data.get("kind"), data.get("slot"))
-        node.telemetry.rpc.invalidate_slice()
-        node.telemetry.trigger_wake()
-        node.hass.async_create_task(self._async_refresh_after_firmware_changed(data))
-        self._notify_and_broadcast()
-
-    async def _async_refresh_after_firmware_changed(self, data: dict[str, Any]) -> None:
-        """Read what the board runs now, then write the logbook entry (only with facts the board confirmed)."""
-        node = self.node
-        baseline = await node.telemetry.async_fetch_boot_baseline()
-        entry: dict[str, Any] = {
-            key: data[key]
-            for key in ("kind", "slot", "from_brand", "from_version", "from_commit", "from_sha")
-            if data.get(key)
-        }
-        if not baseline.get("_cached"):  # a stale reply would describe the firmware that was replaced
-            entry.update(brand=node.brand, version=node.installed_version, commit=baseline.get("commit"))
-        self._fire_log_event(EVENT_FIRMWARE_CHANGED, entry)
-        self._notify_and_broadcast()
-
-    def _fire_log_event(self, event_type: str, payload: dict[str, Any]) -> None:
-        """Fire a logbook-visible bus event attached to this node's device."""
-        node = self.node
-        parent = async_get_parent_device(node.hass, node.mac)
-        node.hass.bus.async_fire(
-            event_type,
-            {
-                "name": self._device_name(),
-                "mac": node.clean_mac,
-                **({"device_id": parent.id} if parent else {}),
-                **payload,
-            },
-        )
-
-    def _on_recipe_cleared(self, data: dict[str, Any]) -> None:
-        """The new firmware erased a recipe saved for another brand: log it, re-read the bus slice and history."""
-        node = self.node
-        self._fire_log_event(EVENT_RECIPE_CLEARED, {"brand": data.get("brand"), "reason": data.get("reason")})
-        node.hass.async_create_task(self._async_refresh_after_recipe_cleared())
-        self._notify()
-
-    async def _async_refresh_after_recipe_cleared(self) -> None:
-        telemetry = self.node.telemetry
-        await telemetry.async_request_advanced_telemetry(subpath=TelemetrySubpath.BUS, force=True)
-        await telemetry.async_fetch_history()
-        self._notify_and_broadcast()
 
     def _on_profile_mismatch(self, data: dict[str, Any]) -> None:
         async_raise_node_issue(

@@ -28,6 +28,8 @@ from .node_history import PrevSlotStatus
 from .node_presence import PresenceSignal
 from .node_rpc import NodeRpcCoordinator
 from .telemetry_pipeline import (
+    STALE_BUILD_KEYS,
+    TRIAL_OTA_KEYS,
     TelemetrySubpath,
     is_reboot_detected,
     sanitize_telemetry_payload,
@@ -84,6 +86,7 @@ class NodeTelemetryManager:
         self._polling_task: asyncio.Task[None] | None = None
         self._wake_event = asyncio.Event()
         self._history_retry_task: asyncio.Task[None] | None = None
+        self._baseline_task: asyncio.Future[dict[str, Any]] | None = None
 
     @property
     def _rpc_lock(self) -> asyncio.Lock:
@@ -103,6 +106,18 @@ class NodeTelemetryManager:
         for key in ("bus_status", "cable_disconnected"):
             self.advanced_telemetry.pop(key, None)
             self.live.pop(key, None)
+
+    def forget_boot_state(self) -> None:
+        """A new image is running: drop what only the previous boot could know, and force fresh slices.
+
+        Build identity and the per-boot trial state would otherwise be shown (and acted on) until the
+        board's next report, and a stale `running_slot` would keep overriding the slot a lifecycle
+        event confirmed. The fresh values arrive with the boot baseline.
+        """
+        for key in (*STALE_BUILD_KEYS, *TRIAL_OTA_KEYS):
+            self.advanced_telemetry.pop(key, None)
+            self.live.pop(key, None)
+        self.rpc.invalidate_slice()
 
     def hydrate_metadata(self, meta: dict[str, Any]) -> None:
         """Hydrate last known telemetry snapshot from .storage cache."""
@@ -129,7 +144,7 @@ class NodeTelemetryManager:
                 "Hardware reboot detected on OpenHVAC device %s. Invalidating static telemetry baseline.",
                 self.mac,
             )
-            self.rpc.invalidate_slice()
+            self.forget_boot_state()
             if hasattr(self.hass, "async_create_task"):
                 self.hass.async_create_task(self.async_fetch_boot_baseline())
 
@@ -159,14 +174,34 @@ class NodeTelemetryManager:
     async def async_fetch_boot_baseline(
         self, timeout: float = PROBE_TIMEOUT_HYDRATION
     ) -> dict[str, Any]:
-        """Fetch what only changes at boot: static identity/build/calibration, then the firmware history."""
+        """Fetch what only changes at boot: static identity/build/calibration, trial state, firmware history.
+
+        Several things announce a boot at once (the trial event, `firmware_changed`, the reboot
+        detector); they share one fetch instead of each asking the board three times.
+        """
+        if self._baseline_task is None or self._baseline_task.done():
+            task = asyncio.ensure_future(self._fetch_boot_baseline(timeout))
+            task.add_done_callback(lambda _: setattr(self, "_baseline_task", None))
+            self._baseline_task = task
+        return await asyncio.shield(self._baseline_task)
+
+    async def _fetch_boot_baseline(self, timeout: float) -> dict[str, Any]:
         static = await self.async_request_advanced_telemetry(
             subpath=TelemetrySubpath.STATIC,
             timeout=timeout,
             force=True,
         )
+        await self.async_fetch_ota(timeout=timeout)
         await self.async_fetch_history(timeout=timeout)
         return static
+
+    async def async_fetch_ota(self, timeout: float = PROBE_TIMEOUT_HYDRATION) -> dict[str, Any]:
+        """Fetch the `ota` slice now: running slot, trial state, seal/rollback reason, Wi-Fi gate verdict."""
+        return await self.async_request_advanced_telemetry(
+            subpath=TelemetrySubpath.OTA,
+            timeout=timeout,
+            force=True,
+        )
 
     async def async_fetch_history(self, timeout: float = PROBE_TIMEOUT_HYDRATION) -> dict[str, Any]:
         """Fetch the firmware history slice; while the board still reports `pending`, look again later."""

@@ -37,6 +37,32 @@ VALID_TELEMETRY_SUBPATHS: Final[frozenset[str]] = frozenset(s.value for s in Tel
 # Slices that bypass routine flash shielding during port 3232 binary push
 OTA_EXEMPT_SUBPATHS: Final[frozenset[str]] = frozenset({TelemetrySubpath.OTA.value})
 
+# Build identity the previous firmware session reported; wrong the moment a new image boots.
+STALE_BUILD_KEYS: Final[tuple[str, ...]] = (
+    "commit",
+    "git_commit",
+    "build_time",
+    "compile_time",
+    "compilation_time",
+)
+
+# Per-boot trial state of the `ota` slice. It describes one boot only, so it is dropped when a new image
+# starts or the board reboots, never shown stale while the fresh slice is on its way.
+TRIAL_OTA_KEYS: Final[tuple[str, ...]] = (
+    "running_slot",
+    "flash_status",
+    "trial_active",
+    "trial_remaining_s",
+    "seal_reason",
+    "wifi_gate",
+    "wifi_aps",
+    "wifi_own_ssid",
+    "wifi_last_reason",
+    "fail_reason",
+    "failed_slot",
+    "failed_ver",
+)
+
 # Keys that are internal transport metadata and must never pollute authoritative state
 INTERNAL_TRANSPORT_KEYS: Final[frozenset[str]] = frozenset({"_cached", "error", "requested"})
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from unittest.mock import MagicMock
+
 import pytest
 
 from custom_components.linkerlabs.config_flow import (
@@ -11,7 +12,6 @@ from custom_components.linkerlabs.config_flow import (
 )
 from custom_components.linkerlabs.const import (
     CHANNEL_PRERELEASE,
-    CHANNEL_STABLE,
     CONF_FIRMWARE_VERSION,
     CONF_GITHUB_REPO,
     CONF_GITHUB_TOKEN,
@@ -19,9 +19,7 @@ from custom_components.linkerlabs.const import (
     CONF_TARGET_BRAND,
     CONF_TELEMETRY_MODE,
     DOMAIN,
-    GITHUB_FIRMWARE_REPO,
     TELEMETRY_MODE_ECO,
-    TELEMETRY_MODE_RESPONSIVE,
 )
 
 
@@ -120,6 +118,7 @@ def test_async_get_options_flow(mock_config_entry):
 async def test_integration_discovery_flow(mock_hass):
     """Test companion discovery initiated by Device Registry watcher."""
     from unittest.mock import AsyncMock
+
     from custom_components.linkerlabs.const import CONF_HOST, CONF_MAC
 
     flow = LinkerLabsConfigFlow()
@@ -190,12 +189,14 @@ async def test_dhcp_discovery_flow(mock_hass):
 async def test_device_registry_companion_watcher():
     """Test that Device Registry watcher triggers companion flow on OpenHVAC device creation."""
     from unittest.mock import AsyncMock, MagicMock
+
     from homeassistant.helpers.device_registry import (
         CONNECTION_NETWORK_MAC,
         EVENT_DEVICE_REGISTRY_UPDATED,
     )
+
     from custom_components.linkerlabs import async_setup
-    from custom_components.linkerlabs.const import DOMAIN, ESPHOME_DOMAIN
+    from custom_components.linkerlabs.const import ESPHOME_DOMAIN
 
     mock_hass = MagicMock()
     mock_hass.states = {}

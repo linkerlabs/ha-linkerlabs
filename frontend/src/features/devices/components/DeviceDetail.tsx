@@ -13,6 +13,7 @@ import { ProcessFailures } from "./ProcessFailures";
 import { AtAGlance } from "./AtAGlance";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { BUILD_KIND_LABEL, buildInfo } from "../buildInfo";
+import { nodeBusy } from "../busy";
 import { FirmwareAdvanced } from "./FirmwareAdvanced";
 import { DiagnosticsView } from "../diagnostics/DiagnosticsView";
 import { REASON_COPY, TRACK_LABEL, activeRecipeLabel, brandLine, lineInversion } from "../copy";
@@ -84,11 +85,7 @@ export const DeviceDetail: React.FC<{ node: FleetNode; tabs?: DetailTabsApi; fix
   const [switchingTrack, setSwitchingTrack] = React.useState(false);
 
   const online = node.is_online !== false;
-  const busy =
-    node.ota_in_progress ||
-    Boolean(node.action_in_progress) ||
-    node.recipe?.state === "applying" ||
-    node.recipe?.state === "awaiting_ac";
+  const busy = nodeBusy(node);
   const port = brand?.protocol_port ?? null;
   const reasons = node.health_reasons ?? [];
   const build = buildInfo(node);

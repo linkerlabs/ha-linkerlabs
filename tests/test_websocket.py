@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 import sys
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
 _REPO_ROOT = Path(__file__).parents[1]
@@ -15,6 +15,7 @@ if str(_COMPONENT_PATH) not in sys.path:
     sys.path.insert(0, str(_COMPONENT_PATH))
 
 import pytest
+
 from custom_components.linkerlabs.const import DOMAIN
 from custom_components.linkerlabs.core.hub import OpenHVACFleetHub
 from custom_components.linkerlabs.websocket.commands import (
@@ -39,6 +40,7 @@ from custom_components.linkerlabs.websocket.handlers.terminal import (
     ws_send_terminal,
     ws_subscribe_terminal,
 )
+
 
 def _hub_with(hass, nodes: dict) -> OpenHVACFleetHub:
     """A real FleetHub pre-populated with `nodes` (keyed by config-entry id)."""

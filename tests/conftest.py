@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import asyncio
-from pathlib import Path
 import sys
-from typing import Any, AsyncGenerator
+from collections.abc import AsyncGenerator
+from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock
-import aiohttp
-from aiohttp import web
+
 import pytest
+from aiohttp import web
 
 _REPO_ROOT = Path(__file__).parents[1]
 if str(_REPO_ROOT) not in sys.path:

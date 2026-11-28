@@ -53,6 +53,8 @@ class FailureCode(StrEnum):
     NOT_AVAILABLE = "not_available"  # the adapter does not offer what the process needs
     BOARD_UNREACHABLE = "board_unreachable"  # the adapter did not come back after restarting
     VERIFICATION_FAILED = "verification_failed"  # it came back, but the result was not confirmed
+    TRIAL_ACTIVE = "trial_active"  # the running firmware is still being verified; try again shortly
+    SLOT_NOT_BOOTABLE = "slot_not_bootable"  # the other firmware slot holds nothing that can start
     UNKNOWN = "unknown"
 
 

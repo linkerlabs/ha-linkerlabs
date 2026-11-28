@@ -154,6 +154,11 @@ ha-openhvac/
 │       │   ├── node_ota.py      # OTA flashing FSM & streaming coordinator
 │       │   ├── node_trial.py    # Flash trial status (verifying/verified/rolled_back), merged from events and board telemetry
 │       │   ├── node_events.py   # Hardware lifecycle event router (attribution, throttling, handlers)
+│       │   ├── node_firmware_events.py # Firmware lifecycle follow-through: logbook, rollback de-duplication, AC verdict after revert/rollback
+│       │   ├── node_trial_poller.py # Keeps the `ota` slice fresh while the running image is on probation
+│       │   ├── node_ac_verdict.py # AC handshake verdict of the firmware that started last (install, revert, rollback)
+│       │   ├── node_history.py  # Typed view of the `history` slice (other OTA slot, last firmware change)
+│       │   ├── firmware_reasons.py / firmware_log.py # Pure wording: rollback causes, logbook sentences (registry DESCRIBERS)
 │       │   ├── node_identity.py # Identity reconciliation from telemetry & persistence to the config entry
 │       │   ├── node_presence.py # Presence FSM & reachability watchdog
 │       │   ├── node_telemetry.py # Adaptive telemetry engine

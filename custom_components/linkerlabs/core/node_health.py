@@ -291,6 +291,8 @@ class HealthInputs:
     rollback_alert: dict[str, Any]
     telemetry: dict[str, Any]
     update_available: bool
+    # The running image is on probation (not yet sealed), however the install was started.
+    trial_active: bool = False
 
 
 def collect_reasons(inputs: HealthInputs) -> list[HealthReason]:
@@ -342,6 +344,8 @@ def resolve_health(inputs: HealthInputs) -> tuple[NodeHealth, list[HealthReason]
         if inputs.ota_state in ("verifying_slot", "awaiting_ac"):
             return NodeHealth.VERIFYING, reasons
         return NodeHealth.UPDATING, reasons
+    if inputs.trial_active:
+        return NodeHealth.VERIFYING, reasons
     if inputs.action_in_progress:
         return NodeHealth.MAINTENANCE, reasons
     if not inputs.brand:

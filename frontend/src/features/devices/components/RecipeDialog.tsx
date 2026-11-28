@@ -5,6 +5,7 @@ import { OpenModal } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, Cable, CheckCircle2, Info } from "@/components/ui/icons";
 import type { NodeRecipeOption, RecipeState, UartProfile } from "@/features/fleet";
+import { nodeBusy } from "../busy";
 import { CustomUartEditor } from "./recipe/CustomUartEditor";
 import { OptionButton, Steps } from "./recipe/RecipeParts";
 import { useCatalogBrand } from "../hooks/useDeviceActions";
@@ -84,7 +85,7 @@ export const RecipeDialog: React.FC<{ nodeId: string; onClose: () => void }> = (
   };
 
   const online = node.is_online !== false;
-  const busyElsewhere = node.ota_in_progress || Boolean(node.action_in_progress);
+  const busyElsewhere = nodeBusy(node);
   const active = recipe.active;
   const currentId = active ? (active.source === "compiled" ? null : active.id) : undefined;
   const suggested = new Set(recipe.suggested);

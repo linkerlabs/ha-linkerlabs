@@ -2,6 +2,7 @@
 
 import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
 
 from custom_components.linkerlabs.core.node_actions import ActionState, NodeActionsManager
@@ -15,6 +16,7 @@ def test_ota_state_machine_lifecycle():
     mock_node.node_id = "openhvac_test"
     mock_node.entry_id = "entry_123"
     mock_node.hub = MagicMock()
+    mock_node.ac_response = None
 
     manager = NodeOtaManager(
         hass=MagicMock(),
@@ -349,7 +351,10 @@ async def test_actions_manager_async_set_verbose_debug_via_native_service():
 
 def test_ota_trial_telemetry_unblocked():
     """Verify routine telemetry is unblocked during OTA trial probation (VERIFYING_SLOT)."""
-    from custom_components.linkerlabs.core.node_telemetry import NodeTelemetryManager, TelemetryState
+    from custom_components.linkerlabs.core.node_telemetry import (
+        NodeTelemetryManager,
+        TelemetryState,
+    )
 
     mock_node = MagicMock()
     mock_node.node_id = "openhvac_test"

@@ -9,7 +9,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from custom_components.linkerlabs.core import node_recipe as node_recipe_mod
-from custom_components.linkerlabs.failures import FailureCode, ProcessFailures, ProcessKind
 from custom_components.linkerlabs.core.hvac_recipes import (
     RecipeBlock,
     RecipeCap,
@@ -26,6 +25,7 @@ from custom_components.linkerlabs.core.hvac_recipes import (
 )
 from custom_components.linkerlabs.core.node_health import serialize_catalog
 from custom_components.linkerlabs.core.node_recipe import NodeRecipeEngine, RecipeError
+from custom_components.linkerlabs.failures import FailureCode, ProcessFailures, ProcessKind
 from custom_components.linkerlabs.net.github.models import UartProfile, parse_channels_catalog
 
 HISENSE_RAW: dict[str, Any] = {

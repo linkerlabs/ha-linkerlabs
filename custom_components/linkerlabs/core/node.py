@@ -23,7 +23,6 @@ from ..const import (
     PROBE_TIMEOUT_EXTENDED,
     PROBE_TIMEOUT_HYDRATION,
     TELEMETRY_RPC_TIMEOUT_SEC,
-    format_rollback_reason,
 )
 from ..failures import ProcessFailures
 from ..net.github_client import (
@@ -32,6 +31,7 @@ from ..net.github_client import (
     normalize_version,
 )
 from ..net.ota_client import OpenHVACOTAClient
+from .firmware_reasons import rollback_reason_text
 from .helpers import (
     async_get_parent_device,
     clean_mac,
@@ -40,6 +40,7 @@ from .helpers import (
     mac_suffix,
 )
 from .models import LinkerLabsConfigData, NodeInventoryData
+from .node_ac_verdict import AcVerdict
 from .node_actions import ActionState, NodeActionsManager
 from .node_events import NodeEventRouter
 from .node_health import resolve_effective_channel
@@ -51,6 +52,7 @@ from .node_recipe import NodeRecipeEngine
 from .node_releases import NodeReleaseManager
 from .node_serializer import serialize_fleet_node
 from .node_telemetry import NodeTelemetryManager, TelemetryState
+from .node_trial_poller import TrialPoller
 from .repairs import (
     OpenHVACIssue,
     async_clear_node_issue,
@@ -122,7 +124,7 @@ class OpenHVACNodeController:
             mac=self.mac,
             node=self,
             on_telemetry_updated=self._on_telemetry_updated,
-            on_board_payload=lambda payload: self._ota.trial.sync_from_board(payload),
+            on_board_payload=self._on_board_payload,
             presence=self._presence,
         )
         self._ota = NodeOtaManager(
@@ -137,6 +139,8 @@ class OpenHVACNodeController:
         )
         self._recipe = NodeRecipeEngine(hass, self)
         self._events = NodeEventRouter(self)
+        self._ac_verdict = AcVerdict(self)
+        self._trial_poller = TrialPoller(self)
         self._identity = NodeIdentitySync(self)
 
     # =========================================================================
@@ -281,9 +285,23 @@ class OpenHVACNodeController:
         return self._releases.resolve_brand_target(brand, channel)
 
     @property
+    def ac_verdict(self) -> AcVerdict:
+        """The AC handshake of the firmware that started last (install, revert, rollback, brand switch)."""
+        return self._ac_verdict
+
+    @property
     def ac_response(self) -> str | None:
-        """Return the post-OTA AC handshake verdict ("ok" | "none") of the last update, if any."""
-        return self._ota.ac_response
+        """Verdict of that handshake ("ok" | "none"), None while unknown."""
+        return self._ac_verdict.response
+
+    @property
+    def trial_poller(self) -> TrialPoller:
+        return self._trial_poller
+
+    @property
+    def trial_active(self) -> bool:
+        """The running image is on probation (not yet sealed): installs, reverts and restarts should wait."""
+        return self._ota.trial.trial_active
 
     @property
     def rollback_alert(self) -> dict[str, Any]:
@@ -302,6 +320,7 @@ class OpenHVACNodeController:
         reverted_slot: str,
         attempted_version: str,
         reason: str = "ota_rollback_triggered",
+        rollback_count: int | None = None,
     ) -> None:
         """Record an active hardware rollback alert and persist to store."""
         alert_data = {
@@ -311,6 +330,9 @@ class OpenHVACNodeController:
             "reason": reason,
             "timestamp": dt_util.utcnow().isoformat(),
         }
+        if rollback_count is not None:
+            # The firmware re-sends an undelivered rollback; this count is how a repeat is recognised.
+            alert_data["rollback_count"] = rollback_count
         self._inventory.rollback_alert = alert_data
         if self.hub:
             await self.hub.async_save_node_metadata(self.clean_mac, {"rollback_alert": alert_data})
@@ -337,6 +359,8 @@ class OpenHVACNodeController:
                 "active": False,
                 "dismissed_at": dt_util.utcnow().isoformat(),
             }
+            if (count := self._inventory.rollback_alert.get("rollback_count")) is not None:
+                alert_data["rollback_count"] = count  # a re-sent rollback must not bring the alert back
             self._inventory.rollback_alert = alert_data
             if self.hub:
                 await self.hub.async_save_node_metadata(self.clean_mac, {"rollback_alert": alert_data})
@@ -520,6 +544,12 @@ class OpenHVACNodeController:
     # Lifecycle & Serialization Methods
     # =========================================================================
 
+    def publish_state(self) -> None:
+        """Tell local listeners and fleet subscribers (the panel) that this node's state changed."""
+        self.async_notify_listeners()
+        if self.hub:
+            self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
+
     def to_dict(self) -> dict[str, Any]:
         """Serialize this node into a structured representation for WebSocket consumers."""
         return serialize_fleet_node(self)
@@ -537,6 +567,7 @@ class OpenHVACNodeController:
     async def async_teardown(self) -> None:
         """Clean teardown on unload."""
         self._events.stop()
+        self._trial_poller.stop()
         self._telemetry.async_stop_polling()
         self._presence.async_teardown()
         self._listeners.clear()
@@ -674,6 +705,11 @@ class OpenHVACNodeController:
             })
             self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
 
+    def _on_board_payload(self, payload: dict[str, Any]) -> None:
+        """Fresh board payload: update the trial state, and follow a trial that is in progress."""
+        self._ota.trial.sync_from_board(payload)
+        self._trial_poller.on_board_payload(payload)
+
     @callback
     def _on_telemetry_updated(self, telemetry: dict[str, Any]) -> None:
         """Callback fired by telemetry manager when fresh metrics arrive."""
@@ -701,7 +737,7 @@ class OpenHVACNodeController:
                     "device_name": f"{self.clean_brand_title} ({mac_suffix(self.mac)})",
                     "attempted_version": alert.get("attempted_version", "unknown"),
                     "reverted_slot": alert.get("reverted_slot", "ota_0"),
-                    "reason": format_rollback_reason(alert.get("reason", "ota_rollback_triggered")),
+                    "reason": rollback_reason_text(alert.get("reason", "ota_rollback_triggered")),
                 },
             )
 

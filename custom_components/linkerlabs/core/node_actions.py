@@ -29,6 +29,13 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 
+# `slot_swap_refused.reason` -> why the revert did not happen (the board refuses, HA reports it).
+SLOT_SWAP_REFUSALS: dict[str, FailureCode] = {
+    "trial_active": FailureCode.TRIAL_ACTIVE,
+    "inactive_slot_invalid": FailureCode.SLOT_NOT_BOOTABLE,
+}
+
+
 class ActionState(StrEnum):
     """Discrete operational states of hardware maintenance actions."""
 
@@ -55,6 +62,8 @@ class NodeActionsManager:
         self._action_event = asyncio.Event()
         self._confirmed_slot: str | None = None
         self._confirmed_version: str | None = None
+        # Why the board refused the requested slot swap (event `slot_swap_refused`), if it did.
+        self._refusal: FailureCode | None = None
         self._verbose_debug_enabled: bool = False
 
     def handle_slot_swap_initiated(self, target_slot: str, target_version: str) -> None:
@@ -64,6 +73,11 @@ class NodeActionsManager:
             100.0,
             f"Rebooting into partition {target_slot}...",
         )
+
+    def handle_slot_swap_refused(self, reason: str | None) -> None:
+        """The board refused the slot swap: end a waiting rollback right away with the reason."""
+        self._refusal = SLOT_SWAP_REFUSALS.get(str(reason), FailureCode.BOARD_REJECTED)
+        self._action_event.set()
 
     def handle_trial_started(self, slot: str, version: str) -> None:
         """Handle maiden boot event to confirm partition activation."""
@@ -224,6 +238,7 @@ class NodeActionsManager:
         self._action_event.clear()
         self._confirmed_slot = None
         self._confirmed_version = None
+        self._refusal = None
 
         try:
             self.dispatch_progress(
@@ -255,7 +270,7 @@ class NodeActionsManager:
         final_status = "Rollback in progress..."
         try:
             reboot_start = time.monotonic()
-            while time.monotonic() - reboot_start < REBOOT_MAX_TIMEOUT_SEC:
+            while self._refusal is None and time.monotonic() - reboot_start < REBOOT_MAX_TIMEOUT_SEC:
                 if self._confirmed_slot:
                     reconnected = True
                     break
@@ -306,6 +321,10 @@ class NodeActionsManager:
                         target_slot,
                         running_slot,
                     )
+            elif self._refusal is not None:
+                failure = self._refusal
+                final_status = "Rollback refused"
+                _LOGGER.info("Board %s refused the slot swap: %s", self.node.mac, self._refusal.value)
             else:
                 failure = FailureCode.BOARD_UNREACHABLE
                 final_status = "Rollback failed"

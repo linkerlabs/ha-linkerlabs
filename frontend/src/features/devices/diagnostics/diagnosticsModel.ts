@@ -19,8 +19,9 @@ import {
 } from "@/core/utils";
 import { decodeHwSku, decodeIdentitySource } from "./decoders";
 import { activeRecipeLabel, lineInversion, uartFormat } from "../copy";
-import { buildInfo } from "../buildInfo";
+import { buildInfo, runningBuildLabel } from "../buildInfo";
 import { changeKindLabel, previousFirmwareLabel, slotStatusLabel } from "@/features/fleet";
+import { sealReasonLabel, wifiGateView } from "../firmwareReasons";
 
 export type DiagTone = "warn" | "fault";
 
@@ -148,6 +149,7 @@ export function buildDiagnostics(node: FleetNode, hass?: HomeAssistant | null): 
       : identity?.replace(/_/g, " ") ?? null;
   const build = buildInfo(node);
   const prevFw = node.previous_firmware;
+  const gate = wifiGateView(t.wifi_gate);
   const boardRev = str(node.board_rev) ?? (str(t.board_rev) ? `Rev ${str(t.board_rev)}` : null);
 
   return [
@@ -165,6 +167,10 @@ export function buildDiagnostics(node: FleetNode, hass?: HomeAssistant | null): 
           hint: wifi.bars === 1 ? "Weak signal can delay commands. Consider moving the access point closer." : undefined,
         },
         { key: "ip", label: "IP address", value: str(node.host), code: true },
+        { key: "wifi_check", label: "Wi‑Fi check", value: gate?.label ?? null, tone: gate?.tone, ok: gate?.ok, hint: gate?.hint, advanced: true },
+        { key: "wifi_aps", label: "Networks seen", value: num(t.wifi_aps) !== null ? String(num(t.wifi_aps)) : null, advanced: true },
+        { key: "wifi_own", label: "Your network visible", value: typeof t.wifi_own_ssid === "boolean" ? (t.wifi_own_ssid ? "Yes" : "No") : null, advanced: true },
+        { key: "wifi_reason", label: "Last Wi‑Fi disconnect code", value: num(t.wifi_last_reason) !== null ? String(num(t.wifi_last_reason)) : null, code: true, advanced: true },
         { key: "uptime", label: "Running for", value: formatUptime(num(t.uptime_s)) },
         { key: "refresh", label: "Refresh rate", value: refreshRate(node), advanced: true },
         { key: "ports", label: "Ports", value: join(`API ${node.api_port ?? "—"}`, `OTA ${node.ota_port}`, node.diag_port ? `Terminal ${node.diag_port}` : null), advanced: true },
@@ -239,8 +245,15 @@ export function buildDiagnostics(node: FleetNode, hass?: HomeAssistant | null): 
       key: "firmware",
       title: "Firmware",
       fields: [
-        { key: "version", label: "Version", value: join(str(node.installed_version), node.track === "prerelease" ? "Early access" : node.track === "stable" ? "Stable" : null) },
-        { key: "slot", label: "Running partition", value: str(t.running_slot) ?? str(node.active_slot), code: true },
+        { key: "version", label: "Version", value: join(str(node.installed_version), runningBuildLabel(node)) },
+        { key: "slot", label: "Running partition", value: str(node.active_slot), code: true },
+        {
+          key: "trial",
+          label: "Trial run",
+          value: node.trial_active ? join("Checking stability", node.trial_remaining_s ? `${node.trial_remaining_s} s left` : null) : null,
+          advanced: true,
+        },
+        { key: "sealed", label: "Verified by", value: sealReasonLabel(t.seal_reason), advanced: true },
         { key: "prev_fw", label: "Previous firmware", value: join(previousFirmwareLabel(prevFw), slotStatusLabel(prevFw?.status)), advanced: true },
         { key: "last_change", label: "Last firmware change", value: changeKindLabel(prevFw?.last_change), advanced: true },
         { key: "commit", label: "Commit", value: formatCommitSha(t.commit) ?? null, code: true, advanced: true },

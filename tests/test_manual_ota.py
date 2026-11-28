@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import asyncio
-import io
-from pathlib import Path
 import struct
+
 import pytest
 
 from custom_components.linkerlabs.const import MAX_OTA_BINARY_SIZE_BYTES
@@ -143,7 +142,6 @@ def mock_hass(tmp_path):
 @pytest.mark.asyncio
 async def test_manual_ota_manager_lifecycle(mock_hass):
     """Test staging, retrieval, and TTL pruning in ManualOtaManager."""
-    import asyncio
     manager = ManualOtaManager(mock_hass)
     data = make_dummy_esp32_bin(project_name="linkerlabs.openhvac", version="1.0.0")
 

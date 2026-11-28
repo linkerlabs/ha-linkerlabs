@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from unittest.mock import AsyncMock, MagicMock
+
 import pytest
 
 from custom_components.linkerlabs.core.hub import OpenHVACFleetHub
@@ -250,10 +251,11 @@ async def test_async_reload_entry_reloads_on_options_change(mock_hass):
 @pytest.mark.asyncio
 async def test_config_flow_discovery_signals_running_node(mock_hass):
     """Test that DHCP discovery directly signals running node of IP change without reload."""
-    from custom_components.linkerlabs.const import DOMAIN
-    from custom_components.linkerlabs.config_flow import LinkerLabsConfigFlow
-    from custom_components.linkerlabs.core.node_presence import PresenceSignal
     from unittest.mock import patch
+
+    from custom_components.linkerlabs.config_flow import LinkerLabsConfigFlow
+    from custom_components.linkerlabs.const import DOMAIN
+    from custom_components.linkerlabs.core.node_presence import PresenceSignal
 
     flow = LinkerLabsConfigFlow()
     flow.hass = mock_hass

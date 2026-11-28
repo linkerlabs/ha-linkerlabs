@@ -14,19 +14,15 @@ This test validates the end-to-end lifecycle of device reachability under realis
 
 from __future__ import annotations
 
-import asyncio
 import time
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import HomeAssistant
+from homeassistant.const import STATE_UNAVAILABLE
 
 from custom_components.linkerlabs.const import (
-    DOMAIN,
     ESPHOME_DOMAIN,
-    OFFLINE_PROBE_COOLDOWN_SEC,
 )
 from custom_components.linkerlabs.core.node_presence import (
     NodePresenceManager,
@@ -35,7 +31,6 @@ from custom_components.linkerlabs.core.node_presence import (
 )
 from custom_components.linkerlabs.core.node_rpc import (
     NodeRpcCoordinator,
-    SingleFlightGate,
 )
 
 

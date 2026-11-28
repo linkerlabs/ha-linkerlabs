@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -17,32 +17,7 @@ from custom_components.linkerlabs.core.repairs import (
     async_clear_node_issue,
     async_raise_node_issue,
 )
-
-
-class MockEventBus:
-    """Minimal EventBus mock supporting async_listen and async_fire."""
-
-    def __init__(self) -> None:
-        self._listeners: dict[str, list[Any]] = {}
-
-    def async_listen(self, event_type: str, listener: Any) -> Any:
-        if event_type not in self._listeners:
-            self._listeners[event_type] = []
-        self._listeners[event_type].append(listener)
-
-        def _remove() -> None:
-            if listener in self._listeners.get(event_type, []):
-                self._listeners[event_type].remove(listener)
-
-        return _remove
-
-    async def async_fire(self, event_type: str, event_data: dict[str, Any]) -> None:
-        listeners = list(self._listeners.get(event_type, []))
-        event = MagicMock(data=event_data, event_type=event_type)
-        for listener in listeners:
-            res = listener(event)
-            if asyncio.iscoroutine(res):
-                await res
+from tests.mock_event_bus import MockEventBus
 
 
 @pytest.fixture

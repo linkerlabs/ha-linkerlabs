@@ -187,3 +187,48 @@ def test_panel_sends_every_required_key() -> None:
         if (lacking := {k for k, required in schemas[t].items() if required} - keys)
     ]
     assert not missing, f"required keys missing from the panel call: {missing}"
+
+
+# --------------------------------------------------------------------------- enums: Python StrEnum == TypeScript union
+
+
+def _ts_union(name: str) -> set[str]:
+    """Members of `export type Name = "a" | "b";` in the frontend contract types."""
+    src = (FRONTEND / "features" / "fleet" / "types.ts").read_text(encoding="utf-8")
+    match = re.search(rf"export type {name}\s*=\s*((?:\|?\s*\"[^\"]+\"\s*)+);", src)
+    assert match, f"{name} is not declared as a string union in features/fleet/types.ts"
+    return set(re.findall(r'"([^"]+)"', match.group(1)))
+
+
+def _wire_enums() -> dict[str, type]:
+    from custom_components.linkerlabs.core.node_actions import ActionState
+    from custom_components.linkerlabs.core.node_health import HealthReasonCode, NodeHealth, TrackState
+    from custom_components.linkerlabs.core.node_history import FirmwareChangeKind, PrevSlotStatus
+    from custom_components.linkerlabs.core.node_ota import OtaState
+    from custom_components.linkerlabs.core.node_recipe import RecipeState
+    from custom_components.linkerlabs.core.node_trial import FlashStatus
+    from custom_components.linkerlabs.failures import FailureCode, ProcessKind
+
+    return {
+        "ActionState": ActionState,
+        "FailureCode": FailureCode,
+        "FirmwareChangeKind": FirmwareChangeKind,
+        "FlashStatus": FlashStatus,
+        "HealthReasonCode": HealthReasonCode,
+        "NodeHealth": NodeHealth,
+        "OtaState": OtaState,
+        "PrevSlotStatus": PrevSlotStatus,
+        "ProcessKind": ProcessKind,
+        "RecipeState": RecipeState,
+        "TrackState": TrackState,
+    }
+
+
+def test_wire_enums_match_the_typescript_unions() -> None:
+    """A state the backend can send must exist in the panel's types, and the other way round (AGENTS.md 2.6)."""
+    drift = {
+        name: {"backend_only": sorted(py - ts), "frontend_only": sorted(ts - py)}
+        for name, enum in _wire_enums().items()
+        if (py := {m.value for m in enum}) != (ts := _ts_union(name))
+    }
+    assert not drift, f"Python enum and TypeScript union differ: {drift}"

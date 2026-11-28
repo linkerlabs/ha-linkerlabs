@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-import sys
 
 import pytest
 
@@ -99,6 +98,7 @@ def test_discovery_candidate_display_name():
 async def test_entity_single_device_attachment():
     """Test that OpenHVACEntity attaches to parent ESPHome device with device_info=None."""
     from unittest.mock import MagicMock
+
     from custom_components.linkerlabs.entity import OpenHVACEntity
 
     # 1. Test case when parent ESPHome device exists
@@ -130,6 +130,7 @@ async def test_entity_single_device_attachment():
 def test_reconcile_device_attachment():
     """Test that async_reconcile_device_attachment links companion via_device_id to parent ESPHome device."""
     from unittest.mock import MagicMock
+
     from custom_components.linkerlabs.core.helpers import async_reconcile_device_attachment
 
     mock_hass = MagicMock()
@@ -165,6 +166,7 @@ def test_reconcile_device_attachment():
 def test_reconcile_device_attachment_purges_legacy_select_and_update():
     """Test that async_reconcile_device_attachment purges obsolete select and update entities."""
     from unittest.mock import MagicMock
+
     from custom_components.linkerlabs.core.helpers import async_reconcile_device_attachment
 
     mock_hass = MagicMock()
@@ -222,6 +224,7 @@ def test_reconcile_device_attachment_purges_legacy_diagnostic_sensors():
     from previous firmware must be unlinked from the registry to avoid database recorder bloat.
     """
     from unittest.mock import MagicMock
+
     from custom_components.linkerlabs.core.helpers import async_reconcile_device_attachment
 
     mock_hass = MagicMock()
@@ -379,7 +382,8 @@ def test_is_openhvac_device_or_entry():
 def test_is_flow_in_progress_or_configured():
     """Test deduplication logic for active flows and configured entries."""
     from unittest.mock import MagicMock
-    from custom_components.linkerlabs.const import CONF_HOST, CONF_MAC, DOMAIN
+
+    from custom_components.linkerlabs.const import CONF_HOST, CONF_MAC
 
     mock_hass = MagicMock()
 
@@ -407,7 +411,8 @@ def test_is_flow_in_progress_or_configured():
 def test_async_get_unmanaged_openhvac_candidates_filtering():
     """Test that candidate scanning includes OpenHVAC devices and excludes generic ESPHome devices."""
     from unittest.mock import MagicMock
-    from custom_components.linkerlabs.const import DOMAIN, ESPHOME_DOMAIN
+
+    from custom_components.linkerlabs.const import DOMAIN
 
     mock_hass = MagicMock()
 
@@ -447,6 +452,7 @@ def test_async_get_unmanaged_openhvac_candidates_filtering():
 def test_async_get_parent_device_lookup():
     """Test async_get_parent_device resolves the device owning the MAC connection and requires an ESPHome entry."""
     from unittest.mock import MagicMock
+
     from custom_components.linkerlabs.const import ESPHOME_DOMAIN
     from custom_components.linkerlabs.core.helpers import async_get_parent_device
 
@@ -482,6 +488,7 @@ def test_async_get_parent_device_lookup():
 def test_async_reconcile_device_leaves_parent_untouched_and_links_via_device():
     """Test async_reconcile_device_attachment leaves ESPHome parent pristine and links companion via_device."""
     from unittest.mock import MagicMock
+
     from custom_components.linkerlabs.core.device_registry import async_reconcile_device_attachment
 
     mock_hass = MagicMock()
@@ -528,8 +535,11 @@ def test_async_reconcile_device_leaves_parent_untouched_and_links_via_device():
 def test_async_canonicalize_openhvac_device_name():
     """Verify async_canonicalize_openhvac_device_name upgrades default compiler name into branded name."""
     from unittest.mock import MagicMock
+
     from custom_components.linkerlabs.const import ESPHOME_DOMAIN
-    from custom_components.linkerlabs.core.device_registry import async_canonicalize_openhvac_device_name
+    from custom_components.linkerlabs.core.device_registry import (
+        async_canonicalize_openhvac_device_name,
+    )
 
     mock_hass = MagicMock()
     mock_dev_reg = MagicMock()
@@ -569,9 +579,11 @@ def test_async_canonicalize_openhvac_device_name():
 def test_async_get_parent_device_strictly_requires_adopted_esphome():
     """Verify async_get_parent_device returns None if a matching device has no adopted ESPHome config entry."""
     from unittest.mock import MagicMock
+
+    from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC
+
     from custom_components.linkerlabs.const import ESPHOME_DOMAIN
     from custom_components.linkerlabs.core.device_registry import async_get_parent_device
-    from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC
 
     mock_hass = MagicMock()
     mock_dev_reg = MagicMock()
@@ -626,6 +638,7 @@ def test_format_serial_and_device_name():
 def test_async_get_entry_coordinator():
     """Test resolving the coordinator from runtime_data only (no hub fallback)."""
     from unittest.mock import MagicMock
+
     from custom_components.linkerlabs.core.helpers import async_get_entry_coordinator
     mock_hass = MagicMock()
     mock_coord = MagicMock()
@@ -643,6 +656,7 @@ def test_async_get_entry_coordinator():
 async def test_async_io_helpers(tmp_path: Path):
     """Test non-blocking JSON and binary file I/O helpers."""
     from unittest.mock import MagicMock
+
     from custom_components.linkerlabs.core.helpers import (
         async_read_json_file,
         async_write_bytes_file,
@@ -678,16 +692,16 @@ async def test_async_io_helpers(tmp_path: Path):
 async def test_node_serializer_and_release_manager():
     """Test NodeReleaseManager and serialize_fleet_node in isolation."""
     from unittest.mock import AsyncMock, MagicMock
+
     from custom_components.linkerlabs.core.helpers import (
         NodeReleaseManager,
-        collect_node_diagnostics,
         extract_device_friendly_name,
         serialize_fleet_node,
     )
     from custom_components.linkerlabs.net.github_client import (
         BrandChannelData,
-        ChannelsCatalog,
         ChannelRelease,
+        ChannelsCatalog,
     )
 
     # 1. extract_device_friendly_name
@@ -775,10 +789,10 @@ async def test_node_serializer_and_release_manager():
     assert rel_mgr.target_firmware_version == "v1.2.3"
 
     # 3. serialize_fleet_node
+    from custom_components.linkerlabs.core.node_actions import ActionState
+    from custom_components.linkerlabs.core.node_ota import OtaState
     from custom_components.linkerlabs.core.node_presence import PresenceState
     from custom_components.linkerlabs.core.node_telemetry import TelemetryState
-    from custom_components.linkerlabs.core.node_ota import OtaState
-    from custom_components.linkerlabs.core.node_actions import ActionState
 
     mock_node.hass = MagicMock()
     mock_node.hass.states.get.return_value = None
@@ -828,6 +842,7 @@ async def test_node_serializer_and_release_manager():
 def test_sync_hardware_from_telemetry_board_identity_and_canonicalization():
     """Verify NodeIdentitySync.sync_from_telemetry ingests board_name, board_rev, and triggers canonicalization on brand discovery."""
     from unittest.mock import MagicMock, patch
+
     from custom_components.linkerlabs.core.node import OpenHVACNodeController
 
     mock_hass = MagicMock()

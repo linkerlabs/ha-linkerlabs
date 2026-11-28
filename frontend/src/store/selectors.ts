@@ -1,4 +1,5 @@
 import type { FleetNode } from "@/features/fleet";
+import { nodeBusy } from "@/features/devices/busy";
 import { useOpenHVACStore } from "./useOpenHVACStore";
 
 /**
@@ -7,7 +8,7 @@ import { useOpenHVACStore } from "./useOpenHVACStore";
  */
 export function selectUpdatableNodes(nodes: FleetNode[]): FleetNode[] {
   return nodes.filter(
-    (n) => n.update?.available === true && n.is_online !== false && !n.ota_in_progress
+    (n) => n.update?.available === true && n.is_online !== false && !nodeBusy(n)
   );
 }
 

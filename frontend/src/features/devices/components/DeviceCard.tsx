@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { ChevronDown, ChevronRight, Loader2, Terminal, WifiOff } from "@/components/ui/icons";
 import { TelemetrySlot } from "@/components/layout";
 import type { FleetNode, OtaState } from "@/features/fleet";
-import { TRACK_LABEL, brandLine, healthLabel } from "../copy";
+import { brandLine, healthLabel } from "../copy";
+import { runningBuildLabel } from "../buildInfo";
 import { useCatalogBrand, useDeviceMenu } from "../hooks/useDeviceActions";
 import { OtaSteps } from "./OtaSteps";
 import { OverflowMenu } from "./OverflowMenu";
@@ -100,8 +101,8 @@ const CardSummary: React.FC<{ node: FleetNode; onDetails: () => void; expanded: 
           <dt className="text-ha-muted w-20 shrink-0">Firmware</dt>
           <dd className="truncate">
             <TelemetrySlot value={node.installed_version} />
-            {node.track && node.installed_version && (
-              <span className="text-ha-muted"> · {TRACK_LABEL[node.track]}</span>
+            {node.installed_version && runningBuildLabel(node) && (
+              <span className="text-ha-muted"> · {runningBuildLabel(node)}</span>
             )}
           </dd>
         </div>

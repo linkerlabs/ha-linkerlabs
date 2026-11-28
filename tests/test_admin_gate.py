@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import ast
 from pathlib import Path
+
 HANDLERS = Path(__file__).resolve().parents[1] / "custom_components" / "linkerlabs" / "websocket" / "handlers"
 
 

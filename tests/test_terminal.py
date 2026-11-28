@@ -2,6 +2,7 @@
 
 import asyncio
 from unittest.mock import MagicMock
+
 import pytest
 
 from custom_components.linkerlabs.net.terminal import (

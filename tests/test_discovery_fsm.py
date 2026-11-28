@@ -1,12 +1,12 @@
 """Unit tests for the LinkerLabs Discovery Finite State Machine (DiscoveryFSM)."""
 
-from unittest.mock import AsyncMock, MagicMock
-import pytest
+from unittest.mock import MagicMock
 
+import pytest
 from homeassistant.helpers.device_registry import (
     CONNECTION_NETWORK_MAC,
-    EVENT_DEVICE_REGISTRY_UPDATED,
 )
+
 from custom_components.linkerlabs.const import (
     CONF_HOST,
     CONF_MAC,
@@ -16,7 +16,6 @@ from custom_components.linkerlabs.const import (
 from custom_components.linkerlabs.core.discovery_fsm import (
     DiscoveryFSM,
     DiscoveryState,
-    get_discovery_fsm,
 )
 
 

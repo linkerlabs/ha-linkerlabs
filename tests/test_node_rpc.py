@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
 
 from custom_components.linkerlabs.core.node_presence import PresenceSignal
@@ -125,7 +126,7 @@ async def test_probe_failure_isolation_does_not_degrade_presence():
     )
 
     with patch.object(coordinator, "resolve_telemetry_service_name", return_value="openhvac_request_telemetry"), \
-         patch.object(mock_hass.services, "async_call", side_effect=asyncio.TimeoutError("Probe timeout")):
+         patch.object(mock_hass.services, "async_call", side_effect=TimeoutError("Probe timeout")):
 
         # Opportunistic probe (caller_is_probe=True) times out
         res = await coordinator.async_request_telemetry(

@@ -347,29 +347,6 @@ async def test_actions_manager_async_set_verbose_debug_via_native_service():
     )
 
 
-@pytest.mark.asyncio
-async def test_actions_manager_async_reset_hvac_config_via_native_service():
-    """Verify async_reset_hvac_config invokes native ESPHome reset_hvac_config service."""
-    mock_hass = MagicMock()
-    mock_hass.services.async_call = AsyncMock()
-    mock_node = MagicMock()
-    mock_node.mac = "AA:BB:CC:DD:EE:FF"
-
-    mock_rpc = MagicMock()
-    mock_rpc.resolve_esphome_service_name.return_value = "openhvac_reset_hvac_config"
-    mock_node.telemetry.rpc = mock_rpc
-
-    manager = NodeActionsManager(hass=mock_hass, node=mock_node)
-    res = await manager.async_reset_hvac_config()
-    assert res is True
-
-    mock_hass.services.async_call.assert_called_once_with(
-        "esphome",
-        "openhvac_reset_hvac_config",
-        blocking=True,
-    )
-
-
 def test_ota_trial_telemetry_unblocked():
     """Verify routine telemetry is unblocked during OTA trial probation (VERIFYING_SLOT)."""
     from custom_components.linkerlabs.core.node_telemetry import NodeTelemetryManager, TelemetryState

@@ -7,6 +7,7 @@ Strict domain isolation across:
 2. Live: Real-time operational power, bus, and system metrics (1.0s REAL / 5.0s ECO).
 3. OTA: Dual-partition swapping and 30-second probation countdown.
 4. Granular: On-demand deep-dive slices (power, bus, system).
+5. History: the other OTA slot and the last firmware change (fetched per boot, see `node_history.py`).
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ class TelemetrySubpath(StrEnum):
     POWER = "power"
     BUS = "bus"
     SYSTEM = "system"
+    HISTORY = "history"
 
 
 VALID_TELEMETRY_SUBPATHS: Final[frozenset[str]] = frozenset(s.value for s in TelemetrySubpath)
@@ -115,11 +117,12 @@ def get_slice_ttl(subpath: TelemetrySubpath, effective_interval_s: float | None 
     """Authoritative cache TTL per telemetry slice.
 
     - STATIC: Indefinite for the duration of the current boot session.
+    - HISTORY: Indefinite too; it only changes at boot (re-fetched explicitly while the board reports `pending`).
     - LIVE: 70% of active polling cadence (0.5s to 2.0s).
     - OTA: 0.5s (live probation countdown).
     - Granular slices: 2.0s (on-demand UI tab protection).
     """
-    if subpath == TelemetrySubpath.STATIC:
+    if subpath in (TelemetrySubpath.STATIC, TelemetrySubpath.HISTORY):
         return float("inf")
 
     if subpath == TelemetrySubpath.OTA:

@@ -177,6 +177,12 @@ function makeNode(partial: Partial<FleetNode>): FleetNode {
     ac_response: null,
     failures: {},
     recipe: null,
+    previous_firmware: {
+      slot: "ota_1", status: "bootable", brand: "hisense", version: "v0.3.1", commit: "abc1234",
+      sha: null, built: null, official: null, last_change: "brand_switch",
+      changed_from_brand: "hisense", changed_from_version: "v0.3.1", changed_from_commit: "abc1234",
+      changed_from_sha: null, recipe_cleared: false, can_revert: true, revert_changes_brand: true,
+    },
     ...partial,
   };
 }

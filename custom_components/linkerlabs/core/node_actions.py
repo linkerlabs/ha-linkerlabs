@@ -17,7 +17,6 @@ from ..const import (
     REBOOT_INITIAL_SETTLE_SEC,
     REBOOT_MAX_TIMEOUT_SEC,
     REBOOT_POLL_INTERVAL_SEC,
-    SERVICE_SUFFIX_RESET_HVAC_CONFIG,
     SERVICE_SUFFIX_ROLLBACK_BOOT_SLOT,
     SERVICE_SUFFIX_SET_VERBOSE_DEBUG,
 )
@@ -350,20 +349,4 @@ class NodeActionsManager:
         self.node.async_notify_listeners()
         if self.node.hub:
             self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
-        return True
-
-    async def async_reset_hvac_config(self) -> bool:
-        """Reset HVAC configuration to the compiled defaults via the native API service."""
-        rpc = getattr(getattr(self.node, "telemetry", None), "rpc", None)
-        native_service = (
-            rpc.resolve_esphome_service_name(SERVICE_SUFFIX_RESET_HVAC_CONFIG) if rpc else None
-        )
-        if not native_service:
-            return False
-        try:
-            await self.hass.services.async_call(ESPHOME_DOMAIN, native_service, blocking=True)
-        except Exception as err:  # noqa: BLE001 - reported to the caller as a False result
-            _LOGGER.warning("Failed to reset HVAC config via service for %s: %s", self.node.mac, err)
-            return False
-        _LOGGER.info("Reset HVAC config via native service for %s", self.node.mac)
         return True

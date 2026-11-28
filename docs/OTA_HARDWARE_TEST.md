@@ -30,7 +30,7 @@ Expected OTA state sequence on a good flash:
 | 2 | Rollback | Flash the deliberately broken image | `verifying_slot` -> `failed` with "Update rolled back: <reason>. Reverted to safe partition"; health `rolled_back`; rollback alert + Repairs issue; `flash_status` rolled_back, `fail_reason` set; old slot/version restored |
 | 3 | After a rollback, start a new update | Update again | Watch for a stale "rolled back" / failure reason shown during the new flash (known: trial status is not cleared at flash start); it must clear once the new trial starts |
 | 4 | Manual upload | Upload a valid image in the panel | Same states as #1; staged binary removed afterwards; foreign/invalid image rejected with a clear message |
-| 5 | Brand switch | Change AC brand | Log "Cleared HVAC recipe ... before brand switch"; brand persisted; device name canonicalised; AC verdict shown; after a failed switch before reboot the old firmware is restarted |
+| 5 | Brand switch | Change AC brand | Logbook "AC brand changed from X to Y"; "Saved connection recipe ... was reset" entry about 30 s after the reboot (firmware-side, only if a recipe was saved); brand persisted; device name canonicalised; AC verdict shown |
 | 6 | Cancel mid-flash | Cancel during `flashing` | `failed` "Flashing cancelled by user"; board still boots its old image; a new update can start |
 | 7 | Duplicate trigger | Start an update while one runs | Second request ignored (warning in log), first unaffected |
 | 8 | Offline target | Power the board off, try to update | Clear "offline / unreachable" error in the panel; no FAILED state left behind |

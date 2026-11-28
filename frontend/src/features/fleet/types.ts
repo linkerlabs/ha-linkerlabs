@@ -318,8 +318,47 @@ export interface FleetNode {
   ac_response: AcResponse | null;
   /** HVAC connection recipe block (null when the backend has no recipe engine for this node). */
   recipe: NodeRecipe | null;
+  /** Other OTA slot + last firmware change; null until the board reports its `history`. */
+  previous_firmware: PreviousFirmware | null;
   /** Latest failure per process; an entry stays until the process runs again or it is dismissed. */
   failures: Partial<Record<ProcessKind, ProcessFailure>>;
+}
+
+/* ---------------- Firmware history: 1:1 with custom_components/linkerlabs/core/node_history.py ---------------- */
+
+export type PrevSlotStatus = "pending" | "bootable" | "empty" | "invalid" | "condemned";
+
+export type FirmwareChangeKind =
+  | "none"
+  | "rollback"
+  | "revert"
+  | "first_install"
+  | "brand_switch"
+  | "update"
+  | "downgrade"
+  | "rebuild";
+
+/** The other OTA slot plus the last detected change. Every field is what the board reported, else null. */
+export interface PreviousFirmware {
+  slot: string | null;
+  status: PrevSlotStatus | null;
+  brand: string | null;
+  version: string | null;
+  commit: string | null;
+  sha: string | null;
+  /** Unix seconds. */
+  built: number | null;
+  official: boolean | null;
+  last_change: FirmwareChangeKind | null;
+  changed_from_brand: string | null;
+  changed_from_version: string | null;
+  changed_from_commit: string | null;
+  changed_from_sha: string | null;
+  recipe_cleared: boolean | null;
+  /** Only a bootable other slot can be reverted to. */
+  can_revert: boolean;
+  /** Whether reverting switches the AC brand; null when either brand is unknown or the slot is not revertable. */
+  revert_changes_brand: boolean | null;
 }
 
 export interface UnmanagedCandidate {

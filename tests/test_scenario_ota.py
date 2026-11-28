@@ -21,7 +21,6 @@ This test suite is designed with ZERO confirmation bias against the actual proto
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 from pathlib import Path
 from typing import Any
@@ -33,7 +32,11 @@ from homeassistant.helpers.update_coordinator import UpdateFailed
 from custom_components.linkerlabs.core.node import OpenHVACNodeController
 from custom_components.linkerlabs.core.node_actions import ActionState
 from custom_components.linkerlabs.core.node_ota import OtaState
-from custom_components.linkerlabs.net.github.models import ChannelRelease, ChannelsCatalog, BrandChannelData
+from custom_components.linkerlabs.net.github.models import (
+    BrandChannelData,
+    ChannelRelease,
+    ChannelsCatalog,
+)
 from tests.conftest import MockESPHomeOTAServer
 
 
@@ -601,46 +604,23 @@ def _stub_download(ota_node: OpenHVACNodeController, tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_brand_switch_clears_recipe_before_streaming(
-    ota_node: OpenHVACNodeController, tmp_path: Path
-):
-    order: list[str] = []
+async def test_brand_switch_leaves_the_recipe_to_the_firmware(ota_node: OpenHVACNodeController, tmp_path: Path):
+    """HA no longer wipes the recipe: the new firmware erases it itself after its probation."""
     _stub_download(ota_node, tmp_path)
-    ota_node.async_reset_hvac_config = AsyncMock(side_effect=lambda: order.append("reset") or True)
-
-    async def _stream(*_a: Any, **_k: Any) -> bool:
-        order.append("stream")
-        return True
-
-    ota_node.ota._async_stream_and_verify = _stream
-    assert await ota_node.ota.async_flash_target_firmware(brand="hisense", version="1.0.0") is True
-    assert order == ["reset", "stream"]
-
-
-@pytest.mark.asyncio
-async def test_same_brand_update_keeps_recipe(ota_node: OpenHVACNodeController, tmp_path: Path):
-    _stub_download(ota_node, tmp_path)
-    ota_node.async_reset_hvac_config = AsyncMock(return_value=True)
     ota_node.ota._async_stream_and_verify = AsyncMock(return_value=True)
+    ota_node.async_reset_hvac_config = AsyncMock()  # nothing may call it any more
 
-    assert await ota_node.ota.async_flash_target_firmware(brand="mitsubishi", version="1.1.0") is True
+    assert await ota_node.ota.async_flash_target_firmware(brand="hisense", version="1.0.0") is True
     ota_node.async_reset_hvac_config.assert_not_awaited()
+    ota_node.ota._async_stream_and_verify.assert_awaited_once()
 
 
 @pytest.mark.asyncio
-async def test_aborted_brand_switch_restarts_old_firmware(
-    ota_node: OpenHVACNodeController, mock_hass: Any, tmp_path: Path
-):
+async def test_aborted_brand_switch_does_not_restart_the_board(ota_node: OpenHVACNodeController, tmp_path: Path):
     _stub_download(ota_node, tmp_path)
-    ota_node.async_reset_hvac_config = AsyncMock(return_value=True)
     ota_node.async_restart = AsyncMock(return_value=True)
     ota_node.ota._async_stream_and_verify = AsyncMock(side_effect=ConnectionError("socket closed"))
-    scheduled: list[Any] = []
-    mock_hass.async_create_task = MagicMock(side_effect=lambda coro: scheduled.append(coro))
 
     with pytest.raises(UpdateFailed):
         await ota_node.ota.async_flash_target_firmware(brand="hisense", version="1.0.0")
-
-    assert len(scheduled) == 1
-    await scheduled[0]
-    ota_node.async_restart.assert_awaited_once()
+    ota_node.async_restart.assert_not_awaited()

@@ -6,7 +6,7 @@ import { OpenModal } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { AirConditioner, AlertTriangle, Check, CheckCircle2, Info } from "@/components/ui/icons";
 import type { CatalogBrand, CatalogRelease, FleetNode, ReleaseChannel } from "@/features/fleet";
-import { TRACK_LABEL, failureView } from "../copy";
+import { TRACK_LABEL, brandSwitchNotes, failureView } from "../copy";
 import { OtaSteps } from "./OtaSteps";
 
 type Step = "pick" | "confirm" | "installing" | "result";
@@ -38,6 +38,7 @@ export const ChangeAcDialog: React.FC<{ nodeId: string; onClose: () => void }> =
   const catalog = useOpenHVACStore((s) => s.catalog);
   const flashNode = useOpenHVACStore((s) => s.flashNode);
   const setNodeChannel = useOpenHVACStore((s) => s.setNodeChannel);
+  const setActiveModal = useOpenHVACStore((s) => s.setActiveModal);
   const storeError = useOpenHVACStore((s) => s.errors[nodeId]);
 
   const [step, setStep] = React.useState<Step>("pick");
@@ -89,6 +90,8 @@ export const ChangeAcDialog: React.FC<{ nodeId: string; onClose: () => void }> =
     return b ? planFor(b, node) : null;
   };
 
+  const currentBrand = brands.find((b) => b.key === node.brand);
+  const prevFw = node.previous_firmware;
   const failed = node.ota_state === "failed" || (!!storeError && step === "result");
   const acOk = node.ac_response === "ok";
 
@@ -173,6 +176,16 @@ export const ChangeAcDialog: React.FC<{ nodeId: string; onClose: () => void }> =
             <dd>About 2 minutes. Keep the indoor unit powered.</dd>
           </div>
         </dl>
+        {brandSwitchNotes(
+          { key: node.brand, name: currentBrand?.brand_name ?? null },
+          plan.brand,
+          node.recipe?.active?.source === "nvs"
+        ).map((note) => (
+          <p key={note} className="flex gap-2 text-sm text-ha-muted">
+            <Info className="h-4 w-4 shrink-0 mt-0.5 text-info" />
+            {note}
+          </p>
+        ))}
         {plan.needsEarlyAccess && (
           <label className="flex gap-3 items-start rounded-lg border border-ha-border p-3 cursor-pointer">
             <input
@@ -273,7 +286,15 @@ export const ChangeAcDialog: React.FC<{ nodeId: string; onClose: () => void }> =
       footer = (
         <>
           {prevPlan && previous.brand !== plan?.brand.key && (
-            <Button variant="ghost" onClick={() => install(prevPlan)}>
+            // The old firmware is still in the other slot: switching back needs no download.
+            <Button
+              variant="ghost"
+              onClick={() =>
+                prevFw?.can_revert && prevFw.brand === previous.brand
+                  ? setActiveModal("rollback", node)
+                  : install(prevPlan)
+              }
+            >
               Switch back to {prevPlan.brand.brand_name}
             </Button>
           )}

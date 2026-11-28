@@ -43,6 +43,7 @@ from .models import LinkerLabsConfigData, NodeInventoryData
 from .node_actions import ActionState, NodeActionsManager
 from .node_events import NodeEventRouter
 from .node_health import resolve_effective_channel
+from .node_history import PreviousFirmware
 from .node_identity import NodeIdentitySync
 from .node_ota import NodeOtaManager, OtaState
 from .node_presence import NodePresenceManager, PresenceSignal, PresenceState
@@ -411,6 +412,11 @@ class OpenHVACNodeController:
         return self._telemetry.effective
 
     @property
+    def previous_firmware(self) -> PreviousFirmware | None:
+        """The other OTA slot and last firmware change; None until the board reports `history`."""
+        return PreviousFirmware.from_telemetry(self.effective_telemetry)
+
+    @property
     def last_telemetry_snapshot(self) -> dict[str, Any]:
         """Last captured snapshot of telemetry."""
         return self._telemetry.last_telemetry_snapshot
@@ -625,7 +631,9 @@ class OpenHVACNodeController:
                 timeout=PROBE_TIMEOUT_HYDRATION,
                 force=True,
             )
-            # 3. Ingest initial real-time operational metrics snapshot (subpath=live)
+            # 3. Ingest the other slot and the last firmware change (subpath=history)
+            await self._telemetry.async_fetch_history(timeout=PROBE_TIMEOUT_HYDRATION)
+            # 4. Ingest initial real-time operational metrics snapshot (subpath=live)
             await self.async_request_advanced_telemetry(
                 subpath=TelemetrySubpath.LIVE,
                 timeout=PROBE_TIMEOUT_HYDRATION,
@@ -730,10 +738,6 @@ class OpenHVACNodeController:
     async def async_rollback(self) -> bool:
         """Trigger slot rollback via btn_rollback_slot and verify reboot."""
         return await self._actions.async_rollback()
-
-    async def async_reset_hvac_config(self) -> bool:
-        """Reset HVAC configuration to defaults via the native API service."""
-        return await self._actions.async_reset_hvac_config()
 
     async def async_refresh_releases(self, force_refresh: bool = False) -> None:
         """Fetch available releases and brand metadata using channels.json catalog."""

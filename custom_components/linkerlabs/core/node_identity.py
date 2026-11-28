@@ -91,6 +91,7 @@ class NodeIdentitySync:
             if norm_brand != node.brand:
                 node.brand = norm_brand
                 self.persist(brand=norm_brand)
+                self._reconcile_after_brand_change()
                 parent = async_get_parent_device(node.hass, node.mac)
                 if parent:
                     async_canonicalize_openhvac_device_name(node.hass, parent, node.mac, node.entry.entry_id)
@@ -99,6 +100,17 @@ class NodeIdentitySync:
             self._update_device_registry()
 
         self._raise_rollback_alert_if_reported(data)
+
+    def _reconcile_after_brand_change(self) -> None:
+        """The running brand changed (a brand switch, a revert or a manual flash): drop brand-bound state.
+
+        The pending target brand and target version belonged to the old brand; the release catalog is
+        re-resolved for the new one so available versions and update info follow the running firmware.
+        """
+        node = self.node
+        node.target_brand = node.brand
+        node.target_firmware_version = None
+        node.hass.async_create_task(node.async_refresh_releases())
 
     def _update_device_registry(self) -> None:
         node = self.node

@@ -63,7 +63,6 @@ export const createFirmwareSlice: StateCreator<RootStore, [], [], FirmwareSlice>
     const res = await callRpc<{ success: boolean }>(hass, {
       type: "linkerlabs/fleet/rollback_node",
       entry_id: node.entry_id,
-      node_id: node.node_id,
     });
 
     if (res && res.success !== false) {
@@ -99,7 +98,6 @@ export const createFirmwareSlice: StateCreator<RootStore, [], [], FirmwareSlice>
     const res = await callRpc<{ success: boolean }>(hass, {
       type: "linkerlabs/fleet/dismiss_rollback_alert",
       entry_id: node.entry_id,
-      node_id: node.node_id,
     });
 
     if (res && res.success !== false) {
@@ -119,7 +117,6 @@ export const createFirmwareSlice: StateCreator<RootStore, [], [], FirmwareSlice>
     const res = await callRpc<{ success: boolean }>(hass, {
       type: "linkerlabs/fleet/cancel_flash",
       entry_id: node.entry_id,
-      node_id: node.node_id,
     });
 
     if (res && res.success !== false) {

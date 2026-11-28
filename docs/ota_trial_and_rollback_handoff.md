@@ -1,5 +1,7 @@
 # Handoff from the firmware repo: OTA trial awareness, seal and rollback reasons, Wi-Fi gate
 
+> Section 9 was added 2026-11-28 with board-test findings (stale `ota` slice still reproduces, Track, AC verdict, `profile_mismatch`).
+
 From firmware packages WP-OTA-1 and WP-OTA-1b. All additions are optional telemetry keys or new event types (no
 `contract_version` bump). Treat every key as OPTIONAL and never fail when it is missing; older firmware does not send it.
 The authoritative contract is `openhvac-firmware/contract/ha_contract.json` (telemetry slice `ota`, events). Unknown
@@ -137,3 +139,63 @@ from `esp_ota_get_running_partition()`.
   so stale values are never shown.
 - Use a single source for the partition label: event-confirmed `node.active_slot` once an event arrived this boot, else
   fresh telemetry.
+
+## 9. Board test 2026-11-28 (firmware WP-OTA-2/2b, Hisense brand switch, revert)
+Evidence: HA support reports from the board, MAC 88:f1:55:93:63:a8.
+
+### 9.1 Section 8 still reproduces, also after a successful seal
+| Case | Device | Support report (HA) |
+|---|---|---|
+| Hisense OTA (brand switch, Mitsubishi ota_1 -> Hisense ota_0) | committed at uptime 30 s, delivered `flash_stability_sealed` | report at uptime 51 s: `trial_active: true`, `flash_status: "verifying"`, `trial_remaining_s: 25`, yet `seal_reason: "probation_passed"` |
+| Revert (Hisense ota_0 -> Mitsubishi ota_1 via `rollback_boot_slot`) | same | report at uptime 92 s: `trial_active: true`, `flash_status: "verifying"`, `trial_remaining_s: 25` |
+
+`trial_remaining_s: 25` was fetched at about 5 s of uptime and never refreshed. `running_slot` was right both times only
+because the reboot caused a re-fetch. Consequence: the section 2 rule (disable the update entity and revert button while
+`trial_active`) would stay disabled after the trial ended. **The section 8 fix is now a must-have before testers.**
+
+New test-matrix rows (continue section 7):
+| # | Scenario | Expected |
+|---|---|---|
+| 11 | After `flash_stability_sealed` on an OTA | `ota` slice shows `trial_active: false`, `flash_status: "verified"`, no `trial_remaining_s`, within 5 s; update entity and revert button enabled |
+| 12 | Same after a revert (`rollback_boot_slot`) trial | same as 11 |
+
+### 9.2 "Track" is wrong after a revert to a local build
+After reverting to a LOCAL Mitsubishi build (`official_build: false`, commit `f54435f-dirty`) HA showed `Track: Early access`,
+apparently carried over from the official Hisense image (`official_build: true`, early-access channel). Before the brand
+switch the same build showed `Track: Stable`.
+- Where HA computes it: `node_serializer.py:199` sends `track = node.effective_release_channel`; `node.py:257-262` resolves
+  it from the per-device override or the entry option (`resolve_effective_channel`, `node_health.py:168`); the label is
+  rendered at `frontend/src/features/devices/diagnostics/supportReport.ts:52`. So today it is a user setting (what the device
+  FOLLOWS for updates), not a property of the running image. It is probably switched to early access by the Hisense flow and
+  never switched back (HA to confirm).
+- Required: show the track of the RUNNING image, derived from fresh `official_build`, commit, brand and version (see
+  `frontend/src/features/devices/buildInfo.ts:22-29`), and re-derive it on reboot and on `firmware_changed`. A local or
+  unofficial build shows a local/unofficial label, never a channel name. Keep the followed channel as a separate field.
+
+### 9.3 "AC answering after last install" shows "-" after a revert
+After the Hisense OTA it showed `ok`; after the revert to Mitsubishi it showed `-` although `bus_status: synced` and
+`hvac_online: true`. Cause: `ac_response` is set only in the install flow (`core/node_ota.py:509-510`, via
+`_async_await_ac_response`, and in `node_recipe.py:252`), and reset at `node_ota.py:425`. A revert goes through
+`rollback_boot_slot`, never through that flow. Required: run the same AC-verdict check for any `firmware_changed` with kind
+`revert`, `rollback` or `brand_switch`, as for an install.
+
+### 9.4 `profile_mismatch` key meaning (correction to the HA event-request doc)
+Firmware (`openhvac-firmware/components/openhvac_core/openhvac_core.cpp`, about line 369): the event fires ONLY when the
+board reports an UNKNOWN (newer) revision.
+| Key | Meaning |
+|---|---|
+| `expected` | newest board revision this firmware has a profile for |
+| `detected` | the board's own revision |
+
+The board then runs on the newest known profile. It is informational, not an error. Suggested Repairs text:
+"Board revision {detected} is newer than this firmware knows; running with the rev {expected} profile. Update the firmware
+when available." The firmware may rename `expected` to `newest_known` in the next identity/events package (not decided);
+do not hard-code more than needed (accept both). Current HA handler `core/node_events.py:333-342` reads neither key (it only
+passes `profile`/brand as `flashed_profile`), so the placeholders need changing.
+
+### 9.5 Firmware-side findings, information only (no HA action)
+- Hisense bus frames longer than 32 B were split in the diag sniffer (fixed in firmware WP-OTA-2c).
+- The slot-swap console banner showed the ESPHome version instead of the OpenHVAC version (fixed in WP-OTA-2c). If
+  `ota_slot_swap_initiated.target_version` changes meaning, the contract will say so.
+- `Hardware SKU: -` because HA cannot decode numeric `hw_sku: 1`. Already planned: `hw_sku_name` string from firmware
+  (HA Phase C in `docs/CHECKPOINT.md`).

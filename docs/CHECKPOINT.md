@@ -101,7 +101,31 @@ OTA trial, rollback reasons, Wi-Fi gate: `docs/ota_trial_and_rollback_handoff.md
    `identity_source` decode until `identity_source_name` exists. `identity_source` 2 already reads "Factory data".
 5. (done: item 9, ruff, mypy; see above)
 
-**Phase B: when `contract/ha_contract.json` contains `history` and `firmware_changed`**
+**Phase B: firmware history (contract landed 2026-11-28; items 1, 2 and the panel read-only row are DONE)**
+Done: `TelemetrySubpath.HISTORY`; `core/node_history.py` (`PreviousFirmware`, `PrevSlotStatus`, `FirmwareChangeKind`, pure view of the
+slice); `node.previous_firmware` + serialized `previous_firmware` (1:1 with `PreviousFirmware` in `features/fleet/types.ts`);
+`async_fetch_static_baseline` renamed `async_fetch_boot_baseline` (static + history; history re-polled while `prev_status == pending`);
+`firmware_changed` re-fetches the boot baseline, `recipe_cleared` re-reads bus + history; a brand change in identity sync resets
+`target_brand` / `target_firmware_version` and refreshes releases; Diagnostics rows "Previous firmware" / "Last firmware change"
+(`features/devices/previousFirmware.ts`, tested). Tests: `tests/test_node_history.py`, `src/__tests__/previousFirmware.test.ts`.
+Logbook (item 3) DONE: `logbook.py` + `core/firmware_log.py` (pure wording per kind, parts the board did not report are left out);
+the router fires `linkerlabs_firmware_changed` / `linkerlabs_recipe_cleared` (device-attached) after the boot baseline, and omits the
+current brand/version/commit when that reply was cached (never describes the replaced firmware). Wording is English only (logbook
+messages are not translatable through strings.json).
+Revert UI (item 4) DONE in place: the existing "Go back to the previous firmware" row in Overview -> Advanced (`FirmwareAdvanced`) now shows the
+target (`revertHint`), is disabled unless `previous_firmware.can_revert`, and `RollbackDialog` names the target and warns when the AC brand
+changes. Presenters live in `features/fleet/previousFirmware.ts` (shared contract, avoids a devices <-> node-actions cycle).
+Pre-switch recipe wipe REMOVED (`node_ota`: wipe, aborted-switch restart, `async_reset_hvac_config` on node and actions manager, their tests):
+the firmware erases the other brand's recipe itself after probation (`recipe_cleared` -> logbook). Change-AC-brand dialog (`ChangeAcDialog`,
+`brandSwitchNotes` in `copy.ts`): on a brand change the confirm step explains the protocol change, the saved-recipe reset (only if the
+active recipe source is `nvs`) and that the old firmware stays on the adapter; "Switch back to X" after a silent AC uses the instant
+rollback (no download) when `previous_firmware` is revertable to that brand, else reinstalls.
+WS contract guard: `tests/test_frontend_contract.py` statically compares every panel call (`type: "linkerlabs/..."`) with the backend
+`@websocket_command` schemas (unknown command, key outside the schema, missing required key). It caught the real bug where `rollback_node`,
+`dismiss_rollback_alert` and `cancel_flash` sent a `node_id` their schemas reject.
+Remaining for Phase B: per-kind panel hints are optional; real-board acceptance (section 3 of the firmware handoff).
+Original list:
+
 1. `TelemetrySubpath.HISTORY`; a `PreviousFirmware` state on the node (`prev_slot`, `prev_status`, `prev_brand`,
    `prev_version`, `prev_commit`, `prev_built`, `prev_official`, `last_change`, `changed_from_*`, `recipe_cleared`);
    every key optional, hide UI when absent.

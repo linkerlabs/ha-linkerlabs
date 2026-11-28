@@ -24,6 +24,7 @@ from ..const import (
     TELEMETRY_RPC_TIMEOUT_SEC,
 )
 from .helpers import clean_mac
+from .node_history import PrevSlotStatus
 from .node_presence import PresenceSignal
 from .node_rpc import NodeRpcCoordinator
 from .telemetry_pipeline import (
@@ -37,6 +38,10 @@ if TYPE_CHECKING:
     from .node import OpenHVACNodeController
 
 _LOGGER = logging.getLogger(__name__)
+
+# The board inspects the other OTA slot about 30 s after Wi-Fi; until then `prev_status` is "pending".
+HISTORY_INSPECTION_INTERVAL_SEC = 15.0
+HISTORY_INSPECTION_ATTEMPTS = 6
 
 
 class TelemetryState(StrEnum):
@@ -78,6 +83,7 @@ class NodeTelemetryManager:
         self.rpc = NodeRpcCoordinator(hass=hass, mac=mac, node=node, presence=self.presence)
         self._polling_task: asyncio.Task[None] | None = None
         self._wake_event = asyncio.Event()
+        self._history_retry_task: asyncio.Task[None] | None = None
 
     @property
     def _rpc_lock(self) -> asyncio.Lock:
@@ -125,7 +131,7 @@ class NodeTelemetryManager:
             )
             self.rpc.invalidate_slice()
             if hasattr(self.hass, "async_create_task"):
-                self.hass.async_create_task(self.async_fetch_static_baseline())
+                self.hass.async_create_task(self.async_fetch_boot_baseline())
 
         self.advanced_telemetry.update(cleaned)
         for key in cleaned:
@@ -150,15 +156,51 @@ class NodeTelemetryManager:
         """Resolve the exact esphome service name for this device delegating to flight coordinator."""
         return self.rpc.resolve_telemetry_service_name(esphome_services)
 
-    async def async_fetch_static_baseline(
+    async def async_fetch_boot_baseline(
         self, timeout: float = PROBE_TIMEOUT_HYDRATION
     ) -> dict[str, Any]:
-        """Fetch static silicon identity, library, and calibration baseline once per boot session."""
-        return await self.async_request_advanced_telemetry(
+        """Fetch what only changes at boot: static identity/build/calibration, then the firmware history."""
+        static = await self.async_request_advanced_telemetry(
             subpath=TelemetrySubpath.STATIC,
             timeout=timeout,
             force=True,
         )
+        await self.async_fetch_history(timeout=timeout)
+        return static
+
+    async def async_fetch_history(self, timeout: float = PROBE_TIMEOUT_HYDRATION) -> dict[str, Any]:
+        """Fetch the firmware history slice; while the board still reports `pending`, look again later."""
+        history = await self.async_request_advanced_telemetry(
+            subpath=TelemetrySubpath.HISTORY,
+            timeout=timeout,
+            force=True,
+        )
+        if (
+            self.advanced_telemetry.get("prev_status") == PrevSlotStatus.PENDING
+            and (self._history_retry_task is None or self._history_retry_task.done())
+            and hasattr(self.hass, "async_create_task")
+        ):
+            self._history_retry_task = self.hass.async_create_task(self._async_await_inspection(timeout))
+        return history
+
+    async def _async_await_inspection(self, timeout: float) -> None:
+        """The board inspects the other slot about 30 s after Wi-Fi: poll until it has a verdict."""
+        try:
+            for _ in range(HISTORY_INSPECTION_ATTEMPTS):
+                await asyncio.sleep(HISTORY_INSPECTION_INTERVAL_SEC)
+                await self.async_request_advanced_telemetry(
+                    subpath=TelemetrySubpath.HISTORY,
+                    timeout=timeout,
+                    force=True,
+                )
+                if self.advanced_telemetry.get("prev_status") != PrevSlotStatus.PENDING:
+                    if self.node:
+                        self.node.async_notify_listeners()
+                    return
+        except asyncio.CancelledError:
+            raise
+        except Exception as err:  # noqa: BLE001 - history is informational
+            _LOGGER.debug("History inspection wait ended for %s: %s", self.mac, err)
 
     async def async_request_advanced_telemetry(
         self,
@@ -292,6 +334,9 @@ class NodeTelemetryManager:
         if self._polling_task and not self._polling_task.done():
             self._polling_task.cancel()
         self._polling_task = None
+        if self._history_retry_task and not self._history_retry_task.done():
+            self._history_retry_task.cancel()
+        self._history_retry_task = None
         self._transition_to(TelemetryState.OFF)
 
     async def _async_polling_loop(self) -> None:

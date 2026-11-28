@@ -332,7 +332,7 @@ class NodeOtaManager:
         return brand_to_flash, normalize_version(raw_version)
 
     async def _async_download_and_flash(self, brand: str, version: str) -> bool:
-        """Download (SHA-256 gated), clear the old brand's recipe if switching, then flash."""
+        """Download (SHA-256 gated), then flash."""
         self.dispatch_progress(OtaState.DOWNLOADING, 0.0, f"Downloading {brand} {version}...")
 
         binary_path, _ = await self.github_manager.async_download_binary(version, brand, self.node.board_rev)
@@ -348,49 +348,9 @@ class NodeOtaManager:
                 FailureCode.DOWNLOAD_FAILED,
             )
 
-        # Brand switch: the HVAC recipe in NVS belongs to the old brand's UART (baud/parity/inversion)
-        # and survives OTA. Wipe it so the new firmware boots on its own compiled UART profile.
-        recipe_cleared = False
-        if brand != normalize_brand(self.node.brand or ""):
-            recipe_cleared = await self._async_clear_recipe_for_brand_switch()
-
-        try:
-            return await self._async_stream_and_verify(binary_path, brand=brand, version=version)
-        except Exception:
-            if recipe_cleared and self._state not in (
-                OtaState.REBOOTING,
-                OtaState.VERIFYING_SLOT,
-                OtaState.AWAITING_AC,
-            ):
-                # The reset applied firmware defaults (9600 8N1) live on the old image. Reboot so the
-                # old firmware comes back on its compiled UART profile. Background task: the restart
-                # FSM waits for reconnect; don't hold the OTA lock.
-                self.hass.async_create_task(self._async_restart_after_aborted_switch())
-            raise
-
-    async def _async_clear_recipe_for_brand_switch(self) -> bool:
-        """Erase the stored HVAC recipe before installing another brand's firmware."""
-        reset = getattr(self.node, "async_reset_hvac_config", None)
-        if reset is None:
-            return False
-        try:
-            cleared = bool(await reset())
-        except Exception as err:  # noqa: BLE001 - never block the update on this
-            _LOGGER.warning("Could not clear HVAC recipe on %s before brand switch: %s", self.node.host, err)
-            return False
-        if cleared:
-            _LOGGER.info("Cleared HVAC recipe on %s before brand switch", self.node.host)
-        return cleared
-
-    async def _async_restart_after_aborted_switch(self) -> None:
-        """Best-effort reboot after a brand switch failed before the board rebooted."""
-        restart = getattr(self.node, "async_restart", None)
-        if restart is None:
-            return
-        try:
-            await restart()
-        except Exception as err:  # noqa: BLE001
-            _LOGGER.warning("Could not restart %s after aborted brand switch: %s", self.node.host, err)
+        # A brand switch needs no recipe handling here: once the new image has passed its probation the
+        # firmware erases a recipe saved for another brand itself (`recipe_cleared` event).
+        return await self._async_stream_and_verify(binary_path, brand=brand, version=version)
 
     # ------------------------------------------------------------------ the flash sequence
 
@@ -526,7 +486,7 @@ class NodeOtaManager:
         await node.async_clear_rollback_alert()
         node.telemetry.rpc.invalidate_slice()
         node.telemetry.trigger_wake()
-        self.hass.async_create_task(node.telemetry.async_fetch_static_baseline())
+        self.hass.async_create_task(node.telemetry.async_fetch_boot_baseline())
         _LOGGER.info(
             "OTA update confirmed booting on %s in trial mode (%s on %s). Entering probation qualification...",
             node.mac,

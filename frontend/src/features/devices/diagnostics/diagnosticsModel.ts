@@ -20,6 +20,7 @@ import {
 import { decodeHwSku, decodeIdentitySource } from "./decoders";
 import { activeRecipeLabel, lineInversion, uartFormat } from "../copy";
 import { buildInfo } from "../buildInfo";
+import { changeKindLabel, previousFirmwareLabel, slotStatusLabel } from "@/features/fleet";
 
 export type DiagTone = "warn" | "fault";
 
@@ -146,6 +147,7 @@ export function buildDiagnostics(node: FleetNode, hass?: HomeAssistant | null): 
       ? "Unknown hardware revision"
       : identity?.replace(/_/g, " ") ?? null;
   const build = buildInfo(node);
+  const prevFw = node.previous_firmware;
   const boardRev = str(node.board_rev) ?? (str(t.board_rev) ? `Rev ${str(t.board_rev)}` : null);
 
   return [
@@ -239,6 +241,8 @@ export function buildDiagnostics(node: FleetNode, hass?: HomeAssistant | null): 
       fields: [
         { key: "version", label: "Version", value: join(str(node.installed_version), node.track === "prerelease" ? "Early access" : node.track === "stable" ? "Stable" : null) },
         { key: "slot", label: "Running partition", value: str(t.running_slot) ?? str(node.active_slot), code: true },
+        { key: "prev_fw", label: "Previous firmware", value: join(previousFirmwareLabel(prevFw), slotStatusLabel(prevFw?.status)), advanced: true },
+        { key: "last_change", label: "Last firmware change", value: changeKindLabel(prevFw?.last_change), advanced: true },
         { key: "commit", label: "Commit", value: formatCommitSha(t.commit) ?? null, code: true, advanced: true },
         { key: "branch", label: "Branch", value: str(t.branch), code: true, advanced: true },
         { key: "built", label: "Built", value: formatBuildTime(t.build_time, hass), advanced: true },

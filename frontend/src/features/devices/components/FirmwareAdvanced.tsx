@@ -4,7 +4,7 @@ import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { Button } from "@/components/ui/button";
 import { ChevronDown, FileUp, Undo } from "@/components/ui/icons";
 import { ManualInstallPanel } from "@/features/firmware/manual";
-import type { FleetNode } from "@/features/fleet";
+import { revertHint, type FleetNode } from "@/features/fleet";
 
 const AdvancedRow: React.FC<{
   title: string;
@@ -66,13 +66,13 @@ export const FirmwareAdvanced: React.FC<{ node: FleetNode; disabled: boolean }> 
             />
           )}
           <AdvancedRow
-            title="Go back to the previous version"
-            hint="Switch to the firmware the adapter ran before the last install."
+            title="Go back to the previous firmware"
+            hint={revertHint(node.previous_firmware)}
             action={
               <Button
                 variant="outline"
                 size="sm"
-                disabled={disabled}
+                disabled={disabled || !node.previous_firmware?.can_revert}
                 onClick={() => setActiveModal("rollback", node)}
                 className="gap-2 text-fault"
               >

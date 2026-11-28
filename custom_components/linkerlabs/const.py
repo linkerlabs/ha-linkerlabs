@@ -17,6 +17,10 @@ except ImportError:
 
 DOMAIN: Final = "linkerlabs"
 DOMAIN_DISCOVERY_FSM: Final = "linkerlabs_discovery_fsm"
+
+# Bus events fired for the logbook (see logbook.py / core/firmware_log.py)
+EVENT_FIRMWARE_CHANGED: Final = "linkerlabs_firmware_changed"
+EVENT_RECIPE_CLEARED: Final = "linkerlabs_recipe_cleared"
 MANUFACTURER: Final = "LinkerLabs"
 
 # Default Network Ports

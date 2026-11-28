@@ -215,3 +215,24 @@ export function failureView(f: ProcessFailure): { title: string; hint: string } 
   const note = failureProgressNote(f);
   return { title: PROCESS_FAILURE_TITLE[f.process], hint: note ? `${note} ${hint}` : hint };
 }
+
+/**
+ * What the user should know before installing another AC brand's firmware on an adapter that already
+ * has one. Empty for first-time setup or when the brand does not change.
+ * The firmware itself erases a saved connection recipe once the new image has passed its trial.
+ */
+export function brandSwitchNotes(
+  from: { key: string | null; name: string | null },
+  to: CatalogBrand,
+  hasSavedRecipe: boolean
+): string[] {
+  if (!from.key || from.key === to.key) return [];
+  const old = from.name ?? from.key;
+  const notes = [`The adapter switches from ${old} to ${to.brand_name} and talks to your AC in a different way.`];
+  if (hasSavedRecipe) {
+    notes.push(`The connection settings you saved for ${old} are reset once the new firmware has started successfully.`);
+  }
+  // A successful install leaves the firmware it replaced in the adapter's other slot.
+  notes.push(`The ${old} firmware stays on the adapter, so you can go back afterwards.`);
+  return notes;
+}

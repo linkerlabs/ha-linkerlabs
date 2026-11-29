@@ -4,7 +4,10 @@ Deploy custom_components/linkerlabs to the remote Ubuntu Home Assistant server.
 Includes automated Vite frontend compilation and fast container restart.
 
 Usage:
-    python scripts/deploy.py [--server USER@HOST] [--skip-build] [--no-logs]
+    python scripts/deploy.py [--server USER@HOST] [--skip-build] [--no-logs] [--test-bypass]
+
+    --test-bypass builds AND verifies a bundle with the panel guards off (hardware tests);
+    without it the bundle is verified to be the normal one.
 """
 
 from __future__ import annotations
@@ -70,17 +73,42 @@ def run_ssh(
     )
 
 
-def build_frontend() -> bool:
+BUNDLE = REPO_ROOT / "custom_components" / "linkerlabs" / "dist" / "openhvac-panel.js"
+# Keep in sync with frontend/src/features/devices/testBypass.ts (TEST_BYPASS_MARKER).
+BYPASS_MARKER = "OPENHVAC_TEST_BYPASS_ACTIVE"
+
+
+def check_bundle_mode(test_bypass: bool) -> bool:
+    """The bundle that is about to be shipped must match the requested mode, never a leftover from another build."""
+    if not BUNDLE.is_file():
+        print(f"[ERROR] Bundle not found: {BUNDLE}", file=sys.stderr)
+        return False
+    has_bypass = BYPASS_MARKER in BUNDLE.read_text(encoding="utf-8", errors="ignore")
+    if test_bypass and not has_bypass:
+        print("[ERROR] --test-bypass given but the bundle has no bypass (stale build?). Aborting.", file=sys.stderr)
+        return False
+    if not test_bypass and has_bypass:
+        print("[ERROR] The bundle contains the TEST BYPASS but --test-bypass was not given. Rebuild without --skip-build.", file=sys.stderr)
+        return False
+    mode = "TEST BYPASS (panel guards OFF)" if test_bypass else "normal (guards on)"
+    print(f"[Build] Bundle verified: {mode}")
+    return True
+
+
+def build_frontend(test_bypass: bool = False) -> bool:
     """Compile the Preact frontend card bundle using Vite."""
     frontend_dir = REPO_ROOT / "frontend"
     if not frontend_dir.exists():
         print("[WARN] frontend/ directory not found, skipping frontend build.")
         return True
 
-    print("\n[Build] Compiling Preact frontend card bundle with Vite...")
+    print(f"\n[Build] Compiling Preact frontend card bundle with Vite{' (TEST BYPASS)' if test_bypass else ''}...")
     npm_cmd = "npm.cmd" if sys.platform == "win32" else "npm"
+    env = dict(os.environ)
+    # Always explicit: a stray OPENHVAC_TEST_BYPASS in the shell must not leak into a normal deploy.
+    env["OPENHVAC_TEST_BYPASS"] = "1" if test_bypass else "0"
     try:
-        res = subprocess.run([npm_cmd, "run", "build"], cwd=frontend_dir, check=False)
+        res = subprocess.run([npm_cmd, "run", "build"], cwd=frontend_dir, env=env, check=False)
         if res.returncode != 0:
             print("[ERROR] Frontend build failed!", file=sys.stderr)
             return False
@@ -141,6 +169,12 @@ def main() -> int:
         help="Skip compiling the Preact frontend card before deploying",
     )
     parser.add_argument(
+        "--test-bypass",
+        action="store_true",
+        help="Hardware test build: the panel's own guards on install-from-file and revert are OFF "
+        "(the board still refuses on its own). Never use for a release.",
+    )
+    parser.add_argument(
         "--skip-tests",
         action="store_true",
         help="Skip running pre-flight tests before deploying",
@@ -171,8 +205,10 @@ def main() -> int:
 
     # 1. Compile frontend card
     if not args.skip_build:
-        if not build_frontend():
+        if not build_frontend(test_bypass=args.test_bypass):
             return 1
+    if not check_bundle_mode(args.test_bypass):
+        return 1
 
     # 2. Run pre-flight scenario tests
     if not args.skip_tests:

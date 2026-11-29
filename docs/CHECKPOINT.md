@@ -260,3 +260,5 @@ current work on hardware, and keep the layout move as ONE mechanical commit (no 
 - Known loose ends: `node_serializer` writes `node.last_seen` while serializing (side effect); `hub.py` (580 lines) is the
   largest file left; about 20 `any` remain at HA/Radix/RPC boundaries; `features/fleet` is
   really the shared contract (rename considered, skipped).
+
+- **Hardware-test bypass (2026-11-28)**: `OPENHVAC_TEST_BYPASS=1 npm run build` lifts the panel guards (trial hold in `nodeBusy`, `can_revert` on "Go back") via `features/devices/testBypass.ts`; default builds compile it to `false`. Rebuild WITHOUT the flag before committing `dist/`. The board still refuses on its own.

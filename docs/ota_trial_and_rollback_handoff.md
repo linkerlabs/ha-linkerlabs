@@ -220,6 +220,10 @@ Do not special-case these two keys (more can become conditional); `TRIAL_OTA_KEY
 (`static`, `live`, `ota`, `history`, `power`, `bus`, `system`). Acceptance: after a seal `trial_remaining_s` is absent within
 one refresh; after a reboot with `last_change: none` no `changed_from_*` is shown; the support report matches the raw slice.
 
+> **INTERIM.** Sections 10.2 and the countdown polling are stopgaps. The target is push-first (no polling on the normal OTA
+> path): see `identity_and_events_handoff.md`, addendum 2026-11-28 evening, and firmware spec `identity_and_events_wp_id1.md`
+> section 12. Do the cheap re-poll below, but do not build more polling machinery.
+
 ### 10.2 "Previous firmware" shows `Checking…` for about 40 s
 Observed: boot at 19:20:27, `history` re-polled with `keys=4` (pending) at 19:20:41, 19:20:53, first complete slice
 (`keys=10`) at 19:21:08. Cause 1 is firmware (the other-slot inspection ran 30 s after Wi-Fi): changed in the firmware build that
@@ -255,6 +259,23 @@ and "Ready to revert" may show for an image that cannot boot. The firmware prote
 refusal when it arrives: `slot_swap_refused` with `trial_active` or `inactive_slot_invalid`, and a swap that did not start must not
 leave HA waiting for a reboot. Confirm `firmwareReasons.ts` and `node_firmware_events.py` cover both reasons with text.
 
+### 10.5b MUST: a revert that fails after `ota_slot_swap_initiated` leaves HA stuck (board test E1, 19:39 to 19:40)
+Scenario: the other slot was half written by an interrupted OTA; the user pressed "revert". Board console: swap banner, then
+`Checksum failed`, `esp_ota_set_boot_partition failed (full image verification): ESP_ERR_OTA_VALIDATE_FAILED`, a 323 ms loop stall,
+and the board STAYED ON ITS SLOT, online, with `live` telemetry continuing. That is the correct safe behaviour. HA activity:
+`19:39:28 ota_slot_swap_initiated`, nothing else from the board, then `19:40:14 failure process=action code=board_unreachable
+stage=rebooting`. Two HA problems:
+1. HA kept polling for a reboot that never came and ended with `board_unreachable`, although the board never went offline.
+   Required: while waiting for a reboot after `ota_slot_swap_initiated`, (a) treat `slot_swap_refused` (any reason) as the end
+   of the attempt and show its reason, and (b) if the board never goes offline and `live` telemetry keeps arriving, give up after
+   about 15 s with "the adapter did not switch" (not `board_unreachable`). Never leave the poll running on an online board.
+2. Texts: add `image_verify_failed` ("The previous firmware on the adapter is damaged (an earlier update was interrupted) and
+   cannot be started.") next to `trial_active` and `inactive_slot_invalid` in `firmwareReasons.ts` / `node_firmware_events.py`.
+Firmware change that goes with this (in the build after this handoff): a failed full verify now sends
+`slot_swap_refused {reason: "image_verify_failed"}` right after the initiated event, and the other slot is then reported
+`prev_status: "invalid"` (so `can_revert` turns false and the row reads "Not a valid image"). Re-fetch `history` after a
+`slot_swap_refused` so the row updates. Tests: matrix rows 19 and 20 below.
+
 ### 10.6 Firmware-side facts for your tests (information only)
 - A revert or OTA between IDENTICAL images reports `last_change: none` and no `firmware_changed` (stored SHA equals running SHA).
   Test `kind=revert` / `rollback` / `brand_switch` with two DIFFERENT builds. `ota_slot_swap_initiated` and `ota_trial_started`
@@ -275,4 +296,28 @@ leave HA waiting for a reboot. Confirm `firmwareReasons.ts` and `node_firmware_e
 | 16 | Connected node | no "Networks seen / Your network visible" rows |
 | 17 | One reboot | exactly one offline and one online presence entry |
 | 18 | OTA power cut mid transfer, device returns | state back to `idle`, update available, no trial shown |
-| 19 | Revert to a half-written other slot | refusal text shown, no waiting spinner |
+| 19 | Revert to a half-written other slot | within a few seconds: refusal text for `image_verify_failed`, no waiting spinner, no `board_unreachable` |
+| 20 | Same, afterwards | `prev_status: invalid`, "Not a valid image", revert disabled, no retry loop |
+
+## 11. Findings the OTA bench is expected to surface (moved from the old bench plan, 2026-11-28)
+Only items not already in sections 8 to 10. The bench cases and what HA must show per case live in firmware
+`docs/indepth/ota_bench_cases.md`; the bench itself needs no HA change (`ota_bench_ha_integration_plan.md`).
+
+### 11.1 Activity trail completeness (case B8 depends on it)
+`integration_started` (once per HA start) and `board_subscribed` (each time the integration subscribes to a board's actions)
+are not recorded today (no such events in `custom_components`), so an HA restart is invisible in the trail. Add both, with typed
+scalar fields only. The trail should also carry, once each: every handled `openhvac_event` with its key scalars (`slot`, `reason`,
+`kind`, `version`), every action sent to the board with its outcome, and each `health` change. Check against the code which of
+these already exist before adding. Acceptance: a bench run with an HA restart shows the restart in the trail, in order with the events.
+
+### 11.2 HA restart inside a trial (B8) and out-of-order latched events
+After a restart HA must take the board's state from telemetry and subscribe promptly: `trial_active` is not `false` just because the
+process restarted, and a stale `verifying` does not survive after the board sealed. Latched events (`ota_trial_started`,
+`firmware_changed`, `flash_stability_sealed`, `ota_rollback`) can arrive seconds after the subscription (the board retries every
+500 ms, see 10.6) in any order; a late `ota_trial_started` after the `flash_stability_sealed` of the same boot must not re-open the
+trial. Acceptance: tests with the mock event bus for "restart during trial, board seals meanwhile" and "events arrive sealed-first".
+
+### 11.3 Log readability
+A debug-level log of one OTA should read in under about 100 lines. `custom_components.linkerlabs.activity` (one line per record:
+`<label> <source> <event> k=v ...`) exists for that reason; check that `custom_components.linkerlabs: debug` does not dump full
+telemetry JSON per poll. Document the loggers and the line format next to the activity code.

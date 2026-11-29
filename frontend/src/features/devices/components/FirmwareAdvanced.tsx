@@ -6,6 +6,7 @@ import { ChevronDown, FileUp, Undo } from "@/components/ui/icons";
 import { ManualInstallPanel } from "@/features/firmware/manual";
 import { revertHint, type FleetNode } from "@/features/fleet";
 import { TRIAL_HINT } from "../busy";
+import { TEST_BYPASS_GUARDS, bypassStatus } from "../testBypass";
 
 const AdvancedRow: React.FC<{
   title: string;
@@ -68,12 +69,18 @@ export const FirmwareAdvanced: React.FC<{ node: FleetNode; disabled: boolean }> 
           )}
           <AdvancedRow
             title="Go back to the previous firmware"
-            hint={node.trial_active ? TRIAL_HINT : revertHint(node.previous_firmware)}
+            hint={
+              TEST_BYPASS_GUARDS
+                ? bypassStatus(!disabled)
+                : node.trial_active
+                  ? TRIAL_HINT
+                  : revertHint(node.previous_firmware)
+            }
             action={
               <Button
                 variant="outline"
                 size="sm"
-                disabled={disabled || !node.previous_firmware?.can_revert}
+                disabled={disabled || (!TEST_BYPASS_GUARDS && !node.previous_firmware?.can_revert)}
                 onClick={() => setActiveModal("rollback", node)}
                 className="gap-2 text-fault"
               >

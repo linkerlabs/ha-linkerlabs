@@ -42,7 +42,7 @@ Expected OTA state sequence on a good flash:
 | 12 | Safe recovery (if you can trigger it) | Force repeated crashes | Health `safe_recovery` with unstable boots/reset reason; cleared event restores `ok`; nothing stuck after an HA restart |
 | 14 | Trial gating | During the 30 s trial open the detail view | "Go back", "Change AC brand", "Restart", "Install from a file" are disabled with "The firmware is still being verified"; health `verifying`; `Trial run` counts down (Diagnostics, Show all); within about 5 s of the seal everything is enabled again and `flash_status` reads verified with no leftover countdown (also after a revert) |
 | 15 | Stale slice after reboot | OTA, then read the support report at 40-60 s uptime | `Running partition` is the new slot; no `trial_active: true` after the seal; `Verified by` filled |
-| 16 | Revert during a trial | Press revert from the console / bypass the UI | `slot_swap_refused`: logbook "Revert refused: ..."; the panel shows the "still being verified" failure, not a timeout |
+| 16 | Revert during a trial (A3, see 2b) | Call `rollback_boot_slot` from Developer tools -> Actions, bypassing the UI | `slot_swap_refused`: logbook "Revert refused: ..."; the panel shows the "still being verified" failure, not a timeout |
 | 17 | Revert, then AC verdict | Revert Hisense -> Mitsubishi | Logbook "Reverted from ..."; `AC answering` shows a fresh verdict (not "—" and not the previous install's); version line says Local build / Community for a dev image, never a channel |
 | 18 | Rollback re-delivery | Roll back, dismiss the alert, reboot HA | One logbook entry and no resurrected alert (same `rollback_count`) |
 | 20 | Add from a clean HA | Fresh `.storage`, boards on, no integration set up | One "LinkerLabs Companion" card appears (not one per board); after adding it the sidebar item exists with no device; the boards show as "New OpenHVAC adapter found" |
@@ -51,6 +51,39 @@ Expected OTA state sequence on a good flash:
 | 23 | Waiting notice | With a board announced but not added, open Settings | Repairs shows "OpenHVAC adapters ready to add" (count) with a link into the panel; it disappears within about 30 s of adding the last one |
 | 19 | Wi-Fi verdicts | Update with the router off / wrong password (if you can) | Logbook text per seal reason (`router_absent`, `credentials_changed`); `Wi-Fi check` row in Diagnostics |
 | 13 | Terminal | Card terminal button | Opens the detail view on the Terminal tab (dialog layout and single-column inline); long frames scroll sideways on a phone; closing the tab disconnects the stream |
+
+## 2b. Firmware tests with HA out of the loop (A3, A5)
+These test the board's own refusals, so HA must not interfere. HA's UI cannot do them: while the first install is in
+`verifying_slot`, `NodeOtaManager._busy()` (`ota_in_progress` also covers `verifying_slot`) and `_flash_lock` (held through
+the trial wait and the AC check) silently drop a second install; only a warning reaches the HA log, nothing reaches the
+activity trail. So talk to the board directly.
+
+**Get a trial first.** Flash any image (panel or `push_ota.py`). On the board's serial log, `Dispatched pending OTA trial
+started event` starts the 30 s window; `VERDICT ... COMMITTED` ends it.
+
+**A3: revert during a trial (matrix 16).** Developer tools -> Actions, YAML mode, no data:
+```yaml
+action: esphome.<device name>_rollback_boot_slot
+```
+Perform it inside the window. Expect no reboot and `slot_swap_refused {reason: "trial_active"}`; HA shows the refusal text
+("the running firmware is still being verified"), no waiting spinner, no `board_unreachable`.
+
+**A5: OTA during a trial.** Push a second image the moment the trial starts (about 5-8 s transfer):
+```
+python scripts/push_ota.py <board ip> <path>\openhvac-<brand>-...ota.bin [--port 3232] [--password PW]
+```
+`push_ota.py` uses the integration's own `OpenHVACOTAClient` without importing Home Assistant (no HA install needed), prints
+progress every 10 %, and exits non-zero with the typed failure code and stage. Expect `flash_stability_sealed reason=ota_started`,
+then a normal OTA, reboot, new trial and seal at 30 s. HA's activity trail shows only the board's events (no `ota flashing`
+states): HA did not drive the install.
+
+Use a DIFFERENT build for the second image (for example another brand). Identical images report `last_change: none` and no
+`firmware_changed`, so nothing can be told apart.
+
+**Panel guards for UI-driven tests.** `python scripts/deploy.py --test-bypass` builds, verifies and deploys a bundle with the
+panel's own guards off (trial hold, "other slot not bootable", busy states); only being offline disables the controls, and
+the Go back row reads "Test build: panel guards are off". It does NOT lift the backend `_busy()` / `_flash_lock`, so it cannot
+start a second install during a trial. A plain `deploy.py` verifies the normal bundle. Never ship a bypass bundle.
 
 ## 3. Pass criteria
 - No Traceback in the HA log for the whole run; no entity stays `unavailable` while the board is online.

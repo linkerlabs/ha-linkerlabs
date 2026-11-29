@@ -114,3 +114,30 @@ the firmware logs "Home Assistant event ... dropped" when it happens.
 - Trip and clear a power fault: one Repairs issue appears and clears.
 - Jig-signed board shows "Authentic LinkerLabs hardware"; the same block on another board shows "Not verified".
 - Firmware with `contract_version` 1: HA shows "-" and hides the new elements without errors.
+
+## Addendum 2026-11-28 evening: push-first OTA state (firmware spec section 12)
+Owner decision: HA must not poll on the normal OTA path. The firmware will carry the facts in `device_boot` and in events; HA
+replaces its state from them and never merges a slice over stale values. Details and exact keys: firmware spec
+`identity_and_events_wp_id1.md` section 12. What changes for HA when it lands (until then keep the interim polling of
+`ota_trial_and_rollback_handoff.md` section 10, marked INTERIM there):
+1. **`device_boot` also carries the other slot** (`prev_slot`, `prev_status`, `[prev_brand]`, `[prev_version]`, `[prev_commit]`,
+   `[prev_sha]`, `[prev_built]`, `[prev_official]`). `prev_status` is never `pending` (the board inspects the other slot in
+   `setup()`). Drop the `history` re-poll; after a `slot_swap_refused image_verify_failed` mark the slot invalid locally.
+2. **`device_boot` also carries the OTA state**: `flash_status`, `trial_active`, `[trial_remaining_s]` (only while active),
+   `[seal_reason]`, `[wifi_gate]`. After an HA restart in the middle of a trial HA resyncs from this one event, no `ota` poll.
+3. **Trial countdown is local**: `ota_trial_started.probation_s` plus the event time. Stop polling `ota` every 2 s.
+4. **New event `trial_extended`** (`slot`, `reason=wifi_waiting`, `wifi_gate`, `ceiling_s`): sent once if 30 s pass without a
+   commit. From then on wait for `flash_stability_sealed` or `ota_rollback`; polling `ota` (5 s) is allowed ONLY in this state.
+5. **New event `ota_failed`** (`stage`, `reason`, `[progress_pct]`): device-side OTA error from any client (HA, CLI, web). It
+   may be lost with the connection; treat it as additional detail, not as the only failure signal.
+6. **Ordering**: the board will deliver latched events in chronological order (`device_boot`, rollback, recovery, trial_started,
+   mismatch, rejected, sealed, recipe). Until then a late subscriber can see `flash_stability_sealed` BEFORE `ota_trial_started`:
+   do not let a late `ota_trial_started` re-open a trial that a `flash_stability_sealed` of the same boot already closed.
+7. **`bus_connected`** is currently sent twice per boot (`reason=hvac_online`, then `reason=active`); ignore the duplicate. It is
+   replaced by `bus_status_changed` (one per transition) in this package.
+8. **Handlers missing in HA today**: `ota_rejected`, `power_fault_triggered`, `power_fault_cleared` are emitted but not consumed.
+9. **Contract `values` lists**: `ha_contract.json` will list the allowed values of every enumerated key (`reason`, `kind`,
+   `status`, `stage`, `prev_status`, `flash_status`, `seal_reason`). Read it for your mapping tables and add a test that every
+   listed value has text (the `image_verify_failed` value was added to `slot_swap_refused` without any test on either side).
+10. **Delivery is now checked on the board**: latched events are held until a client with an action subscription actually
+   receives them (retry every 500 ms), so they may arrive a few seconds after the connection; that is not a loss.

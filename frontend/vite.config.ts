@@ -5,6 +5,9 @@ import path from "path";
 export default defineConfig(({ mode }) => ({
   plugins: [preact()],
   define: {
+    // Hardware test builds only: `OPENHVAC_TEST_BYPASS=1 npm run build` lifts the panel's own guards on
+    // install-from-file and revert (the board still refuses on its own). Off in every normal build.
+    __TEST_BYPASS_GUARDS__: JSON.stringify(process.env.OPENHVAC_TEST_BYPASS === "1"),
     "process.env.NODE_ENV": JSON.stringify(
       mode === "production" ? "production" : "development"
     ),

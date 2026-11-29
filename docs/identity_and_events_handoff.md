@@ -325,6 +325,19 @@ both as "possible clone / duplicate identity" instead of trusting either.
 
 Bench boards still carry payload-only signatures until the jig does the full-chip reflash with the MAC-bound signature, so rows 1 and 2 need a freshly provisioned board.
 
+### 1c additions requested by HA (firmware reply, 2026-11-29; contract_version stays 2)
+1. **Resend `device_boot` on demand: new service `resend_device_boot`** (no variables; `esphome.<node>_resend_device_boot`, in `contract/ha_contract.json` `services`).
+   It re-arms `device_boot` and sends it through the normal checked path: same `boot_id` as the connect before, payload rebuilt from live state. Idempotent and safe to
+   repeat; it never changes any state. If no client is subscribed it stays pending and goes out when one subscribes. Chosen over "resend on `request_telemetry`": the device can only
+   observe that an API client with an action subscription got the event, never whether HA's listener existed, so only HA knows it missed one. Suggested use: call it once when
+   the listener is up and no `device_boot` was seen for that node (this replaces the 20 s fallback read); dedupe on (`mac`, `boot_id`) as before.
+2. **`recipe_changed` carries `brand`** (unconditional, string): the RUNNING brand that reports the event. For `source=brand_switch` the discarded recipe belonged to the PREVIOUS brand;
+   the board stores only a brand tag for it, not a name, so the old brand's name is `from_brand` of the same boot's `device_boot` (`kind=brand_switch`), which always arrives
+   first. Logbook line suggestion: "saved <from_brand> recipe discarded after switching to <brand>".
+3. **Wire types.** `contract/ha_contract.json` now has `events.wire_encoding` and `events.wire_types`: every event value travels as a STRING; per event, `wire_types` lists the keys
+   that are `int` (decimal text) or `bool` (`"true"` / `"false"`); a key not listed is a plain string (including `id_block`, `brand`, `slot`, all `values`-enumerated names).
+   `id_source` is an `int` in events (a number in telemetry JSON as well). A drift test checks that `wire_types` only names real keys.
+
 ## HA implemented 2026-11-29: contract v2 (WP-ID-1a + 1b), reply to the firmware session
 Status: implemented and unit-tested on HA branch `contract-v2` (uncommitted); NOT yet run against a real board. Identity keys
 (WP-ID-1c) are accepted when present and never required.

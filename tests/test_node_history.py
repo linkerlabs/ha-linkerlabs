@@ -1,11 +1,11 @@
 # ruff: noqa: F811  (the shared fixtures are imported, then used by name as test arguments)
-"""Firmware history: the `PreviousFirmware` view and the firmware_changed / recipe_cleared handling."""
+"""Firmware history: the `PreviousFirmware` view and the logbook wording of a firmware change."""
 
 from __future__ import annotations
 
 import asyncio
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -72,7 +72,7 @@ def test_empty_slot_has_no_image_fields_and_cannot_revert() -> None:
     assert prev.as_dict("mitsubishi")["revert_changes_brand"] is None
 
 
-@pytest.mark.parametrize("status", ["pending", "invalid", "condemned"])
+@pytest.mark.parametrize("status", ["invalid", "condemned", "empty"])
 def test_only_bootable_can_revert(status: str) -> None:
     prev = PreviousFirmware.from_telemetry({"prev_slot": "ota_1", "prev_status": status, "last_change": "none"})
     assert prev is not None and prev.can_revert is False
@@ -97,38 +97,6 @@ async def test_node_serializes_previous_firmware(node: Any) -> None:  # noqa: F8
     node.telemetry.advanced_telemetry.update(HISTORY)
     prev = node.previous_firmware
     assert prev is not None and prev.brand == "hisense"
-
-
-@pytest.mark.asyncio
-async def test_firmware_changed_refetches_boot_baseline(mock_hass: Any, node: Any) -> None:  # noqa: F811
-    node.async_hydrate_telemetry = AsyncMock()  # setup hydration is not what this test is about
-    await node.async_setup()
-    node.telemetry.async_fetch_boot_baseline = AsyncMock(return_value={})
-    node._events._fire_log_event = MagicMock()
-    await mock_hass.bus.async_fire(
-        "esphome.openhvac_event",
-        {"mac": "A0:A3:B3:97:4B:30", "event": "firmware_changed", "kind": "brand_switch", "slot": "ota_1"},
-    )
-    await asyncio.sleep(0.01)
-    node.telemetry.async_fetch_boot_baseline.assert_awaited_once()
-    await node.async_teardown()
-
-
-@pytest.mark.asyncio
-async def test_recipe_cleared_refreshes_bus_and_history(mock_hass: Any, node: Any) -> None:  # noqa: F811
-    await node.async_setup()
-    node.telemetry.async_request_advanced_telemetry = AsyncMock(return_value={})
-    node.telemetry.async_fetch_history = AsyncMock(return_value={})
-    node._events._fire_log_event = MagicMock()
-    await mock_hass.bus.async_fire(
-        "esphome.openhvac_event",
-        {"mac": "A0:A3:B3:97:4B:30", "event": "recipe_cleared", "brand": "mitsubishi", "reason": "brand_switch"},
-    )
-    await asyncio.sleep(0.01)
-    subpaths = [c.kwargs["subpath"] for c in node.telemetry.async_request_advanced_telemetry.await_args_list]
-    assert TelemetrySubpath.BUS in subpaths  # setup hydration may also have run; the handler's call must be there
-    node.telemetry.async_fetch_history.assert_awaited()
-    await node.async_teardown()
 
 
 @pytest.mark.asyncio
@@ -177,36 +145,3 @@ def test_logbook_text_leaves_out_what_the_board_did_not_report() -> None:
 
 def test_logbook_text_for_recipe_cleared() -> None:
     assert "recipe" in (describe_event(EVENT_RECIPE_CLEARED, {}) or "")
-
-
-@pytest.mark.asyncio
-async def test_firmware_changed_logs_what_the_board_confirmed(mock_hass: Any, node: Any) -> None:  # noqa: F811
-    await node.async_setup()
-    node.brand, node.installed_version = "mitsubishi", "v0.4.0"
-    node.telemetry.async_fetch_boot_baseline = AsyncMock(return_value={"commit": "bbb"})
-    fired = MagicMock()
-    with patch.object(mock_hass.bus, "async_fire", fired):
-        node._events._on_bus_event(
-            MagicMock(data={"mac": "A0:A3:B3:97:4B:30", "event": "firmware_changed", "kind": "brand_switch",
-                            "slot": "ota_1", "from_brand": "hisense", "from_version": "v0.3.1"})
-        )
-        await asyncio.sleep(0.05)
-    event_type, payload = fired.call_args.args
-    assert event_type == EVENT_FIRMWARE_CHANGED
-    assert payload["brand"] == "mitsubishi" and payload["from_brand"] == "hisense" and payload["commit"] == "bbb"
-    await node.async_teardown()
-
-
-@pytest.mark.asyncio
-async def test_firmware_changed_without_fresh_telemetry_omits_current_firmware(mock_hass: Any, node: Any) -> None:  # noqa: F811
-    await node.async_setup()
-    node.telemetry.async_fetch_boot_baseline = AsyncMock(return_value={"_cached": True})
-    fired = MagicMock()
-    with patch.object(mock_hass.bus, "async_fire", fired):
-        node._events._on_bus_event(
-            MagicMock(data={"mac": "A0:A3:B3:97:4B:30", "event": "firmware_changed", "kind": "update"})
-        )
-        await asyncio.sleep(0.05)
-    payload = fired.call_args.args[1]
-    assert "brand" not in payload and "version" not in payload
-    await node.async_teardown()

@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.core import HomeAssistant
 
 from ..const import (
+    BOOT_FALLBACK_AFTER_SEC,
     CONF_TELEMETRY_MODE,
     DEFAULT_TELEMETRY_MODE,
     PROBE_TIMEOUT_HYDRATION,
@@ -25,10 +26,10 @@ from ..const import (
     TELEMETRY_RPC_TIMEOUT_SEC,
 )
 from .helpers import clean_mac
-from .node_history import PrevSlotStatus
 from .node_presence import PresenceSignal
 from .node_rpc import NodeRpcCoordinator
 from .telemetry_pipeline import (
+    SLICE_CONDITIONAL_KEYS,
     STALE_BUILD_KEYS,
     TRIAL_OTA_KEYS,
     TelemetrySubpath,
@@ -42,11 +43,9 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
-# The board inspects the other OTA slot about 30 s after Wi-Fi; until then `prev_status` is "pending".
-HISTORY_INSPECTION_INTERVAL_SEC = 15.0
-HISTORY_INSPECTION_ATTEMPTS = 6
-# While the boot baseline (identity) has not been read, the poller asks for it again at most this often.
-BASELINE_RETRY_INTERVAL_SEC = 15.0
+# `device_boot` is how the node learns what the board runs. Only when it has not arrived within this long
+# (e.g. it was sent before HA's listener existed) are the boot slices read once; then again at most this often.
+BASELINE_RETRY_INTERVAL_SEC = BOOT_FALLBACK_AFTER_SEC
 
 
 class TelemetryState(StrEnum):
@@ -88,12 +87,12 @@ class NodeTelemetryManager:
         self.rpc = NodeRpcCoordinator(hass=hass, mac=mac, node=node, presence=self.presence)
         self._polling_task: asyncio.Task[None] | None = None
         self._wake_event = asyncio.Event()
-        self._history_retry_task: asyncio.Task[None] | None = None
         self._baseline_task: asyncio.Future[dict[str, Any]] | None = None
-        # True once the board itself has answered the `static` slice this session. Until then the
-        # node's identity (brand, firmware, slot) is unknown, which is not the same as "no brand".
+        # True once the board itself told what it runs this session: its `device_boot`, or (fallback) an
+        # answered `static` slice. Until then the node's identity (brand, firmware, slot) is unknown,
+        # which is not the same as "no brand".
         self.baseline_read = False
-        # Setup hydration is the first attempt; the poller retries one interval after it.
+        # The first fallback read waits one interval for `device_boot`; it is pushed on connect.
         self._baseline_attempt_at = time.monotonic()
 
     @property
@@ -126,7 +125,22 @@ class NodeTelemetryManager:
             self.advanced_telemetry.pop(key, None)
             self.live.pop(key, None)
         self.baseline_read = False
+        self._baseline_attempt_at = time.monotonic()  # give the new boot's `device_boot` time to arrive
         self.rpc.invalidate_slice()
+
+    def apply_pushed(self, values: dict[str, Any], *, replace: tuple[str, ...] = ()) -> None:
+        """Adopt state the board pushed (`device_boot`, `recipe_changed`): REPLACE, never merge.
+
+        Every key in `replace` is dropped first (absent in the push = not applicable now), then `values`
+        are stored. The event-derived overlay yields to what the board stated itself.
+        """
+        for key in replace:
+            self.advanced_telemetry.pop(key, None)
+            self.live.pop(key, None)
+        self.advanced_telemetry.update(values)
+        for key in values:
+            self.live.pop(key, None)
+        self.last_telemetry_snapshot = dict(self.advanced_telemetry)
 
     def hydrate_metadata(self, meta: dict[str, Any]) -> None:
         """Hydrate last known telemetry snapshot from .storage cache."""
@@ -135,11 +149,22 @@ class NodeTelemetryManager:
             if not self.advanced_telemetry:
                 self.advanced_telemetry = dict(self.last_telemetry_snapshot)
 
-    def handle_telemetry_event(self, data: dict[str, Any]) -> dict[str, Any]:
-        """Process incoming telemetry payload and merge into state snapshot."""
+    def handle_telemetry_event(
+        self, data: dict[str, Any], subpath: TelemetrySubpath | None = None
+    ) -> dict[str, Any]:
+        """Process an incoming telemetry slice and fold it into the state snapshot.
+
+        A slice REPLACES what it covers: the keys it only carries while they apply (contract
+        `conditional`) are dropped when it leaves them out, so a stale `trial_remaining_s` or
+        `changed_from_*` never outlives the state it described.
+        """
         cleaned = sanitize_telemetry_payload(data)
         if not cleaned:
             return self.advanced_telemetry
+        for key in SLICE_CONDITIONAL_KEYS.get(subpath, ()) if subpath else ():
+            if key not in cleaned:
+                self.advanced_telemetry.pop(key, None)
+                self.live.pop(key, None)
 
         # Boot-Session Invalidation Watchdog: Detect MCU reboot via uptime sag or boot counter increment
         is_reboot = is_reboot_detected(
@@ -150,12 +175,10 @@ class NodeTelemetryManager:
         )
         if is_reboot:
             _LOGGER.info(
-                "Hardware reboot detected on OpenHVAC device %s. Invalidating static telemetry baseline.",
+                "Hardware reboot detected on OpenHVAC device %s. Dropping boot state until its device_boot.",
                 self.mac,
             )
-            self.forget_boot_state()
-            if hasattr(self.hass, "async_create_task"):
-                self.hass.async_create_task(self.async_fetch_boot_baseline())
+            self.forget_boot_state()  # the board pushes `device_boot` on the reconnect that follows
 
         self.advanced_telemetry.update(cleaned)
         for key in cleaned:
@@ -183,10 +206,10 @@ class NodeTelemetryManager:
     async def async_fetch_boot_baseline(
         self, timeout: float = PROBE_TIMEOUT_HYDRATION
     ) -> dict[str, Any]:
-        """Fetch what only changes at boot: static identity/build/calibration, trial state, firmware history.
+        """Read the boot slices on demand: static identity/build/calibration, trial state, firmware history.
 
-        Several things announce a boot at once (the trial event, `firmware_changed`, the reboot
-        detector); they share one fetch instead of each asking the board three times.
+        Not part of the normal path (`device_boot` carries all of it): used when that event never arrived
+        and for diagnostics. Concurrent callers share one fetch instead of each asking the board three times.
         """
         if self._baseline_task is None or self._baseline_task.done():
             task = asyncio.ensure_future(self._fetch_boot_baseline(timeout))
@@ -229,38 +252,12 @@ class NodeTelemetryManager:
         )
 
     async def async_fetch_history(self, timeout: float = PROBE_TIMEOUT_HYDRATION) -> dict[str, Any]:
-        """Fetch the firmware history slice; while the board still reports `pending`, look again later."""
-        history = await self.async_request_advanced_telemetry(
+        """Read the firmware history slice on demand (the board pushes it in `device_boot`)."""
+        return await self.async_request_advanced_telemetry(
             subpath=TelemetrySubpath.HISTORY,
             timeout=timeout,
             force=True,
         )
-        if (
-            self.advanced_telemetry.get("prev_status") == PrevSlotStatus.PENDING
-            and (self._history_retry_task is None or self._history_retry_task.done())
-            and hasattr(self.hass, "async_create_task")
-        ):
-            self._history_retry_task = self.hass.async_create_task(self._async_await_inspection(timeout))
-        return history
-
-    async def _async_await_inspection(self, timeout: float) -> None:
-        """The board inspects the other slot about 30 s after Wi-Fi: poll until it has a verdict."""
-        try:
-            for _ in range(HISTORY_INSPECTION_ATTEMPTS):
-                await asyncio.sleep(HISTORY_INSPECTION_INTERVAL_SEC)
-                await self.async_request_advanced_telemetry(
-                    subpath=TelemetrySubpath.HISTORY,
-                    timeout=timeout,
-                    force=True,
-                )
-                if self.advanced_telemetry.get("prev_status") != PrevSlotStatus.PENDING:
-                    if self.node:
-                        self.node.async_notify_listeners()
-                    return
-        except asyncio.CancelledError:
-            raise
-        except Exception as err:  # noqa: BLE001 - history is informational
-            _LOGGER.debug("History inspection wait ended for %s: %s", self.mac, err)
 
     async def async_request_advanced_telemetry(
         self,
@@ -281,7 +278,7 @@ class NodeTelemetryManager:
             is_verdict_query=is_verdict_query,
             caller_is_probe=caller_is_probe,
             get_cached_fn=lambda: dict(self.advanced_telemetry or self.last_telemetry_snapshot),
-            on_data_fn=self.handle_telemetry_event,
+            on_data_fn=lambda payload: self.handle_telemetry_event(payload, validated_subpath),
         )
 
     @property
@@ -394,9 +391,6 @@ class NodeTelemetryManager:
         if self._polling_task and not self._polling_task.done():
             self._polling_task.cancel()
         self._polling_task = None
-        if self._history_retry_task and not self._history_retry_task.done():
-            self._history_retry_task.cancel()
-        self._history_retry_task = None
         self._transition_to(TelemetryState.OFF)
 
     async def _async_polling_loop(self) -> None:

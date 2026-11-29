@@ -7,7 +7,11 @@ Strict domain isolation across:
 2. Live: Real-time operational power, bus, and system metrics (1.0s REAL / 5.0s ECO).
 3. OTA: Dual-partition swapping and 30-second probation countdown.
 4. Granular: On-demand deep-dive slices (power, bus, system).
-5. History: the other OTA slot and the last firmware change (fetched per boot, see `node_history.py`).
+5. History: the other OTA slot and the last firmware change (see `node_history.py`).
+
+Contract v2 is push-first: the board sends `device_boot` on every API connect (identity, build, recipe,
+other slot, trial state, bus verdict) and events for every change, so `static`, `ota` and `history` are
+on-demand views (diagnostics, support report, the extended-trial poll), not part of the normal path.
 """
 
 from __future__ import annotations
@@ -62,6 +66,110 @@ TRIAL_OTA_KEYS: Final[tuple[str, ...]] = (
     "failed_slot",
     "failed_ver",
 )
+
+# Everything `device_boot` states about the board. A new `device_boot` REPLACES these (a key it leaves out
+# means "not applicable now", never "keep the old value"), see `core/node_boot.py`.
+BOOT_STATE_KEYS: Final[tuple[str, ...]] = (
+    "boot_id",
+    "contract_version",
+    "recipe_caps",
+    "brand",
+    "firmware_version",
+    "commit",
+    "running_slot",
+    "official_build",
+    "build_time",
+    "last_change",
+    "changed_from_brand",
+    "changed_from_version",
+    "changed_from_commit",
+    "changed_from_sha",
+    "recipe",
+    "recipe_src",
+    "recipe_ovr",
+    "uart_cfg",
+    "baud",
+    "reset_reason",
+    "boot_count",
+    "verbose_debug",
+    "bus_status",
+    "hvac_online",
+    "prev_slot",
+    "prev_status",
+    "prev_brand",
+    "prev_version",
+    "prev_commit",
+    "prev_sha",
+    "prev_built",
+    "prev_official",
+    "flash_status",
+    "trial_active",
+    "trial_remaining_s",
+    "seal_reason",
+    "wifi_gate",
+    # Boot-bound state of the `ota` slice that `device_boot` does not carry: gone with the previous boot.
+    "wifi_aps",
+    "wifi_own_ssid",
+    "wifi_last_reason",
+    "fail_reason",
+    "failed_slot",
+    "failed_ver",
+    # Reboot detection must start fresh: the first reading of the new boot is not a "sag".
+    "uptime_s",
+)
+
+# Identity keys WP-ID-1c adds to `device_boot`. Accepted when present, never required, never wiped when absent.
+BOOT_IDENTITY_KEYS: Final[tuple[str, ...]] = (
+    "board_name",
+    "board_rev",
+    "hw_sku",
+    "hw_sku_name",
+    "identity_status",
+    "identity_source_name",
+    "id_source",
+    "id_block",
+    "key_id",
+)
+
+# Keys a slice only carries while they apply (contract `conditional`). A complete slice REPLACES the stored
+# one, so a conditional key it leaves out is dropped instead of keeping its last value.
+SLICE_CONDITIONAL_KEYS: Final[dict[TelemetrySubpath, frozenset[str]]] = {
+    TelemetrySubpath.STATIC: frozenset({"hvac_lib_version", "auth_sig", "rev_conflict", "v_post_rf_mv"}),
+    TelemetrySubpath.LIVE: frozenset(
+        {"free_heap_kb", "min_heap_kb", "free_block_kb", "heap_frag_pct", "internal_temp_c"}
+    ),
+    TelemetrySubpath.OTA: frozenset(
+        {
+            "trial_remaining_s",
+            "failed_slot",
+            "failed_ver",
+            "rollback_cnt",
+            "seal_reason",
+            "wifi_gate",
+            "wifi_aps",
+            "wifi_own_ssid",
+            "wifi_last_reason",
+        }
+    ),
+    TelemetrySubpath.POWER: frozenset({"v_post_rf_mv"}),
+    TelemetrySubpath.SYSTEM: frozenset(
+        {"free_heap_kb", "min_heap_kb", "free_block_kb", "heap_frag_pct", "internal_temp_c"}
+    ),
+    TelemetrySubpath.HISTORY: frozenset(
+        {
+            "prev_brand",
+            "prev_version",
+            "prev_commit",
+            "prev_sha",
+            "prev_built",
+            "prev_official",
+            "changed_from_brand",
+            "changed_from_version",
+            "changed_from_commit",
+            "changed_from_sha",
+        }
+    ),
+}
 
 # Keys that are internal transport metadata and must never pollute authoritative state
 INTERNAL_TRANSPORT_KEYS: Final[frozenset[str]] = frozenset({"_cached", "error", "requested"})
@@ -143,7 +251,7 @@ def get_slice_ttl(subpath: TelemetrySubpath, effective_interval_s: float | None 
     """Authoritative cache TTL per telemetry slice.
 
     - STATIC: Indefinite for the duration of the current boot session.
-    - HISTORY: Indefinite too; it only changes at boot (re-fetched explicitly while the board reports `pending`).
+    - HISTORY: Indefinite too; it only changes at boot (and `device_boot` carries it).
     - LIVE: 70% of active polling cadence (0.5s to 2.0s).
     - OTA: 0.5s (live probation countdown).
     - Granular slices: 2.0s (on-demand UI tab protection).

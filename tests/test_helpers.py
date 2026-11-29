@@ -329,7 +329,7 @@ def test_node_inventory_data_model():
     assert inv.indoor_model == "MSZ-GL12NA"
     assert inv.outdoor_model == "MUZ-GL12NA"
     assert inv.location_tag == "Bldg 3 Floor 2"
-    assert inv.to_dict() == {**raw, "release_channel": None}
+    assert inv.to_dict() == {**raw, "boot": {}, "release_channel": None}
 
     # Defaults on empty dict
     empty = NodeInventoryData.from_dict({})

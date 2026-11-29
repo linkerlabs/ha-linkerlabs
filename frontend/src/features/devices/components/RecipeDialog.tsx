@@ -235,6 +235,11 @@ export const RecipeDialog: React.FC<{ nodeId: string; onClose: () => void }> = (
           <div className="space-y-1">
             <p className="text-sm font-medium">Talking to your AC</p>
             <p className="text-sm text-ha-muted">{name} are active and your indoor unit is answering.</p>
+            {recipe.persisted === false && (
+              <p className="text-sm text-warn">
+                The adapter could not save them, so they are lost when it restarts. Apply them again after a restart.
+              </p>
+            )}
           </div>
         </div>
       );

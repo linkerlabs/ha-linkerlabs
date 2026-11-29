@@ -250,7 +250,11 @@ export function buildDiagnostics(node: FleetNode, hass?: HomeAssistant | null): 
         {
           key: "trial",
           label: "Trial run",
-          value: node.trial_active ? join("Checking stability", node.trial_remaining_s ? `${node.trial_remaining_s} s left` : null) : null,
+          value: node.trial_active
+            ? node.trial_extended
+              ? "Waiting for Wi-Fi to confirm stability"
+              : join("Checking stability", node.trial_remaining_s ? `${node.trial_remaining_s} s left` : null)
+            : null,
           advanced: true,
         },
         { key: "sealed", label: "Verified by", value: sealReasonLabel(t.seal_reason), advanced: true },

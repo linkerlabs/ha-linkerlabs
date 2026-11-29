@@ -33,6 +33,7 @@ _LOGGER = logging.getLogger(__name__)
 SLOT_SWAP_REFUSALS: dict[str, FailureCode] = {
     "trial_active": FailureCode.TRIAL_ACTIVE,
     "inactive_slot_invalid": FailureCode.SLOT_NOT_BOOTABLE,
+    "image_verify_failed": FailureCode.IMAGE_VERIFY_FAILED,
 }
 
 
@@ -64,7 +65,6 @@ class NodeActionsManager:
         self._confirmed_version: str | None = None
         # Why the board refused the requested slot swap (event `slot_swap_refused`), if it did.
         self._refusal: FailureCode | None = None
-        self._verbose_debug_enabled: bool = False
 
     def handle_slot_swap_initiated(self, target_slot: str, target_version: str) -> None:
         """Handle pre-reboot slot swap acknowledgment from firmware."""
@@ -339,13 +339,12 @@ class NodeActionsManager:
             if self.node.hub:
                 self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
 
-    @property
-    def is_verbose_debug(self) -> bool:
-        """Return True if verbose debug was enabled through the native service."""
-        return self._verbose_debug_enabled
-
     async def async_set_verbose_debug(self, enable: bool) -> bool:
-        """Toggle verbose debug via the firmware's native API service."""
+        """Toggle verbose debug via the firmware's native API service.
+
+        The new state is not remembered here: the board confirms it with `verbose_debug_changed`
+        (and restates it in every `device_boot`), which is what the poll rate follows.
+        """
         rpc = getattr(getattr(self.node, "telemetry", None), "rpc", None)
         native_service = (
             rpc.resolve_esphome_service_name(SERVICE_SUFFIX_SET_VERBOSE_DEBUG) if rpc else None
@@ -363,9 +362,5 @@ class NodeActionsManager:
         except Exception as err:  # noqa: BLE001 - reported to the caller as a False result
             _LOGGER.warning("Could not set verbose debug via native service for %s: %s", self.node.mac, err)
             return False
-        self._verbose_debug_enabled = enable
-        _LOGGER.info("Verbose debug for %s set to %s via %s", self.node.mac, enable, native_service)
-        self.node.async_notify_listeners()
-        if self.node.hub:
-            self.node.hub.async_dispatch("node_updated", {"node": self.node.to_dict()})
+        _LOGGER.info("Verbose debug for %s requested %s via %s", self.node.mac, enable, native_service)
         return True

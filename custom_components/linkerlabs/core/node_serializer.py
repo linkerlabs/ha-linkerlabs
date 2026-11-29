@@ -181,6 +181,8 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
         "flash_status": node.ota.trial.flash_status.value if node.ota.trial.flash_status else None,
         "trial_active": bool(node.trial_active),
         "trial_remaining_s": node.ota.trial.trial_remaining_s,
+        "trial_extended": node.ota.trial.extended,
+        "wifi_gate": node.ota.trial.wifi_gate,
         "fail_reason": node.ota.trial.fail_reason,
         "bus_status": advanced_telemetry.get("bus_status"),
         "channel": advanced_telemetry.get("channel") or getattr(node, "channel", None),

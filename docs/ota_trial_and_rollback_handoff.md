@@ -7,6 +7,18 @@ From firmware packages WP-OTA-1 and WP-OTA-1b. All additions are optional teleme
 The authoritative contract is `openhvac-firmware/contract/ha_contract.json` (telemetry slice `ota`, events). Unknown
 reasons must fall back to the raw string.
 
+> **STATUS 2026-11-29 (HA, contract v2 implemented on branch `contract-v2`, uncommitted).** Sections 8 to 10 are mostly
+> moot now: HA is push-first. The stale `ota` slice (8, 9.1, 10.1) is fixed at the root: the trial state is REPLACED from
+> `device_boot` (and from a complete `ota` / `history` slice, which now drops conditional keys it leaves out, so no stale
+> `trial_remaining_s` / `changed_from_*`); there is a single source for the slot (`device_boot.slot`, then events). The
+> INTERIM polling is gone: no 2 s `ota` poll during a trial (the countdown is local, from `probation_s` /
+> `trial_remaining_s`), no 1 s `history` re-poll (`prev_status` is never `pending`; the value was removed from HA's enum),
+> no post-connect `static` / `history` fetch. The `ota` slice is read every 5 s ONLY after `trial_extended`. 9.2 (track),
+> 10.3 (Wi-Fi evidence rows) and 10.4 (presence) are unchanged by this work. 9.3: the AC verdict now runs from
+> `device_boot.kind` in (`revert`, `rollback`, `brand_switch`). 9.4: `profile_mismatch` now uses `newest_known`.
+> 10.5b: `slot_swap_refused image_verify_failed` ends the attempt with its own failure code (`image_verify_failed`) and marks
+> the other slot invalid locally. See `docs/identity_and_events_handoff.md` ("HA implemented") and `docs/CHECKPOINT.md`.
+
 ## 1. How HA knows a trial is active
 | Signal | Where | Meaning |
 |---|---|---|
@@ -220,7 +232,7 @@ Do not special-case these two keys (more can become conditional); `TRIAL_OTA_KEY
 (`static`, `live`, `ota`, `history`, `power`, `bus`, `system`). Acceptance: after a seal `trial_remaining_s` is absent within
 one refresh; after a reboot with `last_change: none` no `changed_from_*` is shown; the support report matches the raw slice.
 
-> **INTERIM.** Sections 10.2 and the countdown polling are stopgaps. The target is push-first (no polling on the normal OTA
+> **INTERIM (REMOVED 2026-11-29, see the status note at the top).** Sections 10.2 and the countdown polling were stopgaps. The target is push-first (no polling on the normal OTA
 > path): see `identity_and_events_handoff.md`, addendum 2026-11-28 evening, and firmware spec `identity_and_events_wp_id1.md`
 > section 12. Do the cheap re-poll below, but do not build more polling machinery.
 

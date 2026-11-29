@@ -226,28 +226,34 @@ async def test_event_driven_teardown_unsubscribes_cleanly(mock_hass: Any, node: 
 
 
 @pytest.mark.asyncio
-async def test_event_driven_bus_connected_polarity_inverted(mock_hass: Any, node: OpenHVACNodeController):
-    """Verify bus_connected event with polarity_inverted updates telemetry bus_status."""
+async def test_event_driven_bus_status_changed_polarity_inverted(mock_hass: Any, node: OpenHVACNodeController):
+    """`bus_status_changed` carries the verdict: no polling, the effective bus status follows at once."""
     await node.async_setup()
-    node.telemetry.advanced_telemetry = {"bus_status": "silent"}
+    node.telemetry.advanced_telemetry = {"bus_status": "synced"}
 
     await mock_hass.bus.async_fire(
         "openhvac_event",
         {
             "mac": "A0:A3:B3:97:4B:30",
-            "event": "bus_connected",
-            "polarity_inverted": "true",
+            "event": "bus_status_changed",
+            "status": "polarity_inverted",
+            "previous": "synced",
+            "hvac_online": "false",
+            "latency_ms": "0",
             "reason": "polarity_inverted",
         },
     )
     await asyncio.sleep(0.01)
 
     assert node.effective_telemetry.get("bus_status") == "polarity_inverted"
+    assert node.effective_telemetry.get("hvac_online") is False
+    assert node.effective_telemetry.get("polarity_reversed") is True
+    await node.async_teardown()
 
 
 @pytest.mark.asyncio
-async def test_event_driven_profile_mismatch_and_matched(mock_hass: Any, node: OpenHVACNodeController):
-    """Verify profile_mismatch event raises repair issue and profile_matched clears it."""
+async def test_event_driven_profile_mismatch_names_detected_and_newest_known(mock_hass: Any, node: OpenHVACNodeController):
+    """`profile_mismatch` is informational: the Repairs text says which revision runs with which profile."""
     from unittest.mock import patch
 
     from custom_components.linkerlabs.core.repairs import OpenHVACIssue
@@ -260,7 +266,8 @@ async def test_event_driven_profile_mismatch_and_matched(mock_hass: Any, node: O
             {
                 "mac": "A0:A3:B3:97:4B:30",
                 "event": "profile_mismatch",
-                "profile": "daikin",
+                "newest_known": "1.0",
+                "detected": "1.2",
             },
         )
         await asyncio.sleep(0.01)
@@ -268,68 +275,45 @@ async def test_event_driven_profile_mismatch_and_matched(mock_hass: Any, node: O
         args, kwargs = mock_raise.call_args
         assert args[1] == node
         assert args[2] == OpenHVACIssue.HARDWARE_PROFILE_MISMATCH
-        assert kwargs["placeholders"]["flashed_profile"] == "daikin"
+        assert kwargs["placeholders"]["detected"] == "1.2"
+        assert kwargs["placeholders"]["newest_known"] == "1.0"
 
-    with patch("custom_components.linkerlabs.core.node_events.async_clear_node_issue") as mock_clear:
-        await mock_hass.bus.async_fire(
-            "openhvac_event",
-            {
-                "mac": "A0:A3:B3:97:4B:30",
-                "event": "profile_matched",
-            },
-        )
-        await asyncio.sleep(0.01)
-        mock_clear.assert_called_once_with(
-            mock_hass,
-            node,
-            OpenHVACIssue.HARDWARE_PROFILE_MISMATCH,
-        )
+    await node.async_teardown()
 
 
 @pytest.mark.asyncio
-async def test_event_driven_bus_disconnected_and_connected(mock_hass: Any, node: OpenHVACNodeController):
-    """Verify bus_disconnected raises repair issue and bus_connected clears it."""
+async def test_event_driven_bus_status_issue_raised_once_and_cleared(mock_hass: Any, node: OpenHVACNodeController):
+    """The cable-disconnected Repairs issue follows `bus_status_changed`: one raise per transition, one clear."""
     from unittest.mock import patch
 
     from custom_components.linkerlabs.core.repairs import OpenHVACIssue
 
     await node.async_setup()
+    base = {"mac": "A0:A3:B3:97:4B:30", "event": "bus_status_changed", "hvac_online": "true", "latency_ms": "0"}
 
-    # 1. Bus disconnected (timeout)
     with patch("custom_components.linkerlabs.core.node_events.async_raise_node_issue") as mock_raise:
         await mock_hass.bus.async_fire(
             "openhvac_event",
-            {
-                "mac": "A0:A3:B3:97:4B:30",
-                "event": "bus_disconnected",
-                "reason": "timeout",
-                "bus_status": "timeout",
-            },
+            {**base, "status": "cable_disconnected", "previous": "synced", "reason": "timeout"},
+        )
+        await asyncio.sleep(0.01)
+        await mock_hass.bus.async_fire(  # a repeat (e.g. only the AC link flag changed)
+            "openhvac_event",
+            {**base, "status": "cable_disconnected", "previous": "cable_disconnected", "hvac_online": "false"},
         )
         await asyncio.sleep(0.01)
         mock_raise.assert_called_once()
-        args, kwargs = mock_raise.call_args
-        assert args[1] == node
-        assert args[2] == OpenHVACIssue.BUS_DISCONNECTED
-        assert node.effective_telemetry.get("bus_status") == "timeout"
+        assert mock_raise.call_args.args[2] == OpenHVACIssue.BUS_DISCONNECTED
+        assert node.effective_telemetry.get("bus_status") == "cable_disconnected"
+        assert node.effective_telemetry.get("cable_disconnected") is True
 
-    # 2. Bus reconnected
     with patch("custom_components.linkerlabs.core.node_events.async_clear_node_issue") as mock_clear:
         await mock_hass.bus.async_fire(
             "openhvac_event",
-            {
-                "mac": "A0:A3:B3:97:4B:30",
-                "event": "bus_connected",
-                "reason": "active",
-                "bus_status": "synced",
-            },
+            {**base, "status": "synced", "previous": "cable_disconnected", "reason": "active"},
         )
         await asyncio.sleep(0.01)
-        mock_clear.assert_called_once_with(
-            mock_hass,
-            node,
-            OpenHVACIssue.BUS_DISCONNECTED,
-        )
+        mock_clear.assert_called_once_with(mock_hass, node, OpenHVACIssue.BUS_DISCONNECTED)
         assert node.effective_telemetry.get("cable_disconnected") is False
         assert node.effective_telemetry.get("bus_status") == "synced"
 
@@ -338,31 +322,17 @@ async def test_event_driven_bus_disconnected_and_connected(mock_hass: Any, node:
 
 @pytest.mark.asyncio
 async def test_event_driven_throttles_high_frequency_flood(mock_hass: Any, node: OpenHVACNodeController):
-    """Verify that a storm of high-frequency events is throttled to prevent event loop exhaustion."""
+    """An unknown event flood is throttled (contract events never are) to protect the event loop."""
     await node.async_setup()
 
-    call_count = 0
-
-    def listener() -> None:
-        nonlocal call_count
-        call_count += 1
-
-    node.async_add_listener(listener)
-
-    # Fire 10 events within milliseconds
-    for i in range(10):
+    for _ in range(10):
         await mock_hass.bus.async_fire(
-            "openhvac_event",
-            {
-                "mac": "A0:A3:B3:97:4B:30",
-                "event": "bus_disconnected" if i % 2 == 0 else "bus_connected",
-                "bus_status": "cable_disconnected" if i % 2 == 0 else "synced",
-            },
+            "openhvac_event", {"mac": "A0:A3:B3:97:4B:30", "event": "diag_noise"}
         )
     await asyncio.sleep(0.01)
 
-    # Out of 10 events, 6 are throttled and only first 3-4 pass through
-    assert call_count <= 8
+    seen = sum(e["count"] for e in node.activity.entries() if e["event"] == "diag_noise")
+    assert 1 <= seen <= 4  # THROTTLE_MAX_EVENTS per second
 
     await node.async_teardown()
 

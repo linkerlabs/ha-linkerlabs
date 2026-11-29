@@ -56,7 +56,7 @@ function firmwareLines(node: FleetNode): string[] {
     line("Running as", runningBuildLabel(node)),
     line("Commit", b.commit ? `${b.commit}${b.dirty ? " (uncommitted changes)" : ""}` : null),
     line("Running partition", node.active_slot),
-    line("Trial run", node.trial_active ? "in progress" : "no"),
+    line("Trial run", node.trial_active ? (node.trial_extended ? "extended (waiting for Wi-Fi)" : "in progress") : "no"),
     line("Verified by", sealReasonLabel(t.seal_reason)),
     line("Wi-Fi check", wifiGateView(t.wifi_gate)?.label),
     line("Automatic rollbacks", t.rollback_cnt),
@@ -83,6 +83,7 @@ function lastRunLines(node: FleetNode): string[] {
     if (!f) continue;
     const where = [f.stage, f.progress != null ? `${Math.round(f.progress)}%` : null].filter(Boolean).join(" at ");
     out.push(line(`Last ${f.process} failure`, `${f.code}${where ? ` (${where})` : ""} at ${f.at}`));
+    if (f.reason) out.push(line(`Last ${f.process} failure reason`, f.reason));
     if (f.detail) out.push(line(`Last ${f.process} failure detail`, f.detail));
   }
   const rb = node.rollback_alert;

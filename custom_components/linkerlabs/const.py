@@ -99,10 +99,18 @@ REBOOT_MAX_TIMEOUT_SEC: Final = 45.0
 # Post-OTA window for the new protocol engine to report a working HVAC bus.
 AC_RESPONSE_TIMEOUT_SEC: Final = 45.0
 
-# While the running image is on probation the `ota` slice is polled this often. The probation is 30 s,
-# or up to 300 s when it waits for Wi-Fi; the cap stops the poll if no verdict ever arrives.
-TRIAL_POLL_INTERVAL_SEC: Final = 2.0
+# Event contract version this integration speaks (`device_boot.contract_version`, `static.contract_version`).
+# A board reporting another version gets a Repairs issue; there is no legacy support.
+CONTRACT_VERSION: Final = 2
+
+# The probation is 30 s and is counted down locally (no polling). Only when the board announces
+# `trial_extended` (waiting for Wi-Fi, up to 300 s) is the `ota` slice read, every 5 s, until the
+# verdict event arrives; the cap stops that if no verdict ever comes.
+TRIAL_POLL_INTERVAL_SEC: Final = 5.0
 TRIAL_POLL_MAX_SEC: Final = 330.0
+# How long HA waits for the board's own `device_boot` after (re)connecting before it falls back to reading
+# the boot slices once (the event can be missed if it was sent before HA's listener existed).
+BOOT_FALLBACK_AFTER_SEC: Final = 20.0
 REBOOT_POLL_INTERVAL_SEC: Final = 1.5
 POST_RECONNECT_TELEMETRY_DELAY_SEC: Final = 2.0
 
@@ -117,7 +125,9 @@ SERVICE_SUFFIX_ROLLBACK_BOOT_SLOT: Final = "rollback_boot_slot"
 SERVICE_SUFFIX_SET_VERBOSE_DEBUG: Final = "set_verbose_debug"
 SERVICE_SUFFIX_RESET_HVAC_CONFIG: Final = "reset_hvac_config"
 SERVICE_SUFFIX_APPLY_HVAC_RECIPE: Final = "apply_hvac_recipe"
-# Recipe apply: settle before trusting the bus verdict, then poll the bus slice.
+# Recipe apply: the board confirms with `recipe_changed` (wait at most this long, a rejected apply sends
+# nothing), then HA settles before trusting the bus verdict (`bus_status_changed`, read locally).
+RECIPE_CONFIRM_TIMEOUT_SEC: Final = 10.0
 RECIPE_SETTLE_SEC: Final = 8.0
 RECIPE_POLL_SEC: Final = 2.0
 SWITCH_SUFFIX_VERBOSE_DEBUG: Final = "verbose_debug"

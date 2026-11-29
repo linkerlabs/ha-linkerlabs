@@ -38,7 +38,7 @@ def _join(*parts: str | None) -> str:
 
 
 def describe_firmware_changed(data: dict[str, Any]) -> str | None:
-    """One logbook sentence for a `firmware_changed` event; None for a kind that is not logged."""
+    """One logbook sentence for a firmware change (`device_boot.kind` + `from_*`); None for a kind that is not logged."""
     kind = _text(data.get("kind"))
     current = _text(data.get("version"))
     from_brand = _title(data.get("from_brand"))
@@ -78,8 +78,8 @@ def describe_firmware_changed(data: dict[str, Any]) -> str | None:
 
 
 def describe_recipe_cleared(data: dict[str, Any]) -> str:
-    """The new firmware erased a saved recipe that belonged to another AC brand."""
-    return "Saved connection recipe of the previous AC brand was reset"
+    """`recipe_changed source=brand_switch`: the saved recipe of the previous AC brand was discarded."""
+    return "Saved connection recipe of the previous AC brand was discarded"
 
 
 # `flash_stability_sealed.reason`: some seals carry advice for the user.
@@ -111,6 +111,9 @@ def describe_firmware_rolled_back(data: dict[str, Any]) -> str:
 _REFUSALS = {
     "trial_active": "the running firmware is still being verified, try again in a minute",
     "inactive_slot_invalid": "the other firmware slot is not bootable",
+    "image_verify_failed": (
+        "the previous firmware on the adapter is damaged (an earlier update was interrupted) and cannot be started"
+    ),
 }
 
 

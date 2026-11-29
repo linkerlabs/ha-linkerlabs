@@ -10,6 +10,8 @@ interface OtaStepsProps {
   progress: number;
   /** Trial length the adapter reported (`trial_remaining_s` on the node). */
   probationS?: number | null;
+  /** The probation passed without a commit (`trial_extended`): the adapter waits for Wi-Fi, so there is no countdown. */
+  extended?: boolean;
   compact?: boolean;
 }
 
@@ -54,11 +56,12 @@ function timerLabel(t: { elapsed: number; total: number | null }): string {
 }
 
 /** Install progress as plain steps (compact: one line + bar, for the card footer). */
-export const OtaSteps: React.FC<OtaStepsProps> = ({ state, progress, probationS, compact = false }) => {
+export const OtaSteps: React.FC<OtaStepsProps> = ({ state, progress, probationS, extended = false, compact = false }) => {
   const current = otaStepIndex(state);
   const step = OTA_STEPS[Math.max(0, Math.min(current, OTA_STEPS.length - 1))];
   const showBar = state === "flashing";
-  const timer = useTrialTimer(state, probationS);
+  const counted = useTrialTimer(state, extended ? null : probationS);
+  const timer = extended && state === "verifying_slot" ? { label: "waiting for Wi-Fi" } : counted ? { label: timerLabel(counted) } : null;
 
   if (compact) {
     return (
@@ -67,7 +70,7 @@ export const OtaSteps: React.FC<OtaStepsProps> = ({ state, progress, probationS,
           <span className="flex items-center gap-2 min-w-0 text-ha-text">
             <Loader2 className="h-4 w-4 animate-spin text-info shrink-0" />
             <span className="truncate">{step ? step.label : "Preparing"}…</span>
-            {timer && <span className="text-ha-muted shrink-0 tabular-nums">· {timerLabel(timer)}</span>}
+            {timer && <span className="text-ha-muted shrink-0 tabular-nums">· {timer.label}</span>}
           </span>
           <span className="text-xs text-ha-muted shrink-0">
             Step {Math.max(1, current + 1)} of {OTA_STEPS.length}
@@ -106,7 +109,7 @@ export const OtaSteps: React.FC<OtaStepsProps> = ({ state, progress, probationS,
                 {s.label}
                 {active && s.key === "install" ? ` (${Math.round(progress)}%)` : ""}
                 {active && timer && s.key === "check" && (
-                  <span className="font-normal text-info tabular-nums"> · {timerLabel(timer)}</span>
+                  <span className="font-normal text-info tabular-nums"> · {timer.label}</span>
                 )}
               </span>
             </li>

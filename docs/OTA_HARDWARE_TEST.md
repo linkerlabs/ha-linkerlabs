@@ -36,9 +36,9 @@ Expected OTA state sequence on a good flash:
 | 6 | Cancel mid-flash | Cancel during `flashing` | `failed` "Flashing cancelled by user"; board still boots its old image; a new update can start |
 | 7 | Duplicate trigger | Start an update while one runs | Second request ignored (warning in log), first unaffected |
 | 8 | Offline target | Power the board off, try to update | Clear "offline / unreachable" error in the panel; no FAILED state left behind |
-| 9 | HA restart mid-trial | Restart HA while `verifying_slot` | No stuck "verifying"; flash status comes from the board's next telemetry; rollback alert restored if one was active |
+| 9 | HA restart mid-trial | Restart HA while `verifying_slot` | No stuck "verifying": the board's `device_boot` (sent on the reconnect) restates `trial_active` / `trial_remaining_s`, the countdown resumes locally, NO `ota` / `history` / `static` request in the activity log; rollback alert restored if one was active |
 | 10 | AC silent after flash | Unplug the HVAC cable before step `awaiting_ac` | Update still ends `completed` with "- AC not responding", `ac_response` none, health `no_ac_response`; replugging recovers to `ok` |
-| 11 | Bus events while idle | Unplug / replug the HVAC cable | `bus_disconnected` -> health flips immediately (no poll wait) and a Repairs issue; `bus_connected` clears both; raw telemetry on the Diagnostics tab still shows only what the board reported |
+| 11 | Bus events while idle | Unplug / replug the HVAC cable | One `bus_status_changed` per verdict change: health flips immediately (no poll wait) and a Repairs issue (`cable_disconnected`), cleared when `synced`; no `bus` poll; raw telemetry on the Diagnostics tab still shows only what the board reported |
 | 12 | Safe recovery (if you can trigger it) | Force repeated crashes | Health `safe_recovery` with unstable boots/reset reason; cleared event restores `ok`; nothing stuck after an HA restart |
 | 14 | Trial gating | During the 30 s trial open the detail view | "Go back", "Change AC brand", "Restart", "Install from a file" are disabled with "The firmware is still being verified"; health `verifying`; `Trial run` counts down (Diagnostics, Show all); within about 5 s of the seal everything is enabled again and `flash_status` reads verified with no leftover countdown (also after a revert) |
 | 15 | Stale slice after reboot | OTA, then read the support report at 40-60 s uptime | `Running partition` is the new slot; no `trial_active: true` after the seal; `Verified by` filled |
@@ -97,5 +97,6 @@ HA log (debug) around the failure, the raw `esphome.openhvac_event` list, the no
 `git diff 0347854 -- custom_components/linkerlabs/core/` to see which module changed.
 
 ## 5. Known and out of scope for this run
-`ota_rejected`, `power_fault_*` events and the new `firmware_changed` / `history` contract are not handled yet (see
-`docs/CHECKPOINT.md`, Phase A and B).
+Contract v2 (HA side, 2026-11-29): `device_boot`, `bus_status_changed`, `recipe_changed`, `verbose_debug_changed`,
+`trial_extended`, `ota_failed`, `ota_rejected`, `power_fault_*` are handled and unit-tested (`tests/test_device_boot.py`); the
+board acceptance list is in `docs/identity_and_events_handoff.md` (section 7 and the 1b addendum). Not yet run on a real board.

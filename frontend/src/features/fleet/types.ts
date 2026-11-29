@@ -112,6 +112,9 @@ export type FailureCode =
   | "verification_failed"
   | "trial_active"
   | "slot_not_bootable"
+  | "image_verify_failed"
+  | "image_rejected"
+  | "board_ota_error"
   | "unknown";
 
 export interface ProcessFailure {
@@ -123,6 +126,8 @@ export interface ProcessFailure {
   progress: number | null;
   /** ISO timestamp. */
   at: string;
+  /** The adapter's own short reason code (`ota_failed.reason`, `ota_rejected.reason`); worded in `firmwareReasons.ts`. */
+  reason: string | null;
   /** Technical text for the support report only; never rendered as UI wording. */
   detail: string | null;
 }
@@ -201,6 +206,8 @@ export interface NodeRecipe {
   target_id: string | null;
   ac_response: AcResponse | null;
   can_revert: boolean;
+  /** `recipe_changed.persisted`: false = applied live but not saved, lost at the next restart; null = not known. */
+  persisted?: boolean | null;
 }
 
 export interface CatalogBrand {
@@ -285,6 +292,10 @@ export interface FleetNode {
   /** The running image is on probation (not yet sealed): installs, reverts and restarts should wait. */
   trial_active: boolean;
   trial_remaining_s?: number | null;
+  /** The 30 s probation passed without a commit: the adapter waits for Wi-Fi (up to 5 min), there is no countdown. */
+  trial_extended?: boolean;
+  /** The Wi-Fi verdict reached during the trial (`connected`, `no_evidence`, ...); null outside one. */
+  wifi_gate?: string | null;
   fail_reason?: string | null;
   bus_status?:
     | "boot_grace"
@@ -331,7 +342,7 @@ export interface FleetNode {
 
 /* ---------------- Firmware history: 1:1 with custom_components/linkerlabs/core/node_history.py ---------------- */
 
-export type PrevSlotStatus = "pending" | "bootable" | "empty" | "invalid" | "condemned";
+export type PrevSlotStatus = "bootable" | "empty" | "invalid" | "condemned";
 
 export type FirmwareChangeKind =
   | "none"

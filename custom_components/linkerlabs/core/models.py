@@ -139,6 +139,9 @@ class NodeInventoryData:
     outdoor_model: str = ""
     location_tag: str = ""
     rollback_alert: dict[str, Any] = field(default_factory=dict)
+    # Last `device_boot` seen: {"boot_id": str, "change": [kind, from_sha, commit] | None}. Persisted so an HA
+    # restart (same boot) and a repeated change report (new boot_id) do not log the same change twice.
+    boot: dict[str, Any] = field(default_factory=dict)
     # Per-device release track override ("stable" | "prerelease"); None follows the entry option.
     release_channel: str | None = None
 
@@ -146,12 +149,14 @@ class NodeInventoryData:
     def from_dict(cls, data: dict[str, Any]) -> NodeInventoryData:
         """Create inventory instance from storage dictionary."""
         alert = data.get("rollback_alert")
+        boot = data.get("boot")
         return cls(
             custom_notes=str(data.get("custom_notes", "")),
             indoor_model=str(data.get("indoor_model", "")),
             outdoor_model=str(data.get("outdoor_model", "")),
             location_tag=str(data.get("location_tag", "")),
             rollback_alert=dict(alert) if isinstance(alert, dict) else {},
+            boot=dict(boot) if isinstance(boot, dict) else {},
             release_channel=(
                 data.get("release_channel")
                 if data.get("release_channel") in ("stable", "prerelease")
@@ -167,5 +172,6 @@ class NodeInventoryData:
             "outdoor_model": self.outdoor_model,
             "location_tag": self.location_tag,
             "rollback_alert": self.rollback_alert,
+            "boot": self.boot,
             "release_channel": self.release_channel,
         }

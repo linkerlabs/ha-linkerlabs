@@ -34,6 +34,7 @@ class OpenHVACIssue(StrEnum):
     POWER_SUPPLY_FAULT = "power_supply_fault"
     BUS_DISCONNECTED = "bus_disconnected"
     FIRMWARE_FLOOR_VIOLATION = "firmware_floor_violation"
+    CONTRACT_VERSION = "contract_version"
 
 
 ISSUE_ADAPTERS_WAITING = "adapters_waiting"

@@ -69,6 +69,12 @@ flowchart TD
 
 ### Tier 2 — Asynchronous State-Transition Events (Edge-Triggered Push)
 
+> **Event contract v2 (2026-11-29, push-first).** The board states what it runs in `device_boot` on every connect
+> and announces each change as an event; HA replaces its state from them and no longer polls `static`, `ota`,
+> `history` or `bus` on the normal path. Removed: `firmware_changed`, `bus_connected` / `bus_disconnected`,
+> `recipe_cleared`, `profile_matched`. Source of truth: the firmware's `contract/ha_contract.json`
+> (copy in `tests/fixtures/ha_contract.json`). The table below lists the current events.
+
 * **Objective**: Instant notification of critical system state transitions, hardware faults, and OTA safety rollbacks.
 * **Transport**: Native ESPHome event bus (`capi.fire_homeassistant_event("openhvac_event", kv_map)`).
 * **Cadence**: **Zero periodic polling**. Dispatched strictly on discrete edge transitions. Latched in ESP32 RTC RAM/NVS if offline, flushed immediately upon Native API connection.
@@ -78,11 +84,14 @@ flowchart TD
 | :--- | :--- | :--- | :--- |
 | **`ota_rollback`** | `device_id`<br>`node_id`<br>`failed_slot`<br>`failed_version`<br>`running_slot`<br>`reason` | `AA:BB:CC:DD:EE:FF`<br>`openhvac-974b30`<br>`ota_1`<br>`v1.0.1`<br>`ota_0`<br>`panic_crash` | 1. Maps silicon cause to diagnostic text (`Software Crash (Panic / Exception)`).<br>2. Raises issue in **HA Repairs Dashboard** (`OpenHVACIssue.OTA_ROLLBACK`).<br>3. Displays Crimson Alert Banner in Fleet Hub.<br>4. Unblocks active OTA watcher to state `OtaState.FAILED`. |
 | **`flash_stability_sealed`** | `device_id`<br>`node_id`<br>`slot`<br>`uptime_sec` | `AA:BB:CC:DD:EE:FF`<br>`openhvac-974b30`<br>`ota_1`<br>`30` | 1. Signals that 30s probation elapsed stably + Wi-Fi connected.<br>2. Clears active rollback alerts & Repairs issues.<br>3. Unblocks active OTA watcher to `OtaState.COMPLETED`. |
-| **`power_fault`** | `device_id`<br>`node_id`<br>`fault`<br>`voltage_mv`<br>`threshold_mv` | `AA:BB:CC:DD:EE:FF`<br>`openhvac-974b30`<br>`true`<br>`2850`<br>`2970` | 1. Raises issue in **HA Repairs Dashboard** (`OpenHVACIssue.POWER_SUPPLY_FAULT`).<br>2. Updates `useNodeTelemetry.voltage.isFault = true`. |
-| **`power_ok`** | `device_id`<br>`node_id`<br>`voltage_mv` | `AA:BB:CC:DD:EE:FF`<br>`openhvac-974b30`<br>`3280` | Clears `POWER_SUPPLY_FAULT` in Repairs and sets MCU voltage badge to `OK`. |
-| **`profile_mismatch`** | `device_id`<br>`node_id`<br>`profile`<br>`expected_rev`<br>`detected_rev` | `AA:BB:CC:DD:EE:FF`<br>`openhvac-974b30`<br>`daikin`<br>`rev1_0`<br>`rev1_1` | Raises issue in **HA Repairs Dashboard** (`OpenHVACIssue.HARDWARE_PROFILE_MISMATCH`). |
-| **`profile_matched`** | `device_id`<br>`node_id` | `AA:BB:CC:DD:EE:FF`<br>`openhvac-974b30` | Automatically clears `HARDWARE_PROFILE_MISMATCH` in Repairs. |
-| **`bus_link` / `bus_connected`** | `device_id`<br>`node_id`<br>`link_state`<br>`polarity_inverted`<br>`brand`<br>`baud` | `AA:BB:CC:DD:EE:FF`<br>`openhvac-974b30`<br>`connected`<br>`true`<br>`mitsubishi`<br>`2400` | Updates `useNodeTelemetry.bus` state; signals polarity inversion if detected. |
+| **`device_boot`** | `boot_id`<br>`contract_version`<br>`kind`, `from_*`<br>`prev_*`<br>`flash_status`, `trial_active`, `trial_remaining_s`<br>`bus_status`, `verbose_debug`, recipe keys | `a1b2c3d4e5f60718`<br>`2`<br>`update`<br>... | Sent FIRST on every API connect (also after an HA restart). Replaces the post-connect `static` / `ota` / `history` reads: the node REPLACES its state from it (`core/node_boot.py`). Deduped per `boot_id`; the logbook entry additionally per (`kind`, `from_sha`, `commit`). A `contract_version` other than 2 raises a Repairs issue and nothing else is applied. |
+| **`bus_status_changed`** | `status`<br>`previous`<br>`hvac_online`<br>`latency_ms` | `cable_disconnected`<br>`synced`<br>`false` | One per verdict change (replaces `bus_connected` / `bus_disconnected`). Updates the live bus state; raises / clears `BUS_DISCONNECTED` once per transition. No `bus` polling. |
+| **`recipe_changed`** | `source` (`service` / `reset` / `brand_switch`)<br>`recipe`, `recipe_src`, `recipe_ovr`, `uart_cfg`, `baud`<br>`persisted` | `service` | Confirms `apply_hvac_recipe` / `reset_hvac_config` (replaces the `bus` poll). `persisted=false`: applied live, lost at restart. `brand_switch`: informational (replaces `recipe_cleared`). |
+| **`verbose_debug_changed`** | `enabled` | `true` | The board's real verbose state; drives the telemetry poll rate (HA keeps no private belief). |
+| **`trial_extended`** | `slot`<br>`reason`<br>`wifi_gate`<br>`ceiling_s` | `ota_1`<br>`wifi_waiting`<br>`no_evidence`<br>`300` | The 30 s probation passed without a commit. Wait for `flash_stability_sealed` / `ota_rollback`; the ONLY state in which HA reads the `ota` slice (every 5 s). |
+| **`ota_failed`** / **`ota_rejected`** | `stage`, `reason`, `progress_pct` / `reason`, `found_brand`, `running_brand` | `write`<br>`flash_write` | The board ended an install attempt (any client). Recorded as an OTA failure (`board_ota_error` / `image_rejected`) with the board's reason; beats the generic socket error of an HA install. |
+| **`power_fault_triggered`** / **`power_fault_cleared`** | `dip_mv`<br>`supply_mv`<br>`reason` | `4100`<br>`undervoltage` | Raises / clears `POWER_SUPPLY_FAULT` in Repairs. |
+| **`profile_mismatch`** | `newest_known`<br>`detected` | `1.0`<br>`1.2` | Informational Repairs issue: the board is a newer revision than the firmware knows and runs the newest known profile. |
 
 ---
 
@@ -90,7 +99,7 @@ flowchart TD
 
 * **Objective**: Deep engineering telemetry, silicon health, partition utilization, and pre-flight/post-flight OTA verification.
 * **Transport**: ESPHome Native API Service RPC (`esphome.<node>_request_telemetry(subpath=...)`) with `api.respond` bounded stack serialization (zero heap allocation, $\le 640\text{B}$).
-* **Cadence**: **Strictly On-Demand**. Polled *only* when an administrator opens `/openhvac`, expands `<NodeDiagnosticsGrid />`, opens `<IntegrationDebugDrawer />`, or executes OTA flashing.
+* **Cadence**: **Strictly On-Demand**. Polled *only* when an administrator opens `/openhvac`, expands `<NodeDiagnosticsGrid />`, opens `<IntegrationDebugDrawer />` or the support report, and (`ota` slice, every 5 s) while a trial is extended (`trial_extended`). Identity, other slot, trial state and bus verdict arrive in `device_boot` / events (contract v2). If no `device_boot` arrives within 20 s of a connect (it was sent before HA's listener existed) the boot slices are read once as a fallback.
 * **Storage in HA**: Ingested into `node.advanced_telemetry` and broadcast over WebSocket (`linkerlabs/fleet/subscribe`). Zero continuous background polling; zero database writes.
 
 ```mermaid

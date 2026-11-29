@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { TRIAL_HINT, nodeBusy } from "@/features/devices/busy";
 import { REASON_COPY } from "@/features/devices/copy";
-import { rollbackReasonLabel, sealReasonLabel, wifiGateView } from "@/features/devices/firmwareReasons";
+import { changeKindLabel, slotStatusLabel } from "@/features/fleet/previousFirmware";
+import {
+  otaFailedReasonLabel,
+  rollbackReasonLabel,
+  sealReasonLabel,
+  wifiGateView,
+} from "@/features/devices/firmwareReasons";
 import { buildDiagnostics } from "@/features/devices/diagnostics/diagnosticsModel";
+import contractJson from "../../../tests/fixtures/ha_contract.json";
 import { makeNode } from "./node.fixture";
 
 describe("nodeBusy: the one definition of 'something is changing the adapter'", () => {
@@ -96,5 +103,42 @@ describe("diagnostics", () => {
     const node = makeNode();
     expect(field(node, "wifi_check")?.value).toBeNull();
     expect(field(node, "trial")?.value).toBeNull();
+  });
+});
+
+describe("contract v2: every value the firmware lists has wording", () => {
+  // `tests/fixtures/ha_contract.json` is the firmware's `contract/ha_contract.json`.
+  const contract = contractJson as unknown as { events: { types: Record<string, { values?: Record<string, string[]> }> } };
+  const values = (event: string, key: string): string[] => contract.events.types[event]?.values?.[key] ?? [];
+
+  it("words every rollback and seal reason (an unknown one is shown raw, never throws)", () => {
+    for (const r of values("ota_rollback", "reason")) expect(rollbackReasonLabel(r), r).toBeTruthy();
+    for (const r of values("flash_stability_sealed", "reason")) expect(sealReasonLabel(r), r).not.toBe(r);
+    for (const g of values("trial_extended", "wifi_gate")) expect(wifiGateView(g)?.label, g).toBeTruthy();
+    expect(rollbackReasonLabel("brand_new")).toBe("brand_new");
+  });
+
+  it("words every OTA error and refusal reason the board can send", () => {
+    for (const r of values("ota_failed", "reason")) expect(otaFailedReasonLabel(r), r).not.toBe(r);
+    for (const r of values("ota_rejected", "reason")) expect(otaFailedReasonLabel(r), r).not.toBe(r);
+    for (const s of values("ota_failed", "stage").filter((x) => x !== "unknown")) {
+      expect(otaFailedReasonLabel("flash_write", s), s).toContain("It happened");
+    }
+    expect(otaFailedReasonLabel(undefined)).toBeNull();
+  });
+
+  it("words every status of the other slot and every kind of firmware change", () => {
+    for (const s of values("device_boot", "prev_status")) expect(slotStatusLabel(s as never), s).toBeTruthy();
+    for (const k of values("device_boot", "kind").filter((x) => x !== "none")) {
+      expect(changeKindLabel(k as never), k).toBeTruthy();
+    }
+  });
+});
+
+describe("extended trial", () => {
+  it("shows waiting for Wi-Fi instead of a countdown", () => {
+    const node = makeNode({ trial_active: true, trial_extended: true, trial_remaining_s: null });
+    const trial = buildDiagnostics(node, undefined).flatMap((s) => s.fields).find((f) => f.key === "trial");
+    expect(trial?.value).toBe("Waiting for Wi-Fi to confirm stability");
   });
 });

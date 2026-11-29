@@ -2,6 +2,8 @@
 
 Applies a published (or custom) recipe through the firmware's `apply_hvac_recipe`
 service, then checks that the board confirms it and that the AC still answers.
+Push-first: the board confirms with the `recipe_changed` event (a rejected apply sends nothing, so
+HA times out) and the AC verdict follows from `bus_status_changed`; no slice is read.
 A silent AC never auto-reverts: the result is `ac_response = "none"` and the user
 decides (revert / keep). Isolated from OTA and maintenance actions.
 """
@@ -18,6 +20,7 @@ from homeassistant.core import HomeAssistant
 from ..const import (
     AC_RESPONSE_TIMEOUT_SEC,
     ESPHOME_DOMAIN,
+    RECIPE_CONFIRM_TIMEOUT_SEC,
     RECIPE_POLL_SEC,
     RECIPE_SETTLE_SEC,
     SERVICE_SUFFIX_APPLY_HVAC_RECIPE,
@@ -40,7 +43,6 @@ from .hvac_recipes import (
     validate_custom_overlay,
 )
 from .node_health import BusLink, resolve_bus_link
-from .telemetry_pipeline import TelemetrySubpath
 
 if TYPE_CHECKING:
     from .node import OpenHVACNodeController
@@ -65,6 +67,16 @@ class NodeRecipeEngine:
         self.ac_response: str | None = None  # "ok" | "none"
         self.target_id: str | None = None  # None = brand default
         self._previous: ActiveRecipe | None = None
+        # Set by `recipe_changed` (service / reset): the board confirmed the new effective recipe.
+        self._changed = asyncio.Event()
+        # False when the board applied the recipe live but could not save it (lost at the next reboot).
+        self.persisted: bool | None = None
+
+    def on_recipe_changed(self, source: str, persisted: bool = True) -> None:
+        """`recipe_changed`: the board states the recipe now in effect (already stored in its telemetry state)."""
+        self.persisted = persisted
+        self._changed.set()
+        self.node.async_notify_listeners()
 
     # ------------------------------------------------------------------ state
 
@@ -120,6 +132,7 @@ class NodeRecipeEngine:
             "target_id": self.target_id,
             "ac_response": self.ac_response,
             "can_revert": self.can_revert,
+            "persisted": self.persisted,
         }
 
     # ---------------------------------------------------------------- actions
@@ -228,6 +241,8 @@ class NodeRecipeEngine:
             self._previous = self.active if remember_previous else None
             self.target_id = target_id
             self.ac_response = None
+            self.persisted = None
+            self._changed.clear()
             self.node.failures.clear(ProcessKind.RECIPE)
             self._set_state(RecipeState.APPLYING)
             try:
@@ -260,32 +275,29 @@ class NodeRecipeEngine:
         )
         self._set_state(RecipeState.FAILED)
 
-    async def _async_fetch_bus(self) -> dict[str, Any]:
-        telemetry = getattr(self.node, "_telemetry", None)
-        if telemetry is not None:
-            try:
-                await telemetry.async_request_advanced_telemetry(subpath=TelemetrySubpath.BUS, force=True)
-            except Exception as err:  # noqa: BLE001 - a missed poll is retried
-                _LOGGER.debug("Bus telemetry poll failed on %s: %s", self.node.host, err)
-        return self.node.advanced_telemetry or {}
-
     async def _async_await_verdict(
         self, target_id: str | None, overlay: UartProfile | None
     ) -> tuple[bool, bool]:
-        """Return (board confirmed the recipe, AC answers). Never trusts pre-apply readings."""
+        """Return (board confirmed the recipe, AC answers). Never trusts pre-apply readings.
+
+        Confirmation is the `recipe_changed` event (nothing before the call counts); the AC verdict is the
+        pushed bus link, read from memory while the board settles.
+        """
+        try:
+            await asyncio.wait_for(self._changed.wait(), timeout=RECIPE_CONFIRM_TIMEOUT_SEC)
+        except TimeoutError:
+            return False, False  # a rejected apply sends no event
+        if not is_recipe_confirmed(self.node.advanced_telemetry, target_id, overlay):
+            return False, False
+
         start = time.monotonic()
-        confirmed = False
         link = BusLink.UNKNOWN
         while time.monotonic() - start < AC_RESPONSE_TIMEOUT_SEC:
             await asyncio.sleep(RECIPE_POLL_SEC)
-            data = await self._async_fetch_bus()
-            confirmed = confirmed or is_recipe_confirmed(data, target_id, overlay)
-            if not confirmed:
-                continue
-            link = resolve_bus_link(data)
+            link = resolve_bus_link(self.node.effective_telemetry)
             settled = time.monotonic() - start >= RECIPE_SETTLE_SEC
             if settled and link == BusLink.OK:
                 return True, True
             if link == BusLink.SILENT and time.monotonic() - start >= 2 * RECIPE_SETTLE_SEC:
                 return True, False
-        return confirmed, confirmed and link == BusLink.OK
+        return True, link == BusLink.OK

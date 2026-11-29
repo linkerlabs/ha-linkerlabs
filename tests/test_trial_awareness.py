@@ -1,5 +1,5 @@
 # ruff: noqa: F811  (the shared fixtures are imported, then used by name as test arguments)
-"""OTA trial awareness: fresh `ota` slice, trial polling, seal/rollback handling, refused swaps, AC verdict."""
+"""OTA trial awareness: local countdown, extended-trial polling only, seal/rollback handling, refused swaps, AC verdict."""
 
 from __future__ import annotations
 
@@ -23,6 +23,7 @@ from custom_components.linkerlabs.core.node_trial import FlashStatus, TrialStatu
 from custom_components.linkerlabs.core.node_trial_poller import TrialPoller
 from custom_components.linkerlabs.core.telemetry_pipeline import TRIAL_OTA_KEYS, TelemetrySubpath
 from custom_components.linkerlabs.failures import FailureCode
+from tests.contract_samples import boot
 from tests.test_event_driven import event_bus, mock_hass, node  # noqa: F401  (fixtures)
 
 MAC = "A0:A3:B3:97:4B:30"
@@ -164,11 +165,11 @@ async def test_identity_stays_unread_until_the_board_answers_and_the_poller_asks
     assert t.baseline_read is False
 
 
-# --------------------------------------------------------------------------- trial poller
+# --------------------------------------------------------------------------- trial poller (extended trial only)
 
 
 @pytest.mark.asyncio
-async def test_poller_reads_ota_while_the_trial_runs_and_stops_when_it_ends(node: Any) -> None:  # noqa: F811
+async def test_poller_reads_ota_only_while_the_trial_is_extended_and_stops_at_the_verdict(node: Any) -> None:  # noqa: F811
     _real_tasks(node)
     node.is_online = True
     calls = 0
@@ -182,7 +183,7 @@ async def test_poller_reads_ota_while_the_trial_runs_and_stops_when_it_ends(node
 
     node.telemetry.async_fetch_ota = fetch
     poller = TrialPoller(node, interval_s=0.01, max_duration_s=5)
-    node.ota.trial.verifying(30)
+    node.ota.trial.extend("no_evidence")
     poller.ensure_running()
     poller.ensure_running()  # a second start must not start a second loop
     await asyncio.sleep(0.2)
@@ -190,18 +191,16 @@ async def test_poller_reads_ota_while_the_trial_runs_and_stops_when_it_ends(node
 
 
 @pytest.mark.asyncio
-async def test_poller_does_not_start_without_a_trial_and_follows_one_seen_in_telemetry(node: Any) -> None:  # noqa: F811
+async def test_a_normal_trial_is_never_polled(node: Any) -> None:  # noqa: F811
     _real_tasks(node)
     node.is_online = True
-    node.telemetry.async_fetch_ota = AsyncMock(side_effect=lambda: node.ota.trial.verified() or {})
+    node.telemetry.async_fetch_ota = AsyncMock(return_value={})
     poller = TrialPoller(node, interval_s=0.01, max_duration_s=5)
+    node.ota.trial.verifying(30)  # counted down locally, ended by an event
     poller.ensure_running()
+    await asyncio.sleep(0.05)
     assert not poller.running
-    node.ota.trial.sync_from_board(OTA_SLICE_TRIAL)
-    poller.on_board_payload(OTA_SLICE_TRIAL)  # e.g. HA restarted mid-trial
-    assert poller.running
-    await asyncio.sleep(0.1)
-    assert not poller.running
+    node.telemetry.async_fetch_ota.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -209,7 +208,7 @@ async def test_poller_gives_up_when_the_node_goes_offline(node: Any) -> None:  #
     _real_tasks(node)
     node.is_online = False
     node.telemetry.async_fetch_ota = AsyncMock()
-    node.ota.trial.verifying(30)
+    node.ota.trial.extend()
     poller = TrialPoller(node, interval_s=0.01, max_duration_s=5)
     poller.ensure_running()
     await asyncio.sleep(0.05)
@@ -221,21 +220,24 @@ async def test_poller_gives_up_when_the_node_goes_offline(node: Any) -> None:  #
 
 
 @pytest.mark.asyncio
-async def test_trial_started_forgets_boot_state_and_follows_the_trial(mock_hass: Any, node: Any) -> None:  # noqa: F811
+async def test_trial_started_counts_down_locally_and_asks_the_board_nothing(mock_hass: Any, node: Any) -> None:  # noqa: F811
     await node.async_setup()
     node.telemetry.advanced_telemetry["running_slot"] = "ota_0"
-    node.telemetry.async_fetch_boot_baseline = AsyncMock(return_value={})
-    node.telemetry.async_fetch_ota = AsyncMock(return_value={})
-    node.trial_poller.ensure_running = MagicMock()
+    node.telemetry.async_request_advanced_telemetry = AsyncMock(return_value={})
+    await asyncio.sleep(0.05)  # setup hydration (live) settles
+    node.telemetry.async_request_advanced_telemetry.reset_mock()
     await _event(mock_hass, "ota_trial_started", slot="ota_1", version="v2.0.0", probation_s=30)
-    assert "running_slot" not in node.telemetry.advanced_telemetry
     assert node.trial_active is True
-    node.trial_poller.ensure_running.assert_called_once()
+    assert node.ota.trial.trial_remaining_s in (29, 30)  # counted locally from probation_s
+    assert node.ota.state.value == "verifying_slot"
+    assert node.trial_poller.running is False
+    asked = {c.kwargs.get("subpath") for c in node.telemetry.async_request_advanced_telemetry.await_args_list}
+    assert asked <= {TelemetrySubpath.LIVE}  # the live poll may run; no static / ota / history read
     await node.async_teardown()
 
 
 @pytest.mark.asyncio
-async def test_sealed_logs_once_per_image_and_refreshes_the_ota_slice(mock_hass: Any, node: Any) -> None:  # noqa: F811
+async def test_sealed_logs_once_per_image_without_reading_the_ota_slice(mock_hass: Any, node: Any) -> None:  # noqa: F811
     await node.async_setup()
     spy = _fire_spy(mock_hass)
     node.installed_version = "v2.0.0"
@@ -244,7 +246,7 @@ async def test_sealed_logs_once_per_image_and_refreshes_the_ota_slice(mock_hass:
     await _event(mock_hass, "flash_stability_sealed", slot="ota_1", reason="probation_passed")
     logged = _fired(spy, EVENT_FIRMWARE_VERIFIED)
     assert len(logged) == 1 and logged[0]["version"] == "v2.0.0"
-    assert node.telemetry.async_fetch_ota.await_count >= 1
+    node.telemetry.async_fetch_ota.assert_not_awaited()  # push-first: the event is the verdict
     await node.async_teardown()
 
 
@@ -292,10 +294,9 @@ async def test_refused_slot_swap_ends_a_waiting_rollback_with_the_reason(mock_ha
 async def test_a_revert_made_elsewhere_gets_its_own_ac_verdict(mock_hass: Any, node: Any) -> None:  # noqa: F811
     await node.async_setup()
     _fire_spy(mock_hass)
-    node.telemetry.async_fetch_boot_baseline = AsyncMock(return_value={"commit": "abc"})
     node.ac_verdict.async_confirm = AsyncMock(return_value=True)
-    await _event(mock_hass, "firmware_changed", kind="revert", slot="ota_0")
-    node.ac_verdict.async_confirm.assert_awaited_once_with(refresh=True)
+    await _event(mock_hass, "device_boot", **boot(kind="revert", boot_id="rev1", from_sha="aa", commit="bb"))
+    node.ac_verdict.async_confirm.assert_awaited_once_with()
     await node.async_teardown()
 
 
@@ -303,11 +304,10 @@ async def test_a_revert_made_elsewhere_gets_its_own_ac_verdict(mock_hass: Any, n
 async def test_plain_updates_and_ha_driven_installs_do_not_repeat_the_ac_verdict(mock_hass: Any, node: Any) -> None:  # noqa: F811
     await node.async_setup()
     _fire_spy(mock_hass)
-    node.telemetry.async_fetch_boot_baseline = AsyncMock(return_value={})
     node.ac_verdict.async_confirm = AsyncMock(return_value=True)
-    await _event(mock_hass, "firmware_changed", kind="update")  # same brand: the AC link is unchanged
+    await _event(mock_hass, "device_boot", **boot(kind="update", boot_id="u1", from_sha="aa", commit="bb"))
     with patch.object(type(node.ota), "ota_in_progress", True):  # HA's own flow runs the verdict
-        await _event(mock_hass, "firmware_changed", kind="brand_switch")
+        await _event(mock_hass, "device_boot", **boot(kind="brand_switch", boot_id="b1", from_sha="bb", commit="cc"))
     node.ac_verdict.async_confirm.assert_not_awaited()
     await node.async_teardown()
 
@@ -342,12 +342,14 @@ async def test_ac_verdict_none_for_a_bus_the_board_reports_silent() -> None:
 
 
 @pytest.mark.asyncio
-async def test_ac_verdict_refresh_reads_the_bus_slice_and_forgets_the_old_verdict() -> None:
+async def test_ac_verdict_reads_only_the_pushed_link_and_forgets_the_old_verdict() -> None:
     n = _verdict_node(["synced"])
     verdict = AcVerdict(n)
     verdict.response = "none"  # belongs to the firmware that was replaced
-    await verdict.async_confirm(refresh=True)
-    assert n.telemetry.async_request_advanced_telemetry.await_args.kwargs["subpath"] is TelemetrySubpath.BUS
+    verdict.pending()
+    assert verdict.response is None
+    await verdict.async_confirm()
+    n.telemetry.async_request_advanced_telemetry.assert_not_awaited()  # nothing is asked of the board
     assert verdict.response == "ok"
 
 
@@ -394,6 +396,10 @@ def test_rollback_and_refusal_wording() -> None:
     )
     assert describe_event(EVENT_SLOT_SWAP_REFUSED, {"reason": "inactive_slot_invalid"}) == (
         "Revert refused: the other firmware slot is not bootable"
+    )
+    assert describe_event(EVENT_SLOT_SWAP_REFUSED, {"reason": "image_verify_failed"}) == (
+        "Revert refused: the previous firmware on the adapter is damaged "
+        "(an earlier update was interrupted) and cannot be started"
     )
     assert describe_event(EVENT_SLOT_SWAP_REFUSED, {}) == "Revert refused by the adapter"
     assert describe_event(EVENT_FIRMWARE_CHANGED, {"kind": "none"}) is None

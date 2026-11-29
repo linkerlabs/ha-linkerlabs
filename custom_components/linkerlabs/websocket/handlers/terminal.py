@@ -177,7 +177,7 @@ async def ws_set_verbose_debug(
         success = await node.async_set_verbose_debug(enabled)
         connection.send_result(
             msg["id"],
-            {"success": success, "is_verbose_debug": node.is_verbose_debug},
+            {"success": success, "is_verbose_debug": enabled if success else node.is_verbose_debug},
         )
     except Exception as err:
         _LOGGER.warning("WebSocket command %s failed: %s", msg.get("type"), err, exc_info=True)

@@ -1,5 +1,9 @@
 # Handoff from the firmware repo: firmware history, previous slot, brand switching
 
+> **SUPERSEDED 2026-11-29 for events.** Contract v2 removed `firmware_changed` (now `device_boot.kind` + `from_*`) and
+> `recipe_cleared` (now `recipe_changed source=brand_switch`). The `history` slice stays as an on-demand view. HA's
+> implementation: `docs/identity_and_events_handoff.md` ("HA implemented"). The text below is the historical v1 design.
+
 Written 2026-11-27 by the firmware session for the HA integration session (revised for WP-HIST-2: simpler firmware memory, separate `recipe_cleared` event). Firmware is being implemented in parallel;
 treat every key below as OPTIONAL (older firmware does not send it) and never fail when it is missing.
 The authoritative contract is `openhvac-firmware/contract/ha_contract.json` once the firmware package lands.

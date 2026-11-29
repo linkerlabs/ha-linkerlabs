@@ -232,13 +232,17 @@ def _make_engine(board_after_apply: dict[str, Any] | None, telemetry: dict[str, 
         telemetry=SimpleNamespace(rpc=SimpleNamespace(resolve_esphome_service_name=lambda s: f"openhvac_{s}")),
     )
 
-    async def _fetch(**_kw: Any) -> dict[str, Any]:
-        if board_after_apply is not None and hass.services.async_call.await_count:
-            tele.update(board_after_apply)
-        return tele
+    node.effective_telemetry = tele  # the pushed bus link is read from here
+    engine = NodeRecipeEngine(hass, node)
 
-    node._telemetry = SimpleNamespace(async_request_advanced_telemetry=_fetch)
-    return NodeRecipeEngine(hass, node), hass, node
+    async def _board_applies(*_a: Any, **_kw: Any) -> None:
+        """The board applies the recipe and pushes `recipe_changed` (a rejected apply sends nothing)."""
+        if board_after_apply is not None:
+            tele.update(board_after_apply)
+            engine.on_recipe_changed("service", True)
+
+    hass.services.async_call = AsyncMock(side_effect=_board_applies)
+    return engine, hass, node
 
 
 class _Clock:
@@ -288,9 +292,10 @@ async def test_engine_reports_silent_ac_without_reverting(clock: _Clock) -> None
 
 
 @pytest.mark.asyncio
-async def test_engine_fails_when_board_never_confirms(clock: _Clock) -> None:
+async def test_engine_fails_when_board_never_confirms() -> None:
     engine, _, node = _make_engine(None)
-    assert await engine.async_apply(recipe_id="AS-12UW4RYDTV02") is False
+    with patch.object(node_recipe_mod, "RECIPE_CONFIRM_TIMEOUT_SEC", 0.01):
+        assert await engine.async_apply(recipe_id="AS-12UW4RYDTV02") is False
     assert engine.state == RecipeState.FAILED
     failure = node.failures.get(ProcessKind.RECIPE)
     assert failure is not None and failure.code == FailureCode.VERIFICATION_FAILED
@@ -300,14 +305,12 @@ async def test_engine_fails_when_board_never_confirms(clock: _Clock) -> None:
 async def test_engine_revert_restores_brand_default(clock: _Clock) -> None:
     engine, hass, node = _make_engine(INVERTED_OK)
     await engine.async_apply(recipe_id="AS-12UW4RYDTV02")
-    # Board goes back to compiled once reset is called.
-    node._telemetry = SimpleNamespace(
-        async_request_advanced_telemetry=AsyncMock(
-            side_effect=lambda **_k: node.advanced_telemetry.update(
-                {"recipe_src": "compiled", "recipe_ovr": 0, "uart_cfg": 0, "recipe": ""}
-            )
-        )
-    )
+    # Board goes back to compiled once reset is called, and says so with `recipe_changed`.
+    async def _board_resets(*_a: Any, **_k: Any) -> None:
+        node.advanced_telemetry.update({"recipe_src": "compiled", "recipe_ovr": 0, "uart_cfg": 0, "recipe": ""})
+        engine.on_recipe_changed("reset", True)
+
+    hass.services.async_call = AsyncMock(side_effect=_board_resets)
     assert await engine.async_revert() is True
     assert hass.services.async_call.await_args.args[1] == "openhvac_reset_hvac_config"
     assert engine.can_revert is False  # a revert consumes the snapshot

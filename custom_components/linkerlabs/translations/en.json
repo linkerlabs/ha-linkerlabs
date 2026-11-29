@@ -71,12 +71,16 @@
       "description": "The controller detected {unstable_boots} consecutive software crashes ({reason}). The HVAC communication bus has been isolated to protect equipment while keeping Wi-Fi, OTA, and diagnostic recovery online.\n\nOnce the controller runs stably for 30 seconds with verified network connectivity, Safe Recovery will self-heal and clear automatically."
     },
     "hardware_profile_mismatch": {
-      "title": "Hardware profile mismatch on {device_name}",
-      "description": "The flashed firmware profile ({flashed_profile}) does not match the physical board hardware revision. Please flash the matching firmware image."
+      "title": "Newer board revision on {device_name}",
+      "description": "Board revision {detected} is newer than this firmware knows; running with the rev {newest_known} profile. Update the firmware when available."
     },
     "power_supply_fault": {
-      "title": "Power supply rail fault on {device_name}",
-      "description": "The 5V DC power rail is out of safe operating limits ({voltage}V). Check wiring and power supply stability."
+      "title": "Power supply fault on {device_name}",
+      "description": "The adapter reported a power supply problem ({reason}): supply {supply_mv} mV, dip {dip_mv} mV. Check the wiring and the power supply. This notice goes away by itself when the supply is back to normal."
+    },
+    "contract_version": {
+      "title": "Adapter firmware not supported on {device_name}",
+      "description": "The adapter speaks event contract version {board_version}, but this integration needs version {supported_version}. Update the adapter firmware (or this integration) so both match; until then its events are ignored."
     },
     "bus_disconnected": {
       "title": "HVAC serial bus disconnected on {device_name}",

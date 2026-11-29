@@ -10,6 +10,7 @@ const failure = (over: Partial<ProcessFailure> = {}): ProcessFailure => ({
   stage: "transfer",
   progress: 14.2,
   at: "2026-11-28T01:42:34+00:00",
+  reason: null,
   detail: "Socket timed out after 15.0s on 192.168.3.150:3232",
   ...over,
 });
@@ -19,7 +20,8 @@ describe("failureView", () => {
     const codes: FailureCode[] = [
       "offline", "connect_failed", "connection_lost", "timeout", "board_rejected", "checksum_mismatch",
       "auth_failed", "file_not_found", "download_failed", "no_release", "not_available",
-      "board_unreachable", "verification_failed", "trial_active", "slot_not_bootable", "unknown",
+      "board_unreachable", "verification_failed", "trial_active", "slot_not_bootable", "image_verify_failed",
+      "image_rejected", "board_ota_error", "unknown",
     ];
     for (const c of codes) expect(FAILURE_HINT[c]).toBeTruthy();
   });
@@ -27,6 +29,15 @@ describe("failureView", () => {
   it("never renders the technical detail", () => {
     const { title, hint } = failureView(failure());
     expect(`${title} ${hint}`).not.toMatch(/192\.168|3232|Socket/);
+  });
+
+  it("words the adapter's own OTA error with its reason and stage", () => {
+    const { hint } = failureView(failure({ code: "board_ota_error", reason: "flash_write", stage: "write", progress: 40 }));
+    expect(hint).toContain("could not write the firmware");
+    expect(hint).toContain("while writing the firmware");
+    expect(hint).toContain("It stopped at 40%.");
+    expect(failureView(failure({ code: "board_ota_error", reason: "brand_new_reason", stage: null })).hint).toContain("brand_new_reason");
+    expect(failureView(failure({ code: "image_rejected", reason: "no_descriptor" })).hint).toContain("not OpenHVAC firmware");
   });
 
   it("notes partial OTA progress only when the backend reported one", () => {

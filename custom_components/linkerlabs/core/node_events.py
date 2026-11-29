@@ -1,9 +1,10 @@
 """Hardware lifecycle event router for one OpenHVAC node.
 
-The firmware announces lifecycle changes (trial started, stability sealed, rollback, safe recovery,
-bus link changes) as `openhvac_event` bus events. This router owns everything between the bus and
-the node: attributing an event to this MAC, throttling floods, confirming presence, then applying
-the event to the node and its managers.
+The firmware (event contract v2) states what it runs in `device_boot` on every API connect and announces
+every change as an `openhvac_event` bus event (trial started or extended, stability sealed, rollback, safe
+recovery, bus verdict, recipe, verbose debug, power fault, OTA errors). This router owns everything between
+the bus and the node: attributing an event to this MAC, throttling floods, confirming presence, then applying
+the event to the node and its managers. Nothing here asks the board anything: push-first.
 """
 
 from __future__ import annotations
@@ -16,9 +17,11 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import callback
 
+from ..failures import FailureCode
 from ..net.github_client import normalize_version
 from .activity import ActivitySource
-from .helpers import clean_mac, mac_suffix
+from .helpers import clean_mac
+from .node_boot import as_bool, as_int, boot_to_telemetry
 from .node_firmware_events import FirmwareLifecycle
 from .node_ota import OtaState
 from .node_presence import PresenceSignal
@@ -31,18 +34,27 @@ _LOGGER = logging.getLogger(__name__)
 
 EVENT_NAMES = ("esphome.openhvac_event", "openhvac_event")
 
-# Lifecycle and safety events bypass flood throttling so they are always delivered.
+# Every event of the contract bypasses flood throttling (each is a state change the board sends once);
+# only an event this integration does not know can be throttled.
 PRIORITY_LIFECYCLE_EVENTS = frozenset(
     {
+        "device_boot",
         "ota_trial_started",
+        "trial_extended",
         "flash_stability_sealed",
         "ota_rollback",
         "safe_recovery_entered",
         "safe_recovery_cleared",
         "ota_slot_swap_initiated",
-        "firmware_changed",
-        "recipe_cleared",
         "slot_swap_refused",
+        "ota_rejected",
+        "ota_failed",
+        "profile_mismatch",
+        "bus_status_changed",
+        "recipe_changed",
+        "verbose_debug_changed",
+        "power_fault_triggered",
+        "power_fault_cleared",
     }
 )
 
@@ -60,7 +72,17 @@ ACTIVITY_FIELDS = (
     "count",
     "rollback_count",
     "verdict",
+    "kind",
+    "source",
+    "status",
+    "stage",
+    "boot_id",
+    "enabled",
+    "progress_pct",
 )
+
+# What `recipe_changed` states (the effective recipe after the change); replaced as a whole.
+RECIPE_KEYS = ("recipe", "recipe_src", "recipe_ovr", "uart_cfg", "baud")
 
 THROTTLE_WINDOW_SEC = 1.0
 THROTTLE_MAX_EVENTS = 4
@@ -73,24 +95,27 @@ class NodeEventRouter:
         self.node = node
         self._timestamps: list[float] = []
         self._unsubs: list[Callable[[], None]] = []
-        self._firmware = FirmwareLifecycle(node)
+        self.firmware = FirmwareLifecycle(node)
         self._handlers: dict[str, Callable[[dict[str, Any]], None]] = {
+            "device_boot": lambda data: node.boot.on_device_boot(data),
             "ota_trial_started": self._on_trial_started,
+            "trial_extended": self._on_trial_extended,
             "flash_stability_sealed": self._on_stability_sealed,
             "ota_rollback": self._on_rollback,
             "safe_recovery_entered": self._on_safe_recovery_entered,
             "safe_recovery_cleared": self._on_safe_recovery_cleared,
             "ota_slot_swap_initiated": self._on_slot_swap_initiated,
-            "firmware_changed": self._firmware.on_firmware_changed,
-            "recipe_cleared": self._firmware.on_recipe_cleared,
-            "slot_swap_refused": self._firmware.on_slot_swap_refused,
+            "slot_swap_refused": self._on_slot_swap_refused,
+            "ota_rejected": self._on_ota_rejected,
+            "ota_failed": self._on_ota_failed,
             "profile_mismatch": self._on_profile_mismatch,
-            "hardware_profile_mismatch": self._on_profile_mismatch,
-            "profile_matched": self._on_profile_matched,
-            "bus_disconnected": self._on_bus_disconnected,
-            "bus_connected": self._on_bus_connected,
-            "bus_link": self._on_bus_connected,
+            "bus_status_changed": self._on_bus_status_changed,
+            "recipe_changed": self._on_recipe_changed,
+            "verbose_debug_changed": self._on_verbose_debug_changed,
+            "power_fault_triggered": self._on_power_fault_triggered,
+            "power_fault_cleared": self._on_power_fault_cleared,
         }
+        self._bus_issue_raised = False
 
     # ------------------------------------------------------------------ lifecycle
 
@@ -143,9 +168,10 @@ class NodeEventRouter:
             return
 
         node = self.node
-        node.activity.record(
-            ActivitySource.FIRMWARE, evt_type or "event", **{k: data[k] for k in ACTIVITY_FIELDS if k in data}
-        )
+        fields = {k: data[k] for k in ACTIVITY_FIELDS if k in data}
+        if "source" in fields:  # `source` is the record's own parameter; the event's one is the recipe origin
+            fields["origin"] = fields.pop("source")
+        node.activity.record(ActivitySource.FIRMWARE, evt_type or "event", **fields)
         # Any authentic hardware event from this MAC confirms the device is live and connected.
         node.presence.signal(PresenceSignal.HEARTBEAT)
         node.ota.handle_lifecycle_event(evt_type, data)
@@ -163,11 +189,12 @@ class NodeEventRouter:
         self.node.publish_state()
 
     def _device_name(self) -> str:
-        return f"{self.node.clean_brand_title} ({mac_suffix(self.node.mac)})"
+        return self.node.display_name
 
     # ------------------------------------------------------------------ handlers
 
     def _on_trial_started(self, data: dict[str, Any]) -> None:
+        """The new image booted on probation. `device_boot` (first on the connect) already replaced the state."""
         node = self.node
         running_slot = data.get("slot") or data.get("running_slot") or "ota_1"
         version = data.get("version") or data.get("installed_version") or "unknown"
@@ -177,30 +204,27 @@ class NodeEventRouter:
             node.installed_version = normalize_version(version)
             node.async_persist_firmware_state(active_slot=running_slot, firmware_version=node.installed_version)
 
-        # Everything the previous boot reported (build identity, running slot, trial state) is wrong now.
-        node.telemetry.forget_boot_state()
-
         node.actions.handle_trial_started(running_slot, version)
-
-        # Wake the poller, fetch the new firmware's baseline, and follow the trial until it ends.
-        node.telemetry.trigger_wake()
-        node.hass.async_create_task(node.telemetry.async_fetch_boot_baseline())
-        node.trial_poller.ensure_running()
-
         # An update made outside HA (Web UI / CLI) still gets a probation qualification watcher.
-        if not node.ota.ota_in_progress:
-            node.ota.dispatch_progress(
-                OtaState.VERIFYING_SLOT,
-                100.0,
-                f"Probation: Qualifying stability on {running_slot} ({version})...",
-            )
-            node.hass.async_create_task(
-                node.ota.async_watch_trial_qualification(
-                    target_slot=running_slot,
-                    expected_version=version,
-                    brand=node.brand or "openhvac",
-                )
-            )
+        node.ota.adopt_trial(
+            active=True, extended=False, slot=running_slot, version=version, brand=node.brand or "openhvac"
+        )
+        self._notify_and_broadcast()
+
+    def _on_trial_extended(self, data: dict[str, Any]) -> None:
+        """The 30 s probation passed without a commit: wait for `flash_stability_sealed` or `ota_rollback`.
+
+        This is the one state in which the `ota` slice is read (every 5 s) until the verdict arrives.
+        """
+        node = self.node
+        node.ota.adopt_trial(
+            active=True,
+            extended=True,
+            slot=data.get("slot") or node.active_slot,
+            version=node.installed_version,
+            brand=node.brand or "openhvac",
+        )
+        node.trial_poller.ensure_running()
         self._notify_and_broadcast()
 
     def _on_stability_sealed(self, data: dict[str, Any]) -> None:
@@ -210,7 +234,8 @@ class NodeEventRouter:
             node.active_slot = slot
             node.async_persist_firmware_state(active_slot=slot)
         node.hass.async_create_task(node.async_clear_rollback_alert())
-        self._firmware.on_sealed(data)
+        node.trial_poller.stop()  # the verdict arrived: the extended-trial read is over
+        self.firmware.on_sealed(data)
 
         # If no flash task is managing progress, finish the OTA FSM here and settle back to idle.
         if not getattr(node.ota, "_active_flash_task", None) and (
@@ -234,9 +259,10 @@ class NodeEventRouter:
                 node.hub.async_dispatch("node_updated", {"node": node.to_dict()})
 
     def _on_rollback(self, data: dict[str, Any]) -> None:
-        if self._firmware.is_duplicate_rollback(data):
+        if self.firmware.is_duplicate_rollback(data):
             return  # the firmware re-sent a rollback that was already handled
         node = self.node
+        node.trial_poller.stop()
         reverted_slot = data.get("reverted_slot") or data.get("running_slot") or "ota_0"
         attempted_version = data.get("failed_ver") or data.get("failed_version") or "unknown"
         reason = data.get("reason") or data.get("fail_reason") or "bootloop_detected"
@@ -247,10 +273,10 @@ class NodeEventRouter:
                 reverted_slot=reverted_slot,
                 attempted_version=attempted_version,
                 reason=reason,
-                rollback_count=data.get("rollback_count") if isinstance(data.get("rollback_count"), int) else None,
+                rollback_count=as_int(data.get("rollback_count")),
             )
         )
-        self._firmware.on_rollback(data)
+        self.firmware.on_rollback(data)
         self._notify_and_broadcast()
 
     def _on_safe_recovery_entered(self, data: dict[str, Any]) -> None:
@@ -296,40 +322,110 @@ class NodeEventRouter:
         node.actions.handle_slot_swap_initiated(target_slot, target_version)
         self._notify()
 
+    def _on_slot_swap_refused(self, data: dict[str, Any]) -> None:
+        self.firmware.on_slot_swap_refused(data)
+        self._notify_and_broadcast()
+
+    def _on_ota_rejected(self, data: dict[str, Any]) -> None:
+        """The board refused an image it received (not OpenHVAC firmware, or the wrong brand)."""
+        self.node.ota.report_board_refusal(
+            FailureCode.IMAGE_REJECTED, reason=data.get("reason"), after_reboot=as_bool(data.get("after_reboot"))
+        )
+        self._notify_and_broadcast()
+
+    def _on_ota_failed(self, data: dict[str, Any]) -> None:
+        """The board's own OTA error (any client): the end of an install attempt, shown with its stage and reason."""
+        self.node.ota.report_board_refusal(
+            FailureCode.BOARD_OTA_ERROR,
+            reason=data.get("reason"),
+            stage=data.get("stage"),
+            progress_pct=as_int(data.get("progress_pct")),
+        )
+        self._notify_and_broadcast()
+
     def _on_profile_mismatch(self, data: dict[str, Any]) -> None:
+        """The board is a newer revision than the firmware knows; it runs the newest known profile (informational)."""
         async_raise_node_issue(
             self.node.hass,
             self.node,
             OpenHVACIssue.HARDWARE_PROFILE_MISMATCH,
             placeholders={
                 "device_name": self._device_name(),
-                "flashed_profile": data.get("profile") or self.node.brand,
+                "detected": str(data.get("detected") or "?"),
+                "newest_known": str(data.get("newest_known") or "?"),
             },
         )
 
-    def _on_profile_matched(self, data: dict[str, Any]) -> None:
-        async_clear_node_issue(self.node.hass, self.node, OpenHVACIssue.HARDWARE_PROFILE_MISMATCH)
+    def _on_bus_status_changed(self, data: dict[str, Any]) -> None:
+        """One event per verdict change: the bus status and whether the AC answers, no polling."""
+        status = str(data.get("status") or "").strip().lower()
+        if not status:
+            return
+        values: dict[str, Any] = {
+            "bus_status": status,
+            "cable_disconnected": status == "cable_disconnected",
+            "polarity_reversed": status == "polarity_inverted",
+        }
+        if (online := as_bool(data.get("hvac_online"))) is not None:
+            values["hvac_online"] = online
+        if (latency := as_int(data.get("latency_ms"))) is not None:
+            values["latency_ms"] = latency
+        self.node.telemetry.set_live(**values)
 
-    def _on_bus_disconnected(self, data: dict[str, Any]) -> None:
-        self.node.telemetry.set_live(
-            bus_status=data.get("bus_status") or data.get("reason") or "cable_disconnected",
-        )
+        disconnected = status == "cable_disconnected"
+        if disconnected and not self._bus_issue_raised:
+            self._bus_issue_raised = True
+            async_raise_node_issue(
+                self.node.hass,
+                self.node,
+                OpenHVACIssue.BUS_DISCONNECTED,
+                placeholders={"device_name": self._device_name()},
+            )
+        elif not disconnected and self._bus_issue_raised:
+            self._bus_issue_raised = False
+            async_clear_node_issue(self.node.hass, self.node, OpenHVACIssue.BUS_DISCONNECTED)
+        self._notify_and_broadcast()
+
+    def _on_recipe_changed(self, data: dict[str, Any]) -> None:
+        """The effective recipe changed (`service`, `reset`), or an old brand's saved recipe was discarded."""
+        node = self.node
+        source = str(data.get("source") or "").strip().lower()
+        if source == "brand_switch":
+            self.firmware.on_recipe_brand_switch(data)  # informational: the effective recipe does not change
+            self._notify()
+            return
+        state = {k: v for k, v in boot_to_telemetry(data).items() if k in RECIPE_KEYS}
+        node.telemetry.apply_pushed(state, replace=RECIPE_KEYS)
+        node.recipe.on_recipe_changed(source, persisted=as_bool(data.get("persisted")) is not False)
+        self._notify_and_broadcast()
+
+    def _on_verbose_debug_changed(self, data: dict[str, Any]) -> None:
+        enabled = as_bool(data.get("enabled"))
+        if enabled is None:
+            return
+        self.node.telemetry.set_live(verbose_debug=enabled)
+        self.node.telemetry.trigger_wake()  # the poll rate follows the board's real state
+        self._notify_and_broadcast()
+
+    def _on_power_fault_triggered(self, data: dict[str, Any]) -> None:
+        node = self.node
+        reason = str(data.get("reason") or "unknown")
+        node.telemetry.set_live(power_fault=True, power_status=reason)
         async_raise_node_issue(
-            self.node.hass,
-            self.node,
-            OpenHVACIssue.BUS_DISCONNECTED,
-            placeholders={"device_name": self._device_name()},
+            node.hass,
+            node,
+            OpenHVACIssue.POWER_SUPPLY_FAULT,
+            placeholders={
+                "device_name": self._device_name(),
+                "reason": reason,
+                "supply_mv": str(data.get("supply_mv") or "?"),
+                "dip_mv": str(data.get("dip_mv") or "?"),
+            },
         )
-        self._notify()
+        self._notify_and_broadcast()
 
-    def _on_bus_connected(self, data: dict[str, Any]) -> None:
-        async_clear_node_issue(self.node.hass, self.node, OpenHVACIssue.BUS_DISCONNECTED)
-        if (
-            str(data.get("polarity_inverted", "")).lower() in ("true", "1")
-            or data.get("reason") == "polarity_inverted"
-        ):
-            bus_status = "polarity_inverted"
-        else:
-            bus_status = data.get("bus_status") or "synced"
-        self.node.telemetry.set_live(bus_status=bus_status, cable_disconnected=False)
-        self._notify()
+    def _on_power_fault_cleared(self, data: dict[str, Any]) -> None:
+        node = self.node
+        node.telemetry.set_live(power_fault=False, power_status=str(data.get("reason") or "nominal"))
+        async_clear_node_issue(node.hass, node, OpenHVACIssue.POWER_SUPPLY_FAULT)
+        self._notify_and_broadcast()

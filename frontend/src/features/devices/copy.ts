@@ -3,7 +3,7 @@
  * The backend decides *what* is true (NodeHealth, HealthReasonCode, OtaState);
  * this file only decides *how it reads*. Keep all user-facing wording here.
  */
-import { rollbackReasonLabel } from "./firmwareReasons";
+import { otaFailedReasonLabel, rollbackReasonLabel } from "./firmwareReasons";
 import type {
   ActionState,
   ActiveRecipe,
@@ -207,6 +207,10 @@ export const FAILURE_HINT: Record<FailureCode, string> = {
   verification_failed: "The adapter came back, but the change wasn't confirmed, so don't count on it.",
   trial_active: "The new firmware is still being verified. Try again in a minute.",
   slot_not_bootable: "The other firmware slot holds nothing that can start, so there is nothing to go back to.",
+  image_verify_failed:
+    "The previous firmware on the adapter is damaged (an earlier update was interrupted) and cannot be started.",
+  image_rejected: "The adapter did not accept the firmware file. Choose another file, or download a fresh copy.",
+  board_ota_error: "The adapter ended the update itself. Try again; if it keeps happening, copy the support report.",
   unknown: "Something unexpected went wrong. Try again; if it keeps happening, copy the support report.",
 };
 
@@ -218,7 +222,10 @@ export function failureProgressNote(f: ProcessFailure): string | null {
 
 /** Headline and body for one failure (pure: the single place failure wording is composed). */
 export function failureView(f: ProcessFailure): { title: string; hint: string } {
-  const hint = FAILURE_HINT[f.code] ?? FAILURE_HINT.unknown;
+  const base = FAILURE_HINT[f.code] ?? FAILURE_HINT.unknown;
+  // The adapter's own reason (`ota_failed`, `ota_rejected`) is the useful part when it sent one.
+  const why = f.code === "board_ota_error" || f.code === "image_rejected" ? otaFailedReasonLabel(f.reason, f.stage) : null;
+  const hint = why ? `${why} ${base}` : base;
   const note = failureProgressNote(f);
   return { title: PROCESS_FAILURE_TITLE[f.process], hint: note ? `${note} ${hint}` : hint };
 }

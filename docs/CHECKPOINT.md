@@ -4,20 +4,43 @@ Written so a fresh session can continue without the conversation. Release target
 The product is **not deployed**: no fallbacks, no legacy/compat code, no support for older firmware (see
 `AGENTS.md` and memory `no-legacy-fallbacks`). Never `git commit` / `git push` (the user does that).
 
+## Update 2026-11-29: event contract v2 implemented (branch `contract-v2`, uncommitted, no board test yet)
+
+Firmware WP-ID-1a + 1b (commit `f0f5068`, `contract_version` 2) is implemented on the HA side. Details and the open questions for the firmware
+session: `docs/identity_and_events_handoff.md` ("HA implemented"). Phase A items 1 to 3 and Phase C (except the identity names) are DONE by it.
+- `core/node_boot.py` (new): `device_boot` on every connect; type coercion; contract gate (Repairs issue `contract_version`, nothing applied for another
+  version); dedupe per (`mac`, `boot_id`) and, for the logbook/AC verdict, per (`kind`, `from_sha`, `commit`) (persisted in `NodeInventoryData.boot`); state
+  REPLACED (`NodeTelemetryManager.apply_pushed`), `TrialStatus.replace_from_boot`. Identity keys of WP-ID-1c are accepted when present.
+- Removed handlers: `firmware_changed`, `bus_connected/disconnected/bus_link`, `recipe_cleared`, `profile_matched`. Added: `bus_status_changed`, `recipe_changed`,
+  `verbose_debug_changed`, `trial_extended`, `ota_failed`, `ota_rejected`, `power_fault_*`; `profile_mismatch` reads `newest_known` / `detected`.
+- Polling removed: post-connect `static`/`ota`/`history` fetch, the 1 s `history` re-poll (`PrevSlotStatus.PENDING` is gone), the 2 s trial `ota` poll
+  (countdown is local, `TrialStatus` deadline), the 2 s `bus` poll of the recipe engine (confirmed by `recipe_changed`, AC verdict from the pushed bus status),
+  the AC verdict's `bus` refresh, `async_fetch_boot_baseline` after trial start / firmware change / reboot detection. Kept: the `ota` slice every 5 s ONLY after
+  `trial_extended` (the passive watcher also waits up to `ceiling_s` + 30 s then); on-demand slices (diagnostics, support report); ONE fallback read of the boot
+  slices when no `device_boot` arrived within 20 s (the event can be sent before HA's listener exists).
+- Complete slices replace (conditional keys such as `trial_remaining_s`, `changed_from_*` vanish when absent; the panel also replaces `advanced_telemetry` with the reply).
+- `verbose_debug` comes from the board (`device_boot`, `verbose_debug_changed`); `NodeActionsManager` keeps no belief any more.
+- `rollback_count` (every rollback once, restarts after a power cut): the stored count is forgotten when a boot reports `reset_reason` Power On / Supply Brownout.
+- New failure codes `image_verify_failed`, `image_rejected`, `board_ota_error` (+ `ProcessFailure.reason`), panel wording in `firmwareReasons.ts` / `copy.ts`; extended
+  trial shows "Waiting for Wi-Fi" (`trial_extended`, `wifi_gate` on the node payload); recipe "not saved" note (`recipe.persisted`).
+- Tests: `tests/test_device_boot.py` (35, the 16 handoff rows + contract coverage), `tests/fixtures/ha_contract.json` (copy of the firmware's
+  `contract/ha_contract.json`; re-sync it by hand, the firmware file is the source of truth), `tests/contract_samples.py`; vitest reads the same JSON.
+- Still to do: board acceptance (handoff section 7 + 1b), Phase D (authenticity), identity names (`hw_sku_name`, WP-ID-1c).
+
 ## How to verify (run these first)
 
 ```powershell
 # Python (Python 3.13; the default `python` is 3.11 and cannot import the code)
-py -3.13 -m pytest tests -q          # expected: 231 passed
+py -3.13 -m pytest tests -q          # expected: 370 passed
 py -3.13 -m ruff check custom_components   # expected: All checks passed
-py -3.13 -m mypy custom_components/linkerlabs   # baseline: 39 errors (HA not installed => stub noise); must only go down
+py -3.13 -m mypy custom_components/linkerlabs   # baseline: 35 errors (HA not installed => stub noise); must only go down
 py -3.13 -m compileall -q custom_components
 
 # Frontend
 cd frontend
 npx tsc --noEmit
-npm run build                        # palette lint + tsc + vite; bundle about 304 kB / 77.6 kB gzip
-npm test                             # 35 tests
+npm run build                        # palette lint + tsc + vite; bundle about 324 kB / 83.5 kB gzip
+npm test                             # 81 tests
 ```
 
 Gotchas:

@@ -251,3 +251,18 @@ In the Fleet Hub card:
 - [ ] Orphaned legacy diagnostic entities are purged from Home Assistant registry upon device load.
 - [ ] Fleet Hub card renders the rollback alert banner immediately when `ota_rollback` event fires.
 - [ ] User dismissal clears the banner without requiring a device reboot.
+
+## Addendum 2026-11-29: contract v2 is push-first
+
+- `device_boot` arrives on EVERY API connect and replaces the post-connect `static` fetch and the resync polling. HA
+  REPLACES the state it carries (other-slot facts, `flash_status`, `trial_active`, `trial_remaining_s`, `seal_reason`,
+  `wifi_gate`, bus verdict, `verbose_debug`, recipe); an absent key means "not applicable now".
+- Change events: `bus_status_changed`, `recipe_changed`, `verbose_debug_changed`, `trial_extended`, `ota_failed`
+  (plus the unchanged lifecycle events). Removed: `firmware_changed`, `bus_connected`, `bus_disconnected`, `recipe_cleared`.
+- The trial countdown is local (`probation_s`, `trial_remaining_s`). The `ota` slice is read, every 5 s, only after
+  `trial_extended` until the verdict event; `history` is never re-polled (the board never reports `pending`).
+- Dedupe: per (`mac`, `boot_id`) for one-shot facts; the firmware change is at-least-once, so the logbook entry also
+  dedupes on (`kind`, `from_sha`, `commit`). Both are persisted per node (`NodeInventoryData.boot`).
+- Code: `core/node_boot.py` (mapping, contract gate, dedupe, replace), `core/node_events.py` (router),
+  `core/node_firmware_events.py` (logbook, AC verdict), `core/node_trial.py` (local countdown), `core/node_trial_poller.py`
+  (extended trial only). Tests: `tests/test_device_boot.py` (the 16 handoff rows).

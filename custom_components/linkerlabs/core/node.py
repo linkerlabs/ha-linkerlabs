@@ -43,7 +43,9 @@ from .helpers import (
 from .models import LinkerLabsConfigData, NodeInventoryData
 from .node_ac_verdict import AcVerdict
 from .node_actions import ActionState, NodeActionsManager
+from .node_boot import BootHandler
 from .node_events import NodeEventRouter
+from .node_firmware_events import FirmwareLifecycle
 from .node_health import resolve_effective_channel
 from .node_history import PreviousFirmware
 from .node_identity import NodeIdentitySync
@@ -146,6 +148,7 @@ class OpenHVACNodeController:
         self._ac_verdict = AcVerdict(self)
         self._trial_poller = TrialPoller(self)
         self._identity = NodeIdentitySync(self)
+        self._boot = BootHandler(self)
 
     # =========================================================================
     # Grouped Properties & Attribute Delegations
@@ -314,7 +317,33 @@ class OpenHVACNodeController:
 
     @property
     def trial_poller(self) -> TrialPoller:
+        """Reads the `ota` slice every 5 s, but only while the trial is extended (waiting for Wi-Fi)."""
         return self._trial_poller
+
+    @property
+    def boot(self) -> BootHandler:
+        """`device_boot` handling: contract gate, dedupe per boot, state replacement."""
+        return self._boot
+
+    @property
+    def firmware_events(self) -> FirmwareLifecycle:
+        """Logbook, rollback de-duplication and AC verdict around firmware lifecycle events."""
+        return self._events.firmware
+
+    @property
+    def identity(self) -> NodeIdentitySync:
+        """Identity reconciliation against what the board reports."""
+        return self._identity
+
+    @property
+    def inventory(self) -> NodeInventoryData:
+        """Durable per-node data (notes, rollback alert, last seen boot)."""
+        return self._inventory
+
+    @property
+    def display_name(self) -> str:
+        """`Brand (abcdef)`: how Repairs issues and logbook entries name this adapter."""
+        return f"{self.clean_brand_title} ({mac_suffix(self.mac)})"
 
     @property
     def trial_active(self) -> bool:
@@ -369,6 +398,12 @@ class OpenHVACNodeController:
                 "reason": reason,
             },
         )
+
+    def forget_rollback_count(self) -> None:
+        """The board's rollback counter restarted at 0 (power-on): a stored count no longer identifies a rollback."""
+        alert = self._inventory.rollback_alert
+        if alert and alert.pop("rollback_count", None) is not None and self.hub:
+            self.hass.async_create_task(self.hub.async_save_node_metadata(self.clean_mac, {"rollback_alert": alert}))
 
     async def async_clear_rollback_alert(self) -> None:
         """Dismiss/clear active rollback alert."""
@@ -555,8 +590,8 @@ class OpenHVACNodeController:
 
     @property
     def is_verbose_debug(self) -> bool:
-        """Return True if verbose debug logging is active on hardware."""
-        return self._actions.is_verbose_debug
+        """True while the board says verbose debug is on (`device_boot`, `verbose_debug_changed`): no private belief."""
+        return bool(self.effective_telemetry.get("verbose_debug"))
 
     # =========================================================================
     # Lifecycle & Serialization Methods
@@ -586,6 +621,7 @@ class OpenHVACNodeController:
         """Clean teardown on unload."""
         self._events.stop()
         self._trial_poller.stop()
+        self._ota.cancel_watch()
         self._telemetry.async_stop_polling()
         self._presence.async_teardown()
         self._listeners.clear()
@@ -667,12 +703,13 @@ class OpenHVACNodeController:
     # =========================================================================
 
     async def async_hydrate_telemetry(self) -> None:
-        """Perform authoritative 3-tier telemetry hydration: static baseline followed by live metrics."""
+        """Read the first live metrics snapshot.
+
+        Identity, build, recipe, other slot and trial state are NOT read here: the board pushes them in
+        `device_boot` on every connect. The telemetry poller reads the boot slices once only if that event
+        never arrives.
+        """
         try:
-            # 1. Ingest identity, build, calibration, active slot, trial state and firmware history.
-            #    If the board cannot answer yet (service not registered, link down) the poller retries.
-            await self._telemetry.async_fetch_boot_baseline(timeout=PROBE_TIMEOUT_HYDRATION)
-            # 2. Ingest initial real-time operational metrics snapshot (subpath=live)
             await self.async_request_advanced_telemetry(
                 subpath=TelemetrySubpath.LIVE,
                 timeout=PROBE_TIMEOUT_HYDRATION,
@@ -714,9 +751,12 @@ class OpenHVACNodeController:
             self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
 
     def _on_board_payload(self, payload: dict[str, Any]) -> None:
-        """Fresh board payload: update the trial state, and follow a trial that is in progress."""
+        """Fresh board payload (a slice read on demand): update the trial state and check the contract version."""
         self._ota.trial.sync_from_board(payload)
-        self._trial_poller.on_board_payload(payload)
+        if "contract_version" in payload:
+            self._boot.check_contract(payload["contract_version"])
+        if "flash_status" in payload and not self._ota.trial.extended:
+            self._trial_poller.stop()  # the verdict arrived with this slice
 
     @callback
     def _on_telemetry_updated(self, telemetry: dict[str, Any]) -> None:
@@ -742,7 +782,7 @@ class OpenHVACNodeController:
                 self,
                 OpenHVACIssue.OTA_ROLLBACK,
                 placeholders={
-                    "device_name": f"{self.clean_brand_title} ({mac_suffix(self.mac)})",
+                    "device_name": self.display_name,
                     "attempted_version": alert.get("attempted_version", "unknown"),
                     "reverted_slot": alert.get("reverted_slot", "ota_0"),
                     "reason": rollback_reason_text(alert.get("reason", "ota_rollback_triggered")),

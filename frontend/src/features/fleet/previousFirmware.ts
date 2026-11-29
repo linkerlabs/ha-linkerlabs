@@ -3,7 +3,6 @@ import { formatCommitSha } from "@/core/utils";
 
 /** Wording per slot status (the board's verdict on the other OTA slot). */
 const SLOT_STATUS: Record<PrevSlotStatus, string> = {
-  pending: "Checking…",
   bootable: "Ready to revert",
   empty: "Empty",
   invalid: "Not a valid image",
@@ -48,8 +47,6 @@ export function revertHint(prev: PreviousFirmware | null | undefined): string {
     return target ? `Switch back to ${target}.` : "Switch back to the firmware in the other slot.";
   }
   switch (prev.status) {
-    case "pending":
-      return "The adapter is still checking its other firmware slot.";
     case "empty":
       return "No previous firmware is stored on the adapter.";
     case "invalid":

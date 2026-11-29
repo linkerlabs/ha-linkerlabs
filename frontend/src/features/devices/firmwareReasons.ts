@@ -86,3 +86,47 @@ export function wifiGateView(gate: unknown): WifiGateView | null {
   const code = typeof gate === "string" ? gate.trim() : "";
   return code ? WIFI_GATE[code] ?? { label: code } : null;
 }
+
+/** `ota_failed.stage`: where the adapter was when its own OTA error happened. */
+const OTA_FAILED_STAGE: Record<string, string> = {
+  auth: "while checking the update password",
+  prepare: "while preparing to receive the file",
+  write: "while writing the firmware",
+  verify: "while checking the received firmware",
+  finish: "while finishing the update",
+};
+
+/** `ota_failed.reason` and `ota_rejected.reason`: the adapter's own words for why it ended an install. */
+const OTA_FAILED_REASON: Record<string, string> = {
+  bad_magic: "The file is not a firmware image.",
+  prepare_failed: "The adapter could not prepare to receive the file.",
+  auth_invalid: "The adapter refused the update password.",
+  flash_write: "The adapter could not write the firmware to its flash memory.",
+  update_end: "The adapter could not finish the update.",
+  invalid_bootstrapping: "The adapter could not start the update.",
+  wrong_current_flash: "The image was built for a different flash size than the adapter's current one.",
+  wrong_new_flash: "The image was built for a different flash size than the adapter has.",
+  not_enough_space: "The firmware does not fit into the adapter's free memory.",
+  no_update_partition: "The adapter has no free slot to write the firmware to.",
+  md5_mismatch: "The file arrived damaged (checksum mismatch).",
+  signature_invalid: "The firmware's signature is not valid.",
+  unsupported_type: "The adapter does not accept this kind of update.",
+  partition_table_verify: "The partition table in the file is not valid.",
+  partition_table_update: "The adapter could not update its partition table.",
+  bootloader_verify: "The bootloader in the file is not valid.",
+  bootloader_update: "The adapter could not update its bootloader.",
+  version_downgrade: "The adapter refuses to go back to an older firmware this way.",
+  encryption_required: "The adapter only accepts encrypted updates.",
+  unknown_error: "The adapter stopped the update without saying why (the connection may have dropped).",
+  no_descriptor: "The file is not OpenHVAC firmware (it has no OpenHVAC identity).",
+  invalid_image: "The firmware image is not valid.",
+};
+
+/** Why the adapter ended an install; an unknown reason is shown as the board sent it, none gives null. */
+export function otaFailedReasonLabel(reason: unknown, stage?: unknown): string | null {
+  const code = typeof reason === "string" ? reason.trim() : "";
+  if (!code) return null;
+  const text = OTA_FAILED_REASON[code] ?? code;
+  const where = typeof stage === "string" ? OTA_FAILED_STAGE[stage.trim()] : undefined;
+  return where ? `${text} It happened ${where}.` : text;
+}

@@ -55,7 +55,7 @@ def test_wire_shape_carries_technical_detail_for_support_only() -> None:
     wire = store.as_dict()["ota"]
 
     assert "192.168.3.150" in failure.detail
-    assert set(wire) == {"process", "code", "stage", "progress", "at", "detail"}
+    assert set(wire) == {"process", "code", "stage", "progress", "at", "reason", "detail"}
     assert wire["code"] == "timeout" and wire["stage"] == "transfer" and wire["progress"] == 14.2
     assert wire["detail"] == failure.detail  # for the support report; the panel renders per-code wording
 

@@ -14,7 +14,6 @@ from typing import TYPE_CHECKING, Literal
 
 from ..const import AC_RESPONSE_TIMEOUT_SEC
 from .node_health import BusLink, resolve_bus_link
-from .telemetry_pipeline import TelemetrySubpath
 
 if TYPE_CHECKING:
     from .node import OpenHVACNodeController
@@ -41,22 +40,14 @@ class AcVerdict:
         self.pending()
         self.node.telemetry.reset_bus_link()
 
-    async def async_confirm(
-        self,
-        on_wait: Callable[[int, int], None] | None = None,
-        *,
-        refresh: bool = False,
-    ) -> bool:
+    async def async_confirm(self, on_wait: Callable[[int, int], None] | None = None) -> bool:
         """Wait for the bus link to settle and record the verdict.
 
-        `refresh` first reads the `bus` slice, for a board that restarted before this was called
-        (the link held in memory belongs to the previous boot). `on_wait(seconds_left, total)` lets
-        the caller show progress in its own state machine.
+        The link is read from what the board pushed (`device_boot.bus_status`, then `bus_status_changed`):
+        nothing is requested. `on_wait(seconds_left, total)` lets the caller show progress in its own
+        state machine.
         """
         node = self.node
-        if refresh:
-            self.pending()
-            await node.telemetry.async_request_advanced_telemetry(subpath=TelemetrySubpath.BUS, force=True)
         node.telemetry.trigger_wake()
 
         total = int(AC_RESPONSE_TIMEOUT_SEC)

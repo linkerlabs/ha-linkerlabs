@@ -50,7 +50,6 @@ describe("previous firmware", () => {
 
   it("says what the revert goes to, or why it is unavailable", () => {
     expect(revertHint(prev())).toBe("Switch back to Hisense v0.3.1 (abc1234).");
-    expect(revertHint(prev({ can_revert: false, status: "pending" }))).toContain("still checking");
     expect(revertHint(prev({ can_revert: false, status: "empty" }))).toContain("No previous firmware");
     expect(revertHint(prev({ can_revert: false, status: "condemned" }))).toContain("can be started");
     expect(revertHint(null)).toContain("not reported");

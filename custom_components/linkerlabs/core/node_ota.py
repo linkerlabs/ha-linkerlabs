@@ -30,7 +30,8 @@ from ..net.github_client import GitHubReleaseManager, normalize_brand, normalize
 from ..net.ota_client import OpenHVACOTAClient
 from .activity import ActivitySource
 from .firmware_reasons import rollback_reason_text
-from .node_trial import TrialObservation, TrialStatus
+from .node_boot import as_int
+from .node_trial import FlashStatus, TrialObservation, TrialStatus
 
 if TYPE_CHECKING:
     from .node import OpenHVACNodeController
@@ -40,6 +41,9 @@ _LOGGER = logging.getLogger(__name__)
 # Passive trial watchdog: the 30 s ESP-IDF probation window plus a 15 s dead-man buffer.
 TRIAL_WATCH_TIMEOUT_SEC = 45.0
 TRIAL_PROBATION_SEC = 30.0
+# After `trial_extended` the board waits for Wi-Fi up to `ceiling_s` (300 s); the watch outlives that by this much.
+TRIAL_EXTENDED_MARGIN_SEC = 30.0
+TRIAL_EXTENDED_DEFAULT_CEILING_SEC = 300
 
 
 class OtaState(StrEnum):
@@ -81,6 +85,10 @@ class NodeOtaManager:
         self._observed = TrialObservation()
         self._flash_lock = asyncio.Lock()
         self._active_flash_task: asyncio.Task[Any] | None = None
+        # The passive watcher for a trial this manager did not start itself (Web UI / CLI update, HA restart).
+        self._watch_task: asyncio.Task[Any] | None = None
+        # The board's own error for the install in progress (`ota_failed` / `ota_rejected`), if it sent one.
+        self._board_error: dict[str, Any] | None = None
 
     # ------------------------------------------------------------------ state
 
@@ -161,7 +169,7 @@ class NodeOtaManager:
                 self.node.async_persist_firmware_state(
                     active_slot=slot, firmware_version=self.node.installed_version
                 )
-            self.trial.verifying(int(data.get("probation_s", 30)))
+            self.trial.verifying(as_int(data.get("probation_s")) or int(TRIAL_PROBATION_SEC))
             obs.event.set()
             self.node.telemetry.trigger_wake()
             if self.ota_in_progress:
@@ -170,6 +178,90 @@ class NodeOtaManager:
                     100.0,
                     f"Probation: Qualifying stability on {slot} ({version})...",
                 )
+
+        elif event_type == "trial_extended":
+            obs.extended = True
+            obs.ceiling_s = as_int(data.get("ceiling_s")) or TRIAL_EXTENDED_DEFAULT_CEILING_SEC
+            self.trial.extend(str(data["wifi_gate"]) if data.get("wifi_gate") else None)
+            obs.event.set()
+
+    def adopt_trial(
+        self, *, active: bool, extended: bool, slot: str | None, version: str | None, brand: str | None
+    ) -> None:
+        """The board states a trial (a `device_boot`, `ota_trial_started` or `trial_extended`): follow it to its verdict.
+
+        An install this manager drives is already waiting for the verdict. Any other trial (an update made in
+        the Web UI or CLI, or one running while HA restarted) gets the passive watcher. Nothing is polled: the
+        countdown is local and the verdict is the `flash_stability_sealed` / `ota_rollback` event.
+        """
+        obs = self._observed
+        if not active:
+            # The board says the trial is over: let a waiting watcher conclude with the matching verdict.
+            if self._watching and self.trial.flash_status is FlashStatus.VERIFIED:
+                obs.sealed = True
+                obs.event.set()
+            return
+        if extended:
+            obs.extended = True
+            obs.ceiling_s = obs.ceiling_s or TRIAL_EXTENDED_DEFAULT_CEILING_SEC
+        if self.ota_in_progress or self._watching:
+            return
+        obs.reset()
+        obs.started = True
+        obs.slot, obs.version = slot, version
+        obs.extended = extended
+        obs.ceiling_s = TRIAL_EXTENDED_DEFAULT_CEILING_SEC if extended else None
+        shown = version if version and version != "unknown" else "new firmware"
+        self.dispatch_progress(
+            OtaState.VERIFYING_SLOT, 100.0, f"Probation: Qualifying stability on {slot} ({shown})..."
+        )
+        self._watch_task = self.hass.async_create_task(
+            self.async_watch_trial_qualification(
+                target_slot=slot or "", expected_version=version or "", brand=brand or "openhvac"
+            )
+        )
+
+    @property
+    def _watching(self) -> bool:
+        return self._watch_task is not None and not self._watch_task.done()
+
+    def cancel_watch(self) -> None:
+        """Stop the passive trial watcher (the node is being unloaded)."""
+        if self._watching and self._watch_task is not None:
+            self._watch_task.cancel()
+        self._watch_task = None
+
+    def report_board_refusal(
+        self,
+        code: FailureCode,
+        *,
+        reason: Any = None,
+        stage: Any = None,
+        progress_pct: int | None = None,
+        after_reboot: bool | None = None,
+    ) -> None:
+        """The board ended an install attempt itself (`ota_failed`, `ota_rejected`): record why, from any client.
+
+        While HA's own install is running the board's word wins over the generic error HA's socket raises
+        (see `_run_flash`); otherwise (CLI / Web UI upload) it is the failure shown.
+        """
+        reason_text = str(reason).strip() if reason else None
+        stage_text = str(stage).strip() if stage else None
+        self._board_error = {
+            "code": code,
+            "reason": reason_text,
+            "stage": stage_text,
+            "progress": float(progress_pct) if progress_pct is not None else None,
+        }
+        self.node.failures.report(
+            ProcessKind.OTA,
+            code,
+            stage=stage_text or (OtaState.REBOOTING.value if after_reboot else None),
+            progress=self._board_error["progress"],
+            reason=reason_text,
+        )
+        if self.ota_in_progress:
+            self.dispatch_progress(OtaState.FAILED, self.ota_progress_percentage, "Update failed")
 
     # ------------------------------------------------------------------ entry points
 
@@ -289,6 +381,7 @@ class NodeOtaManager:
         manager is returned to IDLE unless it already reached a terminal state.
         """
         self._active_flash_task = asyncio.current_task()
+        self._board_error = None
         self.node.failures.clear(ProcessKind.OTA)
         try:
             return await work()
@@ -296,7 +389,18 @@ class NodeOtaManager:
             stage = self._state.value
             progress = self.ota_progress_percentage
             self.dispatch_progress(OtaState.FAILED, progress, "Update failed")
-            self.node.failures.report(ProcessKind.OTA, err, stage=stage, progress=progress)
+            board = self._board_error
+            if board is not None:  # the board said why (its own OTA error): that beats the socket's generic error
+                self.node.failures.report(
+                    ProcessKind.OTA,
+                    board["code"],
+                    stage=board["stage"] or stage,
+                    progress=board["progress"] if board["progress"] is not None else progress,
+                    detail=str(err),
+                    reason=board["reason"],
+                )
+            else:
+                self.node.failures.report(ProcessKind.OTA, err, stage=stage, progress=progress)
             raise UpdateFailed(f"{label} failed: {err}") from err
         finally:
             self._active_flash_task = None
@@ -347,7 +451,7 @@ class NodeOtaManager:
             )
 
         # A brand switch needs no recipe handling here: once the new image has passed its probation the
-        # firmware erases a recipe saved for another brand itself (`recipe_cleared` event).
+        # firmware erases a recipe saved for another brand itself (`recipe_changed source=brand_switch`).
         return await self._async_stream_and_verify(binary_path, brand=brand, version=version)
 
     # ------------------------------------------------------------------ the flash sequence
@@ -481,9 +585,7 @@ class NodeOtaManager:
             brand=brand,
         )
         await node.async_clear_rollback_alert()
-        node.telemetry.rpc.invalidate_slice()
-        node.telemetry.trigger_wake()
-        self.hass.async_create_task(node.telemetry.async_fetch_boot_baseline())
+        node.telemetry.trigger_wake()  # `device_boot` already carried the new image's state
         _LOGGER.info(
             "OTA update confirmed booting on %s in trial mode (%s on %s). Entering probation qualification...",
             node.mac,
@@ -551,13 +653,9 @@ class NodeOtaManager:
         )
 
         watch_start = time.monotonic()
-        self.dispatch_progress(
-            OtaState.VERIFYING_SLOT,
-            100.0,
-            "Probation: Qualifying stability (30s remaining)...",
-        )
+        self.dispatch_progress(OtaState.VERIFYING_SLOT, 100.0, self._probation_status())
 
-        while time.monotonic() - watch_start < TRIAL_WATCH_TIMEOUT_SEC:
+        while time.monotonic() - watch_start < self._watch_limit_s():
             verdict = await self._async_trial_verdict()
             if verdict is not None:
                 return verdict
@@ -573,18 +671,29 @@ class NodeOtaManager:
             if verdict is not None:
                 return verdict
 
-            remaining = int(max(0, TRIAL_PROBATION_SEC - (time.monotonic() - watch_start)))
-            self.dispatch_progress(
-                OtaState.VERIFYING_SLOT,
-                100.0,
-                f"Probation: Qualifying stability ({remaining}s remaining)...",
-            )
+            self.dispatch_progress(OtaState.VERIFYING_SLOT, 100.0, self._probation_status())
 
         _LOGGER.warning(
             "Trial qualification watch for %s reached dead-man deadline without explicit sealed or rollback event",
             self.node.mac,
         )
         return False
+
+    def _watch_limit_s(self) -> float:
+        """How long the passive watch lasts: the usual window, or the extended probation plus a margin."""
+        obs = self._observed
+        if obs.extended:
+            return (obs.ceiling_s or TRIAL_EXTENDED_DEFAULT_CEILING_SEC) + TRIAL_EXTENDED_MARGIN_SEC
+        return TRIAL_WATCH_TIMEOUT_SEC
+
+    def _probation_status(self) -> str:
+        """Status line of the probation, from the locally counted trial (never from a poll)."""
+        if self.trial.extended:
+            return "Probation extended: waiting for Wi-Fi to confirm stability..."
+        remaining = self.trial.trial_remaining_s
+        if remaining is None:
+            return "Probation: Qualifying stability..."
+        return f"Probation: Qualifying stability ({remaining}s remaining)..."
 
     async def _async_trial_verdict(self) -> bool | None:
         """True if the trial sealed, False if it rolled back, None while undecided."""

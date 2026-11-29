@@ -149,7 +149,7 @@ const CardFooter: React.FC<{
   if (node.ota_in_progress) {
     primary = (
       <div className="flex items-center gap-3 w-full min-w-0">
-        <OtaSteps state={node.ota_state} progress={node.ota_progress} probationS={node.trial_remaining_s} compact />
+        <OtaSteps state={node.ota_state} progress={node.ota_progress} probationS={node.trial_remaining_s} extended={node.trial_extended} compact />
         {node.ota_state && CANCELLABLE.includes(node.ota_state) && (
           <Button variant="ghost" size="sm" onClick={() => cancelFlash(node.entry_id)}>
             Cancel

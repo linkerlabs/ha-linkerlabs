@@ -1,7 +1,7 @@
 """Firmware history of one node: what is in the other OTA slot and what changed at the last boot.
 
-The board reports this in the telemetry `history` slice (contract: `prev_*`, `last_change`,
-`changed_from_*`, `recipe_cleared`). This module is a pure typed view of that slice; it holds no
+The board pushes this in `device_boot` (`prev_*`, `kind` -> `last_change`, `from_*` -> `changed_from_*`) and
+serves it as the `history` slice on demand. This module is a pure typed view of that state; it holds no
 state and invents nothing: a value the board does not send stays `None` and the panel shows "—".
 """
 
@@ -17,7 +17,6 @@ from ..net.github_client import normalize_version
 class PrevSlotStatus(StrEnum):
     """State of the other OTA slot (telemetry `prev_status`)."""
 
-    PENDING = "pending"  # not inspected yet (about 30 s after Wi-Fi)
     BOOTABLE = "bootable"
     EMPTY = "empty"
     INVALID = "invalid"
@@ -25,7 +24,7 @@ class PrevSlotStatus(StrEnum):
 
 
 class FirmwareChangeKind(StrEnum):
-    """Kind of firmware change detected at the last boot (`last_change`, event `firmware_changed.kind`)."""
+    """Kind of firmware change detected at the last boot (`last_change`, `device_boot.kind`)."""
 
     NONE = "none"
     ROLLBACK = "rollback"

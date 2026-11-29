@@ -55,6 +55,9 @@ class FailureCode(StrEnum):
     VERIFICATION_FAILED = "verification_failed"  # it came back, but the result was not confirmed
     TRIAL_ACTIVE = "trial_active"  # the running firmware is still being verified; try again shortly
     SLOT_NOT_BOOTABLE = "slot_not_bootable"  # the other firmware slot holds nothing that can start
+    IMAGE_VERIFY_FAILED = "image_verify_failed"  # the other slot's image failed its full check (damaged)
+    IMAGE_REJECTED = "image_rejected"  # the adapter refused the image (not OpenHVAC firmware, or wrong brand)
+    BOARD_OTA_ERROR = "board_ota_error"  # the adapter reported its own OTA error (`ota_failed`)
     UNKNOWN = "unknown"
 
 
@@ -81,6 +84,8 @@ class ProcessFailure:
     stage: str | None = None
     progress: float | None = None
     at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
+    # The adapter's own short reason code (`ota_failed.reason`, `ota_rejected.reason`); the panel words it.
+    reason: str | None = None
     # Technical text for logs and the support report; never shown as UI wording.
     detail: str = ""
 
@@ -92,6 +97,7 @@ class ProcessFailure:
             "stage": self.stage,
             "progress": self.progress,
             "at": self.at,
+            "reason": self.reason,
             "detail": self.detail or None,
         }
 
@@ -131,6 +137,7 @@ class ProcessFailures:
         stage: str | None = None,
         progress: float | None = None,
         detail: str | None = None,
+        reason: str | None = None,
     ) -> ProcessFailure:
         """Record a failure and log it once. Expected failures log one line, unknown ones a traceback."""
         code, cause_stage = classify(cause)
@@ -139,6 +146,7 @@ class ProcessFailures:
             code=code,
             stage=cause_stage or stage,
             progress=progress,
+            reason=reason,
             detail=detail if detail is not None else (str(cause) if isinstance(cause, BaseException) else ""),
         )
         self._failures[process] = failure

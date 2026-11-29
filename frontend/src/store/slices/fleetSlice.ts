@@ -216,7 +216,8 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
             },
             fleetNodes: s.fleetNodes.map((n) =>
               n.entry_id === resolvedEntryId || n.node_id === nodeId
-                ? { ...n, advanced_telemetry: { ...(n.advanced_telemetry || {}), ...res.diagnostics } }
+                ? // The reply is the node's complete telemetry state: replace, never merge over keys it left out.
+                  { ...n, advanced_telemetry: { ...res.diagnostics } }
                 : n
             ),
           }));

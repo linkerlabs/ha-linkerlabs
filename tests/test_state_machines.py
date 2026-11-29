@@ -336,10 +336,9 @@ async def test_actions_manager_async_set_verbose_debug_via_native_service():
 
     manager = NodeActionsManager(hass=mock_hass, node=mock_node)
 
-    assert manager.is_verbose_debug is False
     res = await manager.async_set_verbose_debug(True)
-    assert res is True
-    assert manager.is_verbose_debug is True
+    assert res is True  # the board confirms with `verbose_debug_changed`; the manager keeps no belief
+    assert not hasattr(manager, "is_verbose_debug")
 
     mock_hass.services.async_call.assert_called_once_with(
         "esphome",

@@ -78,6 +78,20 @@ class NodeActionsManager:
         """The board refused the slot swap: end a waiting rollback right away with the reason."""
         self._refusal = SLOT_SWAP_REFUSALS.get(str(reason), FailureCode.BOARD_REJECTED)
         self._action_event.set()
+        self.reset_if_orphaned()  # `ota_slot_swap_initiated` may have set `rebooting`; the swap did not happen
+
+    def reset_if_orphaned(self) -> None:
+        """Back to idle when a board event proves a maintenance state is over and no HA-driven action is waiting for it.
+
+        `ota_slot_swap_initiated` sets `rebooting`, and only HA's own restart/rollback flow ever ended it. A swap started outside
+        that flow (the device button, the ESPHome service called directly) left `action_state: rebooting` and `health: maintenance`
+        on an online, committed node until HA restarted (final validation audit 2026-11-30: 13 of 16 snapshots). A new `boot_id`
+        or a refused swap ends it; while an HA-driven action holds the lock it ends the state itself.
+        """
+        if self._action_lock.locked():
+            return
+        if self._state in (ActionState.REBOOTING, ActionState.ROLLING_BACK, ActionState.VERIFYING, ActionState.RESTARTING):
+            self.dispatch_progress(ActionState.IDLE, 0.0, "Idle")
 
     def handle_trial_started(self, slot: str, version: str) -> None:
         """Handle maiden boot event to confirm partition activation."""

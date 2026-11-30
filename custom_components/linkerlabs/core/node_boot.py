@@ -228,6 +228,7 @@ class BootHandler:
         if new_boot:
             # A new boot has not committed yet: `recipe_changed brand_switch` (delivered after this event) flips it at the commit.
             node.telemetry.apply_pushed({"recipe_cleared": False})
+            node.actions.reset_if_orphaned()  # the board came back: a `rebooting` state nobody is waiting for is over
             if str(data.get("reset_reason") or "") in COUNTER_RESET_REASONS:
                 node.forget_rollback_count()
             self._boot_id = boot_id

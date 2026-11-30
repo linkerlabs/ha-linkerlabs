@@ -653,3 +653,39 @@ async def test_no_boot_event_after_the_grace_period_falls_back_to_reading_the_bo
     count = t.async_request_advanced_telemetry.await_count
     await t._async_retry_baseline()
     assert t.async_request_advanced_telemetry.await_count == count  # the answered static read ended the fallback
+
+
+@pytest.mark.asyncio
+async def test_row17_an_orphaned_rebooting_state_ends_with_the_next_boot_or_a_refused_swap(mock_hass: Any, quiet: Any) -> None:  # noqa: F811
+    """Final validation audit 2026-11-30: `action_state: rebooting` / `health: maintenance` stayed on an online, committed node
+    (the swap was started outside HA's own rollback flow, so nothing ever ended the state)."""
+    node = quiet
+    await node.async_setup()
+    await _event(mock_hass, "device_boot", **boot(boot_id="A"))
+    await _event(mock_hass, "ota_slot_swap_initiated", target_slot="ota_0", target_version="0.1.0-alpha.1")
+    assert node.action_state.value == "rebooting" and node.action_in_progress  # the board said so; HA is not running the action itself
+    await _event(mock_hass, "device_boot", **boot(boot_id="A"))  # HA reconnect inside the same boot: not a new boot, the state stays
+    assert node.action_state.value == "rebooting"
+    await _event(mock_hass, "device_boot", **boot(boot_id="B"))  # the board really rebooted
+    assert node.action_state.value == "idle" and not node.action_in_progress
+
+    await _event(mock_hass, "ota_slot_swap_initiated", target_slot="ota_0", target_version="0.1.0-alpha.1")
+    assert node.action_state.value == "rebooting"
+    await _event(mock_hass, "slot_swap_refused", reason="image_verify_failed")  # the swap did not happen
+    assert node.action_state.value == "idle"
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_row17b_an_action_that_ha_runs_itself_is_not_reset_by_a_boot(mock_hass: Any, quiet: Any) -> None:  # noqa: F811
+    node = quiet
+    await node.async_setup()
+    await _event(mock_hass, "device_boot", **boot(boot_id="A"))
+    await node.actions._action_lock.acquire()  # an HA-driven rollback is waiting for the board
+    try:
+        node.actions.handle_slot_swap_initiated("ota_0", "0.1.0-alpha.1")
+        await _event(mock_hass, "device_boot", **boot(boot_id="B"))
+        assert node.action_state.value == "rebooting"  # the flow ends its own state
+    finally:
+        node.actions._action_lock.release()
+    await node.async_teardown()

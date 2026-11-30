@@ -462,6 +462,23 @@ async def test_row12_recipe_changed_brand_switch_is_an_informational_note_only(m
 
 
 @pytest.mark.asyncio
+async def test_row12b_recipe_cleared_follows_the_brand_switch_event_and_resets_with_a_new_boot(mock_hass: Any, quiet: Any) -> None:  # noqa: F811
+    """Bench audit 2026-11-30: `previous_firmware.recipe_cleared` stayed null because only a (never requested) history read set it."""
+    node = quiet
+    await node.async_setup()
+    await _event(mock_hass, "device_boot", **boot(boot_id="A"))
+    assert node.previous_firmware is not None and node.previous_firmware.recipe_cleared is False  # before the commit
+    await _event(mock_hass, "recipe_changed", source="brand_switch", recipe="", recipe_src="compiled", recipe_ovr=0,
+                 uart_cfg=0, baud=2400, persisted=True)
+    assert node.previous_firmware.recipe_cleared is True
+    await _event(mock_hass, "device_boot", **boot(boot_id="A"))  # HA reconnect inside the same boot: still true
+    assert node.previous_firmware.recipe_cleared is True
+    await _event(mock_hass, "device_boot", **boot(boot_id="B"))  # the board rebooted: nothing cleared in this boot yet
+    assert node.previous_firmware.recipe_cleared is False
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
 async def test_row13_the_poll_rate_follows_the_boards_verbose_state(mock_hass: Any, quiet: Any) -> None:  # noqa: F811
     node = quiet
     await node.async_setup()

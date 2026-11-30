@@ -226,6 +226,8 @@ class BootHandler:
         node.telemetry.baseline_read = True
 
         if new_boot:
+            # A new boot has not committed yet: `recipe_changed brand_switch` (delivered after this event) flips it at the commit.
+            node.telemetry.apply_pushed({"recipe_cleared": False})
             if str(data.get("reset_reason") or "") in COUNTER_RESET_REASONS:
                 node.forget_rollback_count()
             self._boot_id = boot_id

@@ -391,7 +391,10 @@ class NodeEventRouter:
         node = self.node
         source = str(data.get("source") or "").strip().lower()
         if source == "brand_switch":
-            self.firmware.on_recipe_brand_switch(data)  # informational: the effective recipe does not change
+            # The effective recipe does not change, but this boot's commit erased the old brand's saved recipe: the history slice
+            # (cached for the whole boot, never re-read) cannot say so, this event is the only source (audit 2026-11-30).
+            node.telemetry.apply_pushed({"recipe_cleared": True})
+            self.firmware.on_recipe_brand_switch(data)
             self._notify()
             return
         state = {k: v for k, v in boot_to_telemetry(data).items() if k in RECIPE_KEYS}

@@ -112,3 +112,13 @@ async def test_every_slice_is_read_fresh_in_order_and_each_outcome_is_recorded()
     assert outcome["static"] == "ok" and outcome["ota"] == "error:TimeoutError"
     assert outcome["power"] == "empty" and outcome["bus"] == "empty"
     assert progress[0] == (1, len(SLICE_ORDER)) and progress[-1] == (len(SLICE_ORDER), len(SLICE_ORDER))
+
+
+def test_the_entity_ids_of_the_device_are_scrubbed_names_because_they_carry_room_names() -> None:
+    node = _node(
+        to_dict=lambda: {
+            "diagnostics": {"a": {"entity_id": "button.kitchen_openhvac_9363a8_restart_controller"}, "b": {"name": "x"}}
+        }
+    )
+    names, _ = sensitive_values(node, SimpleNamespace(data={}, options={}))
+    assert "button.kitchen_openhvac_9363a8_restart_controller" in names

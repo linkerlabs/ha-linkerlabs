@@ -98,3 +98,21 @@ def test_esphome_lines_about_other_devices_are_left_out_of_the_excerpt() -> None
     out = filter_log_lines(HOUSE_LOG, ("linkerlabs",), ("esphome", "aioesphomeapi"), ("9363a8", "192.168.3.150"))
     assert "openhvac-9363a8" in out and "node trouble" in out
     assert "934fc8" not in out and "ha-gate-controller" not in out
+
+
+MANAGED_LOG = """2026-12-01 16:12:23.000 DEBUG (MainThread) [custom_components.linkerlabs.activity] 88f155934fc8 telemetry slice name=live
+2026-12-01 16:12:23.008 DEBUG (MainThread) [custom_components.linkerlabs.activity] 88f1559363a8 telemetry slice name=live
+2026-12-01 16:12:23.011 DEBUG (MainThread) [custom_components.linkerlabs.activity] 88f15592c2d4 telemetry slice name=live
+2026-12-01 16:12:23.072 DEBUG (MainThread) [custom_components.linkerlabs.core.hub] FleetHub: client #1 subscribed
+"""
+
+
+def test_the_integrations_log_about_the_other_managed_adapters_is_left_out() -> None:
+    out = filter_log_lines(
+        MANAGED_LOG,
+        ("linkerlabs",),
+        about=("9363a8", "88f1559363a8"),
+        others=("934fc8", "88f155934fc8", "92c2d4", "88f15592c2d4"),
+    )
+    assert "88f1559363a8" in out and "FleetHub" in out  # this adapter, and lines about nobody in particular
+    assert "934fc8" not in out and "92c2d4" not in out

@@ -52,7 +52,12 @@ def build_sources(hass: HomeAssistant, hub: OpenHVACFleetHub) -> SupportSources:
         }
         # The ESPHome loggers name devices by their MAC suffix and address: keep only the lines about this adapter.
         about = [str(node.clean_mac)[-6:], str(node.clean_mac), str(node.host or "")]
-        log = await hass.async_add_executor_job(read_log_excerpt, Path(hass.config.path("home-assistant.log")), about)
+        others = [
+            ident for other in hub.nodes.values() if other is not node for ident in (str(other.clean_mac)[-6:], str(other.clean_mac))
+        ]
+        log = await hass.async_add_executor_job(
+            read_log_excerpt, Path(hass.config.path("home-assistant.log")), about, others
+        )
         # Not a `safe_part`: if what must be hidden cannot be determined, the bundle fails instead of leaking.
         names, secrets = sensitive_values(node, entry)
         return Gathered(

@@ -156,6 +156,14 @@ def _library_version(name: str) -> str | None:
 # ---------------------------------------------------------------------------- what must be hidden
 
 
+def entity_ids(node: OpenHVACNodeController) -> list[str]:
+    """The entity ids of this adapter's device (their names come from the owner's rooms)."""
+    entities = node.to_dict().get("diagnostics")
+    if not isinstance(entities, dict):
+        return []
+    return [str(e["entity_id"]) for e in entities.values() if isinstance(e, dict) and e.get("entity_id")]
+
+
 def sensitive_values(node: OpenHVACNodeController, entry: ConfigEntry) -> tuple[list[str], list[str]]:
     """`(names, secrets)` for the scrubber: this adapter's address and Wi-Fi names, and its tokens and passwords.
 
@@ -164,6 +172,7 @@ def sensitive_values(node: OpenHVACNodeController, entry: ConfigEntry) -> tuple[
     """
     telemetry = telemetry_part(node)
     names = [str(node.host or "")]
+    names.extend(entity_ids(node))  # "button.kitchen_openhvac_..." names a room, also inside log lines
     if own := telemetry.get("wifi_own_ssid"):
         names.append(str(own))
     aps = telemetry.get("wifi_aps")

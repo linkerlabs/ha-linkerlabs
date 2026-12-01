@@ -77,6 +77,11 @@ All five steps are in. Next: board acceptance of the setup state (handoff sectio
 - Open question: should `NodeIdentitySync._update_device_registry` keep writing sw/hw/model onto the ESPHome parent device, or leave
   that to ESPHome?
 
+**Found by the first real support bundles (2026-12-01)**
+- A Repairs issue `safe_recovery_<mac>` was open for an adapter that was healthy (bus synced, no unstable boots, restarted cleanly). Only
+  `safe_recovery_cleared` clears it; `device_boot` does not reconcile it, so a missed event leaves it forever. Proposal: clear it on every
+  `device_boot` whose `bus_status` is not `safe_recovery` (state, not event). Not built.
+
 **Phase A leftover**
 - Frontend identity labels: remove `genuine_calibrated` / `genuine_signed` / `bench_prototype` handling (`diagnosticsModel.ts`,
   `fleet/types.ts`, `dev.tsx`); identity statuses are `signed`, `unsigned`, `unknown_revision`. `hw_sku` string-only; keep numeric

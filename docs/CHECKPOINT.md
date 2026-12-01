@@ -37,14 +37,47 @@ Gotchas:
 - Revert to previous firmware always asks for confirmation (extra warning when the AC brand would change).
 - `hub.py`: leave alone unless it grows past about 700 lines.
 - Companion (hub) entry is never created without the user's confirmation (AGENTS.md 2.2.7).
+- **Diagnostics first, from now on.** Whenever something is tested on the rig or a bug is reported, collect the bundle (panel > adapter >
+  Diagnostics > Collect diagnostics; tick "Restart the adapter first" for anything about startup, Wi-Fi or the bus handshake) and read it
+  with the checklist below before guessing. Bug reports on GitHub go through `.github/ISSUE_TEMPLATE/bug_report.yml`, whose last field takes
+  the zip; keep that form and the dialog's wording in step.
+- **Anything that can hold a secret or a name goes through `support/redaction.py`.** A new config/telemetry key that may carry a token,
+  password, address, Wi-Fi name or signature is added to `SECRET_KEYS` / `NETWORK_KEYS` there (a test fails for a new `CONF_*TOKEN`,
+  `*PASSWORD` or `*SECRET`). Identity (MAC, serial) is the only thing the bundle keeps on purpose.
+- The event loop is never blocked, also by support code: file, process and package-metadata reads run in an executor
+  (`tests/test_support_event_loop.py` guards the bundle).
+- A websocket subscription that STARTS something is never resubscribed by the library after a reconnect (`resubscribe: false`); the panel
+  re-watches instead (`supportSlice`).
+
+### Checklist: reading a support bundle (what to look for before trusting it)
+1. `manifest.json`: `slices` all `ok`, `capture.error` null, `restart` as asked, `parts` all `ok`, `redaction.scrubbed` sensible.
+2. Leaks: no raw IPv4 (`grep -E '([0-9]{1,3}\.){3}[0-9]{1,3}'`), no `eyJ` / `ghp_`, no `id_block` / `auth_sig` value, no room names or other
+   adapters' MACs and device names in `ha_log.txt`, `node.json`, `support_report.md`.
+3. Noise: `ha_log.txt` mostly this adapter's own lines; no `Detected blocking call`, no `Overwriting panel`, no stale Repairs in
+   `repairs.json`; `diag_stream.log` has no colour codes and, with restart first, shows the boot banner and the `BOOT -> WAIT_WIFI` states.
+4. State: `bus_status`, `unstable_boots`, `setup_state`, `nvs_used` / `nvs_total`, `uptime_s` match what the panel showed.
+
+## Done on 2026-12-01 (details in `git log`)
+- Setup state / onboarding (contract v3), five steps (section below), plus the dev-reset script retired because it described a flash layout
+  the firmware does not have.
+- A manual OTA upload failing with a plain-HTML 413 was nginx's 1 MiB default in front of HA on the rig (fixed on the host with
+  `scripts/ha_nginx_body_limit.sh`; the panel now explains it; `docs/testing_and_development.md` 3.1.1).
+- HA's own "Download diagnostics" leaked the GitHub token (not redacted): fixed, one redaction policy for every export.
+- **Support bundle** built and verified on the rig (below). Real bundles then exposed and got fixed: other ESPHome devices' traffic and other
+  adapters' MACs in the log excerpt, room names in entity ids, the signed identity block, a browser version read as an IP, terminal colour
+  codes, blocking I/O in the event loop, a stale `safe_recovery` Repairs issue, three "Overwriting panel" warnings (panel registered by
+  every entry at once), and a page left open across an HA restart starting a collection (and an adapter restart) by itself.
 
 ## Open work
 
-**Support bundle ("Collect diagnostics", plan agreed 2026-12-01)**
-Backend and panel DONE (`features/support/`, `supportSlice`, a "Collect diagnostics" button on the Diagnostics tab that shows the running job); tested with fakes (`custom_components/linkerlabs/support/`, ws `support/collect|watch|cancel`, download view, issue form in
-`.github/ISSUE_TEMPLATE/`): job of phases reading -> capturing (10/30/60 s, default 30) -> packaging -> ready, redacted zip (IP, Wi-Fi names, tokens
-removed; MAC and serial kept), signed 10-minute download. Open: run it on the rig and look inside a real zip (needs a deploy, which restarts the live HA: ask first). Option "Restart the adapter first" (default off; refused offline, on probation or while busy): a `restarting` phase uses the existing restart action, the recording connection is retried (the diagnostic server comes up after the API), and the log is recorded BEFORE the slices are read. Decisions made: redact IP / SSID / tokens by default; the panel passes its rendered support report; the stream capture reuses the shared
-terminal session (verbose debug is switched on by it and off again by the last subscriber).
+**Support bundle ("Collect diagnostics"): DONE, verified on the rig 2026-12-01**
+`custom_components/linkerlabs/support/` (redaction, capture, snapshot, halog, bundle, archive, collector, sources), websocket
+`support/collect|watch|cancel`, signed admin-only download view, panel dialog `features/support/` and `supportSlice`, issue form
+`.github/ISSUE_TEMPLATE/bug_report.yml`. Job of phases (restarting) -> capturing (10/30/60 s, default 30) -> reading -> packaging -> ready;
+the log is recorded BEFORE the adapter is read; redacted zip kept 10 minutes. Option "Restart the adapter first" (default off; refused
+offline, on probation or while busy) records the startup. Known limits: a Wi-Fi name is hidden only when the adapter reported it in its
+telemetry (an offline adapter's is unknown); other devices' lines are dropped by matching this adapter's MAC suffix and address. Open:
+nothing; the newest fix (no auto-start after an HA restart, `7f1d983`) still wants one deploy with the panel left open to confirm.
 
 **Setup state / onboarding (contract v3, `docs/setup_state_handoff.md`; owner decisions 2026-12-01)**
 Wizard reuses the Change-AC dialog as a stripped setup variant; `complete_setup` is called automatically once the new image is

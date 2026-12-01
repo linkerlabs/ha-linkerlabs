@@ -280,6 +280,7 @@ docker start ha-dev
 - [ ] WebSocket event schemas and state names match 1:1 between Python StrEnums and frontend TypeScript types.
 - [ ] Zero synthetic fallbacks: missing telemetry/version fields strictly render "—" rather than hardcoded mock strings or fallback dictionaries.
 - [ ] Any Preact compatibility issues or pattern conflicts are immediately announced to the user.
+- [ ] After a change that touches the board's behaviour or the setup/OTA flows, a support bundle from the real rig was collected and read with the checklist in `docs/CHECKPOINT.md` (no leaks, no new warnings). Any new key that may hold a secret or a name is in `support/redaction.py`.
 - [ ] **NO autonomous git commits or git pushes performed.**
 
 ---

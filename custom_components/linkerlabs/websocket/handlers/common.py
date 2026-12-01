@@ -13,6 +13,7 @@ from ...const import (
     DOMAIN,
 )
 from ...core.hub import OpenHVACFleetHub
+from ...support.collector import SupportBundleCollector
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -40,6 +41,9 @@ WS_TYPE_SET_VERBOSE_DEBUG = f"{DOMAIN}/node/set_verbose_debug"
 WS_TYPE_APPLY_RECIPE = f"{DOMAIN}/node/apply_recipe"
 WS_TYPE_REVERT_RECIPE = f"{DOMAIN}/node/revert_recipe"
 WS_TYPE_USE_DEFAULT_RECIPE = f"{DOMAIN}/node/use_default_recipe"
+WS_TYPE_SUPPORT_COLLECT = f"{DOMAIN}/support/collect"
+WS_TYPE_SUPPORT_WATCH = f"{DOMAIN}/support/watch"
+WS_TYPE_SUPPORT_CANCEL = f"{DOMAIN}/support/cancel"
 WS_TYPE_SETUP_COMPLETE = f"{DOMAIN}/node/setup_complete"
 WS_TYPE_SETUP_RESET = f"{DOMAIN}/node/setup_reset"
 WS_TYPE_FOCUS_NODE = f"{DOMAIN}/fleet/focus_node"
@@ -52,6 +56,14 @@ def get_hub(hass: HomeAssistant) -> OpenHVACFleetHub:
     if not isinstance(hub, OpenHVACFleetHub):
         raise HomeAssistantError("LinkerLabs is not set up")
     return hub
+
+
+def get_support(hass: HomeAssistant) -> SupportBundleCollector:
+    """The support bundle collector (attached to the hub by the integration setup)."""
+    support = get_hub(hass).support
+    if support is None:
+        raise HomeAssistantError("The LinkerLabs support bundle is not available")
+    return support
 
 
 def resolve_target_node(

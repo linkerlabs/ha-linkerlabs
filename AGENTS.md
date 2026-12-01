@@ -177,7 +177,15 @@ ha-linkerlabs/
 │       │   ├── ota_client.py    # Asynchronous ESPHome OTA v2 streaming client (Port 3232)
 │       │   ├── github_client.py # GitHub Releases fetcher with ETag caching
 │       │   └── terminal.py      # DiagStream TCP terminal client
-│       ├── websocket/           # Typed WebSocket RPC subsystem (28 commands)
+│       ├── support/             # Support bundle ("Collect diagnostics"): one job per adapter, redacted zip, signed download
+│       │   ├── redaction.py     # Key sets + pure redaction + Scrubber (IPs, Wi-Fi names, tokens); the ONE policy for everything that leaves
+│       │   ├── capture.py       # N seconds of the diagnostic stream as one more subscriber of the shared terminal session
+│       │   ├── snapshot.py      # Plain-data parts of one adapter (each wrapped so one failure never costs the bundle)
+│       │   ├── halog.py         # The part of HA's own log about this integration
+│       │   ├── bundle.py        # Assembles + redacts every file (the single leak-check point); archive.py packages the zip
+│       │   ├── collector.py     # The job FSM (SupportPhase), cancel, one per adapter, expiring download
+│       │   └── sources.py       # The only HA-aware module: where each input comes from
+│       ├── websocket/           # Typed WebSocket RPC subsystem (31 commands)
 │       └── dist/                # Bundled frontend assets (openhvac-panel.js)
 ├── frontend/                    # Vite + TypeScript + React + shadcn + Zustand workspace
 │   ├── package.json

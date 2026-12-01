@@ -33,6 +33,7 @@ from .handlers.fleet import (
 )
 from .handlers.recipes import ws_apply_recipe, ws_revert_recipe, ws_use_default_recipe
 from .handlers.setup import ws_setup_complete, ws_setup_reset
+from .handlers.support import ws_support_cancel, ws_support_collect, ws_support_watch
 from .handlers.terminal import (
     ws_request_diagnostics,
     ws_send_terminal,
@@ -74,6 +75,10 @@ ALL_WS_COMMANDS: Sequence[Any] = (
     # Setup state (onboarding, reset)
     ws_setup_complete,
     ws_setup_reset,
+    # Support bundle (collect diagnostics)
+    ws_support_collect,
+    ws_support_watch,
+    ws_support_cancel,
     # Unmanaged candidates
     ws_adopt_node,
     # Real-time DiagStream terminal & diagnostics

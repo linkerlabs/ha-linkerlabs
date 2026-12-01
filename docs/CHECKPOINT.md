@@ -10,7 +10,7 @@ topic docs (`docs/identity_and_events_handoff.md`, `docs/ota_trial_and_rollback_
 
 ```powershell
 # Python (Python 3.13; the default `python` is 3.11 and cannot import the code)
-py -3.13 -m pytest tests -q                    # 400 passed (2026-12-01)
+py -3.13 -m pytest tests -q                    # 456 passed (2026-12-01)
 py -3.13 -m ruff check custom_components       # All checks passed
 py -3.13 -m mypy custom_components/linkerlabs  # baseline 35 errors (HA not installed => stub noise); must only go down
 py -3.13 -m compileall -q custom_components
@@ -39,6 +39,13 @@ Gotchas:
 - Companion (hub) entry is never created without the user's confirmation (AGENTS.md 2.2.7).
 
 ## Open work
+
+**Support bundle ("Collect diagnostics", plan agreed 2026-12-01)**
+Backend DONE and tested with fakes (`custom_components/linkerlabs/support/`, ws `support/collect|watch|cancel`, download view, issue form in
+`.github/ISSUE_TEMPLATE/`): job of phases reading -> capturing (10/30/60 s, default 30) -> packaging -> ready, redacted zip (IP, Wi-Fi names, tokens
+removed; MAC and serial kept), signed 10-minute download. Open: the panel dialog (`features/support/`), then run it on the rig and look inside a
+real zip. Decisions made: redact IP / SSID / tokens by default; the panel passes its rendered support report; the stream capture reuses the shared
+terminal session (verbose debug is switched on by it and off again by the last subscriber).
 
 **Setup state / onboarding (contract v3, `docs/setup_state_handoff.md`; owner decisions 2026-12-01)**
 Wizard reuses the Change-AC dialog as a stripped setup variant; `complete_setup` is called automatically once the new image is

@@ -7,7 +7,7 @@ import logging
 from collections.abc import Callable, Mapping
 from datetime import timedelta
 from types import MappingProxyType
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import EVENT_DEVICE_REGISTRY_UPDATED
@@ -37,6 +37,9 @@ from .manual_ota import ManualOtaManager
 from .node_health import NodeHealth, serialize_catalog
 from .repairs import async_clear_all_node_issues, async_sync_waiting_adapters
 
+if TYPE_CHECKING:
+    from ..support.collector import SupportBundleCollector
+
 _LOGGER = logging.getLogger(__name__)
 
 STORAGE_KEY = STORAGE_METADATA_KEY
@@ -58,6 +61,7 @@ class OpenHVACFleetHub:
         self.terminal_manager = OpenHVACTerminalManager(hass)
         self.activity = ActivityLog("fleet")  # adding boards; per-device trails live on the nodes
         self.manual_ota = ManualOtaManager(hass)
+        self.support: SupportBundleCollector | None = None  # attached by the integration setup
         self._store = Store[dict[str, Any]](hass, STORAGE_METADATA_VERSION, STORAGE_METADATA_KEY)
         self._metadata: dict[str, dict[str, Any]] = {}
         self._nodes: dict[str, Any] = {}
@@ -561,6 +565,8 @@ class OpenHVACFleetHub:
     async def async_teardown(self) -> None:
         """Clean teardown on integration unload."""
         await self._store.async_save(self._metadata)
+        if self.support is not None:
+            self.support.async_teardown()
         await self.terminal_manager.async_teardown_all()
         for unsub in self._unsub_listeners:
             unsub()

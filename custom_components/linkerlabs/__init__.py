@@ -41,6 +41,9 @@ from .core.hub import OpenHVACFleetHub
 from .core.models import is_hub_entry
 from .core.node import OpenHVACNodeController
 from .http.ota_upload import OpenHVACManualOtaUploadView
+from .http.support_download import OpenHVACSupportDownloadView
+from .support.collector import SupportBundleCollector
+from .support.sources import build_sources
 from .websocket import async_setup_websocket
 
 _LOGGER = logging.getLogger(__name__)
@@ -200,6 +203,10 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
     # 3. Register HTTP upload view for manual OTA binaries
     hass.http.register_view(OpenHVACManualOtaUploadView(hub))
+
+    # 3b. Support bundle (collect diagnostics): the job runner and its authenticated download
+    hub.support = SupportBundleCollector(hass, build_sources(hass, hub))
+    hass.http.register_view(OpenHVACSupportDownloadView(hub))
 
     # 4. Register static path hosting for the compiled Preact panel bundle
     dist_dir = Path(__file__).parent / "dist"

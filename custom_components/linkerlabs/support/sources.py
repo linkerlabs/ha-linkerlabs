@@ -1,0 +1,76 @@
+"""The Home Assistant side of the support bundle: where each input comes from.
+
+This is the only support module that knows the hub, the terminal manager and the registries; the collector gets it as
+plain callables (`SupportSources`). Nothing here changes any state: it reads.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from ..const import DEFAULT_DIAG_PORT, ISSUE_TRACKER_URL
+from .bundle import Gathered
+from .capture import Listener, Subscribe
+from .collector import SLICE_TIMEOUT_S, SupportSources
+from .halog import read_log_excerpt
+from .snapshot import (
+    async_read_slices,
+    entry_part,
+    inventory_part,
+    node_part,
+    repairs_part,
+    safe_part,
+    sensitive_values,
+    telemetry_part,
+    versions_part,
+)
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+
+    from ..core.hub import OpenHVACFleetHub
+
+NO_LOG_NOTE = "(Home Assistant has no log file here; it may write its log to the console only.)"
+
+
+def build_sources(hass: HomeAssistant, hub: OpenHVACFleetHub) -> SupportSources:
+    async def read_slices(node: Any, on_progress: Any) -> dict[str, str]:
+        return await async_read_slices(node, timeout=SLICE_TIMEOUT_S, on_progress=on_progress)
+
+    async def gather(node: Any) -> Gathered:
+        entry = node.entry
+        data = {
+            "node": safe_part(lambda: node_part(node)),
+            "telemetry": safe_part(lambda: telemetry_part(node)),
+            "inventory": safe_part(lambda: inventory_part(node)),
+            "failures": safe_part(lambda: node.failures.as_dict()),
+            "activity": safe_part(lambda: node.activity.entries()),
+            "fleet_activity": safe_part(lambda: hub.activity.entries()),
+            "entry": safe_part(lambda: entry_part(entry)),
+            "repairs": safe_part(lambda: repairs_part(hass, node)),
+        }
+        log = await hass.async_add_executor_job(read_log_excerpt, Path(hass.config.path("home-assistant.log")))
+        # Not a `safe_part`: if what must be hidden cannot be determined, the bundle fails instead of leaking.
+        names, secrets = sensitive_values(node, entry)
+        return Gathered(
+            data=data,
+            texts={"ha_log.txt": log if log is not None else NO_LOG_NOTE},
+            names=names,
+            secrets=secrets,
+            versions=safe_part(lambda: versions_part(hass)),
+        )
+
+    def stream(node: Any) -> Subscribe:
+        async def subscribe(listener: Listener) -> Any:
+            return await hub.terminal_manager.async_subscribe(
+                entry_id=node.entry_id,
+                host=node.host,
+                listener=listener,
+                port=node.diag_port or DEFAULT_DIAG_PORT,
+                mac=node.mac,
+            )
+
+        return subscribe
+
+    return SupportSources(read_slices=read_slices, gather=gather, stream=stream, issue_url=ISSUE_TRACKER_URL)

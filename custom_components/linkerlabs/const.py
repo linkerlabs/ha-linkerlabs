@@ -190,4 +190,5 @@ LEGACY_DIAGNOSTIC_ENTITY_SUFFIXES: Final = (
     "_connected_ssid",
 )
 
-
+# Where a support bundle is sent (the issue form asks for the .zip). Kept equal to `manifest.json` `issue_tracker` by a test.
+ISSUE_TRACKER_URL: Final = "https://github.com/linkerlabs/ha-linkerlabs/issues"

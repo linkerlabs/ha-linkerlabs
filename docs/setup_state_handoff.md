@@ -82,9 +82,10 @@ report is built). A healthy board uses a few dozen entries of roughly 500; there
 
 ## 4. Things to check on your side
 
-- `scripts/reset_device.py` erases `0x9000` for `0x4000` bytes, but the firmware `nvs` partition is `0x5000` (`yaml/board/partitions.csv`),
-  so the last 4 KB page survives your dev reset. Verify and, if confirmed, take the size from the partition table instead of a literal.
-  This is the only supported dev reset: still **never** `erase_flash` (it wipes `factory_data` at `0x3FF000`).
+- `scripts/reset_device.py` is a dev-only tool and looks stale: `dev_config.py` has `PARTITION_NVS_SIZE = 0x4000` while the firmware `nvs`
+  partition is `0x5000` (`yaml/board/partitions.csv`), so the last 4 KB page survives, and it still talks about `factory_cal` at `0xf000`.
+  Not part of any factory flow (flashing `factory.bin` already overwrites the NVS). Fix the size from the partition table or retire it; still
+  **never** `erase_flash` (it wipes `factory_data` at `0x3FF000`).
 - The recipe flow (`node_recipe.py`) keeps working unchanged. A `scope=setup` reset reuses `reset_hvac_config` internally, so your
   `recipe_changed source=reset` handling covers it; do not also call `reset_hvac_config` yourself for that case.
 - The firmware keeps the flag in its own NVS namespace, so `reset_hvac_config`, `apply_hvac_recipe` and the brand-switch commit never
@@ -92,7 +93,8 @@ report is built). A healthy board uses a few dozen entries of roughly 500; there
 
 ## 5. Acceptance (real board, after firmware lands; mirrors firmware spec section 11)
 
-1. Fresh board (NVS region erased): `device_boot.setup_state=virgin`; the onboarding is offered.
+1. Any board that never completed setup (freshly factory-flashed, or simply updated by OTA to this firmware): `device_boot.setup_state=virgin`;
+   the onboarding is offered. No erase is needed.
 2. `complete_setup`: event `source=complete changed=true persisted=true`; after a power cycle `setup_state=configured`; no onboarding.
 3. `complete_setup` again: `changed=false`.
 4. Apply a recipe, reset the recipe, and run a Mitsubishi to Daikin to Mitsubishi brand switch: `setup_state` stays `configured`.

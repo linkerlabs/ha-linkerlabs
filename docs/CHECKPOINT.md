@@ -10,7 +10,7 @@ topic docs (`docs/identity_and_events_handoff.md`, `docs/ota_trial_and_rollback_
 
 ```powershell
 # Python (Python 3.13; the default `python` is 3.11 and cannot import the code)
-py -3.13 -m pytest tests -q                    # 470 passed (2026-12-01)
+py -3.13 -m pytest tests -q                    # 478 passed (2026-12-01)
 py -3.13 -m ruff check custom_components       # All checks passed
 py -3.13 -m mypy custom_components/linkerlabs  # baseline 35 errors (HA not installed => stub noise); must only go down
 py -3.13 -m compileall -q custom_components
@@ -78,9 +78,8 @@ All five steps are in. Next: board acceptance of the setup state (handoff sectio
   that to ESPHome?
 
 **Found by the first real support bundles (2026-12-01)**
-- A Repairs issue `safe_recovery_<mac>` was open for an adapter that was healthy (bus synced, no unstable boots, restarted cleanly). Only
-  `safe_recovery_cleared` clears it; `device_boot` does not reconcile it, so a missed event leaves it forever. Proposal: clear it on every
-  `device_boot` whose `bus_status` is not `safe_recovery` (state, not event). Not built.
+- A Repairs issue `safe_recovery_<mac>` stayed open on a healthy adapter (only `safe_recovery_cleared` ended it). FIXED: a fresh board
+  payload with `unstable_boots == 0` clears it (`NodeEventRouter.reconcile_safe_recovery`). Check on the rig that the issue is gone from Repairs.
 
 **Phase A leftover**
 - Frontend identity labels: remove `genuine_calibrated` / `genuine_signed` / `bench_prototype` handling (`diagnosticsModel.ts`,

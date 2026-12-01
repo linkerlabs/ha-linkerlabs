@@ -760,6 +760,7 @@ class OpenHVACNodeController:
     def _on_board_payload(self, payload: dict[str, Any]) -> None:
         """Fresh board payload (a slice read on demand): update the trial state and check the contract version."""
         self._ota.trial.sync_from_board(payload)
+        self._events.reconcile_safe_recovery(payload)
         if "contract_version" in payload:
             self._boot.check_contract(payload["contract_version"])
         if "flash_status" in payload and not self._ota.trial.extended:

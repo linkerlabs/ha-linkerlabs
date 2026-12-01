@@ -13,6 +13,7 @@ from enum import StrEnum
 from typing import Any
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.issue_registry import (
     IssueSeverity,
     async_create_issue,
@@ -103,6 +104,15 @@ def async_raise_node_issue(
         _LOGGER.info("Repairs: Registered issue '%s' for node %s", issue_type, mac_val)
     except Exception as err:
         _LOGGER.warning("Repairs: Could not create issue '%s': %s", issue_id, err)
+
+
+def async_node_issue_open(hass: HomeAssistant, mac_or_node: Any, issue_type: OpenHVACIssue | str) -> bool:
+    """True while the issue is in the Repairs dashboard (so a clear can be skipped when there is nothing to clear)."""
+    mac_val = getattr(mac_or_node, "clean_mac", None) or getattr(mac_or_node, "mac", None) or str(mac_or_node)
+    try:
+        return ir.async_get(hass).async_get_issue(DOMAIN, _format_issue_id(issue_type, mac_val)) is not None
+    except Exception:  # noqa: BLE001 - a notice must never break telemetry
+        return False
 
 
 def async_clear_node_issue(

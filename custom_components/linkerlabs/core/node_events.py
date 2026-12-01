@@ -25,7 +25,12 @@ from .node_boot import boot_to_telemetry
 from .node_firmware_events import FirmwareLifecycle
 from .node_ota import OtaState
 from .node_presence import PresenceSignal
-from .repairs import OpenHVACIssue, async_clear_node_issue, async_raise_node_issue
+from .repairs import (
+    OpenHVACIssue,
+    async_clear_node_issue,
+    async_node_issue_open,
+    async_raise_node_issue,
+)
 from .setup_state import parse_setup_change
 from .wire import as_bool, as_int
 
@@ -304,6 +309,22 @@ class NodeEventRouter:
                 "unstable_boots": unstable_boots,
             },
         )
+        self._notify_and_broadcast()
+
+    def reconcile_safe_recovery(self, payload: dict[str, Any]) -> None:
+        """The board's own state ends a Repairs issue that no event ended (the `safe_recovery_cleared` was missed).
+
+        `unstable_boots` is the board's count of boots in a row that did not become stable: safe recovery starts at three
+        and the count is back at zero once it has ended. A fresh reading of zero therefore means the board is not in safe
+        recovery, whatever the issue says.
+        """
+        if as_int(payload.get("unstable_boots")) != 0 or not async_node_issue_open(
+            self.node.hass, self.node, OpenHVACIssue.SAFE_RECOVERY
+        ):
+            return
+        async_clear_node_issue(self.node.hass, self.node, OpenHVACIssue.SAFE_RECOVERY)
+        self.node.telemetry.set_live(safe_recovery=False)
+        self.node.activity.record(ActivitySource.FIRMWARE, "safe_recovery_reconciled")
         self._notify_and_broadcast()
 
     def _on_safe_recovery_cleared(self, data: dict[str, Any]) -> None:

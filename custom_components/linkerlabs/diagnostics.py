@@ -6,24 +6,18 @@ from typing import Any
 
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, CONF_PASSWORD
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntry
 
-from .const import CONF_MAC, DOMAIN
+from .const import DOMAIN
 from .core.adoption import async_list_candidates
 from .core.helpers import async_get_entry_node
 from .core.models import is_hub_entry
 from .core.node import OpenHVACNodeController
+from .support.redaction import HA_DIAGNOSTICS_REDACT_KEYS
 
-TO_REDACT = {
-    CONF_PASSWORD,
-    CONF_HOST,
-    CONF_MAC,
-    "serial_number",
-    "mac_address",
-    "ip_address",
-}
+# One policy for everything that leaves the machine: `support/redaction.py`.
+TO_REDACT = HA_DIAGNOSTICS_REDACT_KEYS
 
 
 async def async_get_config_entry_diagnostics(

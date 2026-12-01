@@ -1,37 +1,21 @@
 import * as React from "react";
-import { cn } from "@/core/utils";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { useNode } from "@/store/selectors";
 import { OpenModal } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { AirConditioner, AlertTriangle, Check, CheckCircle2, Info } from "@/components/ui/icons";
-import type { CatalogBrand, CatalogRelease, FleetNode, ReleaseChannel } from "@/features/fleet";
-import { TRACK_LABEL, brandSwitchNotes, failureView } from "../copy";
+import { failureView } from "../copy";
+import { planFor, type Plan } from "../brandPlan";
+import { useInstallWatch } from "../hooks/useInstallWatch";
+import { BrandConfirm } from "./brand/BrandConfirm";
+import { BrandPicker } from "./brand/BrandPicker";
 import { OtaSteps } from "./OtaSteps";
 
 type Step = "pick" | "confirm" | "installing" | "result";
 
-interface Plan {
-  brand: CatalogBrand;
-  channel: ReleaseChannel;
-  release: CatalogRelease;
-  /** True when the device has to opt into early access to install this brand. */
-  needsEarlyAccess: boolean;
-}
-
-/** Resolve what installing `brand` on this device means, using the backend's per-track targets. */
-function planFor(brand: CatalogBrand, node: FleetNode): Plan | null {
-  const track: ReleaseChannel = node.track ?? "stable";
-  const onTrack = brand.targets?.[track];
-  if (onTrack) return { brand, channel: track, release: onTrack, needsEarlyAccess: false };
-  const early = brand.targets?.prerelease;
-  if (early) return { brand, channel: "prerelease", release: early, needsEarlyAccess: true };
-  return null;
-}
-
 /**
  * The core flow of a universal adapter: pick the AC → confirm the port → install →
- * confirm the AC actually answers. Also used for first-time setup.
+ * confirm the AC actually answers. First-time setup has its own dialog (`features/setup`) built from the same pieces.
  */
 export const ChangeAcDialog: React.FC<{ nodeId: string; onClose: () => void }> = ({ nodeId, onClose }) => {
   const node = useNode(nodeId);
@@ -48,22 +32,7 @@ export const ChangeAcDialog: React.FC<{ nodeId: string; onClose: () => void }> =
     brand: null,
     plan: null,
   });
-  const sawProgress = React.useRef(false);
-  const startState = React.useRef<string | undefined>(undefined);
-
-  // Watch the install through to its end via live node state. A terminal state left over
-  // from an earlier install (startState) must not end this one.
-  React.useEffect(() => {
-    if (step !== "installing" || !node) return;
-    if (node.ota_in_progress) {
-      sawProgress.current = true;
-      return;
-    }
-    const terminal = node.ota_state === "completed" || node.ota_state === "failed";
-    if (sawProgress.current || (terminal && node.ota_state !== startState.current)) {
-      setStep("result");
-    }
-  }, [step, node?.ota_in_progress, node?.ota_state, node]);
+  const beginWatch = useInstallWatch(node, step === "installing", () => setStep("result"));
 
   if (!node) return null;
 
@@ -75,8 +44,7 @@ export const ChangeAcDialog: React.FC<{ nodeId: string; onClose: () => void }> =
       brand: node.brand,
       plan: node.brand ? planForKey(node.brand) : null,
     });
-    sawProgress.current = false;
-    startState.current = node.ota_state;
+    beginWatch();
     setStep("installing");
     if (p.needsEarlyAccess) {
       await setNodeChannel(node, "prerelease");
@@ -100,53 +68,15 @@ export const ChangeAcDialog: React.FC<{ nodeId: string; onClose: () => void }> =
 
   if (step === "pick") {
     body = (
-      <div className="space-y-3">
-        <p className="text-sm text-ha-muted">
-          Choose the brand of the indoor unit this adapter is plugged into. The adapter will install the
-          matching firmware over your network.
-        </p>
-        {brands.length === 0 ? (
-          <p className="text-sm text-ha-muted py-6 text-center">
-            The firmware list hasn't loaded yet. Check your internet connection and try again.
-          </p>
-        ) : (
-          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {brands.map((b) => {
-              const p = planFor(b, node);
-              const current = b.key === node.brand;
-              return (
-                <li key={b.key}>
-                  <button
-                    type="button"
-                    disabled={!p || current}
-                    onClick={() => {
-                      if (!p) return;
-                      setPlan(p);
-                      setAcceptEarly(false);
-                      setStep("confirm");
-                    }}
-                    className={cn(
-                      "w-full text-left rounded-lg border px-3 py-3 transition-colors",
-                      "border-ha-border hover:border-ha-primary hover:bg-ha-card-subtle/50",
-                      "disabled:hover:border-ha-border disabled:hover:bg-transparent disabled:cursor-default",
-                      current && "border-ha-primary"
-                    )}
-                  >
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-medium">{b.brand_name}</span>
-                      {current && <span className="text-xs text-ha-primary">Current</span>}
-                    </span>
-                    <span className="block text-sm text-ha-muted">Uses the {b.protocol_port} port</span>
-                    {p?.needsEarlyAccess && !current && (
-                      <span className="block text-xs text-info mt-1">Early access only</span>
-                    )}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
+      <BrandPicker
+        node={node}
+        brands={brands}
+        onPick={(p) => {
+          setPlan(p);
+          setAcceptEarly(false);
+          setStep("confirm");
+        }}
+      />
     );
     footer = (
       <Button variant="ghost" onClick={onClose}>
@@ -156,54 +86,13 @@ export const ChangeAcDialog: React.FC<{ nodeId: string; onClose: () => void }> =
   } else if (step === "confirm" && plan) {
     const blocked = plan.needsEarlyAccess && !acceptEarly;
     body = (
-      <div className="space-y-4">
-        <div className="flex gap-3 rounded-lg bg-ha-card-subtle/60 p-3">
-          <AirConditioner className="h-6 w-6 shrink-0 text-ha-primary" />
-          <p className="text-sm">
-            Plug the adapter into the <strong>{plan.brand.protocol_port}</strong> port on your{" "}
-            <strong>{plan.brand.brand_name}</strong> indoor unit, then install.
-          </p>
-        </div>
-        <dl className="text-sm space-y-1">
-          <div className="flex gap-2">
-            <dt className="text-ha-muted w-24">Firmware</dt>
-            <dd>
-              {plan.release.version} · {TRACK_LABEL[plan.channel]}
-            </dd>
-          </div>
-          <div className="flex gap-2">
-            <dt className="text-ha-muted w-24">Takes</dt>
-            <dd>About 2 minutes. Keep the indoor unit powered.</dd>
-          </div>
-        </dl>
-        {brandSwitchNotes(
-          { key: node.brand, name: currentBrand?.brand_name ?? null },
-          plan.brand,
-          node.recipe?.active?.source === "nvs"
-        ).map((note) => (
-          <p key={note} className="flex gap-2 text-sm text-ha-muted">
-            <Info className="h-4 w-4 shrink-0 mt-0.5 text-info" />
-            {note}
-          </p>
-        ))}
-        {plan.needsEarlyAccess && (
-          <label className="flex gap-3 items-start rounded-lg border border-ha-border p-3 cursor-pointer">
-            <input
-              type="checkbox"
-              className="mt-1 accent-[var(--ha-primary)]"
-              checked={acceptEarly}
-              onChange={(e) => setAcceptEarly((e.currentTarget as HTMLInputElement).checked)}
-            />
-            <span className="text-sm">
-              <span className="font-medium">Use Early access for this adapter</span>
-              <span className="block text-ha-muted">
-                {plan.brand.brand_name} has no stable release yet. Early access firmware is tested, but may
-                have rough edges. You can switch back to Stable later.
-              </span>
-            </span>
-          </label>
-        )}
-      </div>
+      <BrandConfirm
+        node={node}
+        plan={plan}
+        currentBrand={currentBrand}
+        acceptEarly={acceptEarly}
+        onAcceptEarly={setAcceptEarly}
+      />
     );
     footer = (
       <>

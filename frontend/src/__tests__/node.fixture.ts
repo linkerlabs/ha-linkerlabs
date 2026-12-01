@@ -36,6 +36,7 @@ export function makeNode(overrides: Partial<FleetNode> = {}): FleetNode {
     update: null,
     ac_response: null,
     recipe: null,
+    setup: { supported: true, state: "configured", needs_onboarding: false, phase: "idle", can_reset_full: true },
     failures: {},
     trial_active: false,
     advanced_telemetry: {},

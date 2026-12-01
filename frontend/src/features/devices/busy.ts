@@ -17,6 +17,8 @@ export function nodeBusy(node: FleetNode): boolean {
     Boolean(node.action_in_progress) ||
     node.recipe?.state === "applying" ||
     node.recipe?.state === "awaiting_ac" ||
+    node.setup?.phase === "completing" ||
+    node.setup?.phase === "resetting" ||
     node.trial_active
   );
 }

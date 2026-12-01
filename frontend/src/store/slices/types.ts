@@ -22,6 +22,9 @@ export type ModalType =
   | "version_history"
   | "update_all"
   | "recipe"
+  | "setup"
+  | "reset_setup"
+  | "factory_reset"
   | null;
 
 /** Tabs of the device detail view (dialog or inline card). */
@@ -93,6 +96,14 @@ export interface FirmwareSlice {
   useDefaultRecipe: (node: FleetNode) => Promise<string | null>;
 }
 
+/** Setup state commands; both resolve to an error message or null (progress arrives via `node_updated`). */
+export interface SetupSlice {
+  /** Tell the board the setup is done (the brand stays; a committed brand switch completes itself). */
+  completeSetup: (node: FleetNode) => Promise<string | null>;
+  /** `setup`: erase the saved recipe and the setup state (Wi-Fi kept). `full`: also erase Wi-Fi and restart. */
+  resetSetup: (node: FleetNode, scope: "setup" | "full") => Promise<string | null>;
+}
+
 export interface TerminalSlice {
   subscribeTerminal: (
     entryId: string,
@@ -124,7 +135,7 @@ export interface UISlice {
   setActiveModal: (type: ModalType, node?: FleetNode | null, targetVersion?: string) => void;
 }
 
-export interface RootStore extends FleetSlice, FirmwareSlice, TerminalSlice, UISlice {
+export interface RootStore extends FleetSlice, FirmwareSlice, SetupSlice, TerminalSlice, UISlice {
   hass: HomeAssistant | null;
   setHass: (hass: HomeAssistant) => void;
 }

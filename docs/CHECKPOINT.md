@@ -19,7 +19,7 @@ py -3.13 -m compileall -q custom_components
 cd frontend
 npx tsc --noEmit
 npm run build                                  # palette lint + tsc + vite
-npm test                                       # 81 tests
+npm test                                       # 88 tests
 ```
 
 Gotchas:
@@ -48,8 +48,11 @@ sealed (or when the wizard finishes without a brand change). Steps, one commit e
    boot it acted on (or reset) is recorded in the persisted boot record (`setup_handled`), because `kind` stays true for the whole boot.
    Websocket `node/setup_complete|reset`, `setup` block in the fleet node, `ProcessKind.SETUP`, TS types. Only gap: a second board
    reboot before HA looks reports `kind=none`; the wizard then finishes with `setup_complete`.
-3. Frontend: setup wizard from the Change-AC dialog, "Re-run setup" / "Factory reset" with confirm, trial gating.
+3. DONE: `features/setup/` (SetupDialog, ResetDialogs, pure step model). Change AC and the setup share `BrandPicker`, `BrandConfirm`,
+   `planFor` and `useInstallWatch`. The device card shows "Set up" while `setup.needs_onboarding`; the card menu has "Run setup again" and
+   "Factory reset" (disabled on probation, with the trial hint). Not seen on a board yet.
 4. `scripts/reset_device.py`: read the `nvs` size from the board's partition table (`0x5000`, not the literal `0x4000`); fix AGENTS.md 2.4.
+   The firmware session calls the script dev-only and stale (`factory_cal` at `0xf000`): decide with the owner whether to fix or retire it.
 5. NVS statistics in the support report.
 
 **Board acceptance (not yet seen on hardware)**

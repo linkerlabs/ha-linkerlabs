@@ -9,6 +9,8 @@ export interface MenuItem {
   onSelect: () => void;
   disabled?: boolean;
   destructive?: boolean;
+  /** Why the item is disabled (shown on hover). */
+  hint?: string;
   /** Draw a divider above this item. */
   separated?: boolean;
 }
@@ -67,6 +69,7 @@ export const OverflowMenu: React.FC<{ items: MenuItem[]; label?: string; classNa
                 type="button"
                 role="menuitem"
                 disabled={item.disabled}
+                title={item.disabled ? item.hint : undefined}
                 onClick={(e) => {
                   e.stopPropagation();
                   setOpen(false);

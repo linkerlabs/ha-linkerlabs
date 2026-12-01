@@ -108,7 +108,7 @@ const CardSummary: React.FC<{ node: FleetNode; onDetails: () => void; expanded: 
         </div>
       </dl>
 
-      {node.health === "not_configured" && (
+      {(node.health === "not_configured" || node.setup.needs_onboarding) && (
         <p className="text-sm text-warn truncate">Choose which AC this adapter is connected to</p>
       )}
       {online && <TelemetryStrip nodeId={node.node_id} />}    </button>
@@ -174,6 +174,8 @@ const CardFooter: React.FC<{
         <span className="truncate">{lastSeen ? `Last seen ${lastSeen}` : "Offline"}</span>
       </span>
     );
+  } else if (node.setup.needs_onboarding) {
+    primary = <Button onClick={() => setActiveModal("setup", node)}>Set up</Button>;
   } else if (node.health === "not_configured") {
     primary = <Button onClick={() => setActiveModal("change_ac", node)}>Set up</Button>;
   } else if (node.health === "rolled_back") {

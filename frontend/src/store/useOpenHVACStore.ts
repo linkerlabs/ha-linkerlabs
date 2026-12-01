@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { RootStore } from "./slices/types";
 import { createFleetSlice } from "./slices/fleetSlice";
 import { createFirmwareSlice } from "./slices/firmwareSlice";
+import { createSetupSlice } from "./slices/setupSlice";
 import { createTerminalSlice } from "./slices/terminalSlice";
 import { createUISlice } from "./slices/uiSlice";
 import type { HomeAssistant } from "@/core/types";
@@ -15,6 +16,7 @@ export const useOpenHVACStore = create<RootStore>((set, get, store) => ({
   },
   ...createFleetSlice(set, get, store),
   ...createFirmwareSlice(set, get, store),
+  ...createSetupSlice(set, get, store),
   ...createTerminalSlice(set, get, store),
   ...createUISlice(set, get, store),
 }));

@@ -191,6 +191,12 @@ function makeNode(partial: Partial<FleetNode>): FleetNode {
 
 const INITIAL_NODES: FleetNode[] = [
   makeNode({
+    name: "New adapter",
+    area: null,
+    installed_version: "0.1.0-alpha.5",
+    setup: { supported: true, state: "virgin", needs_onboarding: true, phase: "idle", can_reset_full: true },
+  }),
+  makeNode({
     name: "Living Room AC",
     area: "Living Room",
     installed_version: "0.1.0-alpha.5",

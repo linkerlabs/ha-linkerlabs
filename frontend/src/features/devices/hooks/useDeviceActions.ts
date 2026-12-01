@@ -1,10 +1,11 @@
 import * as React from "react";
 import type { CatalogBrand, FleetNode } from "@/features/fleet";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
-import { nodeBusy } from "../busy";
+import { TRIAL_HINT, nodeBusy } from "../busy";
 import {
   FileText,
   History,
+  AlertTriangle,
   RotateCcw,
   Settings,
   SwapHorizontal,
@@ -55,6 +56,23 @@ export function useDeviceMenu(node: FleetNode): MenuItem[] {
         onSelect: () => setActiveModal("restart", node),
         disabled: !online || busy,
         separated: true,
+      },
+      {
+        key: "reset_setup",
+        label: "Run setup again",
+        icon: RotateCcw,
+        onSelect: () => setActiveModal("reset_setup", node),
+        disabled: !online || busy || !node.setup.supported,
+        separated: true,
+      },
+      {
+        key: "factory_reset",
+        label: "Factory reset",
+        icon: AlertTriangle,
+        onSelect: () => setActiveModal("factory_reset", node),
+        disabled: !online || busy || !node.setup.supported || !node.setup.can_reset_full,
+        hint: node.trial_active ? TRIAL_HINT : undefined,
+        destructive: true,
       },
       {
         key: "settings",

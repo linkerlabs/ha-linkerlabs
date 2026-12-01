@@ -195,6 +195,7 @@ ha-linkerlabs/
 │       │   ├── devices/         # DeviceCard grid, DeviceDetail, ChangeAcDialog, VersionHistory, UpdateAll, copy.ts
 │       │   ├── fleet/           # Contract types, NodeDiagnosticsGrid, presenters
 │       │   ├── firmware/        # Manual .bin upload & install
+│       │   ├── setup/           # First-time setup dialog (brand pieces shared with Change AC), "Run setup again" / "Factory reset" dialogs, pure step model
 │       │   ├── terminal/        # TerminalPane (real-time TCP diagnostic stream; the detail view's Terminal tab)
 │       │   └── node-actions/    # ActionConfirmDialog, Restart/Rollback dialogs, settings pane (reboot, rollback, notes)
 │       ├── store/               # Zustand reactive store composed from domain slices

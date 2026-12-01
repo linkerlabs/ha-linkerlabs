@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -106,4 +106,28 @@ async def test_a_boot_without_the_key_replaces_the_state_it_does_not_keep_a_stal
     await _event(mock_hass, "device_boot", **boot(setup_state="virgin", boot_id="one"))
     await _event(mock_hass, "device_boot", **boot(setup_state=None, boot_id="two"))
     assert "setup_state" not in node.telemetry.advanced_telemetry
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_the_seal_and_the_rollback_reach_the_setup_engine(mock_hass: Any, quiet: Any) -> None:  # noqa: F811
+    node = quiet
+    await node.async_setup()
+    node.setup.on_committed = MagicMock()
+    node.setup.on_rolled_back = MagicMock()
+    await _event(mock_hass, "flash_stability_sealed", slot="ota_1", reason="probation_passed")
+    node.setup.on_committed.assert_called_once()
+    await _event(mock_hass, "ota_rollback", reverted_slot="ota_0", reason="bootloop_detected", rollback_count="1")
+    node.setup.on_rolled_back.assert_called_once()
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_the_change_event_reaches_the_setup_engine(mock_hass: Any, quiet: Any) -> None:  # noqa: F811
+    node = quiet
+    await node.async_setup()
+    node.setup.on_change = MagicMock()
+    await _event(mock_hass, "setup_state_changed", **_change())
+    node.setup.on_change.assert_called_once()
+    assert node.setup.on_change.call_args.args[0].source is SetupSource.COMPLETE
     await node.async_teardown()

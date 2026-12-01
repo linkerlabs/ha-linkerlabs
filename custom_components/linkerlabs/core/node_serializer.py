@@ -207,6 +207,7 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
         "update": update_info.as_dict() if update_info is not None else None,
         "ac_response": getattr(node, "ac_response", None),
         "recipe": _serialize_recipe(node),
+        "setup": node.setup.as_dict(),
         # Other OTA slot + last firmware change (None until the board reports `history`)
         "previous_firmware": prev.as_dict(node.brand) if (prev := node.previous_firmware) else None,
         # Latest failure per process ({} when none): see failures.py

@@ -188,6 +188,7 @@ export const PROCESS_FAILURE_TITLE: Record<ProcessKind, string> = {
   ota: "The update didn't finish",
   action: "The adapter didn't finish restarting",
   recipe: "The settings weren't applied",
+  setup: "The setup didn't finish",
 };
 
 /** What happened and what to do, per failure code. Never shows IPs, ports or exception text. */

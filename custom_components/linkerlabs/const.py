@@ -132,6 +132,8 @@ FACTORY_RESET_CONFIRM: Final = "FACTORY_RESET"
 # Recipe apply: the board confirms with `recipe_changed` (wait at most this long, a rejected apply sends
 # nothing), then HA settles before trusting the bus verdict (`bus_status_changed`, read locally).
 RECIPE_CONFIRM_TIMEOUT_SEC: Final = 10.0
+# Setup: how long HA waits for the board's `setup_state_changed` (a refused request sends nothing).
+SETUP_CONFIRM_TIMEOUT_SEC: Final = 10.0
 RECIPE_SETTLE_SEC: Final = 8.0
 RECIPE_POLL_SEC: Final = 2.0
 SWITCH_SUFFIX_VERBOSE_DEBUG: Final = "verbose_debug"

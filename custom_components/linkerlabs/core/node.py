@@ -54,6 +54,7 @@ from .node_presence import NodePresenceManager, PresenceSignal, PresenceState
 from .node_recipe import NodeRecipeEngine
 from .node_releases import NodeReleaseManager
 from .node_serializer import serialize_fleet_node
+from .node_setup import NodeSetupEngine
 from .node_telemetry import NodeTelemetryManager, TelemetryState
 from .node_trial_poller import TrialPoller
 from .repairs import (
@@ -144,6 +145,7 @@ class OpenHVACNodeController:
             node=self,
         )
         self._recipe = NodeRecipeEngine(hass, self)
+        self._setup = NodeSetupEngine(hass, self)
         self._events = NodeEventRouter(self)
         self._ac_verdict = AcVerdict(self)
         self._trial_poller = TrialPoller(self)
@@ -587,6 +589,11 @@ class OpenHVACNodeController:
     def recipe(self) -> NodeRecipeEngine:
         """HVAC connection recipe engine (RecipeState FSM)."""
         return self._recipe
+
+    @property
+    def setup(self) -> NodeSetupEngine:
+        """Setup state and onboarding (SetupPhase FSM)."""
+        return self._setup
 
     @property
     def is_verbose_debug(self) -> bool:

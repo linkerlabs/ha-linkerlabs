@@ -93,7 +93,7 @@ export type AcResponse = "ok" | "none";
 /* ---------------- Process failures: 1:1 with custom_components/linkerlabs/failures.py ---------------- */
 
 /** The long-running processes whose failures are tracked per node. */
-export type ProcessKind = "ota" | "action" | "recipe";
+export type ProcessKind = "ota" | "action" | "recipe" | "setup";
 
 /** Why a process failed. Every code has wording in `features/devices/copy.ts`. */
 export type FailureCode =
@@ -208,6 +208,25 @@ export interface NodeRecipe {
   can_revert: boolean;
   /** `recipe_changed.persisted`: false = applied live but not saved, lost at the next restart; null = not known. */
   persisted?: boolean | null;
+}
+
+/* ---------------- Setup state (core/node_setup.py, contract v3) ---------------- */
+
+/** The board's durable, advisory onboarding bit. */
+export type SetupStateValue = "virgin" | "configured";
+
+/** Mirrors Python `SetupPhase`. */
+export type SetupPhase = "idle" | "awaiting_commit" | "completing" | "resetting" | "failed";
+
+export interface NodeSetup {
+  /** False while the board has not stated a setup state (it has not booted yet). */
+  supported: boolean;
+  state: SetupStateValue | null;
+  /** The board says `virgin`: the onboarding is offered. */
+  needs_onboarding: boolean;
+  phase: SetupPhase;
+  /** "Factory reset" is disabled while the new image is on probation (the board refuses it). */
+  can_reset_full: boolean;
 }
 
 export interface CatalogBrand {
@@ -334,6 +353,8 @@ export interface FleetNode {
   ac_response: AcResponse | null;
   /** HVAC connection recipe block (null when the backend has no recipe engine for this node). */
   recipe: NodeRecipe | null;
+  /** Setup state and onboarding. */
+  setup: NodeSetup;
   /** Other OTA slot + last firmware change; null until the board reports its `history`. */
   previous_firmware: PreviousFirmware | null;
   /** Latest failure per process; an entry stays until the process runs again or it is dismissed. */

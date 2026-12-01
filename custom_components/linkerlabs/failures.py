@@ -35,6 +35,7 @@ class ProcessKind(StrEnum):
     OTA = "ota"
     ACTION = "action"
     RECIPE = "recipe"
+    SETUP = "setup"
 
 
 class FailureCode(StrEnum):

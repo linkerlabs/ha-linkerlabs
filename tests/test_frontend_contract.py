@@ -213,6 +213,7 @@ def _wire_enums() -> dict[str, type]:
     from custom_components.linkerlabs.core.node_history import FirmwareChangeKind, PrevSlotStatus
     from custom_components.linkerlabs.core.node_ota import OtaState
     from custom_components.linkerlabs.core.node_recipe import RecipeState
+    from custom_components.linkerlabs.core.node_setup import SetupPhase
     from custom_components.linkerlabs.core.node_trial import FlashStatus
     from custom_components.linkerlabs.failures import FailureCode, ProcessKind
 
@@ -230,6 +231,7 @@ def _wire_enums() -> dict[str, type]:
         "PrevSlotStatus": PrevSlotStatus,
         "ProcessKind": ProcessKind,
         "RecipeState": RecipeState,
+        "SetupPhase": SetupPhase,
         "TrackState": TrackState,
     }
 

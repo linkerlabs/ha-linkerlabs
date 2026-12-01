@@ -59,3 +59,8 @@ def parse_setup_change(data: dict[str, Any]) -> SetupStateChange | None:
     if changed is None or persisted is None:
         return None
     return SetupStateChange(state=state, source=source, changed=changed, persisted=persisted)
+
+
+def setup_state_of(telemetry: dict[str, Any]) -> SetupState | None:
+    """The board's stated setup bit; None while it has not stated one (not booted yet)."""
+    return parse_setup_state(telemetry.get("setup_state"))

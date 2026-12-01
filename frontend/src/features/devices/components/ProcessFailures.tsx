@@ -6,7 +6,7 @@ import { BannerBox } from "@/components/layout/BannerBox";
 import type { FleetNode, ProcessKind } from "@/features/fleet";
 import { failureView } from "../copy";
 
-const ORDER: ProcessKind[] = ["ota", "recipe", "action"];
+const ORDER: ProcessKind[] = ["ota", "recipe", "action", "setup"];
 
 /**
  * Every recorded process failure of a node (update, restart/go back, connection settings) as a

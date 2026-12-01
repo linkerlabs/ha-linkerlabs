@@ -117,6 +117,7 @@ async def test_watch_picks_the_job_up_again_or_says_there_is_none() -> None:
     none = _connection()
     await handlers.ws_support_watch(hass, none, {"id": 3, "entry_id": "e1"})
     assert none.send_result.call_args.args == (3, None) and 3 in none.subscriptions
+    assert none.send_event.call_args.args == (3, None)  # tells a panel that still shows a vanished job
 
     collector.start(node, duration_s=0.02)
     again = _connection()

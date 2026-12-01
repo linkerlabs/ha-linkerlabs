@@ -19,7 +19,7 @@ py -3.13 -m compileall -q custom_components
 cd frontend
 npx tsc --noEmit
 npm run build                                  # palette lint + tsc + vite
-npm test                                       # 103 tests
+npm test                                       # 108 tests
 ```
 
 Gotchas:

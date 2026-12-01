@@ -118,6 +118,8 @@ async def ws_support_watch(
     if job is None:
         connection.subscriptions[msg["id"]] = lambda: None  # a valid (empty) subscription the panel can close
         connection.send_result(msg["id"], None)
+        # A panel that showed a job from before a restart hears that there is none (a subscriber only hears events).
+        connection.send_event(msg["id"], None)
         return
     _follow(hass, connection, msg["id"], job)
 

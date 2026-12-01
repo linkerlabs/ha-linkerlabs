@@ -17,8 +17,11 @@ export interface HomeAssistant {
     sendMessagePromise: <T = unknown>(message: Record<string, unknown>) => Promise<T>;
     subscribeMessage: <T = unknown>(
       callback: (data: T) => void,
-      subscribeMessage: Record<string, unknown>
+      subscribeMessage: Record<string, unknown>,
+      options?: { resubscribe?: boolean }
     ) => Promise<() => void>;
+    /** Connection events; `ready` fires again after every reconnect. Absent in the dev testbed. */
+    addEventListener?: (event: "ready" | "disconnected", callback: () => void) => void;
   };
   states: Record<string, HassEntity>;
   callService: (

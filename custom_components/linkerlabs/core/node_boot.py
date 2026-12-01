@@ -88,6 +88,9 @@ _INTS = frozenset(
         "boot_count",
         "prev_built",
         "trial_remaining_s",
+        "build_time",
+        "id_source",
+        "key_id",
     }
 )
 

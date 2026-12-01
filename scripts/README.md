@@ -31,6 +31,7 @@ To override defaults without modifying tracked files, create `scripts/dev_config
 | **[`deploy.py`](file:///d:/SideHustle/Sw/LinkerLabs/OpenHVAC/ha-linkerlabs/scripts/deploy.py)** | Deploys `custom_components/linkerlabs` to remote Ubuntu test rig via SCP, restarts HA container, and tails logs. | `python scripts/deploy.py` |
 | **[`unpair_ha_device.py`](file:///d:/SideHustle/Sw/LinkerLabs/OpenHVAC/ha-linkerlabs/scripts/unpair_ha_device.py)** | Unpairs OpenHVAC and target MAC from remote HA registry (`.storage`), creates automatic safety backups, and restarts HA for clean mDNS testing. | `python scripts/unpair_ha_device.py` |
 | **`ha_nginx_body_limit.sh`** | Raises nginx's request-body limit to 4m for the `ha.homeserver.lan` block only (manual OTA uploads are just over the 1 MiB default). Backs up, runs `nginx -t`, restores on failure, `reload` not `restart`. | `ssh -t homeserver@192.168.3.14 'sudo bash ~/ha_nginx_body_limit.sh'` |
+| **`sync_contract.py`** | Copies the firmware's `contract/ha_contract.json` into `tests/fixtures/` and lists what changed (`--check` only reports). Run it first whenever the firmware contract changes. | `python scripts/sync_contract.py` |
 | **[`reset_local_rig.py`](file:///d:/SideHustle/Sw/LinkerLabs/OpenHVAC/ha-linkerlabs/scripts/reset_local_rig.py)** | Wipes local Docker test rig (`ha-dev`) `.storage` caches and restarts container in 3 seconds. | `python scripts/reset_local_rig.py` |
 
 ---

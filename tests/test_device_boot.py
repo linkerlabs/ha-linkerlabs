@@ -335,7 +335,7 @@ async def test_identity_keys_of_a_later_firmware_are_accepted_and_never_required
     await _event(mock_hass, "device_boot", **boot(boot_id="B", hw_sku_name="OpenHVAC 1.0", identity_source_name="Jig",
                                                   id_block="ab" * 48, key_id="3", id_source="1", board_rev="1.0"))
     t = node.telemetry.advanced_telemetry
-    assert t["hw_sku_name"] == "OpenHVAC 1.0" and t["identity_source_name"] == "Jig" and t["key_id"] == "3"
+    assert t["hw_sku_name"] == "OpenHVAC 1.0" and t["identity_source_name"] == "Jig" and t["key_id"] == 3  # an integer on the wire (contract wire_types)
     await _event(mock_hass, "device_boot", **boot(boot_id="C"))  # a boot without them keeps what static told us
     assert node.telemetry.advanced_telemetry["hw_sku_name"] == "OpenHVAC 1.0"
     await node.async_teardown()

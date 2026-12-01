@@ -10,7 +10,7 @@ topic docs (`docs/identity_and_events_handoff.md`, `docs/ota_trial_and_rollback_
 
 ```powershell
 # Python (Python 3.13; the default `python` is 3.11 and cannot import the code)
-py -3.13 -m pytest tests -q                    # 480 passed (2026-12-01)
+py -3.13 -m pytest tests -q                    # 488 passed (2026-12-01)
 py -3.13 -m ruff check custom_components       # All checks passed
 py -3.13 -m mypy custom_components/linkerlabs  # baseline 35 errors (HA not installed => stub noise); must only go down
 py -3.13 -m compileall -q custom_components
@@ -46,6 +46,12 @@ Gotchas:
   `*PASSWORD` or `*SECRET`). Identity (MAC, serial) is the only thing the bundle keeps on purpose.
 - The event loop is never blocked, also by support code: file, process and package-metadata reads run in an executor
   (`tests/test_support_event_loop.py` guards the bundle).
+- **Firmware contract changes** (the firmware repo owns `contract/ha_contract.json`; we keep a copy as `tests/fixtures/ha_contract.json`):
+  run `python scripts/sync_contract.py` first. It copies the file and lists what changed (version, services, slices, events, keys, values,
+  wire types); then run the tests: the ones that fail say what is left to implement. `tests/test_contract_sync.py` fails when the copy is
+  stale (only when the firmware checkout sits next to this repo), when a typed key is not accounted for (parsed, or carried as text on
+  purpose), and when the contract offers something not used and not listed as knowingly unused (today: service `resend_device_boot`,
+  slice `identity`). Decided 2026-12-01: no code generation from the contract until a missed key has hurt twice.
 - A websocket subscription that STARTS something is never resubscribed by the library after a reconnect (`resubscribe: false`); the panel
   re-watches instead (`supportSlice`).
 

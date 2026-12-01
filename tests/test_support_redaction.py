@@ -9,6 +9,7 @@ from custom_components.linkerlabs.support.redaction import (
     IDENTITY_KEYS,
     REDACTED,
     SECRET_KEYS,
+    Scrubber,
     redact_data,
 )
 
@@ -51,3 +52,33 @@ def test_redaction_walks_nested_data_ignores_case_and_never_modifies_the_input()
     assert out["entry"]["list"][0] == {"wifi_aps": REDACTED, "ok": 1}
     assert out["n"] == 3
     assert data["entry"]["data"]["Host"] == "10.0.0.2"  # untouched
+
+
+# ---------------------------------------------------------------------------- free text
+
+
+def test_ip_addresses_get_stable_pseudonyms_and_versions_are_left_alone() -> None:
+    s = Scrubber()
+    out = s.scrub("adapter 192.168.3.150 lost 192.168.3.14, again 192.168.3.150; fw 0.1.0-alpha.6 v1.2.3 build 300.1.1.1")
+    assert out == "adapter <ip-1> lost <ip-2>, again <ip-1>; fw 0.1.0-alpha.6 v1.2.3 build 300.1.1.1"
+    assert s.summary()["ip"] == 3
+
+
+def test_known_names_and_secrets_are_replaced_longest_first() -> None:
+    s = Scrubber(names=["Home", "Home-5G"], secrets=["ghp_abc123"])
+    out = s.scrub("joined Home-5G (not Home) with ghp_abc123")
+    assert out == "joined <name-1> (not <name-2>) with <secret-1>"
+    assert "ghp_abc123" not in out
+
+
+def test_values_too_short_to_be_safe_are_not_used_as_patterns() -> None:
+    s = Scrubber(names=["ab", ""], secrets=[])
+    assert s.scrub("a cab ab") == "a cab ab"
+
+
+def test_structured_data_is_scrubbed_in_every_string_and_the_input_is_untouched() -> None:
+    s = Scrubber(names=["MyWifi"])
+    data = {"status": "on MyWifi via 10.0.0.2", "list": ["x 10.0.0.3", 5], "n": 1}
+    out = s.scrub_data(data)
+    assert out == {"status": "on <name-1> via <ip-1>", "list": ["x <ip-2>", 5], "n": 1}
+    assert data["status"] == "on MyWifi via 10.0.0.2"

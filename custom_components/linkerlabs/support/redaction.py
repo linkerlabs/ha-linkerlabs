@@ -12,6 +12,7 @@ Pure functions, no Home Assistant import, so the policy is unit-tested (HA is no
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Mapping
 from typing import Any, Final
 
@@ -49,3 +50,64 @@ def _walk(value: Any, wanted: set[str]) -> Any:
     if isinstance(value, list | tuple):
         return [_walk(v, wanted) for v in value]
     return value
+
+
+# ---------------------------------------------------------------------------- free text
+
+_IPV4 = re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.]*\w)")
+_MIN_KNOWN_LEN: Final = 3  # a shorter value would rewrite unrelated text
+
+
+def _is_ipv4(text: str) -> bool:
+    return all(0 <= int(part) <= 255 for part in text.split("."))
+
+
+class Scrubber:
+    """Replaces what must not leave in free text (log lines, status messages), with stable pseudonyms.
+
+    * every IPv4 address becomes `<ip-N>`;
+    * the exact values in `names` (the home Wi-Fi name, host names) become `<name-N>`;
+    * the exact values in `secrets` (tokens, passwords) become `<secret-N>`.
+
+    The same value always gets the same pseudonym within one Scrubber, so a log stays readable ("the adapter at <ip-1>
+    lost <ip-2>") without telling who or where. `summary()` says how many replacements of each kind were made.
+    """
+
+    def __init__(self, *, names: Iterable[str] = (), secrets: Iterable[str] = ()) -> None:
+        self._known: list[tuple[str, str]] = sorted(
+            [(v, "name") for v in names if _usable(v)] + [(v, "secret") for v in secrets if _usable(v)],
+            key=lambda item: len(item[0]),
+            reverse=True,  # the longest first, so "Home-5G" is replaced before "Home"
+        )
+        self._labels: dict[tuple[str, str], str] = {}
+        self._counts: dict[str, int] = {"ip": 0, "name": 0, "secret": 0}
+
+    def _label(self, kind: str, value: str) -> str:
+        key = (kind, value)
+        if key not in self._labels:
+            self._labels[key] = f"<{kind}-{sum(1 for k in self._labels if k[0] == kind) + 1}>"
+        self._counts[kind] += 1
+        return self._labels[key]
+
+    def scrub(self, text: str) -> str:
+        for value, kind in self._known:
+            if value in text:
+                text = text.replace(value, self._label(kind, value))
+        return _IPV4.sub(lambda m: self._label("ip", m.group(0)) if _is_ipv4(m.group(0)) else m.group(0), text)
+
+    def scrub_data(self, data: Any) -> Any:
+        """A copy of structured data with every string scrubbed (keys are left alone)."""
+        if isinstance(data, str):
+            return self.scrub(data)
+        if isinstance(data, Mapping):
+            return {k: self.scrub_data(v) for k, v in data.items()}
+        if isinstance(data, list | tuple):
+            return [self.scrub_data(v) for v in data]
+        return data
+
+    def summary(self) -> dict[str, int]:
+        return dict(self._counts)
+
+
+def _usable(value: object) -> bool:
+    return isinstance(value, str) and len(value) >= _MIN_KNOWN_LEN

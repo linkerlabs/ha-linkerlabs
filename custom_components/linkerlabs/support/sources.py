@@ -34,6 +34,12 @@ if TYPE_CHECKING:
 NO_LOG_NOTE = "(Home Assistant has no log file here; it may write its log to the console only.)"
 
 
+def read_versions(hass: HomeAssistant) -> Any:
+    """The versions part. BLOCKING (reads the manifest and the installed packages' metadata, asks the platform): always run
+    it in an executor, never in the event loop (AGENTS.md 2.1)."""
+    return safe_part(lambda: versions_part(hass))
+
+
 def build_sources(hass: HomeAssistant, hub: OpenHVACFleetHub) -> SupportSources:
     async def read_slices(node: Any, on_progress: Any) -> dict[str, str]:
         return await async_read_slices(node, timeout=SLICE_TIMEOUT_S, on_progress=on_progress)
@@ -58,6 +64,7 @@ def build_sources(hass: HomeAssistant, hub: OpenHVACFleetHub) -> SupportSources:
         log = await hass.async_add_executor_job(
             read_log_excerpt, Path(hass.config.path("home-assistant.log")), about, others
         )
+        versions = await hass.async_add_executor_job(read_versions, hass)
         # Not a `safe_part`: if what must be hidden cannot be determined, the bundle fails instead of leaking.
         names, secrets = sensitive_values(node, entry)
         return Gathered(
@@ -65,7 +72,7 @@ def build_sources(hass: HomeAssistant, hub: OpenHVACFleetHub) -> SupportSources:
             texts={"ha_log.txt": log if log is not None else NO_LOG_NOTE},
             names=names,
             secrets=secrets,
-            versions=safe_part(lambda: versions_part(hass)),
+            versions=versions,
         )
 
     def stream(node: Any) -> Subscribe:

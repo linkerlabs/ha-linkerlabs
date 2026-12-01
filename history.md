@@ -1,7 +1,7 @@
 # Investigation & Root Cause History: OTA Reboot Freeze & State Latching
 
 **Date**: November 17, 2026  
-**System**: LinkerLabs OpenHVAC Home Assistant Integration (`ha-openhvac`) & Hardware Controller (`openhvac-firmware`)  
+**System**: LinkerLabs OpenHVAC Home Assistant Integration (`ha-linkerlabs`) & Hardware Controller (`openhvac-firmware`)  
 **Target Device**: OpenHVAC Rev 1.0 (`A0:A3:B3:97:4B:30` @ `192.168.3.53`)
 
 ---

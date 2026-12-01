@@ -1,6 +1,6 @@
 # OpenHVAC 3-Tier Incoming Data Architecture Report
 
-**Target Systems:** `ha-openhvac` (`custom_components/linkerlabs`) & `openhvac-firmware`  
+**Target Systems:** `ha-linkerlabs` (`custom_components/linkerlabs`) & `openhvac-firmware`  
 **Architecture Classification:** Asynchronous IoT Separation of Concerns (ESPHome Core 2026.x Native API)  
 **Status:** Authoritative Architectural Standard  
 
@@ -28,7 +28,7 @@ flowchart TD
         PORT_6053_RPC["Native API Service RPC ('request_telemetry')"]
     end
 
-    subgraph HA_CORE["Home Assistant (ha-openhvac)"]
+    subgraph HA_CORE["Home Assistant (ha-linkerlabs)"]
         T1_DEST["Tier 1: Daily User Control Plane\n(Lovelace Dashboard, Thermostat, Voice)"]
         T2_DEST["Tier 2: Event Router & System Health Plane\n(HA Repairs Dashboard, Rollback Alerts)"]
         T3_DEST["Tier 3: Fleet Hub Diagnostic Plane\n(Fleet Hub /openhvac, OTA Progress, Debug Drawer)"]

@@ -10,10 +10,10 @@
       "registered_devices": true
     }
   ],
-  "documentation": "https://github.com/linkerlabs/ha-openhvac",
+  "documentation": "https://github.com/linkerlabs/ha-linkerlabs",
   "integration_type": "hub",
   "iot_class": "local_push",
-  "issue_tracker": "https://github.com/linkerlabs/ha-openhvac/issues",
+  "issue_tracker": "https://github.com/linkerlabs/ha-linkerlabs/issues",
   "requirements": [],
   "version": "1.0.0",
   "zeroconf": [

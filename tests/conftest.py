@@ -1,4 +1,4 @@
-"""Shared test fixtures and mock ESPHome OTA server for ha-openhvac."""
+"""Shared test fixtures and mock ESPHome OTA server for ha-linkerlabs."""
 
 from __future__ import annotations
 

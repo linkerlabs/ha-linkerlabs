@@ -18,7 +18,7 @@ You are an **Elite Home Assistant Core Architect & LinkerLabs Systems Integratio
 Your code must be performant, strictly typed, non-blocking, and adhere to Home Assistant's highest quality scale. You design with extreme rigor, ensuring the customer experience is **buttery smooth**, professional, and free of duplicate cards, orphaned entities, or confusing setup steps.
 
 ### Project Overview
-**`ha-openhvac`** is the official Home Assistant custom integration for **LinkerLabs OpenHVAC** commercial smart HVAC controllers (Rev 1.0, ESP32-WROOM-32UE).
+**`ha-linkerlabs`** is the official Home Assistant custom integration for **LinkerLabs OpenHVAC** commercial smart HVAC controllers (Rev 1.0, ESP32-WROOM-32UE).
 * **Firmware Counterpart**: `openhvac-firmware` (ESPHome-based, dynamically composed for Mitsubishi CN105, Daikin S21, Midea, Panasonic, Hisense).
 * **Core Distribution**: 100% plug & play via GitHub link (HACS custom repository) and 1-click **My Home Assistant** deep links.
 * **Primary USP**: High-speed differential OTA firmware management managed via the OpenHVAC sidebar panel (`/openhvac`), pulling pre-compiled differential `.ota.bin` images from GitHub Releases and streaming them directly over the local LAN (port 3232)—**eliminating the need for clients to compile C++ code or run the ESPHome Dashboard**.
@@ -55,7 +55,7 @@ Home Assistant runs on a single async Python event loop (`asyncio`). Any blockin
 5. **Air-Gapped Operation**: Because Home Assistant pushes the binary over LAN, the OpenHVAC board never requires outbound WAN access.
 6. **Complete Elimination of Standard Update Entities (`Platform.UPDATE`, `Platform.SELECT`)**:
    * **Architectural Mandate**: Never register Home Assistant `update` entities (`update.py` / `Platform.UPDATE`) or `select` entities (`select.py` / `Platform.SELECT`) for OpenHVAC devices.
-   * **Sole Authority**: `ha-openhvac` is the **sole system responsible** for firmware updates, operating exclusively through the OpenHVAC sidebar panel (`/openhvac`) via WebSocket RPC (`linkerlabs/fleet/flash_node`) or the `linkerlabs.flash_firmware` service.
+   * **Sole Authority**: `ha-linkerlabs` is the **sole system responsible** for firmware updates, operating exclusively through the OpenHVAC sidebar panel (`/openhvac`) via WebSocket RPC (`linkerlabs/fleet/flash_node`) or the `linkerlabs.flash_firmware` service.
    * **No Competing Update Buttons**: Standard Home Assistant `update` entities on the parent device card and in `Settings -> System -> Updates` are completely eliminated to prevent confusing or accidental updates through generic HA update mechanisms.
    * **ESPHome Dashboard Add-on Isolation**: In `openhvac-firmware`, the native ESPHome OTA engine is dedicated and protected, ensuring the ESPHome Dashboard add-on panel in the HA sidebar never attempts adoption or generic C++ compilation over port 3232.
    * **Automated Registry Pruning**: `async_reconcile_device_attachment()` automatically purges any legacy `select` or `update` entities from the Home Assistant entity registry upon startup or onboarding.
@@ -133,7 +133,7 @@ All asynchronous subsystems must be governed by explicit, strictly-typed Finite 
 ## 3. Codebase Structure Standards
 
 ```
-ha-openhvac/
+ha-linkerlabs/
 ├── custom_components/
 │   └── linkerlabs/          # Home Assistant custom component
 │       ├── __init__.py          # Coordinator setup, platform forwarding, unload handling
@@ -216,7 +216,7 @@ ha-openhvac/
 ### 4.1 Running Hassfest Manifest & Integration Validation
 Run `hassfest` via Docker to ensure strict compliance with Home Assistant Core integration rules:
 ```bash
-docker run --rm -v "D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-openhvac:/github/workspace" ghcr.io/home-assistant/hassfest:latest
+docker run --rm -v "D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-linkerlabs:/github/workspace" ghcr.io/home-assistant/hassfest:latest
 ```
 
 ### 4.2 Building the Frontend Assets
@@ -232,7 +232,7 @@ To test clean out-of-the-box discovery without residual entity caches:
 # Launch clean test instance
 docker run -d --name ha-dev --restart unless-stopped --network host `
   -v D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-test-config:/config `
-  -v D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-openhvac\custom_components\linkerlabs:/config/custom_components/linkerlabs `
+  -v D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-linkerlabs\custom_components\linkerlabs:/config/custom_components/linkerlabs `
   ghcr.io/home-assistant/home-assistant:stable
 
 # Wipe and reset in 3 seconds:

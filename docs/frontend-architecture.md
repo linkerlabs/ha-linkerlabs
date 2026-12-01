@@ -17,7 +17,7 @@
 
 ## 1. Architecture Philosophy & Design Goals
 
-The `ha-openhvac` frontend powers both the **Dedicated Fullscreen Management Panel** (`openhvac-panel`) in Home Assistant's sidebar and the **Lovelace Custom Card** (`openhvac-card`) embedded in user dashboards.
+The `ha-linkerlabs` frontend powers both the **Dedicated Fullscreen Management Panel** (`openhvac-panel`) in Home Assistant's sidebar and the **Lovelace Custom Card** (`openhvac-card`) embedded in user dashboards.
 
 ### Core Architectural Pillars
 1. **Feature-Driven Modularity (Bulletproof React)**:

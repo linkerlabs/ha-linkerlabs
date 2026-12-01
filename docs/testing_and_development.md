@@ -1,7 +1,7 @@
 # Clean-Slate Testing & Developer Workflow Guide
 
 **Document Version:** 2.0.0  
-**Target Repository:** [`linkerlabs/ha-openhvac`](https://github.com/LinkerLabs/ha-openhvac)  
+**Target Repository:** [`linkerlabs/ha-linkerlabs`](https://github.com/LinkerLabs/ha-linkerlabs)  
 **Author:** LinkerLabs Engineering  
 
 ---
@@ -88,7 +88,7 @@ docker run -d `
   --restart unless-stopped `
   -p 8123:8123 `
   -v D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-test-config:/config `
-  -v D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-openhvac\custom_components\openhvac:/config/custom_components/openhvac `
+  -v D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-linkerlabs\custom_components\openhvac:/config/custom_components/openhvac `
   ghcr.io/home-assistant/home-assistant:stable
 ```
 

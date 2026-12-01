@@ -1,12 +1,12 @@
 # LinkerLabs OpenHVAC — Developer Toolchain
 
-This folder contains the official cross-platform developer and bench testing automation tools for `ha-openhvac`.
+This folder contains the official cross-platform developer and bench testing automation tools for `ha-linkerlabs`.
 
 ---
 
 ## 1. Central Configuration (`scripts/dev_config.py`)
 
-All network addresses, target MACs, and flash partition boundaries are consolidated in [`dev_config.py`](file:///d:/SideHustle/Sw/LinkerLabs/OpenHVAC/ha-openhvac/scripts/dev_config.py).
+All network addresses, target MACs, and flash partition boundaries are consolidated in [`dev_config.py`](file:///d:/SideHustle/Sw/LinkerLabs/OpenHVAC/ha-linkerlabs/scripts/dev_config.py).
 
 ### Core Parameters:
 * **`REMOTE_SSH_SERVER`**: `homeserver@192.168.3.14` (Target Ubuntu test server).
@@ -30,10 +30,10 @@ To override defaults without modifying tracked files, create `scripts/dev_config
 
 | Script | Purpose | Example Command |
 | :--- | :--- | :--- |
-| **[`deploy.py`](file:///d:/SideHustle/Sw/LinkerLabs/OpenHVAC/ha-openhvac/scripts/deploy.py)** | Deploys `custom_components/openhvac` to remote Ubuntu test rig via SCP, restarts HA container, and tails logs. | `python scripts/deploy.py` |
-| **[`unpair_ha_device.py`](file:///d:/SideHustle/Sw/LinkerLabs/OpenHVAC/ha-openhvac/scripts/unpair_ha_device.py)** | Unpairs OpenHVAC and target MAC from remote HA registry (`.storage`), creates automatic safety backups, and restarts HA for clean mDNS testing. | `python scripts/unpair_ha_device.py` |
-| **[`reset_device.py`](file:///d:/SideHustle/Sw/LinkerLabs/OpenHVAC/ha-openhvac/scripts/reset_device.py)** | Safely erases strictly the 16 KB NVS partition (`0x9000 0x4000`) protecting `factory_cal` at `0xf000`. Supports `--reboot-only` to trigger mDNS re-announcement without losing Wi-Fi credentials. | `python scripts/reset_device.py`<br>`python scripts/reset_device.py --reboot-only` |
-| **[`reset_local_rig.py`](file:///d:/SideHustle/Sw/LinkerLabs/OpenHVAC/ha-openhvac/scripts/reset_local_rig.py)** | Wipes local Docker test rig (`ha-dev`) `.storage` caches and restarts container in 3 seconds. | `python scripts/reset_local_rig.py` |
+| **[`deploy.py`](file:///d:/SideHustle/Sw/LinkerLabs/OpenHVAC/ha-linkerlabs/scripts/deploy.py)** | Deploys `custom_components/linkerlabs` to remote Ubuntu test rig via SCP, restarts HA container, and tails logs. | `python scripts/deploy.py` |
+| **[`unpair_ha_device.py`](file:///d:/SideHustle/Sw/LinkerLabs/OpenHVAC/ha-linkerlabs/scripts/unpair_ha_device.py)** | Unpairs OpenHVAC and target MAC from remote HA registry (`.storage`), creates automatic safety backups, and restarts HA for clean mDNS testing. | `python scripts/unpair_ha_device.py` |
+| **[`reset_device.py`](file:///d:/SideHustle/Sw/LinkerLabs/OpenHVAC/ha-linkerlabs/scripts/reset_device.py)** | Safely erases strictly the 16 KB NVS partition (`0x9000 0x4000`) protecting `factory_cal` at `0xf000`. Supports `--reboot-only` to trigger mDNS re-announcement without losing Wi-Fi credentials. | `python scripts/reset_device.py`<br>`python scripts/reset_device.py --reboot-only` |
+| **[`reset_local_rig.py`](file:///d:/SideHustle/Sw/LinkerLabs/OpenHVAC/ha-linkerlabs/scripts/reset_local_rig.py)** | Wipes local Docker test rig (`ha-dev`) `.storage` caches and restarts container in 3 seconds. | `python scripts/reset_local_rig.py` |
 
 ---
 

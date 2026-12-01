@@ -1,6 +1,6 @@
 # OpenHVAC Telemetry & Event-Driven Architecture Specification
 
-**Target Integration:** `ha-openhvac` (`custom_components/linkerlabs`)  
+**Target Integration:** `ha-linkerlabs` (`custom_components/linkerlabs`)  
 **Firmware Version:** `v0.1.0-alpha.3+`  
 **Document Status:** Approved Architecture Standard  
 **Backward Compatibility Policy:** **STRICT BREAKING CHANGE — ZERO BACKWARD COMPATIBILITY**
@@ -35,7 +35,7 @@ OpenHVAC enforces a strict three-tier plane separation across the firmware and t
                │ Standard State Stream   │ "openhvac_event"              │ Single RPC Response
                ▼                         ▼                               ▼
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                           HOME ASSISTANT (ha-openhvac)                                 │
+│                           HOME ASSISTANT (ha-linkerlabs)                                 │
 │                                                                                        │
 │   • Tier 1: climate.openhvac_* (User Dashboard Controls)                              │
 │   • Tier 2: LinkerLabsNode Event Router -> Immediate Rollback Alert Banner             │
@@ -62,7 +62,7 @@ OpenHVAC enforces a strict three-tier plane separation across the firmware and t
 
 > [!CAUTION]
 > **Zero Backward Compatibility Notice:**  
-> The `ha-openhvac` integration starting with this release **drops all backward compatibility** with pre-v0.1.0-alpha.3 firmware that relied on synthetic diagnostic entities or periodic event spamming.
+> The `ha-linkerlabs` integration starting with this release **drops all backward compatibility** with pre-v0.1.0-alpha.3 firmware that relied on synthetic diagnostic entities or periodic event spamming.
 
 ### Rationale
 - Carrying backward compatibility shims forces the Home Assistant integration to maintain complex heuristic fallback code, check for missing entities, and guess whether a device failed to update or simply rebooted.
@@ -106,7 +106,7 @@ All of this data is already natively available in Home Assistant via the ESPHome
 
 ---
 
-## 4. What Was Changed in `ha-openhvac`
+## 4. What Was Changed in `ha-linkerlabs`
 
 In `custom_components/linkerlabs/core/node.py`:
 1. **Native Event Subscription:** Subscribed to `esphome.openhvac_event` and `openhvac_event` during `async_setup()` and properly unsubscribed in `async_teardown()`.
@@ -197,9 +197,9 @@ Dispatched on boot if the compiled firmware target does not match the PCB hardwa
 
 ---
 
-## 6. What Needs to Be Done Next in `ha-openhvac`
+## 6. What Needs to Be Done Next in `ha-linkerlabs`
 
-To complete the end-to-end integration of this architecture, the following tasks must be executed within `ha-openhvac`:
+To complete the end-to-end integration of this architecture, the following tasks must be executed within `ha-linkerlabs`:
 
 ### Task 1: Orphaned Entity Registry Migration
 Implement an entity migration utility in `custom_components/linkerlabs/__init__.py` during `async_setup_entry`:
@@ -246,7 +246,7 @@ In the Fleet Hub card:
 
 - [x] Host C++ SIL tests pass for rollback latching and token persistence (`tests/cpp/test_event_dispatcher.cpp`).
 - [x] Production toolchain test suite passes (`python production/build_production.py --test`).
-- [x] Sibling Home Assistant test suite passes (`pytest ha-openhvac/tests`).
+- [x] Sibling Home Assistant test suite passes (`pytest ha-linkerlabs/tests`).
 - [x] Docker firmware compilation succeeds without errors for target brands.
 - [ ] Orphaned legacy diagnostic entities are purged from Home Assistant registry upon device load.
 - [ ] Fleet Hub card renders the rollback alert banner immediately when `ota_rollback` event fires.

@@ -1,6 +1,6 @@
 # Home Assistant Platinum Quality Scale & Maintenance Debt Audit
 
-This document tracks identified architectural debt, Home Assistant Core Quality Scale items, and maintenance risks for `ha-openhvac`. Items are categorized by their architectural impact so they can be tackled sequentially.
+This document tracks identified architectural debt, Home Assistant Core Quality Scale items, and maintenance risks for `ha-linkerlabs`. Items are categorized by their architectural impact so they can be tackled sequentially.
 
 ---
 
@@ -170,12 +170,5 @@ This document tracks identified architectural debt, Home Assistant Core Quality 
 
 ---
 
-## 8. manifest.json Repository URL Typo
-* **File**: `custom_components/linkerlabs/manifest.json` (lines 13–16)
-* **Current Implementation**:
-  ```json
-  "documentation": "https://github.com/LinkerLabs/ha-linkerlabs",
-  "issue_tracker": "https://github.com/LinkerLabs/ha-linkerlabs/issues",
-  ```
-* **Correction**:
-  Change `ha-linkerlabs` to `ha-openhvac`.
+## 8. manifest.json Repository URL
+* **Resolved**: the repository is `LinkerLabs/ha-linkerlabs`; `documentation` and `issue_tracker` in `manifest.json` point to it.

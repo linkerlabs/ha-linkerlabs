@@ -9,7 +9,7 @@
 
 Unit testing with static mock objects verifies individual callbacks and isolated functions, but in a distributed asynchronous IoT integration, bugs predominantly manifest **between temporal states**—when network dropouts, state machine transitions, backoff timers, and WebSocket subscriptions collide.
 
-This document defines the architecture and implementation roadmap for **Multi-Step Temporal Scenario Tests** in `ha-openhvac`. These tests simulate realistic, end-to-end device journeys without requiring physical ESP32 hardware.
+This document defines the architecture and implementation roadmap for **Multi-Step Temporal Scenario Tests** in `ha-linkerlabs`. These tests simulate realistic, end-to-end device journeys without requiring physical ESP32 hardware.
 
 ### Testing Principles
 1. **Zero Hardware Dependency**: Pure in-memory loopback TCP servers (`127.0.0.1`) and mocked `aiohttp` sessions.

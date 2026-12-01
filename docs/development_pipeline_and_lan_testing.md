@@ -1,7 +1,7 @@
 # Development Pipeline & LAN Testing Guide
 
 **Document Version:** 2.0.0  
-**Target Repository:** [`linkerlabs/ha-openhvac`](https://github.com/LinkerLabs/ha-openhvac)  
+**Target Repository:** [`linkerlabs/ha-linkerlabs`](https://github.com/LinkerLabs/ha-linkerlabs)  
 **Hardware Platform:** LinkerLabs OpenHVAC Controller Rev 1.0 (ESP32-WROOM-32UE)  
 **Primary Test Rig:** Remote Ubuntu Server (`homeserver@192.168.3.14`)  
 **Secondary Test Rig:** Local Windows Workstation (Docker / WSL2)  
@@ -36,7 +36,7 @@ Testing commercial HVAC controller integrations requires validating two asynchro
   │       └── Real hardware validation with 1-click deployment
   │
   └── Windows Development Workstation (192.168.3.x)
-      ├── Local VS Code / Git Workspace (`ha-openhvac`)
+      ├── Local VS Code / Git Workspace (`ha-linkerlabs`)
       ├── Automated PowerShell Deploy Tools (`scripts/deploy_to_server.ps1`)
       └── Hardware Serial Flasher / NVS Reset (`scripts/reset_device_nvs.ps1`)
 ```
@@ -65,7 +65,7 @@ python scripts/deploy.py
 ```
 
 **What this script performs automatically:**
-1. Validates local repository state in `custom_components/openhvac`.
+1. Validates local repository state in `custom_components/linkerlabs`.
 2. Purges stale local `__pycache__` bytecode.
 3. Ensures remote `/config/custom_components` directory permissions.
 4. Syncs the files via SCP to `homeserver@192.168.3.14:/home/homeserver/homeassistant/config/custom_components/openhvac`.
@@ -173,7 +173,7 @@ docker run -d `
   --restart unless-stopped `
   -p 8123:8123 `
   -v D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-test-config:/config `
-  -v D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-openhvac\custom_components\openhvac:/config/custom_components/openhvac `
+  -v D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-linkerlabs\custom_components\openhvac:/config/custom_components/openhvac `
   ghcr.io/home-assistant/home-assistant:stable
 ```
 

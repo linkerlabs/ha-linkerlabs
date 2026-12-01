@@ -3,9 +3,9 @@ requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "ha-openhvac"
+name = "ha-linkerlabs"
 version = "1.0.0"
-description = "LinkerLabs OpenHVAC Home Assistant Integration"
+description = "LinkerLabs Companion Home Assistant Integration"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }

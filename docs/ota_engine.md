@@ -1,7 +1,7 @@
 # Dropdown-Driven Firmware OTA Management Engine
 
 **Document Version:** 1.0.0  
-**Target Repository:** [`linkerlabs/ha-openhvac`](https://github.com/LinkerLabs/ha-openhvac)  
+**Target Repository:** [`linkerlabs/ha-linkerlabs`](https://github.com/LinkerLabs/ha-linkerlabs)  
 **Author:** LinkerLabs Engineering  
 
 ---
@@ -10,7 +10,7 @@
 
 In traditional ESPHome setups, updating device firmware requires end-users to have the ESPHome Dashboard add-on installed and compile C++ code locally from source. On low-power Home Assistant host systems (such as Raspberry Pi 3/4 or Home Assistant Green), compilation is slow and memory-constrained.
 
-**OpenHVAC eliminates this bottleneck** by distributing pre-compiled, factory-tested `.ota.bin` binaries via GitHub Releases. The Home Assistant integration (`ha-openhvac`) provides:
+**OpenHVAC eliminates this bottleneck** by distributing pre-compiled, factory-tested `.ota.bin` binaries via GitHub Releases. The Home Assistant integration (`ha-linkerlabs`) provides:
 1. A **Version Selection Dropdown** (`select.openhvac_firmware_release`) populated with available official releases.
 2. An **Update Entity** (`update.openhvac_firmware`) tracking installed vs. selected versions, displaying release notes, and handling execution.
 3. A **Direct Socket Flashing Client** that streams the binary over the local network using the ESPHome OTA Protocol v2 (TCP port `3232`).
@@ -72,7 +72,7 @@ Unauthenticated GitHub API calls are limited to 60 requests per hour per public 
 
 ## 4. Hardened Multi-Transport Flashing Engine (`ota_client.py`)
 
-`ha-openhvac` implements a dual-transport flashing architecture combining hardened ESPHome Native Socket OTA (Port `3232`) with Web Server HTTP Upload (Port `80`) fallback.
+`ha-linkerlabs` implements a dual-transport flashing architecture combining hardened ESPHome Native Socket OTA (Port `3232`) with Web Server HTTP Upload (Port `80`) fallback.
 
 ### 4.1 Production Hardening Controls
 
@@ -89,7 +89,7 @@ To eliminate fragility under high-latency or packet-jitter Wi-Fi conditions:
 ```mermaid
 sequenceDiagram
     autonumber
-    participant HA as ha-openhvac (ota_client.py)
+    participant HA as ha-linkerlabs (ota_client.py)
     participant Board as OpenHVAC ESP32 (Port 3232)
 
     Note over HA,Board: Step 0: Disconnect Native API (Port 6053) to eliminate CPU/flash contention

@@ -1,5 +1,5 @@
 {
-  "name": "ha-openhvac-frontend",
+  "name": "ha-linkerlabs-frontend",
   "version": "2.0.0",
   "description": "Preact + Vite + Zustand frontend for the LinkerLabs OpenHVAC Home Assistant panel",
   "type": "module",

@@ -6,6 +6,7 @@ stdout only): that is reported, never an error.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Final
@@ -16,9 +17,12 @@ DEFAULT_MAX_EXCERPT_BYTES: Final = 1024 * 1024
 # Loggers and words that belong to this integration and the ESPHome device it manages.
 DEFAULT_NEEDLES: Final[tuple[str, ...]] = ("linkerlabs", "esphome", "aioesphomeapi")
 
+# A new log record starts with a timestamp; anything else (a traceback, a wrapped message) belongs to the record before it.
+_RECORD_START: Final = re.compile(r"^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}")
+
 
 def filter_log_lines(text: str, needles: Iterable[str], max_bytes: int = DEFAULT_MAX_EXCERPT_BYTES) -> str:
-    """The lines containing any needle (case-insensitive), plus the indented lines of a traceback that follows one.
+    """The lines containing any needle (case-insensitive), plus the continuation lines (a traceback) of a matching record.
 
     Keeps the NEWEST lines when the result would exceed `max_bytes`.
     """
@@ -29,7 +33,7 @@ def filter_log_lines(text: str, needles: Iterable[str], max_bytes: int = DEFAULT
         if any(n in line.lower() for n in wanted):
             kept.append(line)
             continuing = True
-        elif continuing and (line.startswith((" ", "\t", "Traceback")) or not line.strip()):
+        elif continuing and not _RECORD_START.match(line):
             kept.append(line)
         else:
             continuing = False

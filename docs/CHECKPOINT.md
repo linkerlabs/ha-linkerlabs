@@ -85,7 +85,8 @@ also gates discovery).
   the legacy env `HA_OPENHVAC_DIR`, `sync_ha.py`, `channels.py`, `tests/test_sync_ha.py`), `openhvac-firmware`
   (`tests/test_ha_contract.py:676`, which silently skips otherwise, plus doc paths), `openhvac-factory-jig` (`bench/config.py`,
   `workstation_config.yaml`, `fake_rig.py` / `test_bench_config.py`, docs 16/18/21/22, `generate_master_keys.py`).
-- Leftover decision: config-flow title "Configure LinkerLabs OpenHVAC" in `strings.json` / `translations/en.json` was left as is.
+- Config-flow title changed to "Configure LinkerLabs Companion" in `strings.json` / `translations/en.json` (2026-12-01). Strings that
+  name the OpenHVAC adapter hardware (adapter found, Add an OpenHVAC adapter) stay as they are.
 
 ## Backlog: structure and hygiene proposals (NOT approved; propose to the user, do not start unasked)
 Do them after the user has verified the current work on hardware; keep the layout move as ONE mechanical commit (no logic changes).

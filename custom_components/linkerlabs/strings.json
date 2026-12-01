@@ -46,7 +46,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Configure LinkerLabs OpenHVAC",
+        "title": "Configure LinkerLabs Companion",
         "description": "Adjust firmware release channels, GitHub API credentials, and telemetry cadences.",
         "data": {
           "github_token": "GitHub Personal Access Token (for rate limits / private repos)",

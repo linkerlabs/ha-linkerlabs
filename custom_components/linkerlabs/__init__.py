@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 from dataclasses import dataclass
@@ -49,6 +50,8 @@ from .websocket import async_setup_websocket
 _LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+PANEL_LOCK_KEY = f"{DOMAIN}_panel_lock"
 
 
 @dataclass
@@ -118,6 +121,13 @@ async def async_register_panel(hass: HomeAssistant) -> None:
     """Register the OpenHVAC sidebar panel (the bundle is loaded lazily via module_url)."""
     await async_remove_legacy_lovelace_resource(hass)
 
+    # Every config entry (and the integration setup) asks for the panel at the same moment: without the lock they all pass the
+    # "not registered yet" check before the first one has registered it, and Home Assistant refuses the rest ("Overwriting panel").
+    async with hass.data.setdefault(PANEL_LOCK_KEY, asyncio.Lock()):
+        await _async_register_panel_once(hass)
+
+
+async def _async_register_panel_once(hass: HomeAssistant) -> None:
     frontend_panels = hass.data.get("frontend_panels", {})
     if "openhvac" not in frontend_panels:
         try:

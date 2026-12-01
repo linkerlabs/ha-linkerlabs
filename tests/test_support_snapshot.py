@@ -44,6 +44,24 @@ def test_the_node_part_leaves_out_the_owners_names_notes_and_the_telemetry_copy(
     assert node_part(_node()) == {"brand": "mitsubishi", "setup": {"state": "virgin"}}
 
 
+def test_entity_ids_carry_room_names_so_only_what_each_entity_says_is_kept() -> None:
+    node = _node(
+        to_dict=lambda: {
+            "brand": "mitsubishi",
+            "diagnostics": {
+                "button.kitchen_openhvac_restart_controller": {
+                    "entity_id": "button.kitchen_openhvac_restart_controller",
+                    "name": "Restart Controller",
+                    "state": "unknown",
+                    "domain": "button",
+                }
+            },
+        }
+    )
+    assert node_part(node)["diagnostics"] == [{"state": "unknown", "domain": "button", "label": "Restart Controller"}]
+    assert "kitchen" not in str(node_part(node))
+
+
 def test_the_inventory_part_leaves_out_notes_and_location_but_keeps_the_rest() -> None:
     assert inventory_part(_node()) == {"boot": {"boot_id": "b"}, "indoor_model": "X"}
 
@@ -63,6 +81,12 @@ def test_the_scrubber_inputs_are_the_address_the_wifi_names_and_the_tokens() -> 
     names, secrets = sensitive_values(_node(), entry)
     assert set(names) == {"192.168.3.150", "HomeNet", "Neighbour"}
     assert set(secrets) == {"ota-pass", "ghp_x"}
+
+
+def test_the_identity_signature_is_hidden_wherever_it_is_printed() -> None:
+    node = _node(effective_telemetry={"auth_sig": "d081a665d4ca968f", "id_block": "4856" * 8})
+    _, secrets = sensitive_values(node, SimpleNamespace(data={}, options={}))
+    assert "d081a665d4ca968f" in secrets and "4856" * 8 in secrets
 
 
 class _Board:

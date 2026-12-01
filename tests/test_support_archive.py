@@ -66,7 +66,7 @@ ValueError: boom
 
 
 def test_the_log_excerpt_keeps_matching_lines_with_their_traceback_and_drops_the_rest() -> None:
-    out = filter_log_lines(LOG, ("linkerlabs", "esphome"))
+    out = filter_log_lines(LOG, ("linkerlabs",), ("esphome",), ("lost",))
     assert "Oops" in out and 'File "x.py"' in out and "ValueError: boom" in out and "lost" in out
     assert "unrelated" not in out
 
@@ -78,8 +78,23 @@ def test_a_big_excerpt_keeps_the_newest_lines() -> None:
 
 
 def test_a_missing_log_file_is_none_and_a_big_one_is_read_from_its_end(tmp_path: Path) -> None:
-    assert read_log_excerpt(tmp_path / "nope.log") is None
+    assert read_log_excerpt(tmp_path / "nope.log", ["9363a8"]) is None
     log = tmp_path / "home-assistant.log"
     log.write_text("\n".join(f"linkerlabs row {i:05d}" for i in range(5000)), encoding="utf-8")
-    out = read_log_excerpt(log, ("linkerlabs",), tail_bytes=2000)
+    out = read_log_excerpt(log, ["9363a8"], tail_bytes=2000)
     assert out is not None and out.endswith("row 04999") and "row 00000" not in out
+
+
+# Taken from a real bundle: the ESPHome loggers write about every device of the house.
+HOUSE_LOG = """2026-12-01 15:52:15.665 DEBUG (MainThread) [aioesphomeapi.reconnect_logic] Trying to connect to openhvac-934fc8 @ 192.168.3.151
+2026-12-01 15:52:15.719 INFO (MainThread) [aioesphomeapi.reconnect_logic] Successful handshake with openhvac-9363a8 @ 192.168.3.150 in 0.012s
+2026-12-01 15:53:11.149 DEBUG (MainThread) [aioesphomeapi.reconnect_logic] Trying to connect to ha-gate-controller @ 192.168.3.77
+2026-12-01 15:53:12.000 WARNING (MainThread) [custom_components.linkerlabs.core.node] node trouble
+2026-12-01 15:53:13.000 DEBUG (MainThread) [homeassistant.components.esphome.manager] ha-gate-controller: state
+"""
+
+
+def test_esphome_lines_about_other_devices_are_left_out_of_the_excerpt() -> None:
+    out = filter_log_lines(HOUSE_LOG, ("linkerlabs",), ("esphome", "aioesphomeapi"), ("9363a8", "192.168.3.150"))
+    assert "openhvac-9363a8" in out and "node trouble" in out
+    assert "934fc8" not in out and "ha-gate-controller" not in out

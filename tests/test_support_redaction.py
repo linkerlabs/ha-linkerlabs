@@ -82,3 +82,15 @@ def test_structured_data_is_scrubbed_in_every_string_and_the_input_is_untouched(
     out = s.scrub_data(data)
     assert out == {"status": "on <name-1> via <ip-1>", "list": ["x <ip-2>", 5], "n": 1}
     assert data["status"] == "on MyWifi via 10.0.0.2"
+
+
+def test_a_browser_version_is_not_an_address_but_a_url_host_is() -> None:
+    s = Scrubber()
+    assert s.scrub("Mozilla/5.0 Chrome/158.0.0.0 Safari/537.36") == "Mozilla/5.0 Chrome/158.0.0.0 Safari/537.36"
+    assert s.scrub("open http://192.168.3.14:8123/ now") == "open http://<ip-1>:8123/ now"
+    assert s.scrub("0.1.2.3") == "0.1.2.3"  # a first octet of 0 is never a host
+
+
+def test_the_signed_identity_block_is_removed_from_structured_data() -> None:
+    out = redact_data({"id_block": "48564143", "auth_sig": "d081", "mac": "A0"}, BUNDLE_REDACT_KEYS)
+    assert out == {"id_block": REDACTED, "auth_sig": REDACTED, "mac": "A0"}

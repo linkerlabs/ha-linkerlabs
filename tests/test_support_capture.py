@@ -117,3 +117,14 @@ async def test_on_started_fires_once_connected() -> None:
         assert started == [1]
 
     await _run_with(stream, feed, duration_s=0.01, on_started=lambda: started.append(1))
+
+
+@pytest.mark.asyncio
+async def test_terminal_colour_codes_are_stripped_from_the_saved_log() -> None:
+    stream = FakeStream()
+
+    async def feed() -> None:
+        stream.line("\x1b[0;32m[I][openhvac.diag_server:105]: client connected\x1b[0m")
+
+    result = await _run_with(stream, feed, duration_s=0.05)
+    assert result.lines == ["12:00:00.000 [I][openhvac.diag_server:105]: client connected"]

@@ -9,6 +9,7 @@ socket (and turns verbose debug off again) when the last subscriber leaves. The 
 from __future__ import annotations
 
 import asyncio
+import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -18,6 +19,7 @@ from typing import Any, Final
 Listener = Callable[[dict[str, Any]], None]
 Subscribe = Callable[[Listener], Awaitable[tuple[Callable[[], None], list[dict[str, str]]]]]
 
+_ANSI: Final = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")  # the board colours its log for a terminal
 DEFAULT_MAX_BYTES: Final = 2 * 1024 * 1024  # the whole bundle must stay far below GitHub's 25 MB attachment limit
 _STOP_STATES: Final = frozenset({"error", "disconnected"})
 
@@ -38,7 +40,7 @@ class CaptureResult:
 
 def format_line(line: dict[str, str]) -> str:
     """`"<time> <text>"`; the session stamps UTC time of day to the millisecond."""
-    return f"{line.get('timestamp', '')} {line.get('text', '')}".strip()
+    return f"{line.get('timestamp', '')} {_ANSI.sub('', line.get('text', ''))}".strip()
 
 
 async def capture_diag_stream(

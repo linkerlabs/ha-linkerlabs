@@ -84,6 +84,14 @@ def node_part(node: OpenHVACNodeController) -> dict[str, Any]:
     data = dict(node.to_dict())
     for key in PERSONAL_NODE_KEYS | {"advanced_telemetry"}:
         data.pop(key, None)
+    # Entity ids carry the owner's room names ("kitchen_openhvac_..."): keep what each entity says, not what it is called.
+    entities = data.get("diagnostics")
+    if isinstance(entities, dict):
+        data["diagnostics"] = [
+            {k: v for k, v in entity.items() if k not in ("entity_id", "name")} | {"label": entity.get("name")}
+            for entity in entities.values()
+            if isinstance(entity, dict)
+        ]
     return data
 
 
@@ -129,7 +137,7 @@ def repairs_part(hass: HomeAssistant, node: OpenHVACNodeController) -> list[dict
     return [
         {
             "issue_id": issue.issue_id,
-            "severity": str(issue.severity),
+            "severity": issue.severity.value if issue.severity else None,
             "translation_key": issue.translation_key,
             "is_persistent": issue.is_persistent,
         }
@@ -169,5 +177,7 @@ def sensitive_values(node: OpenHVACNodeController, entry: ConfigEntry) -> tuple[
         for key, value in source.items()
         if key.lower() in {"password", "github_token"} and value
     ]
+    # The board prints a prefix of its identity signature in its own log: hide the value wherever it appears.
+    secrets.extend(str(telemetry[key]) for key in ("auth_sig", "id_block") if telemetry.get(key))
     return [n for n in names if n], secrets
 

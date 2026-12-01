@@ -20,12 +20,23 @@ REDACTED: Final = "**REDACTED**"
 
 # Literal key names on purpose: they are the wire/storage names (`const.py` CONF_*, telemetry keys); a test keeps them in sync.
 SECRET_KEYS: Final[frozenset[str]] = frozenset(
-    {"password", "github_token", "token", "access_token", "api_key", "authorization", "encryption_key"}
+    {
+        "password",
+        "github_token",
+        "token",
+        "access_token",
+        "api_key",
+        "authorization",
+        "encryption_key",
+        # The signed identity block (and its signature) could let a counterfeit claim this board's authenticity.
+        "id_block",
+        "auth_sig",
+    }
 )
 NETWORK_KEYS: Final[frozenset[str]] = frozenset(
     {"host", "ip_address", "ip", "ssid", "wifi_own_ssid", "wifi_aps", "wifi_last_ssid"}
 )
-IDENTITY_KEYS: Final[frozenset[str]] = frozenset({"mac", "mac_address", "clean_mac", "serial_number", "id_block"})
+IDENTITY_KEYS: Final[frozenset[str]] = frozenset({"mac", "mac_address", "clean_mac", "serial_number"})
 
 # Support bundle: identity stays, secrets and network go.
 BUNDLE_REDACT_KEYS: Final[frozenset[str]] = SECRET_KEYS | NETWORK_KEYS
@@ -54,12 +65,14 @@ def _walk(value: Any, wanted: set[str]) -> Any:
 
 # ---------------------------------------------------------------------------- free text
 
-_IPV4 = re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.]*\w)")
+# Not after "name/" (a version such as Chrome/158.0.0.0), but after "//" (a URL).
+_IPV4 = re.compile(r"(?<![\w.])(?<![A-Za-z]/)(?:\d{1,3}\.){3}\d{1,3}(?![\w.]*\w)")
 _MIN_KNOWN_LEN: Final = 3  # a shorter value would rewrite unrelated text
 
 
 def _is_ipv4(text: str) -> bool:
-    return all(0 <= int(part) <= 255 for part in text.split("."))
+    parts = [int(part) for part in text.split(".")]
+    return all(0 <= p <= 255 for p in parts) and parts[0] != 0  # 0.x.x.x is never a host address
 
 
 class Scrubber:

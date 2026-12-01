@@ -101,7 +101,7 @@ AC_RESPONSE_TIMEOUT_SEC: Final = 45.0
 
 # Event contract version this integration speaks (`device_boot.contract_version`, `static.contract_version`).
 # A board reporting another version gets a Repairs issue; there is no legacy support.
-CONTRACT_VERSION: Final = 2
+CONTRACT_VERSION: Final = 3
 
 # The probation is 30 s and is counted down locally (no polling). Only when the board announces
 # `trial_extended` (waiting for Wi-Fi, up to 300 s) is the `ota` slice read, every 5 s, until the
@@ -125,6 +125,10 @@ SERVICE_SUFFIX_ROLLBACK_BOOT_SLOT: Final = "rollback_boot_slot"
 SERVICE_SUFFIX_SET_VERBOSE_DEBUG: Final = "set_verbose_debug"
 SERVICE_SUFFIX_RESET_HVAC_CONFIG: Final = "reset_hvac_config"
 SERVICE_SUFFIX_APPLY_HVAC_RECIPE: Final = "apply_hvac_recipe"
+SERVICE_SUFFIX_COMPLETE_SETUP: Final = "complete_setup"
+SERVICE_SUFFIX_FACTORY_RESET: Final = "factory_reset"
+# `factory_reset` arguments: the board refuses (silently) anything else. `confirm` only guards against accidents.
+FACTORY_RESET_CONFIRM: Final = "FACTORY_RESET"
 # Recipe apply: the board confirms with `recipe_changed` (wait at most this long, a rejected apply sends
 # nothing), then HA settles before trusting the bus verdict (`bus_status_changed`, read locally).
 RECIPE_CONFIRM_TIMEOUT_SEC: Final = 10.0

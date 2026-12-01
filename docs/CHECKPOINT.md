@@ -10,7 +10,7 @@ topic docs (`docs/identity_and_events_handoff.md`, `docs/ota_trial_and_rollback_
 
 ```powershell
 # Python (Python 3.13; the default `python` is 3.11 and cannot import the code)
-py -3.13 -m pytest tests -q                    # 373 passed (2026-12-01)
+py -3.13 -m pytest tests -q                    # 380 passed (2026-12-01)
 py -3.13 -m ruff check custom_components       # All checks passed
 py -3.13 -m mypy custom_components/linkerlabs  # baseline 35 errors (HA not installed => stub noise); must only go down
 py -3.13 -m compileall -q custom_components
@@ -37,6 +37,16 @@ Gotchas:
 - Companion (hub) entry is never created without the user's confirmation (AGENTS.md 2.2.7).
 
 ## Open work
+
+**Setup state / onboarding (contract v3, `docs/setup_state_handoff.md`; owner decisions 2026-12-01)**
+Wizard reuses the Change-AC dialog as a stripped setup variant; `complete_setup` is called automatically once the new image is
+sealed (or when the wizard finishes without a brand change). Steps, one commit each:
+1. Contract v3 plumbing: DONE (`CONTRACT_VERSION` 3, fixture synced, `setup_state` in `device_boot`, `setup_state_changed` handler,
+   NVS keys, `core/setup_state.py`, `core/wire.py`).
+2. `core/node_setup.py` (services, confirm-by-event, onboarding decision as a pure function) plus websocket commands.
+3. Frontend: setup wizard from the Change-AC dialog, "Re-run setup" / "Factory reset" with confirm, trial gating.
+4. `scripts/reset_device.py`: read the `nvs` size from the board's partition table (`0x5000`, not the literal `0x4000`); fix AGENTS.md 2.4.
+5. NVS statistics in the support report.
 
 **Board acceptance (not yet seen on hardware)**
 - Event contract v2 (`device_boot` push-first, handoff section 7 + 1b): run on a real board.

@@ -1,4 +1,4 @@
-"""Sample payloads of the OpenHVAC event contract v2 (`tests/fixtures/ha_contract.json` is the firmware's copy)."""
+"""Sample payloads of the OpenHVAC event contract v3 (`tests/fixtures/ha_contract.json` is the firmware's copy)."""
 
 from __future__ import annotations
 
@@ -19,7 +19,8 @@ def boot(**overrides: Any) -> dict[str, Any]:
     """A complete, idle `device_boot` (no change, sealed image); keys passed as `None` are removed."""
     data: dict[str, Any] = {
         "boot_id": "a1b2c3d4e5f60718",
-        "contract_version": 2,
+        "contract_version": 3,
+        "setup_state": "configured",
         "recipe_caps": 3,
         "brand": "mitsubishi",
         "firmware_version": "v1.1.0",

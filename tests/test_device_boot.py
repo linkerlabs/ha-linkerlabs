@@ -63,8 +63,8 @@ def quiet(node: Any) -> Any:  # noqa: F811
 # --------------------------------------------------------------------------- contract basics
 
 
-def test_the_contract_copy_is_version_2_and_the_integration_speaks_it() -> None:
-    assert load_contract()["contract_version"] == CONTRACT_VERSION == 2
+def test_the_contract_copy_is_version_3_and_the_integration_speaks_it() -> None:
+    assert load_contract()["contract_version"] == CONTRACT_VERSION == 3
 
 
 def test_every_contract_event_has_a_handler_and_removed_events_have_none(node: Any) -> None:  # noqa: F811
@@ -78,7 +78,7 @@ def test_every_contract_event_has_a_handler_and_removed_events_have_none(node: A
 
 def test_device_boot_keys_all_map_to_telemetry_or_are_boot_bookkeeping() -> None:
     keys = load_contract()["events"]["types"]["device_boot"]["keys"]
-    mapped = boot_to_telemetry(dict.fromkeys(keys, "1"))
+    mapped = boot_to_telemetry({**dict.fromkeys(keys, "1"), "setup_state": "virgin"})
     # every contract key reaches the state (renamed where the slices name it differently), none is silently dropped
     renamed = {"slot", "kind", "from_brand", "from_version", "from_commit", "from_sha"}
     for key in keys:
@@ -353,7 +353,7 @@ async def test_a_board_with_another_contract_version_gets_a_repair_issue_and_is_
     raised.assert_called_once()
     assert raised.call_args.args[2] == OpenHVACIssue.CONTRACT_VERSION
     placeholders = raised.call_args.kwargs["placeholders"]
-    assert placeholders["board_version"] == "1" and placeholders["supported_version"] == "2"
+    assert placeholders["board_version"] == "1" and placeholders["supported_version"] == "3"
     assert "firmware_version" not in node.telemetry.advanced_telemetry  # no legacy support: nothing applied
     assert node.inventory.boot == {}
 
@@ -369,7 +369,7 @@ def test_the_static_slice_is_checked_against_the_contract_version_too(node: Any)
         node._on_board_payload({"contract_version": 1, "brand": "mitsubishi"})
     raised.assert_called_once()
     with patch(f"{NODE_BOOT}.async_clear_node_issue") as cleared:
-        node._on_board_payload({"contract_version": 2})
+        node._on_board_payload({"contract_version": 3})
     cleared.assert_called_once()
     with patch(f"{NODE_BOOT}.async_raise_node_issue") as raised:
         node._on_board_payload({"supply_voltage": 3.3})  # a slice without the key says nothing

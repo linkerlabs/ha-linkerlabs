@@ -21,11 +21,13 @@ from ..failures import FailureCode
 from ..net.github_client import normalize_version
 from .activity import ActivitySource
 from .helpers import clean_mac
-from .node_boot import as_bool, as_int, boot_to_telemetry
+from .node_boot import boot_to_telemetry
 from .node_firmware_events import FirmwareLifecycle
 from .node_ota import OtaState
 from .node_presence import PresenceSignal
 from .repairs import OpenHVACIssue, async_clear_node_issue, async_raise_node_issue
+from .setup_state import parse_setup_change
+from .wire import as_bool, as_int
 
 if TYPE_CHECKING:
     from .node import OpenHVACNodeController
@@ -52,6 +54,7 @@ PRIORITY_LIFECYCLE_EVENTS = frozenset(
         "profile_mismatch",
         "bus_status_changed",
         "recipe_changed",
+        "setup_state_changed",
         "verbose_debug_changed",
         "power_fault_triggered",
         "power_fault_cleared",
@@ -111,6 +114,7 @@ class NodeEventRouter:
             "profile_mismatch": self._on_profile_mismatch,
             "bus_status_changed": self._on_bus_status_changed,
             "recipe_changed": self._on_recipe_changed,
+            "setup_state_changed": self._on_setup_state_changed,
             "verbose_debug_changed": self._on_verbose_debug_changed,
             "power_fault_triggered": self._on_power_fault_triggered,
             "power_fault_cleared": self._on_power_fault_cleared,
@@ -400,6 +404,14 @@ class NodeEventRouter:
         state = {k: v for k, v in boot_to_telemetry(data).items() if k in RECIPE_KEYS}
         node.telemetry.apply_pushed(state, replace=RECIPE_KEYS)
         node.recipe.on_recipe_changed(source, persisted=as_bool(data.get("persisted")) is not False)
+        self._notify_and_broadcast()
+
+    def _on_setup_state_changed(self, data: dict[str, Any]) -> None:
+        """The board acknowledges a change of its setup bit (`complete_setup`, `factory_reset`); `device_boot` stays the truth."""
+        change = parse_setup_change(data)
+        if change is None:
+            return
+        self.node.telemetry.apply_pushed({"setup_state": change.state.value})
         self._notify_and_broadcast()
 
     def _on_verbose_debug_changed(self, data: dict[str, Any]) -> None:

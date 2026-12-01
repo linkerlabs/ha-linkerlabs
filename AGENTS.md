@@ -157,6 +157,8 @@ ha-linkerlabs/
 │       │   ├── node_ota.py      # OTA flashing FSM & streaming coordinator
 │       │   ├── node_trial.py    # Flash trial status (verifying/verified/rolled_back), merged from events and board telemetry
 │       │   ├── node_events.py   # Hardware lifecycle event router (attribution, throttling, handlers)
+│       │   ├── wire.py          # Wire values: `as_int` / `as_bool` (every event value may be a string)
+│       │   ├── setup_state.py   # Setup state vocabulary (`virgin` / `configured`) and pure parsing (contract v3)
 │       │   ├── node_boot.py     # `device_boot` (contract v2): contract gate, dedupe per boot_id / change, state REPLACE, type coercion
 │       │   ├── node_firmware_events.py # Firmware lifecycle follow-through: logbook, rollback de-duplication, AC verdict after revert/rollback
 │       │   ├── node_trial_poller.py # Reads the `ota` slice every 5 s ONLY while the trial is extended (`trial_extended`)

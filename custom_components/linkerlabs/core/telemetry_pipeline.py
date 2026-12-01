@@ -92,6 +92,7 @@ BOOT_STATE_KEYS: Final[tuple[str, ...]] = (
     "reset_reason",
     "boot_count",
     "verbose_debug",
+    "setup_state",
     "bus_status",
     "hvac_online",
     "prev_slot",
@@ -153,7 +154,17 @@ SLICE_CONDITIONAL_KEYS: Final[dict[TelemetrySubpath, frozenset[str]]] = {
     ),
     TelemetrySubpath.POWER: frozenset({"v_post_rf_mv"}),
     TelemetrySubpath.SYSTEM: frozenset(
-        {"free_heap_kb", "min_heap_kb", "free_block_kb", "heap_frag_pct", "internal_temp_c"}
+        {
+            "free_heap_kb",
+            "min_heap_kb",
+            "free_block_kb",
+            "heap_frag_pct",
+            "internal_temp_c",
+            "nvs_used",
+            "nvs_free",
+            "nvs_total",
+            "nvs_ns",
+        }
     ),
     TelemetrySubpath.HISTORY: frozenset(
         {

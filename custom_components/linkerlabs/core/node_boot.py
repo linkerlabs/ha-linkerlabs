@@ -22,7 +22,9 @@ from ..const import CONTRACT_VERSION
 from .activity import ActivitySource
 from .node_history import FirmwareChangeKind
 from .repairs import OpenHVACIssue, async_clear_node_issue, async_raise_node_issue
+from .setup_state import parse_setup_state
 from .telemetry_pipeline import BOOT_IDENTITY_KEYS, BOOT_STATE_KEYS
+from .wire import as_bool, as_int
 
 if TYPE_CHECKING:
     from .node import OpenHVACNodeController
@@ -56,6 +58,7 @@ _SAME_NAME = (
     "reset_reason",
     "boot_count",
     "verbose_debug",
+    "setup_state",
     "bus_status",
     "hvac_online",
     "prev_slot",
@@ -96,28 +99,6 @@ COUNTER_RESET_REASONS = frozenset({"Power On", "Supply Brownout"})
 _LOGGED_KINDS = frozenset(k.value for k in FirmwareChangeKind if k is not FirmwareChangeKind.NONE)
 
 
-def as_int(value: Any) -> int | None:
-    """Integer from an event value (ESPHome may deliver "17"); None when it is not one."""
-    if isinstance(value, bool):
-        return None
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return None
-
-
-def as_bool(value: Any) -> bool | None:
-    """Boolean from an event value (`True`, "true", "1"); None when it is not one."""
-    if isinstance(value, bool):
-        return value
-    text = str(value).strip().lower()
-    if text in ("true", "1", "yes", "on"):
-        return True
-    if text in ("false", "0", "no", "off"):
-        return False
-    return None
-
-
 def boot_to_telemetry(data: dict[str, Any]) -> dict[str, Any]:
     """Map a `device_boot` payload to telemetry keys with proper types. Absent keys stay absent."""
     out: dict[str, Any] = {}
@@ -142,6 +123,12 @@ def boot_to_telemetry(data: dict[str, Any]) -> dict[str, Any]:
             del out[key]
         else:
             out[key] = parsed
+    if "setup_state" in out:  # an enum of the contract: a value outside it is not state
+        parsed_state = parse_setup_state(out["setup_state"])
+        if parsed_state is None:
+            del out["setup_state"]
+        else:
+            out["setup_state"] = parsed_state.value
     # Free text: never a number, never padded.
     for key in ("boot_id", "recipe", "brand", "firmware_version", "commit"):
         if key in out:

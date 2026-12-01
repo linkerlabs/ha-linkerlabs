@@ -30,8 +30,8 @@ from ..net.github_client import GitHubReleaseManager, normalize_brand, normalize
 from ..net.ota_client import OpenHVACOTAClient
 from .activity import ActivitySource
 from .firmware_reasons import rollback_reason_text
-from .node_boot import as_int
 from .node_trial import FlashStatus, TrialObservation, TrialStatus
+from .wire import as_int
 
 if TYPE_CHECKING:
     from .node import OpenHVACNodeController

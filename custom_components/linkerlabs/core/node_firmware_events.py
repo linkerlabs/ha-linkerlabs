@@ -24,8 +24,8 @@ from ..const import (
     EVENT_SLOT_SWAP_REFUSED,
 )
 from .helpers import async_get_parent_device, mac_suffix
-from .node_boot import as_int
 from .node_history import FirmwareChangeKind, PrevSlotStatus
+from .wire import as_int
 
 if TYPE_CHECKING:
     from .node import OpenHVACNodeController

@@ -9,6 +9,7 @@ import type {
   FleetSummary,
   FirmwareCatalog,
   ReleaseChannel,
+  SupportJob,
   UartProfile,
 } from "@/features/fleet";
 import type { TerminalLine, TerminalState } from "@/features/terminal";
@@ -25,6 +26,7 @@ export type ModalType =
   | "setup"
   | "reset_setup"
   | "factory_reset"
+  | "support"
   | null;
 
 /** Tabs of the device detail view (dialog or inline card). */
@@ -104,6 +106,18 @@ export interface SetupSlice {
   resetSetup: (node: FleetNode, scope: "setup" | "full") => Promise<string | null>;
 }
 
+/** The diagnostics bundle jobs, by adapter (`entry_id`). Subscriptions outlive the dialog until the job is over. */
+export interface SupportSlice {
+  supportJobs: Record<string, SupportJob>;
+  /** Start a collection and follow it. Resolves to an error message or null. */
+  startSupport: (node: FleetNode, durationS: number, report: string) => Promise<string | null>;
+  /** Follow the adapter's latest job again (a reopened dialog, a reloaded page). */
+  watchSupport: (node: FleetNode) => Promise<void>;
+  cancelSupport: (node: FleetNode) => Promise<void>;
+  /** Drop the finished job from the panel (the file stays on the server until it expires). */
+  forgetSupport: (node: FleetNode) => void;
+}
+
 export interface TerminalSlice {
   subscribeTerminal: (
     entryId: string,
@@ -135,7 +149,7 @@ export interface UISlice {
   setActiveModal: (type: ModalType, node?: FleetNode | null, targetVersion?: string) => void;
 }
 
-export interface RootStore extends FleetSlice, FirmwareSlice, SetupSlice, TerminalSlice, UISlice {
+export interface RootStore extends FleetSlice, FirmwareSlice, SetupSlice, SupportSlice, TerminalSlice, UISlice {
   hass: HomeAssistant | null;
   setHass: (hass: HomeAssistant) => void;
 }

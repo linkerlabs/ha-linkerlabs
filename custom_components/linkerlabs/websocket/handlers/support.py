@@ -68,7 +68,10 @@ def _follow(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
         connection.send_event(msg_id, job_event(hass, connection, changed))
 
     connection.subscriptions[msg_id] = collector.subscribe(job.job_id, _on_change)
-    connection.send_result(msg_id, job_event(hass, connection, job))
+    state = job_event(hass, connection, job)
+    connection.send_result(msg_id, state)
+    # A subscriber only hears events, so the state it joins at is sent as the first one too.
+    connection.send_event(msg_id, state)
 
 
 @websocket_api.websocket_command(
@@ -106,6 +109,7 @@ async def ws_support_watch(
     """Follow the adapter's latest job again (a reopened dialog, a reloaded page). Result `null` when there is none."""
     job = get_support(hass).job_for(msg["entry_id"])
     if job is None:
+        connection.subscriptions[msg["id"]] = lambda: None  # a valid (empty) subscription the panel can close
         connection.send_result(msg["id"], None)
         return
     _follow(hass, connection, msg["id"], job)

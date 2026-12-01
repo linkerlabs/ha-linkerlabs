@@ -78,9 +78,10 @@ async def test_collect_starts_the_job_follows_it_and_ends_with_a_signed_download
 
     await asyncio.gather(*tasks)
     events = [c.args[1] for c in connection.send_event.call_args_list]
-    assert [e["phase"] for e in events][-1] == "ready"
+    assert events[0]["phase"] == "reading" and [e["phase"] for e in events][-1] == "ready"  # the first event is the state it joined at
     final = events[-1]
     assert final["download_url"].startswith("/signed/") and final["filename"].endswith(".zip") and final["size_bytes"] > 0
+    assert final["issue_url"].endswith("/issues/new?template=bug_report.yml")
     assert "token" not in json.dumps(final).replace(final["download_url"], "")  # the raw token is only in the signed link
 
 
@@ -103,12 +104,13 @@ async def test_watch_picks_the_job_up_again_or_says_there_is_none() -> None:
     hass, collector, node, tasks = _stack()
     none = _connection()
     await handlers.ws_support_watch(hass, none, {"id": 3, "entry_id": "e1"})
-    assert none.send_result.call_args.args == (3, None)
+    assert none.send_result.call_args.args == (3, None) and 3 in none.subscriptions
 
     collector.start(node, duration_s=0.02)
     again = _connection()
     await handlers.ws_support_watch(hass, again, {"id": 4, "entry_id": "e1"})
     assert again.send_result.call_args.args[1]["entry_id"] == "e1" and 4 in again.subscriptions
+    assert again.send_event.call_args_list[0].args[1]["entry_id"] == "e1"
     await asyncio.gather(*tasks)
     assert again.send_event.call_args.args[1]["phase"] == "ready"
 

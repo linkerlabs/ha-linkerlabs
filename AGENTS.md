@@ -204,6 +204,7 @@ ha-linkerlabs/
 │       │   ├── fleet/           # Contract types, NodeDiagnosticsGrid, presenters
 │       │   ├── firmware/        # Manual .bin upload & install
 │       │   ├── setup/           # First-time setup dialog (brand pieces shared with Change AC), "Run setup again" / "Factory reset" dialogs, pure step model
+│       │   ├── support/         # "Collect diagnostics" dialog (phases, capture countdown, download, issue link), pure model; job state lives in `supportSlice`
 │       │   ├── terminal/        # TerminalPane (real-time TCP diagnostic stream; the detail view's Terminal tab)
 │       │   └── node-actions/    # ActionConfirmDialog, Restart/Rollback dialogs, settings pane (reboot, rollback, notes)
 │       ├── store/               # Zustand reactive store composed from domain slices

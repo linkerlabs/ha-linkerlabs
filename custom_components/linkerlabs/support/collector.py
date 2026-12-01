@@ -80,6 +80,7 @@ class SupportJob:
     filename: str | None = None
     expires_at: datetime | None = None
     error: str | None = None  # a `FailureCode` value
+    issue_url: str = ""  # the issue form that takes the zip
     # Server side only (never in `as_dict`):
     token: str = field(default_factory=lambda: secrets.token_urlsafe(24))
     archive: bytes | None = None
@@ -107,6 +108,7 @@ class SupportJob:
             "filename": self.filename,
             "expires_at": iso(self.expires_at),
             "error": self.error,
+            "issue_url": self.issue_url,
         }
 
 
@@ -157,7 +159,13 @@ class SupportBundleCollector:
             raise SupportError("An update is running; collect diagnostics when it has finished")
         self._discard(entry_id)
 
-        job = SupportJob(job_id=secrets.token_hex(8), entry_id=entry_id, duration_s=duration_s, created_at=datetime.now(UTC))
+        job = SupportJob(
+            job_id=secrets.token_hex(8),
+            entry_id=entry_id,
+            duration_s=duration_s,
+            created_at=datetime.now(UTC),
+            issue_url=f"{self._sources.issue_url}/new?template=bug_report.yml",
+        )
         self._jobs[job.job_id] = job
         self._by_entry[entry_id] = job.job_id
         self.hass.async_create_task(self._async_run(job, node, (report or "")[:MAX_REPORT_CHARS] or None, client))

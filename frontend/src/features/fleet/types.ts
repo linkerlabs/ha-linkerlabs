@@ -229,6 +229,42 @@ export interface NodeSetup {
   can_reset_full: boolean;
 }
 
+/* ---------------- Support bundle (support/collector.py) ---------------- */
+
+/** Mirrors Python `SupportPhase`. */
+export type SupportPhase = "reading" | "capturing" | "packaging" | "ready" | "failed" | "cancelled" | "expired";
+
+export interface SupportFile {
+  name: string;
+  /** Uncompressed bytes. */
+  size: number;
+}
+
+/** One diagnostics collection, as the backend pushes it on every change. */
+export interface SupportJob {
+  job_id: string;
+  entry_id: string;
+  phase: SupportPhase;
+  /** The capture window that was asked for. */
+  duration_s: number;
+  slices_done: number;
+  slices_total: number;
+  /** ISO times of the capture window (null until the adapter's log is connected). */
+  capture_started_at: string | null;
+  capture_ends_at: string | null;
+  files: SupportFile[];
+  size_bytes: number;
+  filename: string | null;
+  /** ISO time the finished file stops being kept. */
+  expires_at: string | null;
+  /** A `FailureCode` when the job failed. */
+  error: FailureCode | null;
+  /** The issue form that takes the zip. */
+  issue_url: string;
+  /** Signed, short-lived; present only while the file is ready. */
+  download_url?: string;
+}
+
 export interface CatalogBrand {
   key: string;
   brand_name: string;

@@ -19,7 +19,7 @@ py -3.13 -m compileall -q custom_components
 cd frontend
 npx tsc --noEmit
 npm run build                                  # palette lint + tsc + vite
-npm test                                       # 92 tests
+npm test                                       # 100 tests
 ```
 
 Gotchas:
@@ -41,10 +41,9 @@ Gotchas:
 ## Open work
 
 **Support bundle ("Collect diagnostics", plan agreed 2026-12-01)**
-Backend DONE and tested with fakes (`custom_components/linkerlabs/support/`, ws `support/collect|watch|cancel`, download view, issue form in
+Backend and panel DONE (`features/support/`, `supportSlice`, a "Collect diagnostics" button on the Diagnostics tab that shows the running job); tested with fakes (`custom_components/linkerlabs/support/`, ws `support/collect|watch|cancel`, download view, issue form in
 `.github/ISSUE_TEMPLATE/`): job of phases reading -> capturing (10/30/60 s, default 30) -> packaging -> ready, redacted zip (IP, Wi-Fi names, tokens
-removed; MAC and serial kept), signed 10-minute download. Open: the panel dialog (`features/support/`), then run it on the rig and look inside a
-real zip. Decisions made: redact IP / SSID / tokens by default; the panel passes its rendered support report; the stream capture reuses the shared
+removed; MAC and serial kept), signed 10-minute download. Open: run it on the rig and look inside a real zip (needs a deploy, which restarts the live HA: ask first). Decisions made: redact IP / SSID / tokens by default; the panel passes its rendered support report; the stream capture reuses the shared
 terminal session (verbose debug is switched on by it and off again by the last subscriber).
 
 **Setup state / onboarding (contract v3, `docs/setup_state_handoff.md`; owner decisions 2026-12-01)**

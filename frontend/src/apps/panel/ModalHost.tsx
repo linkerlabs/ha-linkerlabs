@@ -11,6 +11,7 @@ import {
 } from "@/features/devices";
 import { NodeSettingsModal, RestartDialog, RollbackDialog } from "@/features/node-actions";
 import { FactoryResetDialog, ResetSetupDialog, SetupDialog } from "@/features/setup";
+import { CollectDialog } from "@/features/support";
 
 interface ModalContext {
   node: FleetNode;
@@ -56,6 +57,10 @@ const MODALS: Record<Exclude<ModalType, null>, ModalEntry> = {
   },
   reset_setup: { needsNode: true, render: ({ node, close }) => <ResetSetupDialog node={node} onClose={close} /> },
   factory_reset: { needsNode: true, render: ({ node, close }) => <FactoryResetDialog node={node} onClose={close} /> },
+  support: {
+    needsNode: true,
+    render: ({ node, close }) => <CollectDialog nodeId={node.node_id} onClose={close} />,
+  },
   version_history: {
     needsNode: true,
     render: ({ node, close }) => <VersionHistoryDialog nodeId={node.node_id} onClose={close} />,

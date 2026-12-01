@@ -215,6 +215,7 @@ def _wire_enums() -> dict[str, type]:
     from custom_components.linkerlabs.core.node_recipe import RecipeState
     from custom_components.linkerlabs.core.node_setup import SetupPhase
     from custom_components.linkerlabs.core.node_trial import FlashStatus
+    from custom_components.linkerlabs.support.collector import SupportPhase
     from custom_components.linkerlabs.failures import FailureCode, ProcessKind
 
     return {
@@ -232,6 +233,7 @@ def _wire_enums() -> dict[str, type]:
         "ProcessKind": ProcessKind,
         "RecipeState": RecipeState,
         "SetupPhase": SetupPhase,
+        "SupportPhase": SupportPhase,
         "TrackState": TrackState,
     }
 

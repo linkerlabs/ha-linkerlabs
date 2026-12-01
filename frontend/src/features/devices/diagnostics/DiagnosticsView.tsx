@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { Switch } from "@/components/ui/switch";
-import { AlertCircle, AlertTriangle, Check, ChevronDown, Copy } from "@/components/ui/icons";
+import { AlertCircle, AlertTriangle, Check, ChevronDown, Copy, FileText, Loader2 } from "@/components/ui/icons";
+import { useNow } from "@/features/support/hooks/useNow";
+import { collectButtonLabel, isActive } from "@/features/support/model";
 import { buildDiagnostics, type DiagField } from "./diagnosticsModel";
 import { ActivityLog } from "./ActivityLog";
 import { buildSupportReport } from "./supportReport";
@@ -52,11 +54,20 @@ export const DiagnosticsView: React.FC<{ node: FleetNode }> = ({ node }) => {
   const probeNode = useOpenHVACStore((s) => s.probeNode);
   const fetchActivity = useOpenHVACStore((s) => s.fetchActivity);
   const requestDiagnostics = useOpenHVACStore((s) => s.requestDiagnostics);
+  const setActiveModal = useOpenHVACStore((s) => s.setActiveModal);
+  const watchSupport = useOpenHVACStore((s) => s.watchSupport);
+  const supportJob = useOpenHVACStore((s) => s.supportJobs[node.entry_id]);
+  const supportNow = useNow(isActive(supportJob));
   const online = node.is_online !== false;
 
   const [live, setLive] = React.useState(true);
   const [showAll, setShowAll] = React.useState(false);
   const [copied, setCopied] = React.useState<"done" | "failed" | null>(null);
+
+  // A collection that is already running (the dialog was closed, the page reloaded) shows on the button again.
+  React.useEffect(() => {
+    void watchSupport(node);
+  }, [node.entry_id, watchSupport]);
 
   // Fast refresh only while this tab is visible and "Live updates" is on.
   React.useEffect(() => {
@@ -80,6 +91,16 @@ export const DiagnosticsView: React.FC<{ node: FleetNode }> = ({ node }) => {
           <Switch checked={live && online} disabled={!online} onCheckedChange={setLive} />
           <span>Live updates</span>
         </label>
+        <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          className="allow-offline gap-2"
+          onClick={() => setActiveModal("support", node)}
+        >
+          {isActive(supportJob) ? <Loader2 className="h-4 w-4 animate-spin text-info" /> : <FileText className="h-4 w-4" />}
+          {collectButtonLabel(supportJob, supportNow)}
+        </Button>
         <Button
           variant="outline"
           size="sm"
@@ -101,6 +122,7 @@ export const DiagnosticsView: React.FC<{ node: FleetNode }> = ({ node }) => {
           {copied === "done" ? <Check className="h-4 w-4 text-ok" /> : <Copy className="h-4 w-4" />}
           {copied === "done" ? "Copied" : copied === "failed" ? "Couldn't copy" : "Copy for support"}
         </Button>
+        </div>
       </div>
 
       <div className="[column-width:340px] [column-gap:40px]">

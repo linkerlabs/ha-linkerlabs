@@ -5,6 +5,7 @@ import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { useNode } from "@/store/selectors";
 import { OpenModal } from "@/components/layout";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { AlertTriangle, Check, CheckCircle2, Download, FileText, Info, Loader2 } from "@/components/ui/icons";
 import { FAILURE_HINT } from "@/features/devices/copy";
 import { buildSupportReport } from "@/features/devices/diagnostics/supportReport";
@@ -18,6 +19,7 @@ import {
   captureSecondsLeft,
   isActive,
   minutesLeft,
+  restartBlockedReason,
   stageOf,
   startBlockedReason,
   stepViews,
@@ -40,6 +42,7 @@ export const CollectDialog: React.FC<{ nodeId: string; onClose: () => void }> = 
   const fetchActivity = useOpenHVACStore((s) => s.fetchActivity);
 
   const [duration, setDuration] = React.useState<Duration>(DEFAULT_DURATION);
+  const [restartFirst, setRestartFirst] = React.useState(false);
   const [starting, setStarting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const now = useNow(!!job && (isActive(job) || job.phase === "ready"));
@@ -54,13 +57,15 @@ export const CollectDialog: React.FC<{ nodeId: string; onClose: () => void }> = 
 
   const stage = stageOf(job);
   const blocked = startBlockedReason(node, job);
+  const restartBlocked = restartBlockedReason(node);
+  const restart = restartFirst && !restartBlocked;
 
   const start = async () => {
     setStarting(true);
     setError(null);
     // The panel's readable report goes into the bundle: built from what the panel shows now.
     const activity = await fetchActivity(node.entry_id, { limit: 60 });
-    const failure = await startSupport(node, duration, buildSupportReport(node, hass, activity));
+    const failure = await startSupport(node, duration, buildSupportReport(node, hass, activity), restart);
     setStarting(false);
     if (failure) setError(failure);
   };
@@ -110,6 +115,21 @@ export const CollectDialog: React.FC<{ nodeId: string; onClose: () => void }> = 
             afterwards.
           </p>
         </fieldset>
+        <label
+          className={cn(
+            "flex items-start gap-3 rounded-lg border border-ha-border px-3 py-2.5",
+            restartBlocked ? "opacity-60" : "cursor-pointer"
+          )}
+        >
+          <Switch checked={restart} disabled={!!restartBlocked} onCheckedChange={setRestartFirst} className="mt-0.5" />
+          <span className="text-sm">
+            <span className="font-medium">Restart the adapter first</span>
+            <span className="block text-ha-muted">
+              {restartBlocked ??
+                "Records its startup too, which helps when the problem happens at power-up. Adds about 15 seconds; your AC keeps running and its control pauses briefly."}
+            </span>
+          </span>
+        </label>
         {node.is_online === false && (
           <p className="flex gap-2 text-sm text-warn">
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />

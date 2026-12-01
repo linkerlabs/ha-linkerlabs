@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import io
+import json
 import zipfile
 from types import SimpleNamespace
 from typing import Any
@@ -45,14 +46,24 @@ class FakeStream:
 
 
 def _node(**over: Any) -> Any:
-    node = SimpleNamespace(entry_id="e1", clean_mac="a0a3b3974b30", is_online=True, ota_in_progress=False)
+    node = SimpleNamespace(
+        entry_id="e1",
+        clean_mac="a0a3b3974b30",
+        is_online=True,
+        ota_in_progress=False,
+        trial_active=False,
+        action_in_progress=False,
+    )
     for key, value in over.items():
         setattr(node, key, value)
     return node
 
 
-def _make(stream: FakeStream | None = None, slices: dict[str, str] | None = None) -> tuple[SupportBundleCollector, list[Any], Any]:
+def _make(
+    stream: FakeStream | None = None, slices: dict[str, str] | None = None, restart_ok: bool = True
+) -> tuple[SupportBundleCollector, list[Any], Any]:
     tasks: list[Any] = []
+    restarts: list[str] = []
     hass = SimpleNamespace()
     hass.async_create_task = lambda coro, name=None: tasks.append(asyncio.ensure_future(coro)) or tasks[-1]
 
@@ -61,6 +72,10 @@ def _make(stream: FakeStream | None = None, slices: dict[str, str] | None = None
 
     hass.async_add_executor_job = run_in_executor
     hass.loop = asyncio.get_event_loop()
+
+    async def restart(node: Any) -> bool:
+        restarts.append(node.entry_id)
+        return restart_ok
 
     async def read_slices(node: Any, on_progress: Any) -> dict[str, str]:
         on_progress(1, 2)
@@ -71,8 +86,13 @@ def _make(stream: FakeStream | None = None, slices: dict[str, str] | None = None
         return Gathered(data={"node": {"brand": "mitsubishi"}}, versions={"integration": "1.0.0"})
 
     sources = SupportSources(
-        read_slices=read_slices, gather=gather, stream=stream or FakeStream(), issue_url="https://example.invalid/issues"
+        read_slices=read_slices,
+        gather=gather,
+        stream=stream or FakeStream(),
+        restart=restart,
+        issue_url="https://example.invalid/issues",
     )
+    hass.restarts = restarts
     return SupportBundleCollector(hass, sources), tasks, hass
 
 
@@ -88,7 +108,7 @@ async def test_a_run_goes_through_the_phases_and_ends_with_a_downloadable_zip() 
     job = collector.start(_node(), duration_s=0.02, report="# report")
     seen = _phases(collector, job.job_id)
     await asyncio.gather(*tasks)
-    assert seen == ["reading", "capturing", "packaging", "ready"]
+    assert seen == ["capturing", "reading", "packaging", "ready"]  # the log is recorded before the adapter is read
     assert job.phase is SupportPhase.READY and job.archive and job.size_bytes == len(job.archive)
     assert job.filename and job.filename.startswith("linkerlabs-diagnostics-974b30-") and job.filename.endswith(".zip")
     names = zipfile.ZipFile(io.BytesIO(job.archive)).namelist()
@@ -104,7 +124,7 @@ async def test_the_capture_window_is_exposed_so_the_panel_can_count_down() -> No
     collector, tasks, _ = _make()
     job = collector.start(_node(), duration_s=0.02)
     with patch.object(collector_mod, "capture_diag_stream") as capture:
-        async def fake_capture(subscribe: Any, *, duration_s: float, cancel: Any, on_started: Any) -> Any:
+        async def fake_capture(subscribe: Any, *, duration_s: float, cancel: Any, on_started: Any, **_: Any) -> Any:
             on_started()
             assert job.capture_ends_at is not None and abs((job.capture_ends_at - job.capture_started_at).total_seconds() - 0.02) < 1e-6
             from custom_components.linkerlabs.support.capture import CaptureResult
@@ -176,7 +196,11 @@ async def test_an_unexpected_error_is_a_typed_failure_not_an_exception() -> None
         raise RuntimeError("secret detail")
 
     collector._sources = SupportSources(  # noqa: SLF001
-        read_slices=collector._sources.read_slices, gather=boom, stream=FakeStream(), issue_url="x"  # noqa: SLF001
+        read_slices=collector._sources.read_slices,  # noqa: SLF001
+        gather=boom,
+        stream=FakeStream(),
+        restart=collector._sources.restart,  # noqa: SLF001
+        issue_url="x",
     )
     job = collector.start(_node(), duration_s=0.02)
     await asyncio.gather(*tasks)
@@ -200,3 +224,63 @@ async def test_teardown_cancels_and_forgets_everything() -> None:
     collector.async_teardown()
     assert job.cancel.is_set() and collector.job_for("e1") is None
     await asyncio.gather(*tasks)
+
+
+@pytest.mark.asyncio
+async def test_restarting_first_records_the_startup_and_says_so_in_the_manifest() -> None:
+    collector, tasks, hass = _make()
+    job = collector.start(_node(), duration_s=0.02, restart_first=True)
+    assert job.phase is SupportPhase.RESTARTING and job.restart_first and job.as_dict()["restart_first"] is True
+    seen = _phases(collector, job.job_id)
+    with patch.object(collector_mod, "capture_diag_stream", wraps=collector_mod.capture_diag_stream) as capture:
+        await asyncio.gather(*tasks)
+    assert hass.restarts == ["e1"]
+    assert seen[-4:] == ["capturing", "reading", "packaging", "ready"]
+    assert capture.call_args.kwargs["connect_attempts"] == collector_mod.RESTART_CONNECT_ATTEMPTS  # the diag server is late
+    manifest = json.loads(zipfile.ZipFile(io.BytesIO(job.archive or b"")).read("manifest.json"))
+    assert manifest["restart"] == {"requested": True, "ok": True}
+    assert "restarted before the recording, and it came back" in zipfile.ZipFile(io.BytesIO(job.archive or b"")).read("README.txt").decode()
+
+
+@pytest.mark.asyncio
+async def test_a_restart_that_fails_is_a_finding_not_the_end_of_the_bundle() -> None:
+    collector, tasks, _ = _make(restart_ok=False)
+    job = collector.start(_node(), duration_s=0.02, restart_first=True)
+    await asyncio.gather(*tasks)
+    assert job.phase is SupportPhase.READY and job.restart_ok is False
+    archive = zipfile.ZipFile(io.BytesIO(job.archive or b""))
+    assert json.loads(archive.read("manifest.json"))["restart"] == {"requested": True, "ok": False}
+    assert "did not come back in time" in archive.read("README.txt").decode()
+
+
+@pytest.mark.asyncio
+async def test_without_the_option_nothing_is_restarted_and_the_manifest_says_none() -> None:
+    collector, tasks, hass = _make()
+    job = collector.start(_node(), duration_s=0.02)
+    await asyncio.gather(*tasks)
+    assert hass.restarts == [] and job.restart_ok is None and job.as_dict()["restart_first"] is False
+    assert json.loads(zipfile.ZipFile(io.BytesIO(job.archive or b"")).read("manifest.json"))["restart"] is None
+
+
+@pytest.mark.asyncio
+async def test_a_restart_is_refused_when_offline_on_probation_or_busy() -> None:
+    collector, tasks, _ = _make()
+    with pytest.raises(SupportError, match="offline"):
+        collector.start(_node(is_online=False), duration_s=0.02, restart_first=True)
+    with pytest.raises(SupportError, match="still being verified"):
+        collector.start(_node(trial_active=True), duration_s=0.02, restart_first=True)
+    with pytest.raises(SupportError, match="busy"):
+        collector.start(_node(action_in_progress=True), duration_s=0.02, restart_first=True)
+    assert not tasks
+    # Without the restart the same adapters are fine (an offline one still gives the Home Assistant side).
+    collector.start(_node(trial_active=True), duration_s=0.02)
+    await asyncio.gather(*tasks)
+
+
+@pytest.mark.asyncio
+async def test_a_cancel_during_the_restart_ends_the_job_after_it_without_recording() -> None:
+    collector, tasks, hass = _make()
+    job = collector.start(_node(), duration_s=60, restart_first=True)
+    collector.cancel(job.job_id)
+    await asyncio.gather(*tasks)
+    assert job.phase is SupportPhase.CANCELLED and job.archive is None and job.capture_started_at is None

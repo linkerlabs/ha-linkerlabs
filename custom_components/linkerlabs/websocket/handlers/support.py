@@ -81,6 +81,7 @@ def _follow(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
         vol.Optional("duration_s", default=DEFAULT_DURATION_S): vol.In(ALLOWED_DURATIONS),
         vol.Optional("report"): vol.All(str, vol.Length(max=MAX_REPORT_CHARS)),
         vol.Optional("client"): dict,
+        vol.Optional("restart_first", default=False): bool,
     }
 )
 @websocket_api.require_admin
@@ -93,7 +94,13 @@ async def ws_support_collect(
     if not node:
         return
     try:
-        job = get_support(hass).start(node, duration_s=msg["duration_s"], report=msg.get("report"), client=msg.get("client"))
+        job = get_support(hass).start(
+            node,
+            duration_s=msg["duration_s"],
+            report=msg.get("report"),
+            client=msg.get("client"),
+            restart_first=bool(msg.get("restart_first")),
+        )
     except SupportError as err:
         connection.send_error(msg["id"], "support_rejected", str(err))
         return

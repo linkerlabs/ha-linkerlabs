@@ -75,4 +75,9 @@ def build_sources(hass: HomeAssistant, hub: OpenHVACFleetHub) -> SupportSources:
 
         return subscribe
 
-    return SupportSources(read_slices=read_slices, gather=gather, stream=stream, issue_url=ISSUE_TRACKER_URL)
+    async def restart(node: Any) -> bool:
+        return bool(await node.async_restart())
+
+    return SupportSources(
+        read_slices=read_slices, gather=gather, stream=stream, restart=restart, issue_url=ISSUE_TRACKER_URL
+    )

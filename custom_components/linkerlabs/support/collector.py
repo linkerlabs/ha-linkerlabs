@@ -38,8 +38,9 @@ MAX_REPORT_CHARS: Final = 512 * 1024
 class SupportPhase(StrEnum):
     """What the job is doing (1:1 with `SupportPhase` in the panel)."""
 
-    READING = "reading"
+    RESTARTING = "restarting"  # only when the owner asked for a restart first
     CAPTURING = "capturing"
+    READING = "reading"
     PACKAGING = "packaging"
     READY = "ready"
     FAILED = "failed"
@@ -47,7 +48,10 @@ class SupportPhase(StrEnum):
     EXPIRED = "expired"  # the finished file was kept for JOB_TTL_S and is gone
 
 
-ACTIVE_PHASES: Final = frozenset({SupportPhase.READING, SupportPhase.CAPTURING, SupportPhase.PACKAGING})
+ACTIVE_PHASES: Final = frozenset(
+    {SupportPhase.RESTARTING, SupportPhase.CAPTURING, SupportPhase.READING, SupportPhase.PACKAGING}
+)
+RESTART_CONNECT_ATTEMPTS: Final = 4  # the diagnostic server comes up a little after the API
 
 
 class SupportError(Exception):
@@ -61,6 +65,7 @@ class SupportSources:
     read_slices: Callable[[Any, Callable[[int, int], None]], Awaitable[dict[str, str]]]
     gather: Callable[[Any], Awaitable[Gathered]]
     stream: Callable[[Any], Subscribe]
+    restart: Callable[[Any], Awaitable[bool]]
     issue_url: str
 
 
@@ -70,7 +75,9 @@ class SupportJob:
     entry_id: str
     duration_s: int
     created_at: datetime
-    phase: SupportPhase = SupportPhase.READING
+    phase: SupportPhase = SupportPhase.CAPTURING
+    restart_first: bool = False
+    restart_ok: bool | None = None
     slices_done: int = 0
     slices_total: int = 0
     capture_started_at: datetime | None = None
@@ -98,6 +105,7 @@ class SupportJob:
             "job_id": self.job_id,
             "entry_id": self.entry_id,
             "phase": self.phase.value,
+            "restart_first": self.restart_first,
             "duration_s": self.duration_s,
             "slices_done": self.slices_done,
             "slices_total": self.slices_total,
@@ -147,6 +155,7 @@ class SupportBundleCollector:
         duration_s: int = DEFAULT_DURATION_S,
         report: str | None = None,
         client: dict[str, Any] | None = None,
+        restart_first: bool = False,
     ) -> SupportJob:
         """Validate now and run in the background; progress arrives through the listeners."""
         if duration_s not in ALLOWED_DURATIONS:
@@ -157,6 +166,13 @@ class SupportBundleCollector:
             raise SupportError("A diagnostics collection is already running for this adapter")
         if node.ota_in_progress:
             raise SupportError("An update is running; collect diagnostics when it has finished")
+        if restart_first:
+            if not node.is_online:
+                raise SupportError("The adapter is offline, so it cannot be restarted first")
+            if node.trial_active:
+                raise SupportError("The new firmware is still being verified; restarting now could undo the update")
+            if node.action_in_progress:
+                raise SupportError("The adapter is busy")
         self._discard(entry_id)
 
         job = SupportJob(
@@ -164,6 +180,8 @@ class SupportBundleCollector:
             entry_id=entry_id,
             duration_s=duration_s,
             created_at=datetime.now(UTC),
+            restart_first=restart_first,
+            phase=SupportPhase.RESTARTING if restart_first else SupportPhase.CAPTURING,
             issue_url=f"{self._sources.issue_url}/new?template=bug_report.yml",
         )
         self._jobs[job.job_id] = job
@@ -218,13 +236,12 @@ class SupportBundleCollector:
         try:
             self._notify(job)
 
-            def on_slice(done: int, total: int) -> None:
-                job.slices_done, job.slices_total = done, total
-                self._notify(job)
-
-            slices = await sources.read_slices(node, on_slice) if node.is_online else {"all": "skipped:offline"}
-            if job.cancel.is_set():
-                return self._finish_cancelled(job)
+            if job.restart_first:
+                # `async_restart` presses the board's own restart button and waits until it is reachable again. A restart
+                # that fails is a finding (recorded in the manifest), not a reason to give up the rest.
+                job.restart_ok = await sources.restart(node)
+                if job.cancel.is_set():
+                    return self._finish_cancelled(job)
 
             self._set_phase(job, SupportPhase.CAPTURING)
 
@@ -234,8 +251,23 @@ class SupportBundleCollector:
                 self._notify(job)
 
             capture = await capture_diag_stream(
-                sources.stream(node), duration_s=job.duration_s, cancel=job.cancel, on_started=on_started
+                sources.stream(node),
+                duration_s=job.duration_s,
+                cancel=job.cancel,
+                on_started=on_started,
+                connect_attempts=RESTART_CONNECT_ATTEMPTS if job.restart_first else 1,
             )
+            if job.cancel.is_set():
+                return self._finish_cancelled(job)
+
+            # The slices are read after the recording, so the log shows the adapter undisturbed by our own reads.
+            self._set_phase(job, SupportPhase.READING)
+
+            def on_slice(done: int, total: int) -> None:
+                job.slices_done, job.slices_total = done, total
+                self._notify(job)
+
+            slices = await sources.read_slices(node, on_slice) if node.is_online else {"all": "skipped:offline"}
             if job.cancel.is_set():
                 return self._finish_cancelled(job)
 
@@ -280,6 +312,7 @@ class SupportBundleCollector:
                 report=report,
                 client=client,
                 issue_url=issue_url,
+                restart={"requested": True, "ok": job.restart_ok} if job.restart_first else None,
             )
         )
         return build_archive(parts)

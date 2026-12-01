@@ -50,6 +50,8 @@ async def capture_diag_stream(
     max_bytes: int = DEFAULT_MAX_BYTES,
     cancel: asyncio.Event | None = None,
     on_started: Callable[[], None] | None = None,
+    connect_attempts: int = 1,
+    retry_delay_s: float = 1.5,
 ) -> CaptureResult:
     """Listen for `duration_s` seconds (or until `cancel`, a lost connection or the byte cap) and return what arrived.
 
@@ -75,11 +77,17 @@ async def capture_diag_stream(
             result.ended_early = result.ended_early or "connection_lost"
             stop.set()
 
-    try:
-        unsubscribe, history = await subscribe(on_event)
-    except Exception as err:  # noqa: BLE001 - the board not answering must not fail the whole bundle
-        result.error = type(err).__name__
-        return result
+    # A board that has just restarted answers on its API a moment before its diagnostic server is up: try again a few times.
+    for attempt in range(1, max(1, connect_attempts) + 1):
+        try:
+            unsubscribe, history = await subscribe(on_event)
+            result.error = None
+            break
+        except Exception as err:  # noqa: BLE001 - the board not answering must not fail the whole bundle
+            result.error = type(err).__name__
+            if attempt >= connect_attempts or (cancel is not None and cancel.is_set()):
+                return result
+            await asyncio.sleep(retry_delay_s)
 
     result.history = [format_line(h) for h in history]
     result.started_at = datetime.now(UTC)

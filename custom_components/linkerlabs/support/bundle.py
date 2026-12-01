@@ -40,6 +40,7 @@ class BundleInput:
     report: str | None
     client: dict[str, Any] | None
     issue_url: str
+    restart: dict[str, Any] | None = None  # {"requested": True, "ok": bool} when the adapter was restarted first
 
 
 def _part_status(data: Any) -> str:
@@ -75,13 +76,21 @@ def _stream_text(capture: CaptureResult, requested_s: int) -> str:
     )
 
 
+def _restart_line(manifest: dict[str, Any]) -> str:
+    restart = manifest.get("restart")
+    if not restart:
+        return ""
+    outcome = "and it came back" if restart.get("ok") else "but it did not come back in time"
+    return f"The adapter was restarted before the recording, {outcome}.\n"
+
+
 def readme_text(manifest: dict[str, Any], issue_url: str) -> str:
     redaction = manifest["redaction"]
     return f"""LinkerLabs OpenHVAC support bundle
 ===================================
 
 Created {manifest["generated_at"]} by the LinkerLabs Companion integration.
-
+{_restart_line(manifest)}
 WHERE TO SEND IT
   Open an issue and drag this .zip into the "Diagnostics file" field:
   {issue_url}
@@ -145,6 +154,7 @@ def assemble_parts(inp: BundleInput) -> dict[str, str | bytes]:
             "ended_early": capture.ended_early,
             "error": capture.error,
         },
+        "restart": inp.restart,
         "slices": inp.slices,
         "parts": statuses,
         "client": scrubber.scrub_data(inp.client) if inp.client else None,

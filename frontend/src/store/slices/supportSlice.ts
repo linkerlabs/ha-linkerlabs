@@ -39,11 +39,12 @@ export const createSupportSlice: StateCreator<RootStore, [], [], SupportSlice> =
   return {
     supportJobs: {},
 
-    startSupport: (node, durationS, report) =>
+    startSupport: (node, durationS, report, restartFirst) =>
       follow(node.entry_id, {
         type: "linkerlabs/support/collect",
         entry_id: node.entry_id,
         duration_s: durationS,
+        restart_first: restartFirst,
         report,
         client: { user_agent: typeof navigator === "undefined" ? null : navigator.userAgent },
       }),

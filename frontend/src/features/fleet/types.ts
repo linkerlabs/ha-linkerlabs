@@ -232,7 +232,15 @@ export interface NodeSetup {
 /* ---------------- Support bundle (support/collector.py) ---------------- */
 
 /** Mirrors Python `SupportPhase`. */
-export type SupportPhase = "reading" | "capturing" | "packaging" | "ready" | "failed" | "cancelled" | "expired";
+export type SupportPhase =
+  | "restarting"
+  | "capturing"
+  | "reading"
+  | "packaging"
+  | "ready"
+  | "failed"
+  | "cancelled"
+  | "expired";
 
 export interface SupportFile {
   name: string;
@@ -247,6 +255,8 @@ export interface SupportJob {
   phase: SupportPhase;
   /** The capture window that was asked for. */
   duration_s: number;
+  /** The adapter is restarted before the recording, so it includes its startup. */
+  restart_first: boolean;
   slices_done: number;
   slices_total: number;
   /** ISO times of the capture window (null until the adapter's log is connected). */

@@ -128,3 +128,40 @@ async def test_terminal_colour_codes_are_stripped_from_the_saved_log() -> None:
 
     result = await _run_with(stream, feed, duration_s=0.05)
     assert result.lines == ["12:00:00.000 [I][openhvac.diag_server:105]: client connected"]
+
+
+class _LateStream(FakeStream):
+    """The diagnostic server of a board that has just restarted: refuses the first connections."""
+
+    def __init__(self, refusals: int) -> None:
+        super().__init__()
+        self.refusals = refusals
+        self.attempts = 0
+
+    async def subscribe(self, listener: Any) -> tuple[Any, list[dict[str, str]]]:
+        self.attempts += 1
+        if self.attempts <= self.refusals:
+            raise ConnectionRefusedError
+        return await super().subscribe(listener)
+
+
+@pytest.mark.asyncio
+async def test_a_connection_that_is_late_after_a_restart_is_retried() -> None:
+    stream = _LateStream(refusals=2)
+
+    async def feed() -> None:
+        pass
+
+    task = asyncio.ensure_future(
+        capture_diag_stream(stream.subscribe, duration_s=0.02, connect_attempts=4, retry_delay_s=0.01)
+    )
+    result = await task
+    assert stream.attempts == 3 and result.error is None and result.started_at is not None
+    await feed()
+
+
+@pytest.mark.asyncio
+async def test_the_retries_end_with_the_last_error_when_the_board_never_answers() -> None:
+    stream = _LateStream(refusals=99)
+    result = await capture_diag_stream(stream.subscribe, duration_s=0.02, connect_attempts=3, retry_delay_s=0.01)
+    assert stream.attempts == 3 and result.error == "ConnectionRefusedError" and result.started_at is None

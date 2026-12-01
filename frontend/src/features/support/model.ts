@@ -1,4 +1,5 @@
 import type { FleetNode, SupportJob, SupportPhase } from "@/features/fleet";
+import { TRIAL_HINT } from "@/features/devices/busy";
 
 /** The capture windows the backend accepts (`ALLOWED_DURATIONS`). */
 export const DURATIONS = [10, 30, 60] as const;
@@ -11,7 +12,7 @@ export const DURATION_HINT: Record<Duration, string> = {
   60: "For a problem that comes and goes",
 };
 
-const ACTIVE: ReadonlySet<SupportPhase> = new Set(["reading", "capturing", "packaging"]);
+const ACTIVE: ReadonlySet<SupportPhase> = new Set(["restarting", "capturing", "reading", "packaging"]);
 
 export const isActive = (job: SupportJob | undefined | null): boolean => !!job && ACTIVE.has(job.phase);
 
@@ -27,14 +28,12 @@ export function stageOf(job: SupportJob | undefined | null): SupportStage {
 }
 
 export interface StepView {
-  key: "reading" | "capturing" | "packaging";
+  key: "restarting" | "capturing" | "reading" | "packaging";
   label: string;
   state: "pending" | "active" | "done";
   /** Short live detail ("3 of 7", "18 s left"), when there is one. */
   detail: string | null;
 }
-
-const STEP_ORDER = ["reading", "capturing", "packaging"] as const;
 
 /** Seconds left of the capture window, from the backend's own end time (never counted from a click). */
 export function captureSecondsLeft(job: SupportJob, nowMs: number): number | null {
@@ -50,21 +49,29 @@ export function captureFraction(job: SupportJob, nowMs: number): number {
   return end > start ? Math.min(1, Math.max(0, (nowMs - start) / (end - start))) : 1;
 }
 
+/** The steps in the order the backend runs them; the restart is only there when it was asked for. */
+export function stepKeys(job: SupportJob): StepView["key"][] {
+  return [...(job.restart_first ? (["restarting"] as const) : []), "capturing", "reading", "packaging"];
+}
+
 export function stepViews(job: SupportJob, nowMs: number): StepView[] {
-  const current = STEP_ORDER.indexOf(job.phase as (typeof STEP_ORDER)[number]);
-  const done = current === -1 && job.phase === "ready" ? STEP_ORDER.length : current;
+  const keys = stepKeys(job);
+  const current = keys.indexOf(job.phase as StepView["key"]);
+  const done = current === -1 && job.phase === "ready" ? keys.length : current;
   const left = captureSecondsLeft(job, nowMs);
   const details: Record<StepView["key"], string | null> = {
-    reading: job.slices_total > 0 ? `${job.slices_done} of ${job.slices_total}` : null,
+    restarting: null,
     capturing: left === null ? "connecting" : `${left} s left`,
+    reading: job.slices_total > 0 ? `${job.slices_done} of ${job.slices_total}` : null,
     packaging: null,
   };
   const labels: Record<StepView["key"], string> = {
+    restarting: "Restarting the adapter",
+    capturing: job.restart_first ? "Recording its startup log" : "Recording its diagnostic log",
     reading: "Reading the adapter",
-    capturing: "Recording its diagnostic log",
     packaging: "Packing and cleaning the file",
   };
-  return STEP_ORDER.map((key, i) => ({
+  return keys.map((key, i) => ({
     key,
     label: labels[key],
     state: i < done ? "done" : i === done ? "active" : "pending",
@@ -79,9 +86,18 @@ export function startBlockedReason(node: FleetNode, job: SupportJob | undefined 
   return null;
 }
 
+/** Why "restart the adapter first" is not offered, or null when it can be. The adapter's own restart guards, in words. */
+export function restartBlockedReason(node: FleetNode): string | null {
+  if (node.is_online === false) return "The adapter is offline.";
+  if (node.trial_active) return TRIAL_HINT;
+  if (node.action_in_progress || node.ota_in_progress) return "The adapter is busy.";
+  return null;
+}
+
 /** Button label on the Diagnostics tab: it shows the running job, so closing the dialog never hides it. */
 export function collectButtonLabel(job: SupportJob | undefined | null, nowMs: number): string {
   if (!job || !isActive(job)) return "Collect diagnostics";
+  if (job.phase === "restarting") return "Restarting…";
   if (job.phase === "capturing") {
     const left = captureSecondsLeft(job, nowMs);
     return left === null ? "Collecting…" : `Collecting… ${left} s`;

@@ -110,7 +110,7 @@ export interface SetupSlice {
 export interface SupportSlice {
   supportJobs: Record<string, SupportJob>;
   /** Start a collection and follow it. Resolves to an error message or null. */
-  startSupport: (node: FleetNode, durationS: number, report: string) => Promise<string | null>;
+  startSupport: (node: FleetNode, durationS: number, report: string, restartFirst: boolean) => Promise<string | null>;
   /** Follow the adapter's latest job again (a reopened dialog, a reloaded page). */
   watchSupport: (node: FleetNode) => Promise<void>;
   cancelSupport: (node: FleetNode) => Promise<void>;

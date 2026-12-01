@@ -42,9 +42,21 @@ def _stack() -> tuple[Any, SupportBundleCollector, Any, list[Any]]:
     async def subscribe(listener: Any) -> Any:
         return (lambda: None), []
 
-    sources = SupportSources(read_slices=read_slices, gather=gather, stream=lambda node: subscribe, issue_url=ISSUE_TRACKER_URL)
+    async def restart(node: Any) -> bool:
+        return True
+
+    sources = SupportSources(
+        read_slices=read_slices, gather=gather, stream=lambda node: subscribe, restart=restart, issue_url=ISSUE_TRACKER_URL
+    )
     collector = SupportBundleCollector(hass, sources)
-    node = SimpleNamespace(entry_id="e1", clean_mac="a0a3b3974b30", is_online=True, ota_in_progress=False)
+    node = SimpleNamespace(
+        entry_id="e1",
+        clean_mac="a0a3b3974b30",
+        is_online=True,
+        ota_in_progress=False,
+        trial_active=False,
+        action_in_progress=False,
+    )
     hub = OpenHVACFleetHub(hass)
     hub.support = collector
     hub._nodes["e1"] = node
@@ -73,12 +85,12 @@ async def test_collect_starts_the_job_follows_it_and_ends_with_a_signed_download
     connection = _connection()
     await handlers.ws_support_collect(hass, connection, {"id": 7, "entry_id": "e1", "duration_s": 0.02, "report": "# r"})
     result = connection.send_result.call_args.args
-    assert result[0] == 7 and result[1]["phase"] == "reading" and "download_url" not in result[1]
+    assert result[0] == 7 and result[1]["phase"] == "capturing" and "download_url" not in result[1]
     assert 7 in connection.subscriptions  # the dialog can unsubscribe without stopping the job
 
     await asyncio.gather(*tasks)
     events = [c.args[1] for c in connection.send_event.call_args_list]
-    assert events[0]["phase"] == "reading" and [e["phase"] for e in events][-1] == "ready"  # the first event is the state it joined at
+    assert events[0]["phase"] == "capturing" and [e["phase"] for e in events][-1] == "ready"  # the first event is the state it joined at
     final = events[-1]
     assert final["download_url"].startswith("/signed/") and final["filename"].endswith(".zip") and final["size_bytes"] > 0
     assert final["issue_url"].endswith("/issues/new?template=bug_report.yml")
@@ -143,3 +155,22 @@ def test_the_download_view_checks_admin_before_it_serves_anything() -> None:
 def test_the_issue_url_in_the_bundle_is_the_one_in_the_manifest() -> None:
     manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["issue_tracker"] == ISSUE_TRACKER_URL
+
+
+@pytest.mark.asyncio
+async def test_collect_can_ask_for_a_restart_first_and_a_refusal_carries_its_reason() -> None:
+    hass, collector, node, tasks = _stack()
+    connection = _connection()
+    await handlers.ws_support_collect(
+        hass, connection, {"id": 9, "entry_id": "e1", "duration_s": 0.02, "restart_first": True}
+    )
+    assert connection.send_result.call_args.args[1]["restart_first"] is True
+    await asyncio.gather(*tasks)
+
+    node.trial_active = True
+    refused = _connection()
+    await handlers.ws_support_collect(
+        hass, refused, {"id": 10, "entry_id": "e1", "duration_s": 0.02, "restart_first": True}
+    )
+    assert refused.send_error.call_args.args[:2] == (10, "support_rejected")
+    assert "still being verified" in refused.send_error.call_args.args[2]

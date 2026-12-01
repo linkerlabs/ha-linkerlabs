@@ -3,7 +3,7 @@ import type { FleetNode } from "@/features/fleet";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { callRpc } from "@/store/utils/callRpc";
 import { inspectBinary, InspectedBinary } from "./binaryInspector";
-import { uploadRejectionMessage } from "./uploadErrors";
+import { uploadOtaFile } from "./uploadFile";
 
 export interface ManualOtaUploadState {
   file: File | null;
@@ -67,73 +67,10 @@ export function useManualOtaUpload(node: FleetNode | null, onCompleted?: () => v
     setUploadProgress(0);
 
     try {
-      // 1. Resolve Bearer Auth Token from Home Assistant session (refresh if expired)
-      const auth = hass.auth as any;
-      let token = "";
-      if (typeof auth?.getAccessToken === "function") {
-        try {
-          token = await auth.getAccessToken();
-        } catch (authErr) {
-          console.warn("[OpenHVAC] Failed to refresh access token via auth.getAccessToken():", authErr);
-        }
-      }
-      if (!token) {
-        token =
-          auth?.data?.access_token ||
-          auth?.accessToken ||
-          auth?._accessToken ||
-          "";
-      }
+      // 1. Upload the file (with a token that is valid now: the page may have been open for hours)
+      const stagingId = await uploadOtaFile(file, hass.auth, setUploadProgress);
 
-      // 2. Upload file via streaming XMLHttpRequest for progress granularity
-      const formData = new FormData();
-      formData.append("file", file, file.name);
-
-      const stagingId = await new Promise<string>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("POST", "/api/linkerlabs/ota_upload", true);
-
-        if (token) {
-          xhr.setRequestHeader("Authorization", `Bearer ${token}`);
-        }
-
-        xhr.upload.onprogress = (evt) => {
-          if (evt.lengthComputable) {
-            const percent = Math.min(100, Math.round((evt.loaded / evt.total) * 100));
-            setUploadProgress(percent);
-          }
-        };
-
-        xhr.onload = () => {
-          if (xhr.status >= 200 && xhr.status < 300) {
-            try {
-              const res = JSON.parse(xhr.responseText);
-              if (res.success && res.staging_id) {
-                resolve(res.staging_id);
-              } else {
-                reject(new Error(res.message || res.error || "Upload failed"));
-              }
-            } catch (err) {
-              reject(new Error("Invalid response from server"));
-            }
-          } else {
-            try {
-              const res = JSON.parse(xhr.responseText);
-              reject(new Error(res.message || res.error || `HTTP ${xhr.status}`));
-            } catch {
-              reject(new Error(uploadRejectionMessage(xhr.status)));
-            }
-          }
-        };
-
-        xhr.onerror = () => {
-          reject(new Error("Network connection error during upload"));
-        };
-
-        xhr.send(formData);
-      });
-
-      // 3. Trigger manual flash via WebSocket RPC
+      // 2. Trigger manual flash via WebSocket RPC
       const rpcResult = await callRpc<{ success: boolean; status?: string }>(hass, {
         type: "linkerlabs/fleet/flash_manual",
         entry_id: node.entry_id,

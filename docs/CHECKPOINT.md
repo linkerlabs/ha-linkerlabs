@@ -19,7 +19,7 @@ py -3.13 -m compileall -q custom_components
 cd frontend
 npx tsc --noEmit
 npm run build                                  # palette lint + tsc + vite
-npm test                                       # 108 tests
+npm test                                       # 116 tests
 ```
 
 Gotchas:
@@ -52,6 +52,8 @@ Gotchas:
   stale (only when the firmware checkout sits next to this repo), when a typed key is not accounted for (parsed, or carried as text on
   purpose), and when the contract offers something not used and not listed as knowingly unused (today: service `resend_device_boot`,
   slice `identity`). Decided 2026-12-01: no code generation from the contract until a missed key has hurt twice.
+- Home Assistant access tokens last 30 minutes and the panel stays open for hours. Anything that cannot use the websocket (the manual OTA
+  upload) gets its Bearer token from `freshAccessToken` (refreshes a dying token, one retry after a 401); never read `hass.auth` directly.
 - A websocket subscription that STARTS something is never resubscribed by the library after a reconnect (`resubscribe: false`); the panel
   re-watches instead (`supportSlice`).
 

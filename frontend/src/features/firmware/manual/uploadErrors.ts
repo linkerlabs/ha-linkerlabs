@@ -10,5 +10,8 @@ export function uploadRejectionMessage(status: number): string {
   if (status === 413) {
     return `A proxy in front of Home Assistant refused the upload because the file is too large for it (HTTP 413). Raise its request body limit to at least ${PROXY_BODY_LIMIT_HINT} (nginx: client_max_body_size), or open Home Assistant directly by its IP address and try again.`;
   }
+  if (status === 401) {
+    return "Home Assistant no longer accepts this session. Reload the page and try again.";
+  }
   return `Server upload rejected with HTTP ${status}`;
 }

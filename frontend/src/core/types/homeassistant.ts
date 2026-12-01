@@ -5,13 +5,20 @@ export interface FrontendLocaleData {
   time_zone?: string;
 }
 
-export interface HomeAssistant {
-  auth?: {
-    data?: {
-      access_token?: string;
-    };
-    accessToken?: string;
+/** The session object of the websocket library (`hass.auth`). Its tokens last 30 minutes; it refreshes them on request. */
+export interface HomeAssistantAuth {
+  data?: {
+    access_token?: string;
+    /** Epoch milliseconds the access token stops working. */
+    expires?: number;
   };
+  accessToken?: string;
+  expired?: boolean;
+  refreshAccessToken?: () => Promise<void>;
+}
+
+export interface HomeAssistant {
+  auth?: HomeAssistantAuth;
   fetchWithAuth?: (path: string, init?: RequestInit) => Promise<Response>;
   connection: {
     sendMessagePromise: <T = unknown>(message: Record<string, unknown>) => Promise<T>;

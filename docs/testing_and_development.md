@@ -60,7 +60,7 @@ restores on failure and uses `reload`, never `restart`:
 scp scripts/ha_nginx_body_limit.sh homeserver@192.168.3.14:~/ && ssh -t homeserver@192.168.3.14 'sudo bash ~/ha_nginx_body_limit.sh'
 ```
 Check: `curl -sk -o /dev/null -w "%{http_code}\n" -F file=@<ota.bin> https://ha.homeserver.lan/api/linkerlabs/ota_upload` must answer `401`
-(HA, no token), not `413`. Customers who run HA behind their own proxy hit the same limit with every OTA image (all are over 1 MiB).
+(HA, no token), not `413`. Customers who run HA behind their own proxy hit the same limit with every OTA image (all are over 1 MiB). The panel now words a plain 413 as exactly that (`features/firmware/manual/uploadErrors.ts`).
 
 ### 3.2 Reset Remote HA for Fresh Discovery
 ```bash

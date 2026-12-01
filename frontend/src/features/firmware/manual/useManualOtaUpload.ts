@@ -3,6 +3,7 @@ import type { FleetNode } from "@/features/fleet";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { callRpc } from "@/store/utils/callRpc";
 import { inspectBinary, InspectedBinary } from "./binaryInspector";
+import { uploadRejectionMessage } from "./uploadErrors";
 
 export interface ManualOtaUploadState {
   file: File | null;
@@ -120,7 +121,7 @@ export function useManualOtaUpload(node: FleetNode | null, onCompleted?: () => v
               const res = JSON.parse(xhr.responseText);
               reject(new Error(res.message || res.error || `HTTP ${xhr.status}`));
             } catch {
-              reject(new Error(`Server upload rejected with HTTP ${xhr.status}`));
+              reject(new Error(uploadRejectionMessage(xhr.status)));
             }
           }
         };

@@ -38,7 +38,7 @@ Testing commercial HVAC controller integrations requires validating two asynchro
   └── Windows Development Workstation (192.168.3.x)
       ├── Local VS Code / Git Workspace (`ha-linkerlabs`)
       ├── Automated PowerShell Deploy Tools (`scripts/deploy_to_server.ps1`)
-      └── Hardware Serial Flasher / NVS Reset (`scripts/reset_device_nvs.ps1`)
+      └── Board reset from the panel ("Run setup again" / "Factory reset")
 ```
 
 ---
@@ -101,7 +101,6 @@ If the board is already on Wi-Fi (`192.168.3.214`) and you want to test how Home
 1. **Trigger Soft Reboot**:
    - In Home Assistant UI: Click entity `button.restart_controller`.
    - Or power-cycle the board momentarily (toggle bench DC power).
-   - Or via serial: `python scripts/reset_device.py --reboot-only`
 2. **What Happens**:
    - The ESP32 sends an mDNS "goodbye" packet.
    - On boot (~2 seconds), it connects to Wi-Fi and broadcasts fresh mDNS packets:
@@ -109,27 +108,18 @@ If the board is already on Wi-Fi (`192.168.3.214`) and you want to test how Home
 
 ---
 
-### Workflow B: Safe Hardware Factory Reset (Wiping Wi-Fi NVS via USB)
-To simulate a brand new customer unboxing the controller, you wipe the Wi-Fi credentials so it boots into AP mode (`OpenHVAC <Brand> Setup`).
+### Workflow B: Factory Reset (Wiping Wi-Fi, Zero Cable)
+To simulate a brand new customer unboxing the controller, erase the Wi-Fi credentials so it boots into AP mode (`OpenHVAC <Brand> Setup`).
 
 > [!CAUTION]
-> **CRITICAL HARDWARE GUARDRAIL: NEVER RUN `erase_flash`**  
-> Physical OpenHVAC Rev 1.0 boards contain factory hardware serialization and ADC voltage calibration stored in the custom partition **`factory_cal` at offset `0xf000`** (`yaml/board/partitions.csv`).  
-> Running `esptool.py erase_flash` will wipe this calibration partition!  
-> **Always erase strictly the 16 KB default NVS partition at `0x9000`:**
+> **NEVER RUN `esptool erase_flash`.** It wipes the read-only `factory_data` partition (the board's identity and calibration, `0x3FF000`).
 
-```bash
-# Run the automated safe hardware reset tool (auto-detects COM port):
-python scripts/reset_device.py
-```
+1. In the OpenHVAC panel open the adapter's menu and choose **Factory reset** (disabled while a new firmware is on probation). **Run setup again** keeps Wi-Fi.
+2. The board erases the saved recipe, the setup state and the Wi-Fi credentials, then restarts.
+3. It opens the fallback Wi-Fi network (the board's own setup AP); connect a phone or laptop and enter the local Wi-Fi SSID and password.
+4. The board joins the LAN, receives an IP via DHCP and broadcasts mDNS; `device_boot` reports `setup_state=virgin` and the onboarding is offered.
 
-* **Offset**: `0x9000`, **Length**: `0x4000` (16 KB).
-* **Wiped**: Wi-Fi SSID, Wi-Fi password, runtime states.
-* **Preserved**: `factory_cal` (`0xf000`), bootloader (`0x1000`), partition table (`0x8000`), and OTA application firmware (`0x20000`).
-* **Next Steps**:
-  1. Board reboots and opens fallback Wi-Fi network: **`OpenHVAC Mitsubishi Setup`**.
-  2. Connect phone or laptop, enter local Wi-Fi SSID and password.
-  3. Board joins LAN, receives IP via DHCP, and broadcasts mDNS into the network.
+A board that cannot be reached any more is re-flashed with its factory image by the production tooling.
 
 ---
 

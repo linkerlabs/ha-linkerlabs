@@ -61,11 +61,11 @@ Home Assistant runs on a single async Python event loop (`asyncio`). Any blockin
    * **Automated Registry Pruning**: `async_reconcile_device_attachment()` automatically purges any legacy `select` or `update` entities from the Home Assistant entity registry upon startup or onboarding.
 
 ### 2.4 Hardware Safety & Partition Boundaries
-* **Immutable Factory Calibration**: The dedicated partition **`factory_cal` at `0xf000`** stores the physical hardware revision and ADC voltage calibration. OTA updates write exclusively to `ota_0` (`0x020000`) or `ota_1` (`0x200000`).
-* **Safe Dev Reset**: In development, never run `esptool erase_flash`. Reset Wi-Fi by wiping strictly the default NVS partition:
-  ```bash
-  python -m esptool --port <PORT> erase_region 0x9000 0x4000
-  ```
+* **Factory identity is read-only**: the board's identity and ADC calibration live in the `factory_data` partition (`0x3FF000`, read-only;
+  `openhvac-firmware/yaml/board/partitions.csv` is the layout of record: check it before writing offsets down). OTA writes only to `ota_0` / `ota_1`.
+  Never run `esptool erase_flash` (it wipes `factory_data`).
+* **No dev reset script**: reset a board from the panel. "Run setup again" keeps Wi-Fi; "Factory reset" also erases Wi-Fi and restarts into the
+  setup AP (`setup_state` contract v3). A board that cannot be reached is re-flashed with its factory image by the production tooling.
 
 ### 2.5 Frontend & Component Architecture (Preact Runtime Standards)
 The frontend (`frontend/src/`) powers the **OpenHVAC sidebar panel** (`OpenHVACPanelBridge` -> `<OpenHVACPanelApp />`). The Lovelace card was retired: the bundle is loaded lazily by `panel_custom` (`module_url`) only, never globally via `add_extra_js_url` or Lovelace resources (stale resources from older releases are removed on startup).

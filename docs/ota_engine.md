@@ -50,7 +50,7 @@ The firmware release engine uploads `dist/release_manifest.json` with every GitH
 ```
 
 * **Application OTA Partition**: The `.ota.bin` flashes exclusively to `ota_0` or `ota_1`.
-* **Hardware Identity Preservation**: The calibrated `factory_cal` partition at `0xf000` remains untouched across updates.
+* **Hardware Identity Preservation**: The read-only `factory_data` partition (identity and calibration) remains untouched across updates.
 
 ---
 
@@ -122,5 +122,5 @@ sequenceDiagram
 ## 5. Verification & Rollback Guarantees
 
 1. **Pre-Flash Verification**: Before connecting to port 3232, the client verifies that `sha256(downloaded_file) == manifest.sha256`.
-2. **Device Hardware Guardrail**: Upon boot, `openhvac_core` reads silicon hardware revision from `factory_cal` (`0xf000`). If a binary for an incompatible revision was flashed, a profile mismatch alarm is triggered immediately.
+2. **Device Hardware Guardrail**: Upon boot, `openhvac_core` reads the silicon hardware revision from its factory identity. If a binary for an incompatible revision was flashed, a profile mismatch alarm is triggered immediately.
 3. **Rollback Availability**: The version dropdown lists historical stable releases, allowing users to downgrade firmware with a single click if needed.

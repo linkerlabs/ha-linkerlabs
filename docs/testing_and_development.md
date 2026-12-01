@@ -14,46 +14,20 @@ This guide outlines the protocol to cleanly reset both the **Home Assistant envi
 
 ---
 
-## 2. Hardware Reset Protocol (Preserving Factory Calibration)
+## 2. Hardware Reset Protocol
 
 > [!CAUTION]
-> **DO NOT PERFORM A FULL CHIP ERASE (`erase_flash`)**  
-> Physical OpenHVAC Rev 1.0 boards store their immutable hardware identity, serial number, and factory ADC voltage divider calibration in the dedicated partition **`factory_cal` at offset `0xf000`** (`yaml/board/partitions.csv`).  
-> Running `esptool.py erase_flash` will wipe this partition, requiring the board to be recalibrated on the factory jig!
+> **DO NOT PERFORM A FULL CHIP ERASE (`erase_flash`)**
+> It wipes the read-only `factory_data` partition (`0x3FF000`): the board's identity, serial number and factory calibration, which only the factory jig can restore.
 
-### Clean Reset: Erase Runtime Wi-Fi NVS Only
-To return the OpenHVAC board to the initial out-of-the-box state (broadcasting the **`OpenHVAC <Brand> Setup`** AP) while preserving all factory calibration:
-
-```bash
-# Using the automated safety script (auto-detects COM port):
-python scripts/reset_device.py
-
-# Or specify a port:
-python scripts/reset_device.py --port COM3
-```
-
-* **Wiped**: Wi-Fi SSID, Wi-Fi password, runtime states.
-* **Preserved**: `factory_cal` (`0xf000`), bootloader, partition table, and compiled firmware.
-* **Result**: On reboot, the status LED blinks and the captive portal Wi-Fi network re-appears immediately.
+### Back to the Out-of-the-Box State
+In the panel, open the adapter's menu: **Factory reset** erases the Wi-Fi credentials, the saved recipe and the setup state, then restarts the board into its setup AP. **Run setup again** keeps the Wi-Fi and only starts the onboarding again. Neither touches the firmware, the identity or the firmware history.
 
 ### Soft Reboot for mDNS Re-Announcement (Zero Cable)
-If the board is already on Wi-Fi and you just want to trigger fresh mDNS packets:
-```bash
-python scripts/reset_device.py --reboot-only
-```
-Or click `button.restart_controller` in Home Assistant, or cycle power.
+Click "Restart adapter" in the panel or `button.restart_controller` in Home Assistant, or cycle power.
 
-### Emergency Recovery: If the Board Was Accidentally Full-Erased
-If a full chip erase was performed by mistake, restore the board using the firmware toolchain:
-
-```bash
-cd D:\SideHustle\Sw\LinkerLabs\OpenHVAC\openhvac-firmware\
-
-# Rebuild the turnkey factory binary (automatically pre-splices factory_cal at 0xf000):
-python build.py --brand mitsubishi
-
-# Flash the resulting factory binary at offset 0x0 via USB or jig
-```
+### Emergency Recovery
+A board that cannot be reached is re-flashed with its factory image by the production tooling (`openhvac-production`) or the jig, never erased.
 
 ---
 

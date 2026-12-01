@@ -140,7 +140,7 @@ classDiagram
         +board_rev: string ("1.0")
         +hw_sku: string ("LL-OH10-2C2D4")
         +auth_sig: string (Ed25519)
-        +identity_source: string ("factory_cal")
+        +identity_source_name: string ("Factory data")
         +board_name: string ("openhvac")
     }
     class SystemTelemetrySlice {

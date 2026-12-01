@@ -118,7 +118,6 @@ SENSOR_DESCRIPTIONS: tuple[OpenHVACSensorEntityDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda node: node.active_slot,
         extra_attrs_fn=lambda node: {
-            "factory_partition": "0xf000 (factory_cal protected)",
             "alternate_partition": "ota_1" if node.active_slot == "ota_0" else "ota_0",
         },
     ),

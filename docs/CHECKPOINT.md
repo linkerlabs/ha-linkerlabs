@@ -51,8 +51,8 @@ sealed (or when the wizard finishes without a brand change). Steps, one commit e
 3. DONE: `features/setup/` (SetupDialog, ResetDialogs, pure step model). Change AC and the setup share `BrandPicker`, `BrandConfirm`,
    `planFor` and `useInstallWatch`. The device card shows "Set up" while `setup.needs_onboarding`; the card menu has "Run setup again" and
    "Factory reset" (disabled on probation, with the trial hint). Not seen on a board yet.
-4. `scripts/reset_device.py`: read the `nvs` size from the board's partition table (`0x5000`, not the literal `0x4000`); fix AGENTS.md 2.4.
-   The firmware session calls the script dev-only and stale (`factory_cal` at `0xf000`): decide with the owner whether to fix or retire it.
+4. DONE: `scripts/reset_device.py` retired with the `PARTITION_*` constants (it described a layout the firmware does not have), the
+   `factory_partition` sensor attribute dropped, AGENTS.md 2.4 and the docs rewritten: the panel's "Factory reset" is the dev reset now.
 5. NVS statistics in the support report.
 
 **Board acceptance (not yet seen on hardware)**

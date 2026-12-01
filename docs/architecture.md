@@ -82,7 +82,7 @@ Because the physical OpenHVAC Rev 1.0 hardware **has no USB port**, firmware dep
 
 | Tier | Environment | Target Interface | Mechanism | Use Case |
 | :--- | :--- | :--- | :--- | :--- |
-| **Tier 1** | Factory Assembly Line | Hardware Pogo-Pins (`UART0`) | `esptool.py` serial flashing | Burns bootloader, partition table, factory calibration at `0xF000`, and initial `.factory.bin`. |
+| **Tier 1** | Factory Assembly Line | Hardware Pogo-Pins (`UART0`) | `esptool.py` serial flashing | Burns bootloader, partition table, the factory identity into `factory_data`, and initial `.factory.bin`. |
 | **Tier 2** | Everyday Smart Home | Local LAN (`Port 3232`) | `ha-linkerlabs` companion client | Routine version updates (`v1.0.0` ➔ `v1.0.1`) and in-app brand switching with 0–100% progress. |
 | **Tier 3** | Emergency Rescue / Field Tech | Web Browser (`HTTP Port 80`) | On-board `web_server` | Drag-and-drop `.ota.bin` upload over local Wi-Fi when Home Assistant is offline or unavailable. |
 

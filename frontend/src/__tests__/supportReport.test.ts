@@ -38,4 +38,21 @@ describe("buildSupportReport", () => {
   it("prints a dash for missing values instead of inventing them", () => {
     expect(report).toContain("- Model: —");
   });
+
+  it("reports the setup state and the settings storage when the board states them", () => {
+    const stated = buildSupportReport(
+      makeNode({
+        setup: { supported: true, state: "virgin", needs_onboarding: true, phase: "idle", can_reset_full: true },
+        advanced_telemetry: { nvs_used: 41, nvs_total: 504, nvs_ns: 6 },
+      }),
+      null
+    );
+    expect(stated).toContain("- Setup: Not done yet");
+    expect(stated).toContain("- Settings storage: 41 of 504 entries used · 6 groups");
+  });
+
+  it("prints a dash for the storage the board could not read", () => {
+    expect(report).toContain("- Settings storage: —");
+    expect(report).toContain("- Setup: Done");
+  });
 });

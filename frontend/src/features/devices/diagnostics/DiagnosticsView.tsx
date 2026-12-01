@@ -51,6 +51,7 @@ export const DiagnosticsView: React.FC<{ node: FleetNode }> = ({ node }) => {
   const focusNode = useOpenHVACStore((s) => s.focusNode);
   const probeNode = useOpenHVACStore((s) => s.probeNode);
   const fetchActivity = useOpenHVACStore((s) => s.fetchActivity);
+  const requestDiagnostics = useOpenHVACStore((s) => s.requestDiagnostics);
   const online = node.is_online !== false;
 
   const [live, setLive] = React.useState(true);
@@ -85,8 +86,11 @@ export const DiagnosticsView: React.FC<{ node: FleetNode }> = ({ node }) => {
           className="allow-offline gap-2"
           onClick={async () => {
             try {
+              // The settings-storage statistics are read on demand, once, when the report is built (never polled).
+              if (online) await requestDiagnostics(node.entry_id, { subpath: "system" });
               const activity = await fetchActivity(node.entry_id, { limit: 60 });
-              await navigator.clipboard.writeText(buildSupportReport(node, hass, activity));
+              const fresh = useOpenHVACStore.getState().fleetNodes.find((n) => n.entry_id === node.entry_id) ?? node;
+              await navigator.clipboard.writeText(buildSupportReport(fresh, hass, activity));
               setCopied("done");
             } catch {
               setCopied("failed");

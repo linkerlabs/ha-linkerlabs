@@ -19,7 +19,7 @@ py -3.13 -m compileall -q custom_components
 cd frontend
 npx tsc --noEmit
 npm run build                                  # palette lint + tsc + vite
-npm test                                       # 88 tests
+npm test                                       # 90 tests
 ```
 
 Gotchas:
@@ -53,7 +53,10 @@ sealed (or when the wizard finishes without a brand change). Steps, one commit e
    "Factory reset" (disabled on probation, with the trial hint). Not seen on a board yet.
 4. DONE: `scripts/reset_device.py` retired with the `PARTITION_*` constants (it described a layout the firmware does not have), the
    `factory_partition` sensor attribute dropped, AGENTS.md 2.4 and the docs rewritten: the panel's "Factory reset" is the dev reset now.
-5. NVS statistics in the support report.
+5. DONE: Diagnostics shows "Setup" and "Settings storage" (`nvs_used` of `nvs_total` entries, groups); "Copy for support" reads the
+   `system` slice once before building the report (never polled). Not seen on a board yet.
+
+All five steps are in. Next: board acceptance of the setup state (handoff section 5), once the firmware lands.
 
 **Board acceptance (not yet seen on hardware)**
 - Event contract v2 (`device_boot` push-first, handoff section 7 + 1b): run on a real board.

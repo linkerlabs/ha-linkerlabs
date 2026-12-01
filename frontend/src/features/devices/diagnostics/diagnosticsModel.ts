@@ -57,6 +57,8 @@ const join = (...parts: (string | null | undefined)[]) => {
   return p.length ? p.join(" · ") : null;
 };
 
+const SETUP_LABEL: Record<string, string> = { virgin: "Not done yet", configured: "Done" };
+
 const WIFI_WORDS = ["", "Weak", "Fair", "Good", "Excellent"];
 
 const BUS_LINK: Record<string, { label: string; tone?: DiagTone; hint?: string }> = {
@@ -134,6 +136,10 @@ export function buildDiagnostics(node: FleetNode, hass?: HomeAssistant | null): 
   const freeBlock = num(t.free_block_kb);
   const frag = num(t.heap_frag_pct);
   const unstable = num(t.unstable_boots);
+  // Settings storage (NVS entries): conditional, only present when the board could read it.
+  const nvsUsed = num(t.nvs_used);
+  const nvsTotal = num(t.nvs_total);
+  const nvsGroups = num(t.nvs_ns);
   const temp = num(t.internal_temp_c);
 
   // --- Identity
@@ -290,6 +296,16 @@ export function buildDiagnostics(node: FleetNode, hass?: HomeAssistant | null): 
         { key: "unstable", label: "Crash restarts in a row", value: unstable !== null ? String(unstable) : null, tone: unstable && unstable > 0 ? "warn" : undefined, advanced: true },
         { key: "heap", label: "Free memory", value: join(freeHeap !== null ? `${Math.round(freeHeap)} KB free` : null, minHeap !== null ? `${Math.round(minHeap)} KB lowest` : null), advanced: true },
         { key: "block", label: "Largest free block", value: join(freeBlock !== null ? `${Math.round(freeBlock)} KB` : null, frag !== null ? `${frag}% fragmented` : null), advanced: true },
+        { key: "setup", label: "Setup", value: SETUP_LABEL[node.setup?.state ?? ""] ?? null, advanced: true },
+        {
+          key: "nvs",
+          label: "Settings storage",
+          value:
+            nvsUsed !== null && nvsTotal !== null
+              ? join(`${nvsUsed} of ${nvsTotal} entries used`, nvsGroups !== null ? `${nvsGroups} groups` : null)
+              : null,
+          advanced: true,
+        },
         { key: "verbose", label: "Verbose logging", value: node.is_verbose_debug === undefined ? null : node.is_verbose_debug ? "On" : "Off", advanced: true },
         { key: "entry", label: "Config entry ID", value: str(node.entry_id), code: true, advanced: true },
         { key: "node", label: "Node ID", value: str(node.node_id), code: true, advanced: true },

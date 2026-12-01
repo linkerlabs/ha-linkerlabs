@@ -240,7 +240,7 @@ class NodeEventRouter:
         node.hass.async_create_task(node.async_clear_rollback_alert())
         node.trial_poller.stop()  # the verdict arrived: the extended-trial read is over
         self.firmware.on_sealed(data)
-        node.setup.on_committed()
+        node.setup.evaluate()
 
         # If no flash task is managing progress, finish the OTA FSM here and settle back to idle.
         if not getattr(node.ota, "_active_flash_task", None) and (
@@ -268,7 +268,6 @@ class NodeEventRouter:
             return  # the firmware re-sent a rollback that was already handled
         node = self.node
         node.trial_poller.stop()
-        node.setup.on_rolled_back()
         reverted_slot = data.get("reverted_slot") or data.get("running_slot") or "ota_0"
         attempted_version = data.get("failed_ver") or data.get("failed_version") or "unknown"
         reason = data.get("reason") or data.get("fail_reason") or "bootloop_detected"

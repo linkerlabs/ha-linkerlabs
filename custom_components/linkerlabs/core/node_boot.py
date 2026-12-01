@@ -151,6 +151,7 @@ class BootHandler:
         self.node = node
         self._boot_id: str | None = None
         self._change: tuple[str, str, str] | None = None
+        self._setup_handled: str | None = None  # the boot whose setup was completed or reset (see `node_setup.py`)
         self._loaded = False
         self.received = False  # a `device_boot` arrived this session
 
@@ -163,15 +164,34 @@ class BootHandler:
         self._loaded = True
         stored = self.node.inventory.boot or {}
         self._boot_id = stored.get("boot_id") or None
+        self._setup_handled = stored.get("setup_handled") or None
         change = stored.get("change")
         self._change = tuple(change) if isinstance(change, (list, tuple)) and len(change) == 3 else None  # type: ignore[assignment]
 
     def _persist(self) -> None:
         node = self.node
-        stored = {"boot_id": self._boot_id, "change": list(self._change) if self._change else None}
+        stored = {
+            "boot_id": self._boot_id,
+            "change": list(self._change) if self._change else None,
+            "setup_handled": self._setup_handled,
+        }
         node.inventory.boot = stored
         if node.hub:
             node.hass.async_create_task(node.hub.async_save_node_metadata(node.clean_mac, {"boot": stored}))
+
+    # ------------------------------------------------------------------ setup bookkeeping
+
+    @property
+    def setup_handled_boot(self) -> str | None:
+        """The boot whose setup HA already completed or reset: `kind=brand_switch` stays true for the whole boot."""
+        self._load()
+        return self._setup_handled
+
+    def mark_setup_handled(self, boot_id: str | None) -> None:
+        self._load()
+        if boot_id and boot_id != self._setup_handled:
+            self._setup_handled = boot_id
+            self._persist()
 
     # ------------------------------------------------------------------ contract gate
 
@@ -226,6 +246,7 @@ class BootHandler:
             self._persist()
             if fresh_change:
                 node.firmware_events.on_boot_change(data)
+        node.setup.evaluate()
         node.publish_state()
 
     def _apply(self, state: dict[str, Any]) -> None:

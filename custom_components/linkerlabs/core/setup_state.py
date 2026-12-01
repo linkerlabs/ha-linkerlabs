@@ -64,3 +64,11 @@ def parse_setup_change(data: dict[str, Any]) -> SetupStateChange | None:
 def setup_state_of(telemetry: dict[str, Any]) -> SetupState | None:
     """The board's stated setup bit; None while it has not stated one (not booted yet)."""
     return parse_setup_state(telemetry.get("setup_state"))
+
+
+def setup_due(state: SetupState | None, last_change: Any, trial_active: bool) -> bool:
+    """The board is `virgin`, its running image came from a brand switch and that image is committed.
+
+    `last_change` is `device_boot.kind`: a rolled-back image reports `rollback`, so it never matches.
+    """
+    return state is SetupState.VIRGIN and str(last_change or "") == "brand_switch" and not trial_active

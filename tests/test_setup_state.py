@@ -16,6 +16,7 @@ from custom_components.linkerlabs.core.setup_state import (
     SetupState,
     parse_setup_change,
     parse_setup_state,
+    setup_due,
 )
 from custom_components.linkerlabs.core.telemetry_pipeline import (
     SLICE_CONDITIONAL_KEYS,
@@ -109,16 +110,40 @@ async def test_a_boot_without_the_key_replaces_the_state_it_does_not_keep_a_stal
     await node.async_teardown()
 
 
+def test_setup_is_due_only_for_a_virgin_board_on_a_committed_brand_switch() -> None:
+    assert setup_due(SetupState.VIRGIN, "brand_switch", False) is True
+    assert setup_due(SetupState.VIRGIN, "brand_switch", True) is False
+    assert setup_due(SetupState.VIRGIN, "rollback", False) is False
+    assert setup_due(SetupState.VIRGIN, "none", False) is False
+    assert setup_due(SetupState.CONFIGURED, "brand_switch", False) is False
+    assert setup_due(None, "brand_switch", False) is False
+
+
 @pytest.mark.asyncio
-async def test_the_seal_and_the_rollback_reach_the_setup_engine(mock_hass: Any, quiet: Any) -> None:  # noqa: F811
+async def test_every_device_boot_and_the_seal_evaluate_the_setup(mock_hass: Any, quiet: Any) -> None:  # noqa: F811
     node = quiet
     await node.async_setup()
-    node.setup.on_committed = MagicMock()
-    node.setup.on_rolled_back = MagicMock()
+    node.setup.evaluate = MagicMock()
+    await _event(mock_hass, "device_boot", **boot(setup_state="virgin", kind="brand_switch", trial_active=True))
+    assert node.setup.evaluate.call_count == 1
+    await _event(mock_hass, "device_boot", **boot(setup_state="virgin", kind="brand_switch", trial_active=True))
+    assert node.setup.evaluate.call_count == 2  # a reconnect of the same boot (HA restart) is evaluated too
     await _event(mock_hass, "flash_stability_sealed", slot="ota_1", reason="probation_passed")
-    node.setup.on_committed.assert_called_once()
-    await _event(mock_hass, "ota_rollback", reverted_slot="ota_0", reason="bootloop_detected", rollback_count="1")
-    node.setup.on_rolled_back.assert_called_once()
+    assert node.setup.evaluate.call_count == 3
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_the_handled_boot_survives_a_restart_through_the_persisted_boot_record(mock_hass: Any, quiet: Any) -> None:  # noqa: F811
+    node = quiet
+    await node.async_setup()
+    await _event(mock_hass, "device_boot", **boot(boot_id="one"))
+    node.boot.mark_setup_handled("one")
+    assert node.inventory.boot["setup_handled"] == "one"
+    assert node.inventory.boot["boot_id"] == "one"
+    reloaded = type(node)(node.hass, node.entry)
+    reloaded.hydrate_metadata({"boot": dict(node.inventory.boot)})
+    assert reloaded.boot.setup_handled_boot == "one"
     await node.async_teardown()
 
 

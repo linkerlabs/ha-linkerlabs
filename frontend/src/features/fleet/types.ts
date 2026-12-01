@@ -216,7 +216,7 @@ export interface NodeRecipe {
 export type SetupStateValue = "virgin" | "configured";
 
 /** Mirrors Python `SetupPhase`. */
-export type SetupPhase = "idle" | "awaiting_commit" | "completing" | "resetting" | "failed";
+export type SetupPhase = "idle" | "completing" | "resetting" | "failed";
 
 export interface NodeSetup {
   /** False while the board has not stated a setup state (it has not booted yet). */

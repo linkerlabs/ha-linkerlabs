@@ -3,9 +3,10 @@
 The board keeps one durable, advisory bit (`virgin` / `configured`). This engine is the only place that changes it:
 
 * **Onboarding** is raised whenever the board states `virgin` (never decided from brand, recipe or bus verdict).
-  The wizard either `arm`s the engine before it starts a brand switch (the board is told `complete_setup` the moment
-  the new image is sealed, never earlier: a rolled-back trial must not leave a `configured` board on the old brand),
-  or calls `start_complete` when the brand stays.
+  The setup is completed from what the board states, nothing is remembered here: `virgin`, the running image came from
+  a brand switch (`last_change`) and it is committed (no trial). `evaluate` runs on every `device_boot` and on the
+  seal, so an HA restart during the trial changes nothing. A rolled-back image reports another change kind and never
+  completes. When the brand stays, the wizard calls `start_complete` itself.
 * **Resets** (`factory_reset`): `setup` keeps Wi-Fi and the unit stays online, `full` also erases Wi-Fi and restarts.
 
 Push-first like the recipe engine: the board answers with `setup_state_changed` (an acknowledgement; a refused request
@@ -30,7 +31,7 @@ from ..const import (
 )
 from ..failures import FailureCode, ProcessKind
 from .activity import ActivitySource
-from .setup_state import SetupSource, SetupState, SetupStateChange, setup_state_of
+from .setup_state import SetupSource, SetupState, SetupStateChange, setup_due, setup_state_of
 
 if TYPE_CHECKING:
     from .node import OpenHVACNodeController
@@ -42,7 +43,6 @@ class SetupPhase(StrEnum):
     """What the setup engine is doing (1:1 with `SetupPhase` in the panel)."""
 
     IDLE = "idle"
-    AWAITING_COMMIT = "awaiting_commit"  # armed: `complete_setup` follows the seal of the new image
     COMPLETING = "completing"
     RESETTING = "resetting"
     FAILED = "failed"
@@ -124,19 +124,6 @@ class NodeSetupEngine:
         if self.busy or node.ota_in_progress or node.action_in_progress or node.recipe.in_progress:
             raise SetupError("The adapter is busy")
 
-    def arm(self) -> None:
-        """The wizard starts a brand switch: complete the setup once the new image is sealed."""
-        self._guard()
-        if not self.needs_onboarding:
-            raise SetupError("Setup is already done")
-        self.node.failures.clear(ProcessKind.SETUP)
-        self._set_phase(SetupPhase.AWAITING_COMMIT)
-
-    def disarm(self) -> None:
-        """The wizard was left, or the image did not commit."""
-        if self._phase is SetupPhase.AWAITING_COMMIT:
-            self._set_phase(SetupPhase.IDLE)
-
     def start_complete(self) -> None:
         """Tell the board setup is done (the brand stays, or the wizard already has its committed image)."""
         self._guard()
@@ -155,23 +142,25 @@ class NodeSetupEngine:
     def _begin(self, phase: SetupPhase) -> None:
         """Enter the phase synchronously so a second request is rejected at once."""
         self.node.failures.clear(ProcessKind.SETUP)
+        self.node.boot.mark_setup_handled(self.node.advanced_telemetry.get("boot_id"))
         self._answer = None
         self._answered.clear()
         self._set_phase(phase)
 
     # ------------------------------------------------------------------ board input
 
-    def on_committed(self) -> None:
-        """`flash_stability_sealed`: the new image is committed, so an armed wizard completes the setup."""
-        if self._phase is not SetupPhase.AWAITING_COMMIT:
+    def evaluate(self) -> None:
+        """The board's own state says the setup is due (see the module doc): tell it `complete_setup`, once."""
+        if self._phase in BUSY_PHASES or self._phase is SetupPhase.FAILED:
+            return  # a failed attempt is retried by the user, not on every reconnect
+        node = self.node
+        if node.boot.setup_handled_boot == node.advanced_telemetry.get("boot_id"):
+            return  # this boot's setup was done (or reset): its brand switch is history, not a reason to complete again
+        if not setup_due(self.state, node.advanced_telemetry.get("last_change"), bool(node.trial_active)):
             return
-        self.node.activity.record(ActivitySource.FIRMWARE, "setup_complete_after_seal")
+        node.activity.record(ActivitySource.FIRMWARE, "setup_complete_after_commit")
         self._begin(SetupPhase.COMPLETING)
         self.hass.async_create_task(self._async_complete())
-
-    def on_rolled_back(self) -> None:
-        """`ota_rollback`: the new image did not commit, so nothing is completed (the update's own failure is shown)."""
-        self.disarm()
 
     def on_change(self, change: SetupStateChange) -> None:
         """`setup_state_changed` (already applied to the telemetry state)."""

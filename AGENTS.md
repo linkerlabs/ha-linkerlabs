@@ -158,7 +158,7 @@ ha-linkerlabs/
 │       │   ├── node_trial.py    # Flash trial status (verifying/verified/rolled_back), merged from events and board telemetry
 │       │   ├── node_events.py   # Hardware lifecycle event router (attribution, throttling, handlers)
 │       │   ├── wire.py          # Wire values: `as_int` / `as_bool` (every event value may be a string)
-│       │   ├── node_setup.py    # Setup engine (SetupPhase FSM): onboarding (`arm` before a brand switch, `complete_setup` on seal), `factory_reset` scopes
+│       │   ├── node_setup.py    # Setup engine (SetupPhase FSM): onboarding (`complete_setup` once the board states virgin + committed brand switch), `factory_reset` scopes
 │       │   ├── setup_state.py   # Setup state vocabulary (`virgin` / `configured`) and pure parsing (contract v3)
 │       │   ├── node_boot.py     # `device_boot` (contract v2): contract gate, dedupe per boot_id / change, state REPLACE, type coercion
 │       │   ├── node_firmware_events.py # Firmware lifecycle follow-through: logbook, rollback de-duplication, AC verdict after revert/rollback
@@ -177,7 +177,7 @@ ha-linkerlabs/
 │       │   ├── ota_client.py    # Asynchronous ESPHome OTA v2 streaming client (Port 3232)
 │       │   ├── github_client.py # GitHub Releases fetcher with ETag caching
 │       │   └── terminal.py      # DiagStream TCP terminal client
-│       ├── websocket/           # Typed WebSocket RPC subsystem (30 commands)
+│       ├── websocket/           # Typed WebSocket RPC subsystem (28 commands)
 │       └── dist/                # Bundled frontend assets (openhvac-panel.js)
 ├── frontend/                    # Vite + TypeScript + React + shadcn + Zustand workspace
 │   ├── package.json

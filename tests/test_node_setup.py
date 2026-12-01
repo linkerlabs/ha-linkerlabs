@@ -1,4 +1,4 @@
-"""Setup engine (SetupPhase FSM): arm / complete / reset, confirmed by the board's `setup_state_changed`."""
+"""Setup engine (SetupPhase FSM): complete (by request or from the board's state) / reset, confirmed by the board's `setup_state_changed`."""
 
 from __future__ import annotations
 
@@ -21,11 +21,12 @@ from custom_components.linkerlabs.core.setup_state import SetupSource, SetupStat
 from custom_components.linkerlabs.failures import FailureCode, ProcessFailures, ProcessKind
 
 
-def _make(state: str | None = "virgin") -> tuple[NodeSetupEngine, Any, Any, list[Any]]:
+def _make(state: str | None = "virgin", **boot_state: Any) -> tuple[NodeSetupEngine, Any, Any, list[Any]]:
     tasks: list[Any] = []
     hass = MagicMock()
     hass.async_create_task = lambda coro, name=None: tasks.append(asyncio.ensure_future(coro)) or tasks[-1]
-    telemetry: dict[str, Any] = {"setup_state": state} if state else {}
+    telemetry: dict[str, Any] = {"setup_state": state, "boot_id": "b1", **boot_state} if state else {}
+    handled: list[str] = []
     node = SimpleNamespace(
         advanced_telemetry=telemetry,
         trial_active=False,
@@ -36,9 +37,14 @@ def _make(state: str | None = "virgin") -> tuple[NodeSetupEngine, Any, Any, list
         activity=ActivityLog("test"),
         is_online=True,
         publish_state=lambda: None,
+        boot=SimpleNamespace(
+            setup_handled_boot=None,
+            mark_setup_handled=lambda boot_id: handled.append(boot_id),
+        ),
         telemetry=SimpleNamespace(rpc=SimpleNamespace(resolve_esphome_service_name=lambda s: f"openhvac_{s}")),
     )
     node.evaluate_is_online = lambda: node.is_online
+    node.handled = handled
     return NodeSetupEngine(hass, node), hass, node, tasks
 
 
@@ -101,38 +107,69 @@ async def test_a_refused_request_sends_nothing_and_times_out() -> None:
     assert node.failures.get(ProcessKind.SETUP).code is FailureCode.TIMEOUT
 
 
+def _due(**over: Any) -> dict[str, Any]:
+    return {"last_change": "brand_switch", **over}
+
+
 @pytest.mark.asyncio
-async def test_an_armed_wizard_completes_only_when_the_new_image_is_sealed() -> None:
-    engine, hass, node, tasks = _make("virgin")
+async def test_a_virgin_board_on_a_committed_brand_switch_is_completed_from_its_own_state() -> None:
+    engine, hass, node, tasks = _make("virgin", **_due())
     hass.services.async_call = _board_answers(engine, node)
-    engine.arm()
-    assert engine.phase is SetupPhase.AWAITING_COMMIT
-    await asyncio.sleep(0)
-    hass.services.async_call.assert_not_awaited()  # not before the seal
-    engine.on_committed()
+    engine.evaluate()
+    assert engine.phase is SetupPhase.COMPLETING and node.handled == ["b1"]
     await _settle(tasks)
     hass.services.async_call.assert_awaited_once()
     assert engine.phase is SetupPhase.IDLE and engine.state is SetupState.CONFIGURED
 
 
 @pytest.mark.asyncio
-async def test_a_rollback_disarms_so_a_board_on_the_old_brand_is_never_configured() -> None:
-    engine, hass, node, tasks = _make("virgin")
+async def test_nothing_is_completed_on_probation_after_a_rollback_or_without_a_brand_switch() -> None:
+    for state, over, trial in (
+        ("virgin", _due(), True),  # the new image is still on probation
+        ("virgin", _due(last_change="rollback"), False),  # the new image did not commit
+        ("virgin", _due(last_change="none"), False),  # no brand switch: the wizard finishes it
+        ("configured", _due(), False),  # already done
+        (None, {}, False),  # the board has not stated a setup state
+    ):
+        engine, hass, node, tasks = _make(state, **over)
+        node.trial_active = trial
+        hass.services.async_call = AsyncMock()
+        engine.evaluate()
+        assert not tasks and engine.phase is SetupPhase.IDLE, (state, over, trial)
+
+
+@pytest.mark.asyncio
+async def test_a_boot_that_was_handled_is_not_completed_again_after_a_reset_or_a_restart() -> None:
+    engine, hass, node, tasks = _make("virgin", **_due())
+    node.boot.setup_handled_boot = "b1"  # persisted: a reset on this boot, or HA restarted after the completion
+    engine.evaluate()
+    assert not tasks and engine.phase is SetupPhase.IDLE
+    node.advanced_telemetry["boot_id"] = "b2"  # a later boot with its own brand switch is evaluated again
     hass.services.async_call = _board_answers(engine, node)
-    engine.arm()
-    engine.on_rolled_back()
-    assert engine.phase is SetupPhase.IDLE
-    engine.on_committed()  # a later seal of something else does nothing
-    assert not tasks and engine.needs_onboarding is True
+    engine.evaluate()
+    await _settle(tasks)
+    assert engine.phase is SetupPhase.IDLE and node.handled == ["b2"]
 
 
-def test_a_seal_without_the_wizard_does_nothing() -> None:
+@pytest.mark.asyncio
+async def test_a_failed_automatic_attempt_is_not_repeated_on_every_reconnect() -> None:
+    engine, hass, node, tasks = _make("virgin", **_due())
+    hass.services.async_call = AsyncMock()
+    with patch.object(node_setup_mod, "SETUP_CONFIRM_TIMEOUT_SEC", 0.01):
+        engine.evaluate()
+        await _settle(tasks)
+    assert engine.phase is SetupPhase.FAILED
+    engine.evaluate()
+    assert len(tasks) == 1  # the user retries, HA does not
+
+
+def test_a_seal_or_boot_without_anything_due_does_nothing() -> None:
     engine, _, _, tasks = _make("virgin")
-    engine.on_committed()
+    engine.evaluate()
     assert not tasks and engine.phase is SetupPhase.IDLE
 
 
-def test_requests_are_rejected_while_busy_offline_on_probation_or_when_already_done() -> None:
+def test_requests_are_rejected_while_busy_offline_on_probation_or_without_a_setup_state() -> None:
     engine, _, node, _ = _make("virgin")
     node.trial_active = True
     with pytest.raises(SetupError, match="confirmed"):
@@ -140,16 +177,14 @@ def test_requests_are_rejected_while_busy_offline_on_probation_or_when_already_d
     node.trial_active = False
     node.is_online = False
     with pytest.raises(SetupError, match="offline"):
-        engine.arm()
+        engine.start_reset(ResetScope.SETUP)
     node.is_online = True
     node.ota_in_progress = True
     with pytest.raises(SetupError, match="busy"):
-        engine.arm()
+        engine.start_reset(ResetScope.SETUP)
     node.ota_in_progress = False
     with pytest.raises(SetupError, match="does not report"):
-        _make(None)[0].arm()
-    with pytest.raises(SetupError, match="already done"):
-        _make("configured")[0].arm()
+        _make(None)[0].start_complete()
 
 
 @pytest.mark.asyncio

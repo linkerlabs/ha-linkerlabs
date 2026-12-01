@@ -10,7 +10,7 @@ topic docs (`docs/identity_and_events_handoff.md`, `docs/ota_trial_and_rollback_
 
 ```powershell
 # Python (Python 3.13; the default `python` is 3.11 and cannot import the code)
-py -3.13 -m pytest tests -q                    # 396 passed (2026-12-01)
+py -3.13 -m pytest tests -q                    # 400 passed (2026-12-01)
 py -3.13 -m ruff check custom_components       # All checks passed
 py -3.13 -m mypy custom_components/linkerlabs  # baseline 35 errors (HA not installed => stub noise); must only go down
 py -3.13 -m compileall -q custom_components
@@ -43,9 +43,11 @@ Wizard reuses the Change-AC dialog as a stripped setup variant; `complete_setup`
 sealed (or when the wizard finishes without a brand change). Steps, one commit each:
 1. Contract v3 plumbing: DONE (`CONTRACT_VERSION` 3, fixture synced, `setup_state` in `device_boot`, `setup_state_changed` handler,
    NVS keys, `core/setup_state.py`, `core/wire.py`).
-2. DONE: `core/node_setup.py` (SetupPhase FSM: `arm` / `start_complete` / `start_reset`, `on_committed` from the seal, `on_rolled_back` disarms),
-   websocket `node/setup_arm|disarm|complete|reset`, `setup` block in the fleet node, `ProcessKind.SETUP`, TS types. The armed flag lives
-   in memory only: after an HA restart mid-trial the wizard reopens (board still `virgin`) and finishes with `setup_complete`.
+2. DONE: `core/node_setup.py` (SetupPhase FSM: `start_complete` / `start_reset`). `evaluate` runs on every `device_boot` and on the
+   seal and completes the setup when the board states virgin + `kind=brand_switch` + no trial, so no wizard flag is remembered. The
+   boot it acted on (or reset) is recorded in the persisted boot record (`setup_handled`), because `kind` stays true for the whole boot.
+   Websocket `node/setup_complete|reset`, `setup` block in the fleet node, `ProcessKind.SETUP`, TS types. Only gap: a second board
+   reboot before HA looks reports `kind=none`; the wizard then finishes with `setup_complete`.
 3. Frontend: setup wizard from the Change-AC dialog, "Re-run setup" / "Factory reset" with confirm, trial gating.
 4. `scripts/reset_device.py`: read the `nvs` size from the board's partition table (`0x5000`, not the literal `0x4000`); fix AGENTS.md 2.4.
 5. NVS statistics in the support report.

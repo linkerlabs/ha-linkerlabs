@@ -32,7 +32,7 @@ from .handlers.fleet import (
     ws_subscribe_fleet,
 )
 from .handlers.recipes import ws_apply_recipe, ws_revert_recipe, ws_use_default_recipe
-from .handlers.setup import ws_setup_arm, ws_setup_complete, ws_setup_disarm, ws_setup_reset
+from .handlers.setup import ws_setup_complete, ws_setup_reset
 from .handlers.terminal import (
     ws_request_diagnostics,
     ws_send_terminal,
@@ -72,8 +72,6 @@ ALL_WS_COMMANDS: Sequence[Any] = (
     ws_revert_recipe,
     ws_use_default_recipe,
     # Setup state (onboarding, reset)
-    ws_setup_arm,
-    ws_setup_disarm,
     ws_setup_complete,
     ws_setup_reset,
     # Unmanaged candidates

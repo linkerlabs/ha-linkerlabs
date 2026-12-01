@@ -24,6 +24,8 @@ npm test                                       # 90 tests
 
 Gotchas:
 - The HA stubs in `tests/conftest.py` make `sensor.py` / `button.py` unimportable in tests, so those two platforms have no unit tests.
+- Rig uploads: `https://ha.homeserver.lan` goes through nginx (default 1 MiB body limit, now 4m for the HA block); `:8123` bypasses it. A manual
+  OTA upload that fails with a plain-HTML 413 is the proxy, not HA or us (details: `docs/testing_and_development.md` 3.1.1).
 - When scripting edits, files may be CRLF; read with `newline=''` and normalise, or edits silently miss.
 - README.md is UTF-16 (kept on purpose): edit it as bytes / with the right encoding.
 - `OPENHVAC_TEST_BYPASS=1 npm run build` lifts the panel guards for hardware tests (trial hold, `can_revert`) via

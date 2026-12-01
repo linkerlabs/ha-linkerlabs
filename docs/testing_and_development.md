@@ -41,6 +41,27 @@ python scripts/deploy.py
 ```
 Syncs code to `/home/homeserver/homeassistant/config/custom_components/openhvac`, restarts container `homeassistant`, and streams live logs.
 
+### 3.1.1 Reaching HA on the rig: nginx in front (upload limit)
+HA is not only on `:8123`: the host runs nginx (`/etc/nginx/sites-available/local-proxy`, shared with other services) and the panel is
+normally opened as `https://ha.homeserver.lan`. The two paths behave differently, so say which one a test used.
+
+**Finding (2026-12-01): manual OTA upload failed with "Server upload rejected with HTTP 413".** The `.ota.bin` is about 1.05 MB, just over
+nginx's default `client_max_body_size` of 1 MiB, so nginx answered `413 Request Entity Too Large` (HTML body, `server: nginx/1.24.0`) and the
+request never reached HA. How it was told apart from an HA or integration limit:
+- HA's own limit is 16 MiB (`MAX_CLIENT_SIZE`), and `http/ota_upload.py` never answers 413 (its ceiling is 1,984 KB and it replies with JSON 400).
+- The panel prints that exact text only when the response body is not JSON (`useManualOtaUpload.ts`), i.e. the reply came from below our view.
+- A probe straight to `http://192.168.3.14:8123` returned HA's `401` for the same file, which looked like "not a size limit": it bypassed nginx.
+  Always compare with the request URL in the browser's Network tab (`https://ha.homeserver.lan` = nginx, `:8123` = HA).
+
+**Fix:** `client_max_body_size 4m;` inside the `ha.homeserver.lan` server block only (the `obsidian-vault` location already sets 256M; the other
+sites keep the default). Applied with `scripts/ha_nginx_body_limit.sh`, which backs the file up, validates the whole config with `nginx -t`,
+restores on failure and uses `reload`, never `restart`:
+```bash
+scp scripts/ha_nginx_body_limit.sh homeserver@192.168.3.14:~/ && ssh -t homeserver@192.168.3.14 'sudo bash ~/ha_nginx_body_limit.sh'
+```
+Check: `curl -sk -o /dev/null -w "%{http_code}\n" -F file=@<ota.bin> https://ha.homeserver.lan/api/linkerlabs/ota_upload` must answer `401`
+(HA, no token), not `413`. Customers who run HA behind their own proxy hit the same limit with every OTA image (all are over 1 MiB).
+
 ### 3.2 Reset Remote HA for Fresh Discovery
 ```bash
 python scripts/unpair_ha_device.py --mac "a0:a3:b3:97:4b:30"

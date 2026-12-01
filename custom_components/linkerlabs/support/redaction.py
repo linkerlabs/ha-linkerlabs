@@ -66,7 +66,7 @@ class Scrubber:
     """Replaces what must not leave in free text (log lines, status messages), with stable pseudonyms.
 
     * every IPv4 address becomes `<ip-N>`;
-    * the exact values in `names` (the home Wi-Fi name, host names) become `<name-N>`;
+    * the exact values in `names` (the home Wi-Fi name, host names) become `<name-N>` (an address in `names` becomes `<ip-N>`);
     * the exact values in `secrets` (tokens, passwords) become `<secret-N>`.
 
     The same value always gets the same pseudonym within one Scrubber, so a log stays readable ("the adapter at <ip-1>
@@ -75,7 +75,7 @@ class Scrubber:
 
     def __init__(self, *, names: Iterable[str] = (), secrets: Iterable[str] = ()) -> None:
         self._known: list[tuple[str, str]] = sorted(
-            [(v, "name") for v in names if _usable(v)] + [(v, "secret") for v in secrets if _usable(v)],
+            [(v, _name_kind(v)) for v in names if _usable(v)] + [(v, "secret") for v in secrets if _usable(v)],
             key=lambda item: len(item[0]),
             reverse=True,  # the longest first, so "Home-5G" is replaced before "Home"
         )
@@ -107,6 +107,11 @@ class Scrubber:
 
     def summary(self) -> dict[str, int]:
         return dict(self._counts)
+
+
+def _name_kind(value: str) -> str:
+    """A known address is an `ip` (so it shares its pseudonym with the same address found by pattern), anything else a name."""
+    return "ip" if _IPV4.fullmatch(value) and _is_ipv4(value) else "name"
 
 
 def _usable(value: object) -> bool:

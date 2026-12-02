@@ -369,7 +369,6 @@ class OpenHVACNodeController:
         reverted_slot: str,
         attempted_version: str,
         reason: str = "ota_rollback_triggered",
-        rollback_count: int | None = None,
     ) -> None:
         """Record an active hardware rollback alert and persist to store."""
         alert_data = {
@@ -379,9 +378,9 @@ class OpenHVACNodeController:
             "reason": reason,
             "timestamp": dt_util.utcnow().isoformat(),
         }
-        if rollback_count is not None:
-            # The firmware re-sends an undelivered rollback; this count is how a repeat is recognised.
-            alert_data["rollback_count"] = rollback_count
+        if boot_id := self._boot.boot_id:
+            # The boot that reported it: once dismissed, its own telemetry must not bring the alert back.
+            alert_data["boot_id"] = boot_id
         self._inventory.rollback_alert = alert_data
         if self.hub:
             await self.hub.async_save_node_metadata(self.clean_mac, {"rollback_alert": alert_data})
@@ -401,12 +400,6 @@ class OpenHVACNodeController:
             },
         )
 
-    def forget_rollback_count(self) -> None:
-        """The board's rollback counter restarted at 0 (power-on): a stored count no longer identifies a rollback."""
-        alert = self._inventory.rollback_alert
-        if alert and alert.pop("rollback_count", None) is not None and self.hub:
-            self.hass.async_create_task(self.hub.async_save_node_metadata(self.clean_mac, {"rollback_alert": alert}))
-
     async def async_clear_rollback_alert(self) -> None:
         """Dismiss/clear active rollback alert."""
         if self._inventory.rollback_alert and self._inventory.rollback_alert.get("active"):
@@ -414,8 +407,8 @@ class OpenHVACNodeController:
                 "active": False,
                 "dismissed_at": dt_util.utcnow().isoformat(),
             }
-            if (count := self._inventory.rollback_alert.get("rollback_count")) is not None:
-                alert_data["rollback_count"] = count  # a re-sent rollback must not bring the alert back
+            if boot_id := self._inventory.rollback_alert.get("boot_id"):
+                alert_data["boot_id"] = boot_id
             self._inventory.rollback_alert = alert_data
             if self.hub:
                 await self.hub.async_save_node_metadata(self.clean_mac, {"rollback_alert": alert_data})

@@ -40,8 +40,21 @@ def test_no_reading_means_no_decision(node: Any) -> None:  # noqa: F811
         _reconcile(node, payload, open_issue=True).assert_not_called()
 
 
-def test_nothing_is_cleared_when_there_is_no_issue(node: Any) -> None:  # noqa: F811
+def test_nothing_is_cleared_when_there_is_no_issue_and_no_stale_state(node: Any) -> None:  # noqa: F811
     _reconcile(node, {"unstable_boots": 0}, open_issue=False).assert_not_called()
+
+
+def test_a_stale_flag_is_cleared_even_when_the_issue_is_already_gone(node: Any) -> None:  # noqa: F811
+    node.telemetry.set_live(safe_recovery=True, bus_status="safe_recovery")
+    _reconcile(node, {"unstable_boots": 0}, open_issue=False).assert_called_once()
+    assert node.effective_telemetry["safe_recovery"] is False
+    assert node.effective_telemetry.get("bus_status") != "safe_recovery"
+
+
+def test_a_stale_flag_stays_while_the_board_still_counts_unstable_boots(node: Any) -> None:  # noqa: F811
+    node.telemetry.set_live(safe_recovery=True)
+    _reconcile(node, {"unstable_boots": 3}, open_issue=False).assert_not_called()
+    assert node.effective_telemetry["safe_recovery"] is True
 
 
 def test_a_fresh_board_payload_reaches_the_reconcile(node: Any) -> None:  # noqa: F811

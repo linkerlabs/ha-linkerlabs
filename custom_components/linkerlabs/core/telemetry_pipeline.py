@@ -119,6 +119,10 @@ BOOT_STATE_KEYS: Final[tuple[str, ...]] = (
     "uptime_s",
 )
 
+# What `safe_recovery_entered` announced about one boot. `device_boot` never carries it, so only a NEW boot drops
+# it (a reconnect of the same boot must not); a new boot still in safe recovery sends the event again, after `device_boot`.
+SAFE_RECOVERY_KEYS: Final[tuple[str, ...]] = ("safe_recovery", "unstable_boots")
+
 # Identity keys WP-ID-1c adds to `device_boot`. Accepted when present, never required, never wiped when absent.
 BOOT_IDENTITY_KEYS: Final[tuple[str, ...]] = (
     "board_name",

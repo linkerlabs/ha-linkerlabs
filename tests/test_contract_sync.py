@@ -42,7 +42,6 @@ UNUSED_SLICES = {
 # Typed keys of events other than `device_boot` (whose tables are compared exactly below):
 # PARSED = the integration turns the wire text into a number or a boolean; TEXT = it only shows or stores the text.
 PARSED = {
-    "ota_rollback": {"rollback_count"},
     "ota_trial_started": {"probation_s"},
     "ota_rejected": {"after_reboot"},
     "ota_failed": {"progress_pct"},
@@ -53,6 +52,7 @@ PARSED = {
     "trial_extended": {"ceiling_s"},
 }
 TEXT = {
+    "ota_rollback": {"rollback_count"},
     "flash_stability_sealed": {"uptime_s"},
     "ota_trial_started": {"boot_count"},
     "safe_recovery_entered": {"unstable_boots", "bus_suppressed"},

@@ -99,8 +99,10 @@ credentials and the hotspot is down); a reset during that wait rolls the image b
 ## 6. `ota_rollback` delivery change
 Before, the firmware cleared its persistent rollback alert as soon as it detected the rollback, so a reboot before HA
 connected lost the event. Now the alert is cleared only after the event was delivered to the API client.
-- The event can be re-sent on each connection until delivered, never again after a successful delivery. Dedupe on
-  `(mac, rollback_count)` as usual.
+- The event can be re-sent on each connection until delivered, never again after a successful delivery. HA therefore
+  does not dedupe it: every `ota_rollback` raises the alert and writes a logbook entry. (A dedupe on `rollback_count` hid
+  genuine rollbacks: the count restarts after a power cut and the other four keys can repeat exactly. A reset in the
+  instant between delivery and the firmware's acknowledgement shows one rollback twice, which is accepted.)
 - After a power loss (RTC RAM lost) an undelivered event is still dropped. Use `rollback_pending` / `rollback_cnt` in `ota`
   and `firmware_changed kind=rollback` (`history`) as the durable record.
 
@@ -114,7 +116,7 @@ connected lost the event. Now the alert is cleared only after the event was deli
 | 5 | `flash_stability_sealed reason=ota_started` | no duplicate "new firmware verified" message |
 | 6 | `reason=router_absent` / `credentials_changed` | advisory text from 3.1 |
 | 7 | Update via setup hotspot, no credentials | `flash_stability_sealed reason=setup_ap_ok wifi_gate=setup_ap_ok`, rendered like `probation_passed` |
-| 8 | Same `ota_rollback` received twice (same `rollback_count`) | one logbook entry |
+| 8 | A dismissed alert, then a new boot's `ota_rollback` with an identical payload (same `rollback_count`) | the alert is raised again, with a second logbook entry |
 | 9 | Older firmware without `trial_active` / `wifi_gate` | no errors, fallback to `flash_status`, new UI hidden |
 | 10 | OTA reboot without presence drop | partition label and `trial_active` update within 5 s |
 

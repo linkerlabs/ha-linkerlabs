@@ -127,19 +127,22 @@ class NodeIdentitySync:
             _LOGGER.debug("Could not update device registry for %s: %s", node.mac, err)
 
     def _raise_rollback_alert_if_reported(self, data: dict[str, Any]) -> None:
-        """Track a rollback the board reports, unless one is already tracked.
+        """Track a rollback the board's telemetry reports, unless it is tracked already.
 
-        A tracked alert may have been dismissed by the user; a telemetry refresh must not resurrect it.
+        `flash_status` stays `rolled_back` for the rest of that boot, so a refresh must not resurrect an alert
+        dismissed during it. An alert dismissed in an earlier boot says nothing about this rollback.
         """
         node = self.node
-        if data.get("flash_status") != "rolled_back" or node.rollback_alert:
+        if data.get("flash_status") != "rolled_back" or node.has_rollback_alert:
+            return
+        # A slice carries no `boot_id`; the stored snapshot of an HA restart does.
+        if node.rollback_alert and node.rollback_alert.get("boot_id") == (data.get("boot_id") or node.boot.boot_id):
             return
         node.hass.async_create_task(
             node.async_set_rollback_alert(
                 reverted_slot=data.get("running_slot", "ota_0"),
                 attempted_version=data.get("failed_ver", "unknown"),
                 reason=data.get("fail_reason", "ota_rollback_triggered"),
-                rollback_count=data.get("rollback_cnt") if isinstance(data.get("rollback_cnt"), int) else None,
             )
         )
 

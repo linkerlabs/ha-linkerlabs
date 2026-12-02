@@ -251,22 +251,22 @@ async def test_sealed_logs_once_per_image_without_reading_the_ota_slice(mock_has
 
 
 @pytest.mark.asyncio
-async def test_a_resent_rollback_is_one_alert_and_one_log_even_after_dismissal(mock_hass: Any, node: Any) -> None:  # noqa: F811
+async def test_a_rollback_after_a_dismissed_one_raises_again_even_with_an_identical_payload(mock_hass: Any, node: Any) -> None:  # noqa: F811
     await node.async_setup()
     spy = _fire_spy(mock_hass)
     node.telemetry.async_fetch_ota = AsyncMock(return_value={})
     rollback = {
         "failed_slot": "ota_1", "failed_ver": "v2.0.0", "reverted_slot": "ota_0",
-        "reason": "reset_during_trial", "rollback_count": 4,
+        "reason": "reset_during_trial", "rollback_count": "1",
     }
+    await _event(mock_hass, "device_boot", **boot(boot_id="R1"))
     await _event(mock_hass, "ota_rollback", **rollback)
-    assert node.rollback_alert["rollback_count"] == 4
-    await node.async_clear_rollback_alert()  # the user dismissed it
-    await _event(mock_hass, "ota_rollback", **rollback)  # the firmware sends it again
-    assert node.has_rollback_alert is False
-    assert len(_fired(spy, EVENT_FIRMWARE_ROLLED_BACK)) == 1
-    await _event(mock_hass, "ota_rollback", **{**rollback, "rollback_count": 5})  # a genuinely new one
-    assert node.has_rollback_alert is True
+    assert node.has_rollback_alert is True and node.rollback_alert["boot_id"] == "R1"
+    await node.async_clear_rollback_alert()  # a later seal, or the user
+    assert node.has_rollback_alert is False and node.rollback_alert["boot_id"] == "R1"
+    await _event(mock_hass, "device_boot", **boot(boot_id="R2"))
+    await _event(mock_hass, "ota_rollback", **rollback)  # a power cut in between restarted the board's count at 0
+    assert node.has_rollback_alert is True and node.rollback_alert["boot_id"] == "R2"
     assert len(_fired(spy, EVENT_FIRMWARE_ROLLED_BACK)) == 2
     await node.async_teardown()
 

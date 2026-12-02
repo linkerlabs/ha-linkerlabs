@@ -269,8 +269,11 @@ class NodeEventRouter:
                 node.hub.async_dispatch("node_updated", {"node": node.to_dict()})
 
     def _on_rollback(self, data: dict[str, Any]) -> None:
-        if self.firmware.is_duplicate_rollback(data):
-            return  # the firmware re-sent a rollback that was already handled
+        """Every `ota_rollback` raises the alert: the firmware sends it again only while it was never delivered.
+
+        Nothing in the payload tells two rollbacks apart (`rollback_count` restarts at 0 after a power cut, which HA
+        need not hear of), so there is no dedupe: a rare repeat is shown twice rather than a real one lost.
+        """
         node = self.node
         node.trial_poller.stop()
         reverted_slot = data.get("reverted_slot") or data.get("running_slot") or "ota_0"
@@ -283,7 +286,6 @@ class NodeEventRouter:
                 reverted_slot=reverted_slot,
                 attempted_version=attempted_version,
                 reason=reason,
-                rollback_count=as_int(data.get("rollback_count")),
             )
         )
         self.firmware.on_rollback(data)
@@ -312,18 +314,23 @@ class NodeEventRouter:
         self._notify_and_broadcast()
 
     def reconcile_safe_recovery(self, payload: dict[str, Any]) -> None:
-        """The board's own state ends a Repairs issue that no event ended (the `safe_recovery_cleared` was missed).
+        """The board's own state ends a safe recovery that no event ended (the `safe_recovery_cleared` was missed).
 
         `unstable_boots` is the board's count of boots in a row that did not become stable: safe recovery starts at three
         and the count is back at zero once it has ended. A fresh reading of zero therefore means the board is not in safe
-        recovery, whatever the issue says.
+        recovery, whatever the Repairs issue or the event-derived state still say.
         """
-        if as_int(payload.get("unstable_boots")) != 0 or not async_node_issue_open(
-            self.node.hass, self.node, OpenHVACIssue.SAFE_RECOVERY
-        ):
+        if as_int(payload.get("unstable_boots")) != 0:
+            return
+        telemetry = self.node.telemetry
+        flagged = telemetry.effective.get("safe_recovery") is True
+        bus_flagged = telemetry.live.get("bus_status") == "safe_recovery"
+        if not (flagged or bus_flagged or async_node_issue_open(self.node.hass, self.node, OpenHVACIssue.SAFE_RECOVERY)):
             return
         async_clear_node_issue(self.node.hass, self.node, OpenHVACIssue.SAFE_RECOVERY)
-        self.node.telemetry.set_live(safe_recovery=False)
+        telemetry.set_live(safe_recovery=False)
+        if bus_flagged:
+            del telemetry.live["bus_status"]  # back to what the board itself reported
         self.node.activity.record(ActivitySource.FIRMWARE, "safe_recovery_reconciled")
         self._notify_and_broadcast()
 

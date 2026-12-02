@@ -23,7 +23,7 @@ from .activity import ActivitySource
 from .node_history import FirmwareChangeKind
 from .repairs import OpenHVACIssue, async_clear_node_issue, async_raise_node_issue
 from .setup_state import parse_setup_state
-from .telemetry_pipeline import BOOT_IDENTITY_KEYS, BOOT_STATE_KEYS
+from .telemetry_pipeline import BOOT_IDENTITY_KEYS, BOOT_STATE_KEYS, SAFE_RECOVERY_KEYS
 from .wire import as_bool, as_int
 
 if TYPE_CHECKING:
@@ -93,10 +93,6 @@ _INTS = frozenset(
         "key_id",
     }
 )
-
-# `ota_rollback.rollback_count` lives in RTC RAM: it counts every rollback since power-on and restarts at 0 after
-# one. After such a boot a stored count must not make a genuinely new rollback look like a repeat.
-COUNTER_RESET_REASONS = frozenset({"Power On", "Supply Brownout"})
 
 # Kinds of firmware change worth a logbook entry (`none` is "nothing changed").
 _LOGGED_KINDS = frozenset(k.value for k in FirmwareChangeKind if k is not FirmwareChangeKind.NONE)
@@ -182,6 +178,12 @@ class BootHandler:
         if node.hub:
             node.hass.async_create_task(node.hub.async_save_node_metadata(node.clean_mac, {"boot": stored}))
 
+    @property
+    def boot_id(self) -> str | None:
+        """The last boot the board announced (persisted, so it is known right after an HA restart)."""
+        self._load()
+        return self._boot_id
+
     # ------------------------------------------------------------------ setup bookkeeping
 
     @property
@@ -232,15 +234,15 @@ class BootHandler:
         new_boot = bool(boot_id) and boot_id != self._boot_id
         self.received = True
 
-        self._apply(state)
+        self._apply(state, new_boot=new_boot)
         node.telemetry.baseline_read = True
 
         if new_boot:
             # A new boot has not committed yet: `recipe_changed brand_switch` (delivered after this event) flips it at the commit.
             node.telemetry.apply_pushed({"recipe_cleared": False})
             node.actions.reset_if_orphaned()  # the board came back: a `rebooting` state nobody is waiting for is over
-            if str(data.get("reset_reason") or "") in COUNTER_RESET_REASONS:
-                node.forget_rollback_count()
+            # Whatever the previous boot announced is over: a rescue by OTA reboots before `safe_recovery_cleared`.
+            async_clear_node_issue(node.hass, node, OpenHVACIssue.SAFE_RECOVERY)
             self._boot_id = boot_id
             key = change_key(data)
             fresh_change = key is not None and key != self._change
@@ -252,11 +254,11 @@ class BootHandler:
         node.setup.evaluate()
         node.publish_state()
 
-    def _apply(self, state: dict[str, Any]) -> None:
+    def _apply(self, state: dict[str, Any], *, new_boot: bool) -> None:
         """REPLACE what the event covers. Identity keys (WP-ID-1c) overwrite when present, never wipe."""
         node = self.node
         telemetry = node.telemetry
-        telemetry.apply_pushed(state, replace=BOOT_STATE_KEYS)
+        telemetry.apply_pushed(state, replace=BOOT_STATE_KEYS + (SAFE_RECOVERY_KEYS if new_boot else ()))
 
         node.ota.trial.replace_from_boot(state)
         slot = state.get("running_slot")

@@ -5,7 +5,6 @@
 grows with every event the firmware adds:
 
 * the logbook entry per event (a firmware change is logged once, see `BootHandler` for the dedupe),
-* de-duplicating a rollback the firmware sends again until it is delivered,
 * the AC handshake after a firmware start HA did not drive itself (revert, rollback, brand switch).
 
 Push-first: nothing here reads a telemetry slice. The board states its new state in `device_boot` and the events.
@@ -25,7 +24,6 @@ from ..const import (
 )
 from .helpers import async_get_parent_device, mac_suffix
 from .node_history import FirmwareChangeKind, PrevSlotStatus
-from .wire import as_int
 
 if TYPE_CHECKING:
     from .node import OpenHVACNodeController
@@ -103,14 +101,6 @@ class FirmwareLifecycle:
                     "wifi_gate": data.get("wifi_gate"),
                 },
             )
-
-    def is_duplicate_rollback(self, data: dict[str, Any]) -> bool:
-        """The firmware re-sends an undelivered `ota_rollback`; one already handled (same count) is ignored.
-
-        `rollback_count` counts EVERY rollback since power-on, each exactly once, so the count identifies it.
-        """
-        count = as_int(data.get("rollback_count"))
-        return count is not None and as_int(self.node.rollback_alert.get("rollback_count")) == count
 
     def on_rollback(self, data: dict[str, Any]) -> None:
         """The new image failed its trial and the board went back: log it."""

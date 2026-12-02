@@ -358,9 +358,9 @@ Status: implemented and unit-tested on HA branch `contract-v2` (uncommitted); NO
      integration can connect (and fire the event on the HA bus) BEFORE LinkerLabs' listener exists; the event is then lost for us and
      the board will not repeat it for the same connection. HA therefore keeps a single 20 s fallback read of the boot slices. If the
      firmware can resend `device_boot` on request (a service) or on the next `request_telemetry`, HA could drop the fallback.
-  2. *`rollback_count` and power cuts.* The count restarts at 0 after a power cut, so "same count = repeat" (HA's dedupe) can hide a
-     genuinely new rollback #1. HA clears its stored count when a new boot reports `reset_reason` `Power On` / `Supply Brownout`.
-     A `boot_id` (or the power-on epoch) inside `ota_rollback` would make this exact.
+  2. *`rollback_count` and power cuts.* RESOLVED 2026-12-02 (HA): "same count = repeat" hid genuine rollbacks (OTA bench
+     finding F2), and clearing the stored count on a `Power On` boot did not help when that boot never reached HA. HA no
+     longer dedupes `ota_rollback` at all; the firmware sends it again only while undelivered. No contract change needed.
   3. *Value types.* The contract does not say whether event values reach HA as strings (ESPHome `fire_homeassistant_event` maps are
      string maps). HA coerces booleans and integers defensively; please state the wire types in `ha_contract.json`.
   4. *`trial_remaining_s` absent.* "Absent at 0 and during the extended probation" is ambiguous for the last second of a normal trial;

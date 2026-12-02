@@ -10,7 +10,7 @@ topic docs (`docs/identity_and_events_handoff.md`, `docs/ota_trial_and_rollback_
 
 ```powershell
 # Python (Python 3.13; the default `python` is 3.11 and cannot import the code)
-py -3.13 -m pytest tests -q                    # 488 passed (2026-12-01)
+py -3.13 -m pytest tests -q                    # 495 passed (2026-12-02)
 py -3.13 -m ruff check custom_components       # All checks passed
 py -3.13 -m mypy custom_components/linkerlabs  # baseline 35 errors (HA not installed => stub noise); must only go down
 py -3.13 -m compileall -q custom_components
@@ -121,6 +121,17 @@ All five steps are in. Next: board acceptance of the setup state (handoff sectio
 **Found by the first real support bundles (2026-12-01)**
 - A Repairs issue `safe_recovery_<mac>` stayed open on a healthy adapter (only `safe_recovery_cleared` ended it). FIXED: a fresh board
   payload with `unstable_boots == 0` clears it (`NodeEventRouter.reconcile_safe_recovery`). Check on the rig that the issue is gone from Repairs.
+
+**Found by the OTA bench (2026-12-02), fixed in HA, unit-tested only (not deployed, not seen on a board)**
+- F2: a genuine rollback raised no alert (dedupe on `rollback_count`). The dedupe is gone; the alert stores the `boot_id`
+  so the telemetry fallback cannot revive an alert dismissed during the same boot. Check: rogue cases R1 to R5 each alert.
+- F3: `safe_recovery` stayed on a recovered node. A new `boot_id` now ends it, and `unstable_boots == 0` clears a stale
+  flag without an open issue. Check: after R6 health is `ok`.
+- Firmware (handled in the firmware session): a pending `safe_recovery_entered` can be delivered after the recovery ended,
+  and `safe_recovery_cleared` is not retried.
+- Left alone on purpose: an HA restart during safe recovery loses the flag (`device_boot` does not state it; the state
+  lasts about 30 s).
+- Open: F4 (`advanced_telemetry` keeps the boot's `trial_active` / `flash_status` after the commit).
 
 **Phase A leftover**
 - Frontend identity labels: remove `genuine_calibrated` / `genuine_signed` / `bench_prototype` handling (`diagnosticsModel.ts`,

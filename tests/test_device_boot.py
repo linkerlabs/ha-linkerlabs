@@ -198,12 +198,11 @@ async def test_row5_an_undelivered_rollback_is_one_notification_across_boot_ids(
     rollback = {"failed_slot": "ota_1", "failed_ver": "v2.0.0", "reverted_slot": "ota_0",
                 "reason": "reset_during_trial", "rollback_count": 1}
     await _event(mock_hass, "device_boot", **boot(**rb, boot_id="A"))
-    await _event(mock_hass, "ota_rollback", **rollback)
-    await _event(mock_hass, "device_boot", **boot(**rb, boot_id="B"))
-    await _event(mock_hass, "ota_rollback", **rollback)  # re-sent with the same count
+    await _event(mock_hass, "device_boot", **boot(**rb, boot_id="B"))  # reset before delivery: same change
+    await _event(mock_hass, "ota_rollback", **rollback)  # delivered once, now
     assert len(_fired(spy, EVENT_FIRMWARE_CHANGED)) == 1
     assert len(_fired(spy, EVENT_FIRMWARE_ROLLED_BACK)) == 1
-    assert node.rollback_alert["rollback_count"] == 1
+    assert node.has_rollback_alert is True and node.rollback_alert["boot_id"] == "B"
     assert node.ac_verdict.async_confirm.await_count == 1  # one AC handshake for one rollback
     await node.async_teardown()
 
@@ -359,7 +358,7 @@ async def test_a_board_with_another_contract_version_gets_a_repair_issue_and_is_
 
     with patch(f"{NODE_BOOT}.async_clear_node_issue") as cleared:
         await _event(mock_hass, "device_boot", **boot(boot_id="new"))
-    cleared.assert_called_once_with(node.hass, node, OpenHVACIssue.CONTRACT_VERSION)
+    cleared.assert_any_call(node.hass, node, OpenHVACIssue.CONTRACT_VERSION)
     assert node.installed_version == "v1.1.0"
     await node.async_teardown()
 
@@ -533,24 +532,124 @@ async def test_row15_power_fault_raises_one_issue_and_a_lone_cleared_is_harmless
 
 
 @pytest.mark.asyncio
-async def test_row16_rollback_count_counts_every_rollback_and_a_power_cut_restarts_it(mock_hass: Any, quiet: Any) -> None:  # noqa: F811
+async def test_row16_every_rollback_raises_the_alert_whatever_its_count(mock_hass: Any, quiet: Any) -> None:  # noqa: F811
     node = quiet
     await node.async_setup()
     spy = _fire_spy(mock_hass)
     base = {"failed_slot": "ota_1", "failed_ver": "v2.0.0", "reverted_slot": "ota_0", "reason": "reset_during_trial"}
-    await _event(mock_hass, "ota_rollback", **base, rollback_count="1")  # strings are what ESPHome delivers
-    await _event(mock_hass, "ota_rollback", **base, rollback_count=1)  # a re-send: the same rollback
-    assert len(_fired(spy, EVENT_FIRMWARE_ROLLED_BACK)) == 1
-    await _event(mock_hass, "ota_rollback", **base, rollback_count=2)  # bootloader rollbacks count too
-    assert len(_fired(spy, EVENT_FIRMWARE_ROLLED_BACK)) == 2 and node.rollback_alert["rollback_count"] == 2
+    # 1, 2, then 1 again: the count restarts after a power cut, whether or not HA heard of that boot.
+    for index, count in enumerate(("1", 2, "1"), start=1):
+        await _event(mock_hass, "device_boot", **boot(boot_id=f"B{index}", reset_reason="Software Reboot"))
+        await _event(mock_hass, "ota_rollback", **base, rollback_count=count)
+        assert node.has_rollback_alert is True and node.rollback_alert["boot_id"] == f"B{index}"
+        assert len(_fired(spy, EVENT_FIRMWARE_ROLLED_BACK)) == index
+        await node.async_clear_rollback_alert()
+    await node.async_teardown()
 
-    # The counter lives in RTC RAM: after a power cut it restarts at 0, so a new "2" must not look like the old "2".
-    await _event(mock_hass, "device_boot", **boot(boot_id="P0", reset_reason="Software Reboot"))
-    assert node.rollback_alert["rollback_count"] == 2  # a plain reboot keeps the counter, so keeps the memory of it
-    await _event(mock_hass, "device_boot", **boot(boot_id="P", reset_reason="Power On"))
-    assert "rollback_count" not in node.rollback_alert
-    await _event(mock_hass, "ota_rollback", **base, rollback_count=2)  # the first two rollbacks after the power cut
-    assert len(_fired(spy, EVENT_FIRMWARE_ROLLED_BACK)) == 3
+
+# --------------------------------------------------------------------------- the rollback the telemetry reports
+
+
+ROLLED_BACK_SLICE = {"flash_status": "rolled_back", "running_slot": "ota_0", "failed_ver": "v2.0.0",
+                     "fail_reason": "reset_during_trial"}
+
+
+@pytest.mark.asyncio
+async def test_a_dismissed_rollback_stays_dismissed_for_the_rest_of_its_boot(mock_hass: Any, quiet: Any) -> None:  # noqa: F811
+    node = quiet
+    await node.async_setup()
+    await _event(mock_hass, "device_boot", **boot(boot_id="R", flash_status="rolled_back"))
+    await _event(mock_hass, "ota_rollback", failed_ver="v2.0.0", reverted_slot="ota_0", reason="reset_during_trial")
+    await node.async_clear_rollback_alert()
+    await _event(mock_hass, "device_boot", **boot(boot_id="R", flash_status="rolled_back"))  # reconnect
+    node.handle_telemetry_event(dict(ROLLED_BACK_SLICE))
+    await asyncio.sleep(0.01)
+    assert node.has_rollback_alert is False
+
+    # After an HA restart the stored snapshot reports the same boot: still dismissed.
+    second = type(node)(node.hass, node.entry)
+    second.hydrate_metadata({
+        "boot": dict(node.inventory.boot),
+        "rollback_alert": dict(node.rollback_alert),
+        "last_telemetry": {**ROLLED_BACK_SLICE, "boot_id": "R"},
+    })
+    await asyncio.sleep(0.01)
+    assert second.has_rollback_alert is False
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_an_alert_dismissed_in_an_earlier_boot_does_not_hide_a_reported_rollback(mock_hass: Any, quiet: Any) -> None:  # noqa: F811
+    node = quiet
+    await node.async_setup()
+    node.inventory.rollback_alert = {"active": False, "boot_id": "OLD"}
+    await _event(mock_hass, "device_boot", **boot(boot_id="NEW", flash_status="rolled_back"))
+    node.handle_telemetry_event(dict(ROLLED_BACK_SLICE))
+    await asyncio.sleep(0.01)
+    assert node.has_rollback_alert is True and node.rollback_alert["boot_id"] == "NEW"
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_a_stored_active_alert_without_a_boot_id_survives_an_ha_restart(mock_hass: Any, quiet: Any) -> None:  # noqa: F811
+    stored = {"active": True, "reverted_slot": "ota_0", "attempted_version": "v2.0.0",
+              "reason": "reset_during_trial", "rollback_count": 1}
+    with patch("custom_components.linkerlabs.core.node.async_raise_node_issue") as raised:
+        quiet.hydrate_metadata({"rollback_alert": dict(stored)})
+    assert quiet.has_rollback_alert is True
+    assert raised.call_args.args[2] == OpenHVACIssue.OTA_ROLLBACK
+    await quiet.async_setup()
+    await quiet.async_clear_rollback_alert()
+    await _event(mock_hass, "ota_rollback", failed_ver="v2.0.0", reverted_slot="ota_0",
+                 reason="reset_during_trial", rollback_count=1)  # the identical payload of a new rollback
+    assert quiet.has_rollback_alert is True
+    await quiet.async_teardown()
+
+
+# --------------------------------------------------------------------------- safe recovery across boots
+
+
+ENTERED = {"slot": "ota_0", "unstable_boots": "3", "reset_reason": "Software Crash (Panic)", "bus_suppressed": "true"}
+
+
+def _health_codes(node: Any) -> set[str]:
+    return {str(r["code"]) for r in node.to_dict()["health_reasons"]}
+
+
+@pytest.mark.asyncio
+async def test_a_new_boot_ends_the_safe_recovery_of_the_previous_one(mock_hass: Any, quiet: Any) -> None:  # noqa: F811
+    node = quiet
+    await node.async_setup()
+    await _event(mock_hass, "device_boot", **boot(boot_id="CRASHED"))
+    await _event(mock_hass, "safe_recovery_entered", **ENTERED)
+    assert "safe_recovery" in _health_codes(node)
+
+    with patch(f"{NODE_BOOT}.async_clear_node_issue") as cleared:
+        await _event(mock_hass, "device_boot", **boot(boot_id="CRASHED"))  # reconnect of the same boot
+        assert OpenHVACIssue.SAFE_RECOVERY not in {c.args[2] for c in cleared.call_args_list}
+        assert node.effective_telemetry["safe_recovery"] is True
+        assert node.effective_telemetry["unstable_boots"] == "3"
+        assert "safe_recovery" in _health_codes(node)
+
+        await _event(mock_hass, "device_boot", **boot(boot_id="RESCUED"))  # OTA rescue: no `safe_recovery_cleared`
+        assert OpenHVACIssue.SAFE_RECOVERY in {c.args[2] for c in cleared.call_args_list}
+    assert "safe_recovery" not in node.effective_telemetry and "unstable_boots" not in node.effective_telemetry
+    assert "safe_recovery" not in _health_codes(node)
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_a_new_boot_still_in_safe_recovery_is_flagged_again(mock_hass: Any, quiet: Any) -> None:  # noqa: F811
+    node = quiet
+    await node.async_setup()
+    await _event(mock_hass, "device_boot", **boot(boot_id="ONE"))
+    await _event(mock_hass, "safe_recovery_entered", **ENTERED)
+    with patch(f"{NODE_EVENTS}.async_raise_node_issue") as raised:
+        await _event(mock_hass, "device_boot", **boot(boot_id="TWO"))
+        await _event(mock_hass, "safe_recovery_entered", **{**ENTERED, "unstable_boots": "4"})  # after `device_boot`
+    assert raised.call_args.args[2] == OpenHVACIssue.SAFE_RECOVERY
+    assert node.effective_telemetry["unstable_boots"] == "4"
+    assert "safe_recovery" in _health_codes(node)
     await node.async_teardown()
 
 

@@ -49,7 +49,6 @@ CONF_HOST: Final = "host"
 CONF_OTA_PORT: Final = "ota_port"
 CONF_DIAG_PORT: Final = "diag_port"
 CONF_API_PORT: Final = "api_port"
-CONF_PASSWORD: Final = "password"
 CONF_MAC: Final = "mac"
 CONF_MODEL: Final = "model"
 CONF_BOARD_REV: Final = "board_rev"
@@ -120,6 +119,8 @@ DEFAULT_MAC_SUFFIX_LEN: Final = 5
 
 # Home Assistant Bus Events & Service Suffixes
 ESPHOME_DOMAIN: Final = "esphome"
+# The API encryption key in the data of an ESPHome config entry (`core/esphome_key.py`).
+ESPHOME_CONF_NOISE_PSK: Final = "noise_psk"
 SERVICE_SUFFIX_REQUEST_TELEMETRY: Final = "request_telemetry"
 SERVICE_SUFFIX_ROLLBACK_BOOT_SLOT: Final = "rollback_boot_slot"
 SERVICE_SUFFIX_SET_VERBOSE_DEBUG: Final = "set_verbose_debug"

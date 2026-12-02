@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from ..const import DEFAULT_DIAG_PORT, ISSUE_TRACKER_URL
+from ..core.esphome_key import esphome_noise_psk
 from .bundle import Gathered
 from .capture import Listener, Subscribe
 from .collector import SLICE_TIMEOUT_S, SupportSources
@@ -66,7 +67,7 @@ def build_sources(hass: HomeAssistant, hub: OpenHVACFleetHub) -> SupportSources:
         )
         versions = await hass.async_add_executor_job(read_versions, hass)
         # Not a `safe_part`: if what must be hidden cannot be determined, the bundle fails instead of leaking.
-        names, secrets = sensitive_values(node, entry)
+        names, secrets = sensitive_values(node, entry, noise_psk=esphome_noise_psk(hass, node.mac))
         return Gathered(
             data=data,
             texts={"ha_log.txt": log if log is not None else NO_LOG_NOTE},

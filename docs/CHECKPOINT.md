@@ -10,7 +10,7 @@ topic docs (`docs/identity_and_events_handoff.md`, `docs/ota_trial_and_rollback_
 
 ```powershell
 # Python (Python 3.13; the default `python` is 3.11 and cannot import the code)
-py -3.13 -m pytest tests -q                    # 495 passed (2026-12-02)
+py -3.13 -m pytest tests -q                    # 530 passed (2026-12-02)
 py -3.13 -m ruff check custom_components       # All checks passed
 py -3.13 -m mypy custom_components/linkerlabs  # baseline 35 errors (HA not installed => stub noise); must only go down
 py -3.13 -m compileall -q custom_components
@@ -132,6 +132,22 @@ All five steps are in. Next: board acceptance of the setup state (handoff sectio
 - Left alone on purpose: an HA restart during safe recovery loses the flag (`device_boot` does not state it; the state
   lasts about 30 s).
 - Open: F4 (`advanced_telemetry` keeps the boot's `trial_active` / `flash_status` after the commit).
+
+**Encryption (`docs/encryption_handoff.md`, owner's decisions at its top)**
+- Done, not deployed, not seen on a board: sections 1 to 5 (OTA password deleted, key read from the ESPHome entry,
+  redaction, encrypted upload in HA and `push_ota.py`, `hacs.json` minimum 2026.10.0). Unit tests plus one interoperability
+  run against ESPHome 2026.10.2 built for the host (handoff section 5).
+- Check on the rig with the firmware spike: keyed install from the panel (target and manual file), wrong and missing key,
+  and a support bundle read with the checklist above.
+- Other repos: the jig installs `aioesphomeapi` and passes the key; the workspace `AGENTS.md` names that library exception.
+- Later: 8888 over Noise (stays plain for now). Open for discussion: show a pending ESPHome reauth prompt on the adapter.
+
+**Logging (2026-12-02)**
+- The rig's `configuration.yaml` logs at `default: warning` (the debug block is gone; the old file is beside the config folder
+  as `configuration.yaml.before-debug-removal-2026-12-02`). For the install lines, add `custom_components.linkerlabs: info`.
+- Message cleanup done, not deployed: plain wording for an install (adapter, brand, version, encrypted or not, kept slot);
+  discovery, device naming and the update's own restart moved to debug. Each adapter also logs whether ESPHome holds a key
+  for it, and when that key appears, changes or goes away (never the key).
 
 **Phase A leftover**
 - Frontend identity labels: remove `genuine_calibrated` / `genuine_signed` / `bench_prototype` handling (`diagnosticsModel.ts`,

@@ -25,7 +25,6 @@ from .const import (
     CONF_MAC,
     CONF_MODEL,
     CONF_OTA_PORT,
-    CONF_PASSWORD,
     DEFAULT_API_PORT,
     DEFAULT_DIAG_PORT,
     DEFAULT_MAC_SUFFIX_LEN,
@@ -76,7 +75,7 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             mac_raw = discovery_info.hostname or ""
         formatted_mac = format_mac_address(mac_raw) if clean_mac(mac_raw) else discovery_info.host
 
-        _LOGGER.info(
+        _LOGGER.debug(
             "mDNS Zeroconf discovery received for %s (%s) via %s",
             discovery_info.host,
             formatted_mac,
@@ -379,7 +378,6 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             ota_port = user_input.get(CONF_OTA_PORT, DEFAULT_OTA_PORT)
             diag_port = user_input.get(CONF_DIAG_PORT, DEFAULT_DIAG_PORT)
             api_port = user_input.get(CONF_API_PORT, DEFAULT_API_PORT)
-            password = user_input.get(CONF_PASSWORD) or None
 
             # Look up physical MAC from existing ESPHome entry or fallback to host
             mac = host
@@ -427,7 +425,6 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     ota_port=ota_port,
                     diag_port=diag_port,
                     api_port=api_port,
-                    password=password,
                 )
                 suffix = mac_suffix(formatted_mac, DEFAULT_MAC_SUFFIX_LEN)
                 return self.async_create_entry(
@@ -441,7 +438,6 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 vol.Optional(CONF_OTA_PORT, default=DEFAULT_OTA_PORT): int,
                 vol.Optional(CONF_DIAG_PORT, default=DEFAULT_DIAG_PORT): int,
                 vol.Optional(CONF_API_PORT, default=DEFAULT_API_PORT): int,
-                vol.Optional(CONF_PASSWORD): str,
                 vol.Optional(CONF_GITHUB_TOKEN): str,
             }
         )

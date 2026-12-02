@@ -8,8 +8,13 @@ sees the board's events afterwards (seal, trial, firmware_changed).
 
 Uses the integration's own OpenHVACOTAClient, loaded without importing Home Assistant.
 
+A keyed board only takes an encrypted upload. The key (the ESPHome API key) comes from an environment variable, never
+from the command line: OPENHVAC_OTA_NOISE_PSK, or the one named with --key-env. With a key the upload is encrypted or
+fails; it never falls back to plain. `--plain` ignores the key on purpose (to check that a keyed board refuses it).
+An encrypted push needs `aioesphomeapi` (46.0.0 or newer) in the Python that runs this script.
+
 Usage:
-    python scripts/push_ota.py <host> <file.ota.bin> [--port 3232] [--password PW]
+    python scripts/push_ota.py <host> <file.ota.bin> [--port 3232] [--key-env NAME | --plain]
     python scripts/push_ota.py 192.168.3.150 C:/builds/openhvac-hisense-rev1_0-0.1.0.ota.bin
 """
 
@@ -18,12 +23,14 @@ from __future__ import annotations
 import argparse
 import asyncio
 import importlib.util
+import os
 import sys
 import time
 import types
 from pathlib import Path
 
 PKG_DIR = Path(__file__).resolve().parent.parent / "custom_components" / "linkerlabs"
+DEFAULT_KEY_ENV = "OPENHVAC_OTA_NOISE_PSK"
 
 
 def _load_ota_client():
@@ -39,6 +46,7 @@ def _load_ota_client():
         sys.modules[name] = pkg
     for name, file in (
         ("linkerlabs.failures", PKG_DIR / "failures.py"),
+        ("linkerlabs.net.ota_noise", PKG_DIR / "net" / "ota_noise.py"),
         ("linkerlabs.net.ota_client", PKG_DIR / "net" / "ota_client.py"),
     ):
         spec = importlib.util.spec_from_file_location(name, file)
@@ -48,9 +56,9 @@ def _load_ota_client():
     return sys.modules["linkerlabs.net.ota_client"]
 
 
-async def _push(host: str, path: Path, port: int, password: str | None) -> int:
+async def _push(host: str, path: Path, port: int, noise_psk: str | None) -> int:
     ota = _load_ota_client()
-    client = ota.OpenHVACOTAClient(host, port=port, password=password)
+    client = ota.OpenHVACOTAClient(host, port=port)
     last = {"pct": -10.0}
     started = time.monotonic()
 
@@ -61,7 +69,7 @@ async def _push(host: str, path: Path, port: int, password: str | None) -> int:
 
     print(f"Pushing {path.name} ({path.stat().st_size} bytes) to {host}:{port} ...", flush=True)
     try:
-        await client.async_flash_binary(path, progress_callback=progress)
+        await client.async_flash_binary(path, progress_callback=progress, noise_psk=noise_psk)
     except Exception as err:  # noqa: BLE001 - a bench tool: print the typed reason, exit non-zero
         code = getattr(err, "code", None)
         stage = getattr(err, "stage", None)
@@ -71,17 +79,36 @@ async def _push(host: str, path: Path, port: int, password: str | None) -> int:
     return 0
 
 
+def _key_from_environment(key_env: str | None, plain: bool) -> tuple[str | None, str | None]:
+    """`(key, problem)`. No key and no problem means a plain push; a variable that was asked for must hold a key."""
+    if plain:
+        return None, None
+    name = key_env or DEFAULT_KEY_ENV
+    value = os.environ.get(name)
+    if value is None and key_env is None:
+        return None, None
+    if not value:
+        return None, f"environment variable {name} is missing or empty"
+    return value, None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Push an .ota.bin to an OpenHVAC board (port 3232)")
     parser.add_argument("host", help="Board IP or hostname")
     parser.add_argument("file", type=Path, help="Path to the .ota.bin")
     parser.add_argument("--port", type=int, default=3232)
-    parser.add_argument("--password", default=None)
+    how = parser.add_mutually_exclusive_group()
+    how.add_argument("--key-env", metavar="NAME", help=f"environment variable holding the key (default {DEFAULT_KEY_ENV})")
+    how.add_argument("--plain", action="store_true", help="push unencrypted even if a key is set")
     args = parser.parse_args()
     if not args.file.is_file():
         print(f"File not found: {args.file}", file=sys.stderr)
         return 2
-    return asyncio.run(_push(args.host, args.file, args.port, args.password))
+    noise_psk, problem = _key_from_environment(args.key_env, args.plain)
+    if problem:
+        print(f"FAILED: ValueError: {problem} (code=None, stage=None)", file=sys.stderr)
+        return 1  # not 2: that exit code means "file not found"
+    return asyncio.run(_push(args.host, args.file, args.port, noise_psk))
 
 
 if __name__ == "__main__":

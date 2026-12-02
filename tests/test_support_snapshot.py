@@ -78,14 +78,14 @@ def test_the_scrubber_inputs_are_the_address_the_wifi_names_and_the_tokens() -> 
     entry = SimpleNamespace(
         data={"password": "ota-pass", "host": "192.168.3.150"}, options={"github_token": "ghp_x", "release_channel": "stable"}
     )
-    names, secrets = sensitive_values(_node(), entry)
+    names, secrets = sensitive_values(_node(), entry, noise_psk=None)
     assert set(names) == {"192.168.3.150", "HomeNet", "Neighbour"}
     assert set(secrets) == {"ota-pass", "ghp_x"}
 
 
 def test_the_identity_signature_is_hidden_wherever_it_is_printed() -> None:
     node = _node(effective_telemetry={"auth_sig": "d081a665d4ca968f", "id_block": "4856" * 8})
-    _, secrets = sensitive_values(node, SimpleNamespace(data={}, options={}))
+    _, secrets = sensitive_values(node, SimpleNamespace(data={}, options={}), noise_psk=None)
     assert "d081a665d4ca968f" in secrets and "4856" * 8 in secrets
 
 
@@ -120,5 +120,10 @@ def test_the_entity_ids_of_the_device_are_scrubbed_names_because_they_carry_room
             "diagnostics": {"a": {"entity_id": "button.kitchen_openhvac_9363a8_restart_controller"}, "b": {"name": "x"}}
         }
     )
-    names, _ = sensitive_values(node, SimpleNamespace(data={}, options={}))
+    names, _ = sensitive_values(node, SimpleNamespace(data={}, options={}), noise_psk=None)
     assert "button.kitchen_openhvac_9363a8_restart_controller" in names
+
+
+def test_the_esphome_key_is_a_secret_although_our_entry_does_not_hold_it() -> None:
+    _, secrets = sensitive_values(_node(), SimpleNamespace(data={}, options={}), noise_psk="a-made-up-key=")
+    assert "a-made-up-key=" in secrets

@@ -32,6 +32,7 @@ from .const import (
     URL_BASE,
 )
 from .coordinator import OpenHVACCoordinator
+from .core.esphome_key import async_watch_esphome_key
 from .core.helpers import (
     async_get_parent_device,
     async_reconcile_device_attachment,
@@ -287,6 +288,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenHVACConfigEntry) -> 
     from .core.discovery_fsm import get_discovery_fsm
 
     get_discovery_fsm(hass).mark_configured(node.mac)
+
+    entry.async_on_unload(async_watch_esphome_key(hass, node.mac))
 
     # Single Device UX: Reconcile now and subscribe for late ESPHome adoption
     async_reconcile_device_attachment(hass, entry.entry_id, node.mac)

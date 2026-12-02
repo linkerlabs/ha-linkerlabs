@@ -8,8 +8,10 @@ import logging
 import socket
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from ..failures import FailureCode, ProcessFailureError
+from . import ota_noise
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -33,6 +35,12 @@ OTA_RESPONSE_UPDATE_END_OK = 0x45
 OTA_RESPONSE_SUPPORTS_COMPRESSION = 0x46
 OTA_RESPONSE_CHUNK_OK = 0x47
 OTA_RESPONSE_FEATURE_FLAGS = 0x48
+
+# Feature bits for an encrypted upload (no compression: the plain upload offers nothing at all)
+CLIENT_FEATURE_EXTENDED_PROTOCOL = 0x04
+CLIENT_FEATURE_NOISE = 0x08
+SERVER_FEATURE_NOISE = 0x04
+OTA_TYPE_APP = 0x00  # sent after the authentication OK when the extended protocol is on
 
 # ESPHome Error Codes
 ERROR_DESCRIPTIONS: dict[int, str] = {
@@ -84,6 +92,7 @@ STAGE_COMMIT = "commit"
 # Board error codes that have a more specific meaning than "the board refused".
 _ERROR_CODE_FAILURES: dict[int, FailureCode] = {
     0x82: FailureCode.AUTH_FAILED,
+    0x94: FailureCode.AUTH_FAILED,
     0x8B: FailureCode.CHECKSUM_MISMATCH,
 }
 
@@ -99,22 +108,29 @@ class OpenHVACOTAClient:
         self,
         host: str,
         port: int = 3232,
-        password: str | None = None,
     ) -> None:
         """Initialize the hardened OTA client."""
         self.host = host
         self.port = port
-        self.password = password
         self._reader: asyncio.StreamReader | None = None
         self._writer: asyncio.StreamWriter | None = None
         self._stage: str = STAGE_CONNECT
+        # The encrypted session of the running upload, once its handshake is done
+        self._channel: ota_noise.NoiseChannel | None = None
+        self._plaintext = bytearray()
 
     async def async_flash_binary(
         self,
         binary_path: Path | str,
         progress_callback: Callable[[float], None] | None = None,
+        *,
+        noise_psk: str | None = None,
     ) -> bool:
-        """Stream a differential .ota.bin image to the OpenHVAC controller over port 3232."""
+        """Stream a differential .ota.bin image to the OpenHVAC controller over port 3232.
+
+        With `noise_psk` (the adapter's ESPHome API key, passed per upload and not kept) the whole upload is encrypted,
+        and there is no way back to plain: a board that does not offer encryption gets nothing.
+        """
         path_obj = Path(binary_path)
         loop = asyncio.get_running_loop()
         if not await loop.run_in_executor(None, path_obj.exists):
@@ -126,8 +142,8 @@ class OpenHVACOTAClient:
         file_size = len(file_contents)
         file_md5 = hashlib.md5(file_contents).hexdigest()
 
-        _LOGGER.info(
-            "Initiating hardened OTA push of %s (%d bytes, MD5: %s) to %s:%d",
+        _LOGGER.debug(
+            "Pushing %s (%d bytes, MD5: %s) to %s:%d",
             path_obj.name,
             file_size,
             file_md5,
@@ -135,8 +151,21 @@ class OpenHVACOTAClient:
             self.port,
         )
 
+        handshake_class = None
+        if noise_psk is not None:
+            try:
+                handshake_class = await ota_noise.async_load_handshake()
+            except (ImportError, AttributeError) as err:
+                raise OpenHVACOTAError(
+                    f"This Home Assistant cannot send an encrypted upload: {err}",
+                    FailureCode.ENCRYPTION_UNSUPPORTED,
+                    STAGE_CONNECT,
+                ) from err
+
         # 1. Connect with multi-attempt retry and socket hardening
         self._stage = STAGE_CONNECT
+        self._channel = None
+        self._plaintext.clear()
         self._reader, self._writer = await self._async_connect_with_retry()
 
         try:
@@ -154,31 +183,48 @@ class OpenHVACOTAClient:
             version = resp[1]
             _LOGGER.debug("OTA session established; device supports protocol v%d", version)
 
-            # 4. Send Feature Flags (0x00 for standard uncompressed stream)
-            await self._send(bytes([0x00]))
+            # 4. Send Feature Flags (uncompressed; with a key: ask for encryption)
+            features = 0x00 if noise_psk is None else CLIENT_FEATURE_NOISE | CLIENT_FEATURE_EXTENDED_PROTOCOL
+            await self._send(bytes([features]))
 
             # 5. Read Feature Acknowledgment
+            server_features = 0
             feat_ack = await self._read_exactly(1, "feature acknowledgment", timeout=HANDSHAKE_TIMEOUT)
             if feat_ack[0] == OTA_RESPONSE_FEATURE_FLAGS:
-                await self._read_exactly(1, "server feature flags", timeout=HANDSHAKE_TIMEOUT)
+                server_features = (await self._read_exactly(1, "server feature flags", timeout=HANDSHAKE_TIMEOUT))[0]
             elif feat_ack[0] not in (OTA_RESPONSE_HEADER_OK, OTA_RESPONSE_SUPPORTS_COMPRESSION):
                 self._check_error_code(feat_ack[0], "feature negotiation")
                 raise self._err(
                     f"Controller rejected features: 0x{feat_ack[0]:02X} (expected 0x40 or 0x48)"
                 )
 
+            if noise_psk is not None:
+                if not server_features & SERVER_FEATURE_NOISE:
+                    raise self._err(
+                        "A key is stored for this controller but it did not offer encryption; nothing was sent",
+                        FailureCode.ENCRYPTION_NOT_OFFERED,
+                    )
+                session = ota_noise.prologue(MAGIC_BYTES, version, features, feat_ack[0], server_features)
+                await self._async_start_encryption(handshake_class, noise_psk, session)
+
             # 6. Read Authentication Acknowledgment
             auth_ack = await self._read_exactly(1, "authentication acknowledgment", timeout=HANDSHAKE_TIMEOUT)
             if auth_ack[0] in (OTA_RESPONSE_REQUEST_AUTH, OTA_RESPONSE_REQUEST_SHA256_AUTH):
-                await self._handle_auth_challenge(auth_ack[0])
+                # Official firmware has no OTA password a person knows: a board that asks for one only takes encrypted uploads.
+                raise self._err(
+                    f"Controller refused an unencrypted upload: it asked for a password (0x{auth_ack[0]:02X})",
+                    FailureCode.AUTH_FAILED,
+                )
             elif auth_ack[0] != OTA_RESPONSE_AUTH_OK:
                 self._check_error_code(auth_ack[0], "authentication")
                 raise self._err(
                     f"Controller authentication failed: 0x{auth_ack[0]:02X} (expected 0x41)"
                 )
 
-            # 7. Send Firmware Image Size (4 bytes MSB first / big-endian)
+            # 7. Send Firmware Image Size (4 bytes MSB first / big-endian), after the OTA type on the extended protocol
             self._stage = STAGE_PREPARE
+            if noise_psk is not None:
+                await self._send(bytes([OTA_TYPE_APP]))
             await self._send(file_size.to_bytes(4, byteorder="big"))
 
             # 8. Await Flash Erase / Update Prepare Response (Expects OTA_RESPONSE_UPDATE_PREPARE_OK = 0x42)
@@ -246,7 +292,7 @@ class OpenHVACOTAClient:
 
             self._report_progress(progress_callback, 100.0)
 
-            _LOGGER.info(
+            _LOGGER.debug(
                 "OTA transfer of %s complete on %s:%d. Controller rebooting.",
                 path_obj.name,
                 self.host,
@@ -298,29 +344,23 @@ class OpenHVACOTAClient:
             STAGE_CONNECT,
         ) from last_error
 
-    async def _handle_auth_challenge(self, challenge_type: int) -> None:
-        """Handle device authentication challenge."""
-        if not self.password:
-            raise OpenHVACOTAError(
-                f"Controller requested authentication (0x{challenge_type:02X}) but no OTA password was configured",
-                FailureCode.AUTH_FAILED,
-                self._stage,
+    async def _async_start_encryption(self, handshake_class: Any, noise_psk: str, session_prologue: bytes) -> None:
+        """Run the two-message handshake; from here on `_send` and `_read_exactly` go through the encrypted session."""
+        try:
+            channel = ota_noise.NoiseChannel(handshake_class, noise_psk, session_prologue)
+            await self._send(channel.hello())
+            header = await self._read_exactly(
+                ota_noise.FRAME_HEADER_SIZE, "encryption handshake", timeout=HANDSHAKE_TIMEOUT
             )
-
-        if challenge_type == OTA_RESPONSE_REQUEST_AUTH:
-            pass_md5 = hashlib.md5(self.password.encode("utf-8")).hexdigest()
-            await self._send(pass_md5.encode("ascii"))
-        elif challenge_type == OTA_RESPONSE_REQUEST_SHA256_AUTH:
-            pass_sha = hashlib.sha256(self.password.encode("utf-8")).hexdigest()
-            await self._send(pass_sha.encode("ascii"))
-
-        auth_ack = await self._read_exactly(1, "post-auth acknowledgment", timeout=HANDSHAKE_TIMEOUT)
-        if auth_ack[0] != OTA_RESPONSE_AUTH_OK:
-            self._check_error_code(auth_ack[0], "password verification")
-            raise self._err(
-                f"Password authentication failed: 0x{auth_ack[0]:02X} (expected 0x41)",
-                FailureCode.AUTH_FAILED,
+            payload = await self._read_exactly(
+                ota_noise.payload_length(header), "encryption handshake", timeout=HANDSHAKE_TIMEOUT
             )
+            channel.finish(payload)
+        except ota_noise.NoiseError as err:
+            code = FailureCode.WRONG_KEY if err.wrong_key else FailureCode.BOARD_REJECTED
+            raise self._err(str(err), code) from err
+        self._channel = channel
+        _LOGGER.debug("Encrypted OTA session established with %s:%d", self.host, self.port)
 
     def _err(self, message: str, code: FailureCode = FailureCode.BOARD_REJECTED) -> OpenHVACOTAError:
         """Build a typed error for the stage the transfer is in."""
@@ -340,6 +380,8 @@ class OpenHVACOTAClient:
         """Write and drain with a bound: a stalled or dead socket must fail, never hang."""
         if not self._writer:
             raise self._err("Writer not initialized", FailureCode.CONNECTION_LOST)
+        if self._channel is not None:
+            data = self._channel.seal(data)
         try:
             self._writer.write(data)
             await asyncio.wait_for(self._writer.drain(), timeout=WRITE_TIMEOUT)
@@ -365,6 +407,22 @@ class OpenHVACOTAClient:
     async def _read_exactly(
         self, n: int, step_desc: str, timeout: float = CHUNK_TIMEOUT
     ) -> bytes:
+        """The next `n` bytes of the session: from the socket, or from its decrypted frames once encryption is on."""
+        channel = self._channel
+        if channel is None:
+            return await self._read_socket(n, step_desc, timeout)
+        try:
+            while len(self._plaintext) < n:
+                header = await self._read_socket(ota_noise.FRAME_HEADER_SIZE, step_desc, timeout)
+                ciphertext = await self._read_socket(ota_noise.payload_length(header), step_desc, timeout)
+                self._plaintext += channel.open(ciphertext)
+        except ota_noise.NoiseError as err:
+            raise self._err(f"{err} while waiting for {step_desc}", FailureCode.CONNECTION_LOST) from err
+        data = bytes(self._plaintext[:n])
+        del self._plaintext[:n]
+        return data
+
+    async def _read_socket(self, n: int, step_desc: str, timeout: float) -> bytes:
         """Read exact byte count with per-step safety timeout."""
         if not self._reader:
             raise self._err("Reader not initialized", FailureCode.CONNECTION_LOST)
@@ -386,6 +444,8 @@ class OpenHVACOTAClient:
 
     async def _async_close_socket(self) -> None:
         """Safely close and wait for socket termination."""
+        self._channel = None  # the session and its ciphers end with the connection
+        self._plaintext.clear()
         if self._writer:
             try:
                 self._writer.close()

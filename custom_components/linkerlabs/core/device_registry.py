@@ -230,7 +230,7 @@ def async_canonicalize_openhvac_device_name(
                 update_kwargs.pop("serial_number", None)
                 dev_reg.async_update_device(parent.id, **update_kwargs)
 
-            _LOGGER.info(
+            _LOGGER.debug(
                 "Canonicalized OpenHVAC device name to '%s' for device %s",
                 clean_name,
                 parent.id,

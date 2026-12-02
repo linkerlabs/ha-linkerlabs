@@ -27,14 +27,12 @@
           "host": "IP Address or Hostname",
           "ota_port": "ESPHome OTA Port (TCP, Default: 3232)",
           "diag_port": "DiagStream Terminal Port (TCP, Default: 8888)",
-          "password": "OTA Password (Optional)",
           "github_token": "GitHub Token (for private firmware releases)"
         }
       }
     },
     "error": {
       "cannot_connect": "Failed to connect to the LinkerLabs device over LAN port 3232.",
-      "invalid_auth": "Invalid OTA password.",
       "unknown": "An unexpected error occurred."
     },
     "abort": {

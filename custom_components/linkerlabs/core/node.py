@@ -89,7 +89,6 @@ class OpenHVACNodeController:
         self.ota_port: int = int(entry.options.get(CONF_OTA_PORT, self.config_data.ota_port))
         self.diag_port: int = int(entry.options.get(CONF_DIAG_PORT, self.config_data.diag_port))
         self.api_port: int = int(entry.options.get(CONF_API_PORT, self.config_data.api_port))
-        self.password: str | None = self.config_data.password
         self.mac: str = self.config_data.mac
         self.model: str | None = self.config_data.model
         self.board_rev: str | None = self.config_data.board_rev
@@ -103,7 +102,7 @@ class OpenHVACNodeController:
             hub.github_manager if hub else GitHubReleaseManager(hass)
         )
         self.ota_client: OpenHVACOTAClient = OpenHVACOTAClient(
-            host=self.config_data.host, port=self.ota_port, password=self.password
+            host=self.config_data.host, port=self.ota_port
         )
 
         self._inventory: NodeInventoryData = NodeInventoryData()
@@ -125,6 +124,7 @@ class OpenHVACNodeController:
             ota_port=self.ota_port,
             on_presence_change=self._on_presence_transition,
             probe_fn=self._probe_active_telemetry,
+            restart_expected=lambda: self._ota.restart_expected,
         )
         self._telemetry = NodeTelemetryManager(
             hass=hass,

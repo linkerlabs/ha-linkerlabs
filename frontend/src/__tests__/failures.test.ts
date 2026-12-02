@@ -19,7 +19,7 @@ describe("failureView", () => {
   it("has wording for every backend failure code", () => {
     const codes: FailureCode[] = [
       "offline", "connect_failed", "connection_lost", "timeout", "board_rejected", "checksum_mismatch",
-      "auth_failed", "file_not_found", "download_failed", "no_release", "not_available",
+      "auth_failed", "wrong_key", "encryption_not_offered", "encryption_unsupported", "file_not_found", "download_failed", "no_release", "not_available",
       "board_unreachable", "verification_failed", "trial_active", "slot_not_bootable", "image_verify_failed",
       "image_rejected", "board_ota_error", "unknown",
     ];

@@ -181,3 +181,19 @@ async def test_ota_progress_callback_errors_never_abort_the_flash(
 
     client = OpenHVACOTAClient(host="127.0.0.1", port=mock_ota_server.port)
     assert await client.async_flash_binary(_bin(tmp_path, 2), progress_callback=broken) is True
+
+
+@pytest.mark.parametrize("answer", [0x82, 0x01, 0x02])
+async def test_ota_a_board_with_a_password_refuses_the_unencrypted_upload(
+    tmp_path: Path, mock_ota_server: MockESPHomeOTAServer, answer: int
+) -> None:
+    """A locked board answers 0x82; one that asks for a password gets none. Nothing is sent after the refusal."""
+    mock_ota_server.auth_response = answer
+    client = OpenHVACOTAClient(host="127.0.0.1", port=mock_ota_server.port)
+
+    with pytest.raises(OpenHVACOTAError) as exc:
+        await client.async_flash_binary(_bin(tmp_path, 1))
+
+    assert exc.value.code == FailureCode.AUTH_FAILED
+    assert exc.value.stage == "handshake"
+    assert mock_ota_server.received_size == 0

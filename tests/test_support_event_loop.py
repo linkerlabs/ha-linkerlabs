@@ -53,6 +53,7 @@ async def test_the_blocking_parts_of_the_bundle_run_in_the_executor(tmp_path: Pa
         entry=SimpleNamespace(entry_id="e1", version=1, domain="linkerlabs", data={}, options={}),
         entry_id="e1",
         clean_mac="a0a3b3974b30",
+        mac="a0:a3:b3:97:4b:30",
         host="192.168.3.150",
         effective_telemetry={},
         last_telemetry_snapshot={},
@@ -72,3 +73,23 @@ async def test_the_blocking_parts_of_the_bundle_run_in_the_executor(tmp_path: Pa
     assert loop.blocking_calls_outside == []
     assert "read_versions" in loop.ran_in_executor and len(loop.ran_in_executor) == 2  # the versions and the log file
     assert gathered.versions == {"integration": "1.0.0"} and gathered.texts["ha_log.txt"] == "log"
+
+
+@pytest.mark.asyncio
+async def test_the_bundle_sources_hide_the_key_of_the_adapters_esphome_entry(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    loop = _Loop()
+    hass = MagicMock()
+    hass.async_add_executor_job = loop.run
+    hass.config.path = lambda name: str(tmp_path / name)
+    esphome = SimpleNamespace(unique_id="A0:A3:B3:97:4B:30", data={"noise_psk": "a-made-up-key="})
+    hass.config_entries.async_entries = lambda domain: [esphome]
+    node = SimpleNamespace(
+        entry=SimpleNamespace(data={}, options={}), clean_mac="a0a3b3974b30", mac="a0:a3:b3:97:4b:30", host="192.168.3.150",
+        effective_telemetry={}, last_telemetry_snapshot={}, to_dict=lambda: {}
+    )
+    monkeypatch.setattr(sources_mod, "versions_part", lambda *_: {})
+    monkeypatch.setattr(sources_mod, "read_log_excerpt", lambda *_: "log")
+
+    gathered = await sources_mod.build_sources(hass, SimpleNamespace(nodes={})).gather(node)
+
+    assert "a-made-up-key=" in gathered.secrets

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import pytest
+
 from custom_components.linkerlabs import const
+from custom_components.linkerlabs.const import ESPHOME_CONF_NOISE_PSK
 from custom_components.linkerlabs.support.redaction import (
     BUNDLE_REDACT_KEYS,
     HA_DIAGNOSTICS_REDACT_KEYS,
@@ -94,3 +97,9 @@ def test_a_browser_version_is_not_an_address_but_a_url_host_is() -> None:
 def test_the_signed_identity_block_is_removed_from_structured_data() -> None:
     out = redact_data({"id_block": "48564143", "auth_sig": "d081", "mac": "A0"}, BUNDLE_REDACT_KEYS)
     assert out == {"id_block": REDACTED, "auth_sig": REDACTED, "mac": "A0"}
+
+
+@pytest.mark.parametrize("keys", [BUNDLE_REDACT_KEYS, HA_DIAGNOSTICS_REDACT_KEYS])
+def test_the_esphome_api_key_never_leaves_under_either_policy(keys: frozenset[str]) -> None:
+    assert ESPHOME_CONF_NOISE_PSK in SECRET_KEYS
+    assert redact_data({"data": {"noise_psk": "a-made-up-key="}}, keys) == {"data": {"noise_psk": REDACTED}}

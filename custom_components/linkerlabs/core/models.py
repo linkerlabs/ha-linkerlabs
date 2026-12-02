@@ -7,7 +7,7 @@ from enum import StrEnum
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, CONF_PASSWORD
+from homeassistant.const import CONF_HOST
 
 from ..const import (
     CONF_ACTIVE_SLOT,
@@ -43,7 +43,6 @@ class LinkerLabsConfigData:
     ota_port: int = DEFAULT_OTA_PORT
     diag_port: int = DEFAULT_DIAG_PORT
     api_port: int = DEFAULT_API_PORT
-    password: str | None = None
 
     @classmethod
     def from_entry(cls, entry: ConfigEntry) -> LinkerLabsConfigData:
@@ -70,7 +69,6 @@ class LinkerLabsConfigData:
             ota_port=int(data.get(CONF_OTA_PORT, DEFAULT_OTA_PORT)),
             diag_port=int(data.get(CONF_DIAG_PORT, DEFAULT_DIAG_PORT)),
             api_port=int(data.get(CONF_API_PORT, DEFAULT_API_PORT)),
-            password=data.get(CONF_PASSWORD),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -92,8 +90,6 @@ class LinkerLabsConfigData:
             result[CONF_FIRMWARE_VERSION] = self.firmware_version
         if self.active_slot:
             result[CONF_ACTIVE_SLOT] = self.active_slot
-        if self.password:
-            result[CONF_PASSWORD] = self.password
         return result
 
 

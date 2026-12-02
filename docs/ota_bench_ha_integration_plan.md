@@ -36,7 +36,9 @@ accepts the first containing the full clean MAC or the 6-hex MAC suffix (`mac_su
 `9363a8`), then the parent device slug, then the sole candidate. So HA finds it by MAC suffix. The bench should compute the name
 by the rule above; `ha.esphome_node` is only an override.
 
-`scripts/push_ota.py <ip> <file> [--port 3232] [--password PW]` (output the bench parses; exit 0 ok, 1 transfer failed, 2 file not found):
+`scripts/push_ota.py <ip> <file> [--port 3232] [--key-env NAME | --plain]` (output the bench parses; exit 0 ok, 1 transfer failed,
+or the named key variable is missing, 2 file not found). The key of a keyed board comes from `OPENHVAC_OTA_NOISE_PSK`
+(`docs/encryption_handoff.md` section 3):
 - progress, stdout, every 10 %: `  50.0 %  ( 3.9 s)`
 - failure, stderr: `FAILED: <ExceptionType>: <message> (code=<code>, stage=<stage>)`
 - success, stdout: `Transfer accepted in <s> s. The board reboots by itself.`

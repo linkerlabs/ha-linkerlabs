@@ -47,7 +47,10 @@ class FailureCode(StrEnum):
     TIMEOUT = "timeout"  # the adapter stopped answering
     BOARD_REJECTED = "board_rejected"  # the adapter refused the request or reported an error
     CHECKSUM_MISMATCH = "checksum_mismatch"  # file integrity check failed
-    AUTH_FAILED = "auth_failed"  # the adapter's OTA password was refused or is missing
+    AUTH_FAILED = "auth_failed"  # the adapter refused an unencrypted upload
+    WRONG_KEY = "wrong_key"  # the adapter did not accept the stored encryption key
+    ENCRYPTION_NOT_OFFERED = "encryption_not_offered"  # a key is stored but the adapter offers no encryption
+    ENCRYPTION_UNSUPPORTED = "encryption_unsupported"  # this Home Assistant cannot send an encrypted upload
     FILE_NOT_FOUND = "file_not_found"  # the firmware file is missing or expired
     DOWNLOAD_FAILED = "download_failed"  # the release could not be fetched
     NO_RELEASE = "no_release"  # nothing is published to install

@@ -14,7 +14,7 @@ from .core.adoption import async_list_candidates
 from .core.helpers import async_get_entry_node
 from .core.models import is_hub_entry
 from .core.node import OpenHVACNodeController
-from .support.redaction import HA_DIAGNOSTICS_REDACT_KEYS
+from .support.redaction import HA_DIAGNOSTICS_REDACT_KEYS, REDACTED
 
 # One policy for everything that leaves the machine: `support/redaction.py`.
 TO_REDACT = HA_DIAGNOSTICS_REDACT_KEYS
@@ -102,7 +102,8 @@ async def async_get_device_diagnostics(
         "sw_version": device.sw_version,
         "hw_version": device.hw_version,
         "via_device_id": device.via_device_id,
-        "identifiers": [list(ident) for ident in device.identifiers],
+        # The domain only: our identifier values are the MAC.
+        "identifiers": [[ident[0], REDACTED] for ident in device.identifiers],
     }
 
     return entry_diagnostics

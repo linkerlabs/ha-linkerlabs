@@ -29,6 +29,7 @@ from ..failures import FailureCode, ProcessFailureError, ProcessKind
 from ..net.github_client import GitHubReleaseManager, normalize_brand, normalize_version
 from ..net.ota_client import OpenHVACOTAClient
 from .activity import ActivitySource
+from .esphome_key import esphome_noise_psk
 from .firmware_reasons import rollback_reason_text
 from .node_trial import FlashStatus, TrialObservation, TrialStatus
 from .wire import as_int
@@ -107,6 +108,11 @@ class NodeOtaManager:
             OtaState.FLASHING,
             OtaState.REBOOTING,
         )
+
+    @property
+    def restart_expected(self) -> bool:
+        """The image is written and the board is restarting into it: losing it now is part of the update."""
+        return self._state == OtaState.REBOOTING
 
     @property
     def ota_in_progress(self) -> bool:
@@ -299,7 +305,7 @@ class NodeOtaManager:
                     f"Staged firmware binary '{staging_id}' has expired or was not found on disk",
                     FailureCode.FILE_NOT_FOUND,
                 )
-            _LOGGER.info(
+            _LOGGER.debug(
                 "Initiating manual OTA flash for %s with staged image %s (brand=%s, ver=%s)",
                 self.node.mac,
                 staging_id,
@@ -466,16 +472,14 @@ class NodeOtaManager:
         brand_to_flash = normalize_brand(brand)
         version_to_flash = normalize_version(version)
 
-        await self._async_push(binary_path)
+        await self._async_push(binary_path, brand_to_flash, version_to_flash)
 
         old_slot = self.node.active_slot
         target_slot = "ota_1" if old_slot == "ota_0" else "ota_0"
         self._begin_trial_observation()
 
         _LOGGER.info(
-            "OTA binary streamed for %s (%s). Awaiting event-driven maiden reboot...",
-            brand_to_flash,
-            version_to_flash,
+            "%s: %s %s sent, waiting for the adapter to restart", self.node.mac, brand_to_flash, version_to_flash
         )
         rebooted = await self._async_await_reboot()
         if rebooted:
@@ -483,7 +487,7 @@ class NodeOtaManager:
         else:
             is_success = False
             final_status = f"Firmware written, but board did not reconnect within {REBOOT_MAX_TIMEOUT_SEC}s"
-            _LOGGER.warning("OTA post-flight reachability timeout for %s", self.node.mac)
+            _LOGGER.warning("%s did not come back after the restart for the update", self.node.mac)
 
         if is_success:
             final_status = await self._async_confirm_ac(final_status)
@@ -505,7 +509,7 @@ class NodeOtaManager:
             detail=self.status_message,
         )
 
-    async def _async_push(self, binary_path: Path | str) -> None:
+    async def _async_push(self, binary_path: Path | str, brand: str | None, version: str | None) -> None:
         """Phase 1: stream the binary over the ESPHome native OTA protocol v2 (port 3232)."""
         self.dispatch_progress(
             OtaState.VERIFYING,
@@ -518,8 +522,17 @@ class NodeOtaManager:
 
         self.ota_client.host = self.node.host
         self.ota_client.port = self.node.ota_port
-        self.ota_client.password = self.node.password
-        await self.ota_client.async_flash_binary(binary_path, progress_callback=_on_progress)
+        # Read now, not at node creation: the key appears, disappears and changes while Home Assistant runs.
+        noise_psk = esphome_noise_psk(self.node.hass, self.node.mac)
+        _LOGGER.info(
+            "Installing %s %s on %s (%s): sending the file %s",
+            brand,
+            version,
+            self.node.mac,
+            self.node.host,
+            "encrypted" if noise_psk else "unencrypted",
+        )
+        await self.ota_client.async_flash_binary(binary_path, progress_callback=_on_progress, noise_psk=noise_psk)
 
     def _begin_trial_observation(self) -> None:
         """Forget the previous trial and the pre-flash bus verdict so neither can satisfy this flash."""
@@ -569,6 +582,7 @@ class NodeOtaManager:
 
         sealed_status = f"Updated successfully to {brand} {running_ver} ({effective_target}) [Sealed]"
         if obs.sealed:
+            self._log_kept(brand, running_ver, effective_target)
             node.active_slot = effective_target
             node.installed_version = running_ver
             node.async_persist_firmware_state(
@@ -587,8 +601,9 @@ class NodeOtaManager:
         await node.async_clear_rollback_alert()
         node.telemetry.trigger_wake()  # `device_boot` already carried the new image's state
         _LOGGER.info(
-            "OTA update confirmed booting on %s in trial mode (%s on %s). Entering probation qualification...",
+            "%s restarted on %s %s (%s), checking that it is stable before keeping it",
             node.mac,
+            brand,
             running_ver,
             effective_target,
         )
@@ -644,8 +659,8 @@ class NodeOtaManager:
         brand: str,
     ) -> bool:
         """Observe the 30s ESP-IDF qualification window via pure events with live countdown ticks."""
-        _LOGGER.info(
-            "Starting pure event-driven OTA trial qualification watcher for %s on %s (target: %s %s)",
+        _LOGGER.debug(
+            "Watching the trial for %s on %s (target: %s %s)",
             self.node.mac,
             target_slot,
             brand,
@@ -658,6 +673,8 @@ class NodeOtaManager:
         while time.monotonic() - watch_start < self._watch_limit_s():
             verdict = await self._async_trial_verdict()
             if verdict is not None:
+                if verdict:
+                    self._log_kept(brand, expected_version, target_slot)
                 return verdict
 
             # Pure event wait without any network polling RPC
@@ -669,15 +686,26 @@ class NodeOtaManager:
 
             verdict = await self._async_trial_verdict()
             if verdict is not None:
+                if verdict:
+                    self._log_kept(brand, expected_version, target_slot)
                 return verdict
 
             self.dispatch_progress(OtaState.VERIFYING_SLOT, 100.0, self._probation_status())
 
         _LOGGER.warning(
-            "Trial qualification watch for %s reached dead-man deadline without explicit sealed or rollback event",
-            self.node.mac,
+            "%s did not report in time whether it kept the new firmware or rolled back", self.node.mac
         )
         return False
+
+    def _log_kept(self, brand: str, version: str, slot: str) -> None:
+        """The one line that says an update ended well, and on what."""
+        _LOGGER.info(
+            "%s kept %s %s on %s: the update is done",
+            self.node.mac,
+            brand,
+            version or "(new firmware)",
+            slot or "its new slot",
+        )
 
     def _watch_limit_s(self) -> float:
         """How long the passive watch lasts: the usual window, or the extended probation plus a margin."""
@@ -699,7 +727,6 @@ class NodeOtaManager:
         """True if the trial sealed, False if it rolled back, None while undecided."""
         obs = self._observed
         if obs.sealed:
-            _LOGGER.info("Trial stability sealed via authoritative event for %s", self.node.mac)
             self.trial.verified()
             await self.node.async_clear_rollback_alert()
             if self.node.hub:

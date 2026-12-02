@@ -64,6 +64,7 @@ class NodePresenceManager:
         on_presence_change: Callable[[bool], None] | None = None,
         probe_fn: Callable[[float], Awaitable[bool]] | None = None,
         node: Any = None,
+        restart_expected: Callable[[], bool] | None = None,
     ) -> None:
         """Initialize the presence engine."""
         self.hass = hass
@@ -74,6 +75,7 @@ class NodePresenceManager:
         self._host_override: str | None = None
         self.ota_port = ota_port
         self.on_presence_change = on_presence_change
+        self._restart_expected = restart_expected
 
         self._probe_fn = probe_fn
         if self._probe_fn is None and node is not None and hasattr(node, "async_request_advanced_telemetry"):
@@ -201,7 +203,10 @@ class NodePresenceManager:
             )
 
         if new_online != old_online:
-            _LOGGER.info(
+            # An update's own restart is not news; any other loss or return is.
+            expected = bool(self._restart_expected and self._restart_expected())
+            _LOGGER.log(
+                logging.DEBUG if expected else logging.INFO,
                 "OpenHVAC device %s presence transitioned to %s",
                 self.mac,
                 "online" if new_online else "offline",

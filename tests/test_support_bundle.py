@@ -12,7 +12,8 @@ from custom_components.linkerlabs.support.archive import build_archive
 from custom_components.linkerlabs.support.bundle import BundleInput, Gathered, assemble_parts
 from custom_components.linkerlabs.support.capture import CaptureResult
 
-SECRETS = ["ghp_SECRETTOKEN", "ota-password-1", "HomeNet-5G", "Neighbour-WiFi", "192.168.3.150", "192.168.3.14"]
+NOISE_PSK = "q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA="  # made up
+SECRETS = ["ghp_SECRETTOKEN", "ota-password-1", NOISE_PSK, "HomeNet-5G", "Neighbour-WiFi", "192.168.3.150", "192.168.3.14"]
 
 
 def _input(**over: Any) -> BundleInput:
@@ -20,17 +21,17 @@ def _input(**over: Any) -> BundleInput:
         data={
             "node": {"brand": "mitsubishi", "mac": "A0:A3:B3:97:4B:30", "serial_number": "SN-0042", "host": "192.168.3.150"},
             "telemetry": {"wifi_own_ssid": "HomeNet-5G", "wifi_aps": ["Neighbour-WiFi"], "status": "joined HomeNet-5G"},
-            "entry": {"data": {"password": "ota-password-1"}, "options": {"github_token": "ghp_SECRETTOKEN"}},
+            "entry": {"data": {"password": "ota-password-1", "noise_psk": NOISE_PSK}, "options": {"github_token": "ghp_SECRETTOKEN"}},
             "activity": {"error": "KeyError"},
         },
-        texts={"ha_log.txt": "WARNING linkerlabs lost 192.168.3.150 on HomeNet-5G, hub 192.168.3.14 token ghp_SECRETTOKEN"},
+        texts={"ha_log.txt": "WARNING linkerlabs lost 192.168.3.150 on HomeNet-5G, hub 192.168.3.14 token ghp_SECRETTOKEN" f" key {NOISE_PSK}"},
         names=["192.168.3.150", "HomeNet-5G", "Neighbour-WiFi"],
-        secrets=["ghp_SECRETTOKEN", "ota-password-1"],
+        secrets=["ghp_SECRETTOKEN", "ota-password-1", NOISE_PSK],
         versions={"home_assistant": "2026.12.0", "integration": "1.0.0"},
     )
     capture = CaptureResult(
-        lines=["12:00:00.001 [W] wifi: joined HomeNet-5G at 192.168.3.150", "12:00:00.002 rx ok"],
-        history=["11:59:59.000 boot"],
+        lines=["12:00:00.001 [W] wifi: joined HomeNet-5G at 192.168.3.150", f"12:00:00.002 rx ok, api key {NOISE_PSK}"],
+        history=[f"11:59:59.000 boot key={NOISE_PSK}"],
         started_at=datetime(2026, 12, 1, 12, 0, tzinfo=UTC),
         ended_at=datetime(2026, 12, 1, 12, 0, 30, tzinfo=UTC),
         bytes=90,
@@ -41,7 +42,7 @@ def _input(**over: Any) -> BundleInput:
         "gathered": gathered,
         "slices": {"static": "ok", "ota": "error:TimeoutError"},
         "capture": capture,
-        "report": "# report\nthe board at 192.168.3.150",
+        "report": f"# report\nthe board at 192.168.3.150 key {NOISE_PSK}",
         "client": {"user_agent": "Brave"},
         "issue_url": "https://github.com/linkerlabs/ha-linkerlabs/issues",
     }

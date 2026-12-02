@@ -164,11 +164,14 @@ def entity_ids(node: OpenHVACNodeController) -> list[str]:
     return [str(e["entity_id"]) for e in entities.values() if isinstance(e, dict) and e.get("entity_id")]
 
 
-def sensitive_values(node: OpenHVACNodeController, entry: ConfigEntry) -> tuple[list[str], list[str]]:
+def sensitive_values(
+    node: OpenHVACNodeController, entry: ConfigEntry, *, noise_psk: str | None
+) -> tuple[list[str], list[str]]:
     """`(names, secrets)` for the scrubber: this adapter's address and Wi-Fi names, and its tokens and passwords.
 
     The Wi-Fi names come from the board's own telemetry (`wifi_own_ssid`, `wifi_aps`: the networks it can see are
     the neighbours', so they go too).
+    `noise_psk` is the adapter's key, read from its ESPHome entry (`core/esphome_key.py`): it is not in our own entry.
     """
     telemetry = telemetry_part(node)
     names = [str(node.host or "")]
@@ -186,6 +189,8 @@ def sensitive_values(node: OpenHVACNodeController, entry: ConfigEntry) -> tuple[
         for key, value in source.items()
         if key.lower() in {"password", "github_token"} and value
     ]
+    if noise_psk:
+        secrets.append(noise_psk)
     # The board prints a prefix of its identity signature in its own log: hide the value wherever it appears.
     secrets.extend(str(telemetry[key]) for key in ("auth_sig", "id_block") if telemetry.get(key))
     return [n for n in names if n], secrets

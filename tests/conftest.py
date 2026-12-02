@@ -24,6 +24,7 @@ if "homeassistant" not in sys.modules:
     sys.modules["homeassistant.components.http"] = ha_mock.components.http
     sys.modules["homeassistant.components.update"] = ha_mock.components.update
     sys.modules["homeassistant.components.button"] = ha_mock.components.button
+    sys.modules["homeassistant.components.diagnostics"] = ha_mock.components.diagnostics
     sys.modules["homeassistant.components.select"] = ha_mock.components.select
     sys.modules["homeassistant.components.sensor"] = ha_mock.components.sensor
     sys.modules["homeassistant.components.websocket_api"] = ha_mock.components.websocket_api
@@ -52,6 +53,7 @@ if "homeassistant" not in sys.modules:
     ha_mock.helpers.entity_registry.async_get = MagicMock()
     ha_mock.helpers.area_registry.async_get = MagicMock()
     sys.modules["homeassistant.helpers.device_registry"] = ha_mock.helpers.device_registry
+    sys.modules["homeassistant.helpers.dispatcher"] = ha_mock.helpers.dispatcher
     sys.modules["homeassistant.helpers.entity_platform"] = ha_mock.helpers.entity_platform
     sys.modules["homeassistant.helpers.entity_registry"] = ha_mock.helpers.entity_registry
     sys.modules["homeassistant.helpers.event"] = ha_mock.helpers.event
@@ -197,7 +199,6 @@ if "homeassistant" not in sys.modules:
 
     ha_mock.helpers.update_coordinator.CoordinatorEntity = MockCoordinatorEntity
     ha_mock.const.CONF_HOST = "host"
-    ha_mock.const.CONF_PASSWORD = "password"
     ha_mock.const.EVENT_HOMEASSISTANT_STARTED = "homeassistant_started"
     ha_mock.const.STATE_UNAVAILABLE = "unavailable"
     ha_mock.const.STATE_UNKNOWN = "unknown"
@@ -233,6 +234,8 @@ class MockESPHomeOTAServer:
         self.reject_prepare: bool = False
         self.reject_md5: bool = False
         self.send_extended_flags: bool = False
+        # What the board answers where AUTH_OK is expected: 0x82 or a password request, as a board with a password does.
+        self.auth_response: int = OTA_RESPONSE_AUTH_OK
         # Mid-stream faults, counted in 8 KiB chunks: stop acking, hang up, or answer with an error byte.
         self.stall_after_chunks: int | None = None
         self.drop_after_chunks: int | None = None
@@ -277,7 +280,7 @@ class MockESPHomeOTAServer:
             await writer.drain()
 
             # 5. Send Auth OK (1 byte)
-            writer.write(bytes([OTA_RESPONSE_AUTH_OK]))
+            writer.write(bytes([self.auth_response]))
             await writer.drain()
 
             # 6. Read Image size (4 bytes MSB first)

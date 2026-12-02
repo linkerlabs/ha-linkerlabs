@@ -70,8 +70,9 @@ Perform it inside the window. Expect no reboot and `slot_swap_refused {reason: "
 
 **A5: OTA during a trial.** Push a second image the moment the trial starts (about 5-8 s transfer):
 ```
-python scripts/push_ota.py <board ip> <path>\openhvac-<brand>-...ota.bin [--port 3232] [--password PW]
+python scripts/push_ota.py <board ip> <path>\openhvac-<brand>-...ota.bin [--port 3232] [--key-env NAME | --plain]
 ```
+A keyed board takes only an encrypted push: put its ESPHome API key in `OPENHVAC_OTA_NOISE_PSK` (needs `aioesphomeapi`).
 `push_ota.py` uses the integration's own `OpenHVACOTAClient` without importing Home Assistant (no HA install needed), prints
 progress every 10 %, and exits non-zero with the typed failure code and stage. Expect `flash_stability_sealed reason=ota_started`,
 then a normal OTA, reboot, new trial and seal at 30 s. HA's activity trail shows only the board's events (no `ota flashing`

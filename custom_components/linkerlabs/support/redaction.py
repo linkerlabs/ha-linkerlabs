@@ -28,6 +28,7 @@ SECRET_KEYS: Final[frozenset[str]] = frozenset(
         "api_key",
         "authorization",
         "encryption_key",
+        "noise_psk",  # the ESPHome API key
         # The signed identity block (and its signature) could let a counterfeit claim this board's authenticity.
         "id_block",
         "auth_sig",

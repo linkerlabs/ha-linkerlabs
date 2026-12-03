@@ -43,25 +43,37 @@ export const HEALTH_COPY: Record<NodeHealth, { label: string; tone: Tone }> = {
 
 export const SECURING_TEXT = "Home Assistant set a new security key. Reconnecting to the adapter.";
 
-/** What the key protects, spelled out for the details view. */
-export function securityRows(hasKey: boolean): { label: string; value: string }[] {
-  return hasKey
-    ? [
-        { label: "Control", value: "Encrypted" },
-        { label: "Updates", value: "Encrypted; unencrypted uploads are refused" },
-        { label: "Diagnostics", value: "Encrypted" },
-      ]
-    : [
-        { label: "Control", value: "Not encrypted" },
-        { label: "Updates", value: "Not encrypted; anyone on your network can upload firmware" },
-        { label: "Diagnostics", value: "Readable by anyone on your network" },
-      ];
+export type SecurityArea = "control" | "updates" | "diagnostics";
+
+export interface SecuritySummary {
+  title: string;
+  note: string;
+  areas: { id: SecurityArea; label: string; value: string; detail: string }[];
 }
 
-export const SECURITY_NOTE: Record<"secured" | "open", string> = {
-  secured: "Home Assistant keeps the key in this adapter's ESPHome entry.",
-  open: "Home Assistant normally sets a key by itself when the adapter is added in ESPHome.",
-};
+/** What the key protects, spelled out for the details view. */
+export function securitySummary(hasKey: boolean): SecuritySummary {
+  const area = (id: SecurityArea, label: string, value: string, detail: string) => ({ id, label, value, detail });
+  return hasKey
+    ? {
+        title: "Secured with a security key",
+        note: "Home Assistant keeps the key in this adapter's ESPHome entry.",
+        areas: [
+          area("control", "Control", "Encrypted", "Between Home Assistant and the adapter"),
+          area("updates", "Updates", "Encrypted", "Unencrypted uploads are refused"),
+          area("diagnostics", "Diagnostics", "Encrypted", "Console and live log"),
+        ],
+      }
+    : {
+        title: "Not secured",
+        note: "Home Assistant normally sets a key by itself when the adapter is added in ESPHome.",
+        areas: [
+          area("control", "Control", "Not encrypted", "Visible on your network"),
+          area("updates", "Updates", "Open", "Anyone on your network can upload firmware"),
+          area("diagnostics", "Diagnostics", "Open", "Readable by anyone on your network"),
+        ],
+      };
+}
 
 /** Home Assistant's ESPHome page, where its prompt about an adapter's key waits. */
 export const HA_ESPHOME_PATH = "/config/integrations/integration/esphome";

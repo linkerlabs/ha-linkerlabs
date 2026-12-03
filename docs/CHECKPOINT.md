@@ -10,7 +10,7 @@ topic docs (`docs/identity_and_events_handoff.md`, `docs/ota_trial_and_rollback_
 
 ```powershell
 # Python (Python 3.13; the default `python` is 3.11 and cannot import the code)
-py -3.13 -m pytest tests -q                    # 545 passed (2026-12-03)
+py -3.13 -m pytest tests -q                    # 557 passed (2026-12-03)
 py -3.13 -m ruff check custom_components       # All checks passed
 py -3.13 -m mypy custom_components/linkerlabs  # baseline 35 errors (HA not installed => stub noise); must only go down
 py -3.13 -m compileall -q custom_components
@@ -19,7 +19,7 @@ py -3.13 -m compileall -q custom_components
 cd frontend
 npx tsc --noEmit
 npm run build                                  # palette lint + tsc + vite
-npm test                                       # 116 tests
+npm test                                       # 122 tests
 ```
 
 Gotchas:
@@ -144,8 +144,12 @@ All five steps are in. Next: board acceptance of the setup state (handoff sectio
   extracted diagnostics look fine. The factory jig follows. Not reported as checked on the rig: a wrong and a missing key,
   and setting a key while a plain terminal is open.
 - Securing and details (2026-12-03): a new key in the ESPHome entry shows "Securing" until the adapter is back (at most
-  60 s, `core/key_securing.py`); the details view has a "Security" block. Not deployed. Check: how long "Securing" shows
-  on first setup and on a renewed key.
+  60 s, `core/key_securing.py`); the details view has a security panel (`SecurityPanel.tsx`: verdict, then control,
+  updates, diagnostics). Not reported as deployed. Check on the rig: how long "Securing" shows on first setup and on a
+  renewed key; the panel inside Home Assistant, in the light theme and on a phone (previewed only in desktop dark).
+- Next session, in order: deploy and check the line above; the firmware reset button (`docs/key_reset_handoff.md`), then
+  the `key_needed` wording from its screens; ESPHome's lost-key screens for the user documentation; jig and production
+  readers of 8888.
 - Card (2026-12-03): a lock says whether ESPHome holds a key (`has_security_key`, `SecurityBadge.tsx`); the "Working" pill
   is gone from healthy cards (the dot says it). Deployed.
 - Security key problem (2026-12-03): a pending ESPHome reauth is shown on the adapter with a link to ESPHome

@@ -19,14 +19,13 @@ import { DiagnosticsView } from "../diagnostics/DiagnosticsView";
 import {
   REASON_COPY,
   SECURING_TEXT,
-  SECURITY_NOTE,
   TRACK_LABEL,
   activeRecipeLabel,
   brandLine,
   lineInversion,
-  securityRows,
 } from "../copy";
 import { OpenEsphomeLink } from "./OpenEsphomeLink";
+import { SecurityPanel } from "./SecurityPanel";
 import { useCatalogBrand, useDeviceMenu } from "../hooks/useDeviceActions";
 import { DETAIL_TABS, useDetailTabs, useRequestedDetailTab, type DetailTabsApi } from "../hooks/useDetailTabs";
 
@@ -228,17 +227,7 @@ export const DeviceDetail: React.FC<{ node: FleetNode; tabs?: DetailTabsApi; fix
 
       {/* 1c. What the security key protects (while it is changing or in question, the status above speaks) */}
       {node.has_security_key !== undefined && node.health !== "securing" && node.health !== "key_problem" && (
-        <Section title="Security">
-          <dl className="space-y-1 text-sm">
-            {securityRows(node.has_security_key).map((row) => (
-              <div key={row.label} className="flex gap-3">
-                <dt className="text-ha-muted w-28 shrink-0">{row.label}</dt>
-                <dd className={cn("min-w-0", !node.has_security_key && "text-warn")}>{row.value}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-2 text-xs text-ha-muted">{SECURITY_NOTE[node.has_security_key ? "secured" : "open"]}</p>
-        </Section>
+        <SecurityPanel hasKey={node.has_security_key} />
       )}
 
       {/* 2. AC & firmware */}

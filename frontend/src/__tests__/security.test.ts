@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HEALTH_COPY, securityRows, securityView } from "@/features/devices/copy";
+import { HEALTH_COPY, securitySummary, securityView } from "@/features/devices/copy";
 import { presenceView } from "@/features/devices/components/status/presence";
 
 describe("securityView", () => {
@@ -23,8 +23,8 @@ describe("securityView", () => {
   });
 
   it("spells out the same three things with and without a key", () => {
-    expect(securityRows(true).map((r) => r.label)).toEqual(securityRows(false).map((r) => r.label));
-    expect(securityRows(false).every((r) => !r.value.startsWith("Encrypted"))).toBe(true);
+    expect(securitySummary(true).areas.map((a) => a.id)).toEqual(securitySummary(false).areas.map((a) => a.id));
+    expect(securitySummary(false).areas.every((a) => a.value !== "Encrypted")).toBe(true);
   });
 
   it("shows nothing before the backend has said", () => {

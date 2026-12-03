@@ -3,6 +3,7 @@ import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import type { FleetNode } from "@/features/fleet";
 import type { TerminalLine, TerminalState } from "../types";
 import { stripAnsi } from "../utils/ansi";
+import { diagErrorText } from "../errors";
 
 function formatTerminalTimestamp(date: Date = new Date()): string {
   const pad = (n: number, z = 2) => String(n).padStart(z, "0");
@@ -54,10 +55,10 @@ export function useTerminalSession(node: FleetNode | null, isOpen: boolean) {
         if (!isMounted) return;
         setLines(history.map(withId));
       },
-      (state: TerminalState, detail?: string) => {
+      (state: TerminalState, detail?: string, code?: string) => {
         if (!isMounted) return;
         setConnectionState(state);
-        if (detail) setStatusDetail(detail);
+        setStatusDetail(state === "error" ? diagErrorText(code, detail) : "");
       }
     ).then((cleanup) => {
       if (!isMounted) {

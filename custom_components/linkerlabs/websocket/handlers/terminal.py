@@ -14,6 +14,7 @@ from ...const import (
     TELEMETRY_RPC_TIMEOUT_SEC,
 )
 from ...core.telemetry_pipeline import VALID_TELEMETRY_SUBPATHS, TelemetrySubpath
+from ...net.diag_link import DiagLinkError
 from .common import (
     WS_TYPE_REQUEST_DIAGNOSTICS,
     WS_TYPE_SET_VERBOSE_DEBUG,
@@ -71,6 +72,10 @@ async def ws_subscribe_terminal(
             listener=_on_event,
             mac=getattr(node, "mac", None),
         )
+    except DiagLinkError as err:  # a known reason: the panel words it by its code
+        _LOGGER.debug("No diagnostic session for %s: %s", entry_id, err)
+        connection.send_error(msg_id, err.code.value, str(err))
+        return
     except Exception as err:
         _LOGGER.warning("WebSocket command %s failed: %s", msg.get("type"), err, exc_info=True)
         connection.send_error(
@@ -92,6 +97,10 @@ async def ws_subscribe_terminal(
     )
     if history:
         connection.send_event(msg_id, {"type": "history", "history": history})
+    # A subscriber that joins a running session saw no state change of its own
+    session = hub.terminal_manager.get_session(entry_id)
+    if session is not None:
+        connection.send_event(msg_id, {"type": "state", "state": session.state.value})
 
 
 @websocket_api.websocket_command({

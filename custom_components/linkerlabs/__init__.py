@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import functools
 import hashlib
 import logging
 from dataclasses import dataclass
@@ -289,7 +290,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenHVACConfigEntry) -> 
 
     get_discovery_fsm(hass).mark_configured(node.mac)
 
-    entry.async_on_unload(async_watch_esphome_key(hass, node.mac))
+    reopen_diagnostics = functools.partial(hub.terminal_manager.async_key_changed, node.mac)
+    entry.async_on_unload(async_watch_esphome_key(hass, node.mac, reopen_diagnostics))
 
     # Single Device UX: Reconcile now and subscribe for late ESPHome adoption
     async_reconcile_device_attachment(hass, entry.entry_id, node.mac)

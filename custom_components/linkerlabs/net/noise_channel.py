@@ -1,8 +1,9 @@
-"""The Noise layer of an encrypted ESPHome OTA upload, without I/O (`ota_client.py` owns the socket).
+"""The Noise layer shared by encrypted OTA uploads and encrypted diagnostics, without I/O (the callers own the sockets).
 
-`Noise_NNpsk0_25519_ChaChaPoly_SHA256` with the ESPHome API key as the pre-shared key, as in ESPHome 2026.10.2
-(`espota2.py`, `components/esphome/ota/ota_esphome_noise.cpp`). The handshake comes from `aioesphomeapi`, which Home
-Assistant ships for its ESPHome integration; it is imported only when a key is there, so unkeyed uploads need nothing.
+`Noise_NNpsk0_25519_ChaChaPoly_SHA256` with the ESPHome API key as the pre-shared key, framed as ESPHome 2026.10.2 does
+(`components/esphome/ota/ota_esphome_noise.cpp`). Each protocol brings its own prologue. The handshake comes from
+`aioesphomeapi`, which Home Assistant ships for its ESPHome integration; it is imported only when a key is there, so
+unkeyed adapters need nothing.
 
 The key itself is never kept here beyond the handshake object, and never part of a message.
 """
@@ -17,17 +18,17 @@ FRAME_INDICATOR: Final = 0x01
 FRAME_HEADER_SIZE: Final = 3  # indicator, 16 bit length (big-endian)
 HANDSHAKE_OK: Final = 0x00
 MAX_PLAINTEXT: Final = 1024  # the board decrypts a frame in a buffer of this size plus the MAC
-PROLOGUE_INIT: Final = b"NoiseOTAInit"
 # Wire contract: exactly this reject reason means the key does not match.
 MAC_FAILURE_REASON: Final = "Handshake MAC failure"
 
 
 class NoiseError(Exception):
-    """The encrypted session failed; `wrong_key` says whether the key is the cause."""
+    """The encrypted session failed; `wrong_key` says whether the key is the cause, `reason` is the board's reject text."""
 
-    def __init__(self, message: str, *, wrong_key: bool = False) -> None:
+    def __init__(self, message: str, *, wrong_key: bool = False, reason: str | None = None) -> None:
         super().__init__(message)
         self.wrong_key = wrong_key
+        self.reason = reason
 
 
 async def async_load_handshake() -> Any:
@@ -37,11 +38,6 @@ async def async_load_handshake() -> Any:
     """
     module = await asyncio.get_running_loop().run_in_executor(None, importlib.import_module, "aioesphomeapi.noise")
     return module.NoiseHandshake
-
-
-def prologue(magic: bytes, version: int, client_features: int, feature_marker: int, server_features: int) -> bytes:
-    """Every negotiation byte both sides saw, so tampering with the plaintext preamble breaks the handshake."""
-    return PROLOGUE_INIT + magic + bytes([0x00, version, client_features, feature_marker, server_features])
 
 
 def frame(payload: bytes) -> bytes:
@@ -57,7 +53,7 @@ def payload_length(header: bytes) -> int:
 
 
 class NoiseChannel:
-    """One upload's encrypted session: the two handshake messages, then encrypting and decrypting frames."""
+    """One encrypted session: the two handshake messages, then encrypting and decrypting frames."""
 
     def __init__(self, handshake_class: Any, psk: str, session_prologue: bytes) -> None:
         try:
@@ -75,19 +71,18 @@ class NoiseChannel:
         """Take the board's handshake answer; afterwards everything is encrypted."""
         if payload[0] != HANDSHAKE_OK:
             reason = payload[1:].decode("utf-8", "replace")
-            raise NoiseError(f"The board rejected the handshake: {reason}", wrong_key=reason == MAC_FAILURE_REASON)
+            raise NoiseError(
+                f"The board rejected the handshake: {reason}", wrong_key=reason == MAC_FAILURE_REASON, reason=reason
+            )
         try:
             self._handshake.read_message(payload[1:])
             self._encrypt, self._decrypt = self._handshake.get_ciphers()
         except Exception as err:  # InvalidTag / ValueError from the crypto stack
             raise NoiseError("The board's handshake answer does not match the key", wrong_key=True) from err
 
-    def seal(self, data: bytes) -> bytes:
-        """`data` as frames: a control field fits one, image blocks are split."""
-        return b"".join(
-            frame(self._encrypt.encrypt(data[offset : offset + MAX_PLAINTEXT]))
-            for offset in range(0, len(data), MAX_PLAINTEXT)
-        )
+    def seal(self, data: bytes, limit: int = MAX_PLAINTEXT) -> bytes:
+        """`data` as frames of at most `limit` plaintext bytes."""
+        return b"".join(frame(self._encrypt.encrypt(data[offset : offset + limit])) for offset in range(0, len(data), limit))
 
     def open(self, ciphertext: bytes) -> bytes:
         try:

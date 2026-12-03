@@ -3,19 +3,20 @@
 Connects to TCP port 8888 (DiagStream) on-demand to monitor live HVAC bus packets
 and silicon health diagnostics. Enforces single-client connection limits,
 manages keep-alive watchdogs, and immediately closes TCP connections upon unmount.
+
+A keyed adapter encrypts the stream with its ESPHome API key (`diag_link.py`). The key is read fresh for every connect and
+only its fingerprint is remembered, to notice that the ESPHome entry now holds another one.
 """
 
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import logging
-import socket
 from collections import deque
 from collections.abc import Callable
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any
+from typing import Any, Final
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
@@ -27,9 +28,17 @@ from ..const import (
     DIAG_HEARTBEAT_INTERVAL_SEC,
     DOMAIN,
 )
+from ..core.esphome_key import esphome_noise_psk, key_fingerprint
 from ..core.helpers import async_get_parent_device
+from ..core.mac import clean_mac
+from .diag_link import DiagLink, DiagLinkError, open_diag_link
 
 _LOGGER = logging.getLogger(__name__)
+
+# A line without an end is cut here, so a garbled stream cannot grow the buffer without limit.
+MAX_LINE_BYTES: Final = 8192
+# After a key change the board drops its sessions and needs a moment before it serves the new state.
+RECONNECT_DELAYS_SEC: Final = (0.5, 2.0, 5.0)
 
 
 def classify_diagnostic_line(text: str) -> str:
@@ -75,8 +84,12 @@ class OpenHVACTerminalSession:
         self.host = host
         self.port = port
         self.mac = mac
-        self.reader: asyncio.StreamReader | None = None
-        self.writer: asyncio.StreamWriter | None = None
+        self._link: DiagLink | None = None
+        # Of the key the running (or last attempted) connection used; None: no key
+        self._key_fingerprint: bytes | None = None
+        self._reconnect_task: asyncio.Task[None] | None = None
+        self._retired = False  # the manager dropped this session: it must not open again
+        self._verbose_requested = False
         self._read_task: asyncio.Task[None] | None = None
         self._heartbeat_task: asyncio.Task[None] | None = None
         self._subscribers: set[Callable[[dict[str, Any]], None]] = set()
@@ -126,7 +139,7 @@ class OpenHVACTerminalSession:
                     err,
                 )
 
-    def _notify_state(self, state: TerminalState | str, detail: str | None = None) -> None:
+    def _notify_state(self, state: TerminalState | str, detail: str | None = None, code: str | None = None) -> None:
         """Broadcast connection state change event."""
         if isinstance(state, TerminalState):
             self._state = state
@@ -140,12 +153,18 @@ class OpenHVACTerminalSession:
         payload: dict[str, Any] = {"type": "state", "state": self._state.value}
         if detail:
             payload["detail"] = detail
+        if code:
+            payload["code"] = code
         self._broadcast_event(payload)
 
+    def _read_key(self) -> str | None:
+        """The adapter's ESPHome key, read now (it appears, disappears and changes while Home Assistant runs)."""
+        return esphome_noise_psk(self.hass, self.mac) if self.mac else None
+
     async def async_connect(self) -> None:
-        """Open the TCP socket to port 8888 and launch ingestion tasks."""
+        """Open the TCP session to port 8888 and launch ingestion tasks; raises `DiagLinkError`."""
         async with self._connect_lock:
-            if self.is_connected:
+            if self.is_connected or self._retired:
                 return
 
             _LOGGER.info(
@@ -157,61 +176,75 @@ class OpenHVACTerminalSession:
             self._notify_state(TerminalState.CONNECTING)
 
             try:
-                connect_coro = asyncio.open_connection(self.host, self.port)
-                self.reader, self.writer = await asyncio.wait_for(
-                    connect_coro, timeout=DIAG_CONNECT_TIMEOUT_SEC
-                )
-
-                sock = self.writer.get_extra_info("socket")
-                if sock and hasattr(socket, "TCP_NODELAY"):
-                    with contextlib.suppress(OSError, AttributeError):
-                        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-
-                self._state = TerminalState.CONNECTED
-                self._is_connected = True
-                self._read_task = self.hass.async_create_task(self._async_read_loop())
-                self._heartbeat_task = self.hass.async_create_task(
-                    self._async_heartbeat_loop()
-                )
-                self._notify_state(TerminalState.CONNECTED)
-                self.hass.async_create_task(self._async_set_verbose_debug(True))
-                _LOGGER.info(
-                    "Diagnostic session connected to %s:%s for %s",
-                    self.host,
-                    self.port,
-                    self.entry_id,
+                noise_psk = self._read_key()
+                self._key_fingerprint = key_fingerprint(noise_psk)
+                link = await open_diag_link(
+                    self.host, self.port, noise_psk=noise_psk, connect_timeout=DIAG_CONNECT_TIMEOUT_SEC
                 )
             except Exception as err:
+                code = err.code.value if isinstance(err, DiagLinkError) else None
                 _LOGGER.warning(
                     "Failed to open diagnostic connection to %s:%s: %s",
                     self.host,
                     self.port,
                     err,
                 )
-                self._notify_state(TerminalState.ERROR, str(err))
-                await self.async_disconnect()
+                self._set_verbose_debug(False)
+                self._notify_state(TerminalState.ERROR, str(err), code)
                 raise
 
-    async def _async_read_loop(self) -> None:
-        """Asynchronous line reader streaming from the ESP32 diagnostic socket."""
+            if self._retired:
+                await link.close()
+                return
+
+            self._link = link
+            self._state = TerminalState.CONNECTED
+            self._is_connected = True
+            self._read_task = self.hass.async_create_task(self._async_read_loop(link))
+            self._heartbeat_task = self.hass.async_create_task(
+                self._async_heartbeat_loop(link)
+            )
+            self._notify_state(TerminalState.CONNECTED)
+            self._set_verbose_debug(True)
+            _LOGGER.info(
+                "Diagnostic session connected to %s:%s for %s (%s)",
+                self.host,
+                self.port,
+                self.entry_id,
+                "encrypted" if link.encrypted else "unencrypted",
+            )
+
+    def _add_line(self, raw_line: bytes) -> None:
+        line_str = raw_line.decode("utf-8", errors="replace").rstrip("\r\n")
+        if not line_str:
+            return
+        line_data = self._format_line(line_str)
+        self._buffer.append(line_data)
+        self._broadcast_event({"type": "line", "line": line_data})
+
+    async def _async_read_loop(self, link: DiagLink) -> None:
+        """Join the stream's pieces and split them into lines (a piece may hold part of a line, or many)."""
+        pending = bytearray()
         try:
-            while self._is_connected and self.reader:
-                line_bytes = await self.reader.readline()
-                if not line_bytes:
+            while self._is_connected:
+                chunk = await link.read()
+                if not chunk:
                     _LOGGER.info(
                         "Diagnostic TCP socket closed by remote host %s:%s",
                         self.host,
                         self.port,
                     )
                     break
-
-                line_str = line_bytes.decode("utf-8", errors="replace").rstrip("\r\n")
-                if not line_str:
-                    continue
-
-                line_data = self._format_line(line_str)
-                self._buffer.append(line_data)
-                self._broadcast_event({"type": "line", "line": line_data})
+                pending.extend(chunk)
+                *lines, rest = pending.split(b"\n")
+                for line in lines:
+                    self._add_line(bytes(line))
+                pending = bytearray(rest)
+                if len(pending) > MAX_LINE_BYTES:
+                    self._add_line(bytes(pending))
+                    pending.clear()
+            if pending:
+                self._add_line(bytes(pending))
         except asyncio.CancelledError:
             pass
         except Exception as err:
@@ -221,21 +254,16 @@ class OpenHVACTerminalSession:
                 err,
             )
         finally:
-            if self._is_connected:
-                self.hass.async_create_task(self.async_disconnect())
+            if self._is_connected and self._link is link:
+                self.hass.async_create_task(self._async_dropped(link))
 
-    async def _async_heartbeat_loop(self) -> None:
+    async def _async_heartbeat_loop(self, link: DiagLink) -> None:
         """Send periodic keep-alive byte to prevent ESP32 10-second watchdog timeout."""
         try:
-            while self._is_connected and self.writer:
+            while self._is_connected:
                 await asyncio.sleep(DIAG_HEARTBEAT_INTERVAL_SEC)
-                if (
-                    self._is_connected
-                    and self.writer
-                    and not self.writer.is_closing()
-                ):
-                    self.writer.write(b"\n")
-                    await self.writer.drain()
+                if self._is_connected:
+                    await link.send(b"\n")
         except asyncio.CancelledError:
             pass
         except Exception as err:
@@ -247,43 +275,88 @@ class OpenHVACTerminalSession:
 
     async def async_send(self, data: str) -> None:
         """Send command or test bytes to the diagnostic console."""
-        if not self._is_connected or not self.writer or self.writer.is_closing():
+        if not self._is_connected or self._link is None:
             raise ConnectionError(
                 f"Diagnostic terminal is not connected to {self.entry_id}"
             )
 
-        payload = data.strip().encode("utf-8") + b"\n"
-        self.writer.write(payload)
-        await self.writer.drain()
+        await self._link.send(data.strip().encode("utf-8") + b"\n")
 
-    async def async_disconnect(self) -> None:
-        """Immediately shut down read/heartbeat loops and cleanly close TCP connection."""
+    async def _async_close_link(self) -> None:
+        """Stop the loops and close the socket, without telling anyone."""
         self._is_connected = False
 
         if self._heartbeat_task and not self._heartbeat_task.done():
             self._heartbeat_task.cancel()
-            self._heartbeat_task = None
+        self._heartbeat_task = None
 
         if self._read_task and not self._read_task.done():
             self._read_task.cancel()
-            self._read_task = None
+        self._read_task = None
 
-        if self.writer:
-            try:
-                self.writer.close()
-                await self.writer.wait_closed()
-            except Exception as err:  # noqa: BLE001 - closing an already-broken socket
-                _LOGGER.debug("Error while closing terminal socket: %s", err)
-            self.writer = None
+        link, self._link = self._link, None
+        if link is not None:
+            await link.close()
 
-        self.reader = None
+    async def async_disconnect(self) -> None:
+        """Immediately shut down read/heartbeat loops and cleanly close TCP connection."""
+        await self._async_close_link()
         self._notify_state(TerminalState.DISCONNECTED)
-        self.hass.async_create_task(self._async_set_verbose_debug(False))
+        self._set_verbose_debug(False)
         _LOGGER.info(
             "Diagnostic session cleanly disconnected from %s for %s",
             self.host,
             self.entry_id,
         )
+
+    async def _async_dropped(self, link: DiagLink) -> None:
+        """The board closed `link`; a session opened since then is left alone."""
+        if self._link is link:
+            await self.async_disconnect()
+
+    async def async_retire(self) -> None:
+        """Close for good: the last subscriber left, or the integration is unloading."""
+        self._retired = True
+        if self._reconnect_task and not self._reconnect_task.done():
+            self._reconnect_task.cancel()
+        self._reconnect_task = None
+        await self.async_disconnect()
+
+    @callback
+    def key_changed(self) -> None:
+        """The ESPHome entry holds another key: open the session again with what it holds now.
+
+        Only a change of key does this. A session the board closes for another reason stays closed, so we never fight
+        another client for the port.
+        """
+        if self._retired or not self._subscribers:
+            return
+        if self.is_connected and key_fingerprint(self._read_key()) == self._key_fingerprint:
+            return
+        if self._reconnect_task and not self._reconnect_task.done():
+            self._reconnect_task.cancel()
+        self._reconnect_task = self.hass.async_create_task(self._async_reconnect())
+
+    async def _async_reconnect(self) -> None:
+        async with self._connect_lock:  # a connect that is still running used the earlier key: close its session too
+            await self._async_close_link()
+        for delay in RECONNECT_DELAYS_SEC:
+            self._notify_state(TerminalState.RECONNECTING)
+            await asyncio.sleep(delay)
+            if self._retired or not self._subscribers:
+                return
+            try:
+                await self.async_connect()
+                return
+            except Exception as err:  # noqa: BLE001 - already reported to the subscribers by async_connect
+                _LOGGER.debug("Reconnect to %s after a key change failed: %s", self.entry_id, err)
+
+    def _set_verbose_debug(self, enable: bool) -> None:
+        """Ask for verbose debug while a session is open; switch it off only if this session asked for it."""
+        if not enable and not self._verbose_requested:
+            return
+        self._verbose_requested = enable
+        self.hass.async_create_task(self._async_set_verbose_debug(enable))
 
     async def _async_set_verbose_debug(self, enable: bool) -> None:
         """Inform the board via Home Assistant to enable/disable verbose HVAC library debug."""
@@ -384,7 +457,15 @@ class OpenHVACTerminalManager:
             session.add_listener(listener)
 
             if not session.is_connected:
-                await session.async_connect()
+                try:
+                    await session.async_connect()
+                except Exception:
+                    # A subscription that failed must leave nothing behind, or the socket would never close again
+                    session.remove_listener(listener)
+                    if session.subscriber_count == 0:
+                        self._sessions.pop(entry_id, None)
+                        await session.async_retire()
+                    raise
 
             history = session.get_history()
 
@@ -414,8 +495,16 @@ class OpenHVACTerminalManager:
                     "All subscribers detached from %s; terminating TCP socket on-demand",
                     entry_id,
                 )
-                await session.async_disconnect()
                 self._sessions.pop(entry_id, None)
+                await session.async_retire()
+
+    @callback
+    def async_key_changed(self, mac: str) -> None:
+        """The ESPHome key of the adapter with this MAC changed."""
+        wanted = clean_mac(mac)
+        for session in list(self._sessions.values()):
+            if session.mac and clean_mac(session.mac) == wanted:
+                session.key_changed()
 
     async def async_send(self, entry_id: str, data: str) -> None:
         """Send command data to a connected node terminal session."""
@@ -431,7 +520,7 @@ class OpenHVACTerminalManager:
         async with self._lock:
             for entry_id, session in list(self._sessions.items()):
                 try:
-                    await session.async_disconnect()
+                    await session.async_retire()
                 except Exception as err:
                     _LOGGER.debug(
                         "Error during terminal teardown for %s: %s", entry_id, err

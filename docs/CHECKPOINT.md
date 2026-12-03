@@ -10,7 +10,7 @@ topic docs (`docs/identity_and_events_handoff.md`, `docs/ota_trial_and_rollback_
 
 ```powershell
 # Python (Python 3.13; the default `python` is 3.11 and cannot import the code)
-py -3.13 -m pytest tests -q                    # 530 passed (2026-12-02)
+py -3.13 -m pytest tests -q                    # 545 passed (2026-12-03)
 py -3.13 -m ruff check custom_components       # All checks passed
 py -3.13 -m mypy custom_components/linkerlabs  # baseline 35 errors (HA not installed => stub noise); must only go down
 py -3.13 -m compileall -q custom_components
@@ -140,7 +140,10 @@ All five steps are in. Next: board acceptance of the setup state (handoff sectio
 - Check on the rig with the firmware spike: keyed install from the panel (target and manual file), wrong and missing key,
   and a support bundle read with the checklist above.
 - Other repos: the jig installs `aioesphomeapi` and passes the key; the workspace `AGENTS.md` names that library exception.
-- Later: 8888 over Noise (stays plain for now). Open for discussion: show a pending ESPHome reauth prompt on the adapter.
+- 8888 over Noise (`docs/diag_encryption_handoff.md`, 2026-12-03): built here, not deployed, not tried against a board.
+  Wanted before the testers' release candidate; the factory jig follows. Check on the rig: terminal and support bundle on
+  the keyed bench dongle, a wrong and a missing key, and setting a key while a plain terminal is open.
+- Open for discussion: show a pending ESPHome reauth prompt on the adapter.
 
 **Logging (2026-12-02)**
 - The rig's `configuration.yaml` logs at `default: warning` (the debug block is gone; the old file is beside the config folder

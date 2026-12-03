@@ -582,3 +582,14 @@ export type FleetWebSocketEvent =
         advanced_telemetry: Record<string, unknown>;
       };
     };
+
+/** Why there is no diagnostic session (`net/diag_link.py`). */
+export type DiagErrorCode =
+  | "unreachable"
+  | "refused"
+  | "closed"
+  | "key_required"
+  | "no_key_on_board"
+  | "wrong_key"
+  | "handshake_failed"
+  | "encryption_unsupported";

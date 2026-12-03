@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from ..failures import FailureCode, ProcessFailureError
-from . import ota_noise
+from . import noise_channel
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -97,6 +97,11 @@ _ERROR_CODE_FAILURES: dict[int, FailureCode] = {
 }
 
 
+def _noise_prologue(magic: bytes, version: int, client_features: int, feature_marker: int, server_features: int) -> bytes:
+    """Every negotiation byte both sides saw, so tampering with the plaintext preamble breaks the handshake."""
+    return b"NoiseOTAInit" + magic + bytes([0x00, version, client_features, feature_marker, server_features])
+
+
 class OpenHVACOTAError(ProcessFailureError):
     """Typed OTA failure: `code` says why, `stage` says where (see `failures.py`)."""
 
@@ -116,7 +121,7 @@ class OpenHVACOTAClient:
         self._writer: asyncio.StreamWriter | None = None
         self._stage: str = STAGE_CONNECT
         # The encrypted session of the running upload, once its handshake is done
-        self._channel: ota_noise.NoiseChannel | None = None
+        self._channel: noise_channel.NoiseChannel | None = None
         self._plaintext = bytearray()
 
     async def async_flash_binary(
@@ -154,7 +159,7 @@ class OpenHVACOTAClient:
         handshake_class = None
         if noise_psk is not None:
             try:
-                handshake_class = await ota_noise.async_load_handshake()
+                handshake_class = await noise_channel.async_load_handshake()
             except (ImportError, AttributeError) as err:
                 raise OpenHVACOTAError(
                     f"This Home Assistant cannot send an encrypted upload: {err}",
@@ -204,7 +209,7 @@ class OpenHVACOTAClient:
                         "A key is stored for this controller but it did not offer encryption; nothing was sent",
                         FailureCode.ENCRYPTION_NOT_OFFERED,
                     )
-                session = ota_noise.prologue(MAGIC_BYTES, version, features, feat_ack[0], server_features)
+                session = _noise_prologue(MAGIC_BYTES, version, features, feat_ack[0], server_features)
                 await self._async_start_encryption(handshake_class, noise_psk, session)
 
             # 6. Read Authentication Acknowledgment
@@ -347,16 +352,16 @@ class OpenHVACOTAClient:
     async def _async_start_encryption(self, handshake_class: Any, noise_psk: str, session_prologue: bytes) -> None:
         """Run the two-message handshake; from here on `_send` and `_read_exactly` go through the encrypted session."""
         try:
-            channel = ota_noise.NoiseChannel(handshake_class, noise_psk, session_prologue)
+            channel = noise_channel.NoiseChannel(handshake_class, noise_psk, session_prologue)
             await self._send(channel.hello())
             header = await self._read_exactly(
-                ota_noise.FRAME_HEADER_SIZE, "encryption handshake", timeout=HANDSHAKE_TIMEOUT
+                noise_channel.FRAME_HEADER_SIZE, "encryption handshake", timeout=HANDSHAKE_TIMEOUT
             )
             payload = await self._read_exactly(
-                ota_noise.payload_length(header), "encryption handshake", timeout=HANDSHAKE_TIMEOUT
+                noise_channel.payload_length(header), "encryption handshake", timeout=HANDSHAKE_TIMEOUT
             )
             channel.finish(payload)
-        except ota_noise.NoiseError as err:
+        except noise_channel.NoiseError as err:
             code = FailureCode.WRONG_KEY if err.wrong_key else FailureCode.BOARD_REJECTED
             raise self._err(str(err), code) from err
         self._channel = channel
@@ -413,10 +418,10 @@ class OpenHVACOTAClient:
             return await self._read_socket(n, step_desc, timeout)
         try:
             while len(self._plaintext) < n:
-                header = await self._read_socket(ota_noise.FRAME_HEADER_SIZE, step_desc, timeout)
-                ciphertext = await self._read_socket(ota_noise.payload_length(header), step_desc, timeout)
+                header = await self._read_socket(noise_channel.FRAME_HEADER_SIZE, step_desc, timeout)
+                ciphertext = await self._read_socket(noise_channel.payload_length(header), step_desc, timeout)
                 self._plaintext += channel.open(ciphertext)
-        except ota_noise.NoiseError as err:
+        except noise_channel.NoiseError as err:
             raise self._err(f"{err} while waiting for {step_desc}", FailureCode.CONNECTION_LOST) from err
         data = bytes(self._plaintext[:n])
         del self._plaintext[:n]

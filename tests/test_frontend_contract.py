@@ -216,6 +216,7 @@ def _wire_enums() -> dict[str, type]:
     from custom_components.linkerlabs.core.node_setup import SetupPhase
     from custom_components.linkerlabs.core.node_trial import FlashStatus
     from custom_components.linkerlabs.failures import FailureCode, ProcessKind
+    from custom_components.linkerlabs.net.diag_link import DiagErrorCode
     from custom_components.linkerlabs.support.collector import SupportPhase
 
     return {
@@ -223,6 +224,7 @@ def _wire_enums() -> dict[str, type]:
         "ActivitySource": ActivitySource,
         "AdoptOutcome": AdoptOutcome,
         "CandidateStage": CandidateStage,
+        "DiagErrorCode": DiagErrorCode,
         "FailureCode": FailureCode,
         "FirmwareChangeKind": FirmwareChangeKind,
         "FlashStatus": FlashStatus,

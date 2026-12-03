@@ -46,7 +46,7 @@ def _load_ota_client():
         sys.modules[name] = pkg
     for name, file in (
         ("linkerlabs.failures", PKG_DIR / "failures.py"),
-        ("linkerlabs.net.ota_noise", PKG_DIR / "net" / "ota_noise.py"),
+        ("linkerlabs.net.noise_channel", PKG_DIR / "net" / "noise_channel.py"),
         ("linkerlabs.net.ota_client", PKG_DIR / "net" / "ota_client.py"),
     ):
         spec = importlib.util.spec_from_file_location(name, file)

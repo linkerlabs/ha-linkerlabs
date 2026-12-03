@@ -40,14 +40,19 @@ def esphome_noise_psk(hass: HomeAssistant, mac: str) -> str | None:
     return None
 
 
-def _fingerprint(key: str | None) -> bytes | None:
+def key_fingerprint(key: str | None) -> bytes | None:
     """Enough to notice another key without keeping the key."""
     return hashlib.sha256(key.encode()).digest() if key else None
 
 
-def async_watch_esphome_key(hass: HomeAssistant, mac: str) -> Callable[[], None]:
-    """Log whether ESPHome holds a key for this adapter, now and whenever that changes. Returns the unsubscribe."""
-    seen = _fingerprint(esphome_noise_psk(hass, mac))
+def async_watch_esphome_key(
+    hass: HomeAssistant, mac: str, on_change: Callable[[], None] | None = None
+) -> Callable[[], None]:
+    """Log whether ESPHome holds a key for this adapter, now and whenever that changes. Returns the unsubscribe.
+
+    `on_change` runs after each change, for whoever holds a session that was opened with the earlier key (or without one).
+    """
+    seen = key_fingerprint(esphome_noise_psk(hass, mac))
     _LOGGER.info(
         "%s: ESPHome holds %s security key for this adapter, updates are sent %s",
         mac,
@@ -60,7 +65,7 @@ def async_watch_esphome_key(hass: HomeAssistant, mac: str) -> Callable[[], None]
         nonlocal seen
         if entry.domain != ESPHOME_DOMAIN or clean_mac(entry.unique_id or "") != clean_mac(mac):
             return
-        now = _fingerprint(esphome_noise_psk(hass, mac))
+        now = key_fingerprint(esphome_noise_psk(hass, mac))
         if now == seen:
             return
         if now is None:
@@ -69,5 +74,7 @@ def async_watch_esphome_key(hass: HomeAssistant, mac: str) -> Callable[[], None]
             what = "stored a" if seen is None else "changed the"
             _LOGGER.info("%s: ESPHome %s security key for this adapter, updates are sent encrypted", mac, what)
         seen = now
+        if on_change is not None:
+            on_change()
 
     return async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, _on_entry_changed)

@@ -8,7 +8,7 @@ export const createTerminalSlice: StateCreator<RootStore, [], [], TerminalSlice>
     entryId: string,
     onLine: (line: TerminalLine) => void,
     onHistory?: (lines: TerminalLine[]) => void,
-    onState?: (state: TerminalState, detail?: string) => void
+    onState?: (state: TerminalState, detail?: string, code?: string) => void
   ) => {
     const { hass } = get();
     if (!hass?.connection) return () => {};
@@ -21,7 +21,7 @@ export const createTerminalSlice: StateCreator<RootStore, [], [], TerminalSlice>
           } else if (event?.type === "history" && Array.isArray(event.history)) {
             onHistory?.(event.history);
           } else if (event?.type === "state" && event.state) {
-            onState?.(event.state, event.detail);
+            onState?.(event.state, event.detail, event.code);
           }
         },
         {
@@ -31,8 +31,10 @@ export const createTerminalSlice: StateCreator<RootStore, [], [], TerminalSlice>
       );
       return unsub;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      onState?.("error", msg);
+      // Home Assistant rejects with a plain `{ code, message }` object, not an Error
+      const failure = err as { code?: unknown; message?: unknown } | null;
+      const msg = typeof failure?.message === "string" ? failure.message : String(err);
+      onState?.("error", msg, typeof failure?.code === "string" ? failure.code : undefined);
       return () => {};
     }
   },

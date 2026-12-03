@@ -176,6 +176,8 @@ ha-linkerlabs/
 │       ├── net/                 # Asynchronous network clients
 │       │   ├── ota_client.py    # Asynchronous ESPHome OTA v2 streaming client (Port 3232)
 │       │   ├── github_client.py # GitHub Releases fetcher with ETag caching
+│       │   ├── noise_channel.py # Noise framing and handshake shared by OTA and diagnostics
+│       │   ├── diag_link.py     # DiagStream byte stream, plain or encrypted (Port 8888)
 │       │   └── terminal.py      # DiagStream TCP terminal client
 │       ├── support/             # Support bundle ("Collect diagnostics"): one job per adapter, redacted zip, signed download
 │       │   ├── redaction.py     # Key sets + pure redaction + Scrubber (IPs, Wi-Fi names, tokens); the ONE policy for everything that leaves

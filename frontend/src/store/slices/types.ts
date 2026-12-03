@@ -123,7 +123,7 @@ export interface TerminalSlice {
     entryId: string,
     onLine: (line: TerminalLine) => void,
     onHistory?: (lines: TerminalLine[]) => void,
-    onState?: (state: TerminalState, detail?: string) => void
+    onState?: (state: TerminalState, detail?: string, code?: string) => void
   ) => Promise<() => void>;
   sendTerminalData: (entryId: string, data: string) => Promise<boolean>;
 }

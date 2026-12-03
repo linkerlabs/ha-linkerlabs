@@ -11,17 +11,17 @@ are the newer ones; otherwise that text wins. Code references are to branch `rea
 | Topic | Decision |
 | :--- | :--- |
 | Minimum Home Assistant | **2026.10.0** |
-| Diagnostics port 8888 | **Stays plain for now** (section 6) |
+| Diagnostics port 8888 | Encrypted on a keyed dongle (2026-12-03, `diag_encryption_handoff.md`; replaces "stays plain") |
 | OTA password field | **Delete it completely** (section 1): nothing uses it |
 | Upload client (sections 2 and 3) | Discussed with the owner |
 | Starting point | No boards are in users' hands, so **users start on encrypted firmware directly** |
 
-**To carry into the firmware repo** (its checkpoint still says otherwise): 8888 is not keyed for now, and there is no unkeyed
-release in users' hands to upgrade from.
+**To carry into the firmware repo** (its checkpoint still says otherwise): there is no unkeyed release in users' hands to
+upgrade from.
 
 ## 0. Context
 
-The firmware will use Home Assistant's ESPHome API key (Noise) for the API (6053) and OTA (3232). Diagnostics (8888) follow later.
+The firmware will use Home Assistant's ESPHome API key (Noise) for the API (6053) and OTA (3232). Diagnostics (8888) use it too (section 6).
 
 No units are in users' hands: the first firmware users get is the encrypted one. The integration must still handle **both** states,
 because a dongle is unkeyed until Home Assistant pushes the key, and again after it loses the key (section 8). Boards on
@@ -33,7 +33,7 @@ Firmware design in short:
 - Once keyed, the firmware sets a random OTA password that nobody knows. Plain uploads fail; Noise uploads skip the password.
 - Web upload works only on the setup hotspot (fallback when Wi-Fi is unavailable).
 - A "reset security key" button on the hotspot page erases only the key.
-- 8888 stays plain for now.
+- 8888 is encrypted too once keyed (section 6).
 
 **Order.** Sections 1 and 4 are safe to do now. Sections 2 and 3 (OTA client) are recommended after the firmware spike, which first
 uses ESPHome's own uploader, so that HA is built against proven firmware. This integration must be able to upload over Noise before
@@ -69,7 +69,7 @@ Keep `password` in `SECRET_KEYS` (`support/redaction.py`): redacting it costs no
 
 ## 2. OTA client (`net/ota_client.py`)
 
-**Done** (`net/ota_client.py`, framing and handshake in `net/ota_noise.py`). `auth_failed` is error 3; the new codes are `wrong_key`,
+**Done** (`net/ota_client.py`, framing and handshake in `net/noise_channel.py`). `auth_failed` is error 3; the new codes are `wrong_key`,
 `encryption_not_offered` and `encryption_unsupported`.
 
 **No key:** today's plain upload, unchanged (it sends feature byte `0x00`).
@@ -148,14 +148,10 @@ Distinct errors (new `FailureCode` values in `failures.py` need panel wording):
   uploads, and again after the restart into the uploaded program.
 - Not covered by it: an ESP32, the firmware's runtime password, flash timing, memory, a trial or rollback.
 
-## 6. Later, not now
+## 6. Diagnostics (8888)
 
-`net/terminal.py` over Noise. **Decided: 8888 stays plain for now**, also on keyed dongles, so anyone on the LAN can still read the
-diagnostics. When it is taken up, an HA release that speaks the new 8888 must reach users before firmware that requires it, or the
-terminal and the live capture in support bundles stop working. The wire format is not defined. Proposal, not agreed: 8888 stays plain
-while unkeyed and uses Noise once keyed, with its own prologue, and the client is dropped on a key change. Also proposed: bench
-scripts read diagnostics through HA by default, using the existing `linkerlabs/terminal/subscribe` websocket command (the jig reads
-TCP 8888 directly today).
+**Replaced on 2026-12-03:** a keyed dongle encrypts 8888. The decisions, wire format and what was built here are in
+`diag_encryption_handoff.md`.
 
 ## 7. Do not change
 

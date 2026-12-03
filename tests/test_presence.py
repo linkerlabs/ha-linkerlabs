@@ -217,7 +217,12 @@ async def test_terminal_manager_reconnects_on_ip_change(mock_hass):
     mock_hass.async_create_task = asyncio.create_task
     mgr = OpenHVACTerminalManager(mock_hass)
 
-    with patch("asyncio.open_connection", AsyncMock(return_value=(MagicMock(), MagicMock()))):
+    async def quiet_read() -> bytes:
+        await asyncio.Event().wait()
+        return b""
+
+    link = MagicMock(read=quiet_read, send=AsyncMock(), close=AsyncMock())
+    with patch("custom_components.linkerlabs.net.terminal.open_diag_link", AsyncMock(return_value=link)):
         unsub1, _ = await mgr.async_subscribe(
             entry_id="test_node_1",
             host="192.168.3.214",

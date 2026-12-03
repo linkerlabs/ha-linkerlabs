@@ -5,6 +5,14 @@ Written 2026-12-03 by the firmware session. **The firmware side is built and was
 `react_boilerplate`, commit `950fe43`. Firmware definition and board results: `openhvac-firmware/docs/indepth/diag_encryption_spec.md`.
 Reference client (small, synchronous): `openhvac-firmware/toolchain/diag_link.py`.
 
+## Status in this repository (2026-12-03)
+
+Sections 3 and 4 are built; **not committed, not deployed, not tried against a board.** Framing shared with OTA in
+`net/noise_channel.py`, the link in `net/diag_link.py`, the session in `net/terminal.py`, panel wording in
+`frontend/src/features/terminal/errors.ts`, mock board in `tests/test_diag_link.py`. A session is reopened only when the
+ESPHome key changes, not when the board closes it for another reason (that would fight another client for the port).
+Open: the checks against the bench board (section 4), after the owner agrees to a deploy.
+
 ## Owner's decisions (2026-12-03)
 
 - A keyed dongle encrypts 8888; an unkeyed one stays plain. This **replaces "8888 stays plain"** in `encryption_handoff.md`

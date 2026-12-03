@@ -76,7 +76,9 @@ export const TerminalScreen: React.FC<TerminalScreenProps> = ({
             <>
               <Terminal className="h-8 w-8 text-ha-muted/70 mb-2" />
               <p className="font-terminal text-xs">
-                Stream connected. Awaiting HVAC frames or telemetry...
+                {connectionState === "connected"
+                  ? "Stream connected. Awaiting HVAC frames or telemetry..."
+                  : "No diagnostic stream."}
               </p>
             </>
           )}

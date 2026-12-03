@@ -66,6 +66,11 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
       />
+      {session.connectionState === "error" && session.statusDetail && (
+        <p role="alert" className="rounded-md border border-fault/40 px-2.5 py-1.5 text-xs text-fault">
+          {session.statusDetail}
+        </p>
+      )}
       <div className={cn("flex flex-col", fill ? "flex-1 min-h-0" : "flex-1")}>
         <TerminalScreen
           scrollRef={scroll.scrollContainerRef}

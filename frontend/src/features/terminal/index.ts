@@ -1,4 +1,5 @@
 export * from "./types";
+export * from "./errors";
 export * from "./components/TerminalPane";
 export * from "./components/TerminalHeaderActions";
 export * from "./components/TerminalToolbar";

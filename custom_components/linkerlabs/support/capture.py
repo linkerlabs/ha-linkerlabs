@@ -84,7 +84,8 @@ async def capture_diag_stream(
             result.error = None
             break
         except Exception as err:  # noqa: BLE001 - the board not answering must not fail the whole bundle
-            result.error = type(err).__name__
+            # A diagnostic session says why with a code (`net/diag_link.py`); anything else is named by its class.
+            result.error = str(getattr(err, "code", None) or type(err).__name__)
             if attempt >= connect_attempts or (cancel is not None and cancel.is_set()):
                 return result
             await asyncio.sleep(retry_delay_s)

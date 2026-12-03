@@ -16,7 +16,7 @@ from noise.connection import NoiseConnection
 
 from custom_components.linkerlabs.core.node_ota import NodeOtaManager
 from custom_components.linkerlabs.failures import FailureCode
-from custom_components.linkerlabs.net import ota_noise
+from custom_components.linkerlabs.net import noise_channel
 from custom_components.linkerlabs.net.ota_client import OpenHVACOTAClient, OpenHVACOTAError
 
 KEY = base64.b64encode(bytes(range(32))).decode()  # made up
@@ -89,13 +89,13 @@ class NoiseBoard:
         try:
             proto.read_message(hello[1:])
         except Exception:  # noqa: BLE001 - a MAC failure: the key differs
-            writer.write(ota_noise.frame(b"\x01Handshake MAC failure"))
+            writer.write(noise_channel.frame(b"\x01Handshake MAC failure"))
             await writer.drain()
             return
-        writer.write(ota_noise.frame(b"\x00" + bytes(proto.write_message())))
+        writer.write(noise_channel.frame(b"\x00" + bytes(proto.write_message())))
 
         def send(code: int) -> None:
-            writer.write(ota_noise.frame(bytes(proto.encrypt(bytes([code])))))
+            writer.write(noise_channel.frame(bytes(proto.encrypt(bytes([code])))))
 
         async def field(length: int) -> bytes:
             ciphertext = await self._frame(reader)
@@ -221,7 +221,7 @@ async def test_a_home_assistant_without_the_handshake_says_so_before_connecting(
     async def missing() -> Any:
         raise ImportError("No module named 'aioesphomeapi.noise'")
 
-    monkeypatch.setattr(ota_noise, "async_load_handshake", missing)
+    monkeypatch.setattr(noise_channel, "async_load_handshake", missing)
     error = await _fail(board, tmp_path, KEY)
     assert error.code == FailureCode.ENCRYPTION_UNSUPPORTED
     assert board.connections == 0

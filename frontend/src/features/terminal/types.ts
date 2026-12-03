@@ -34,4 +34,5 @@ export type TerminalWebSocketEvent =
       type: "state";
       state: TerminalState;
       detail?: string;
+      code?: string;
     };

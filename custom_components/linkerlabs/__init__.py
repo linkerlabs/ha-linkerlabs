@@ -32,7 +32,7 @@ from .const import (
     URL_BASE,
 )
 from .coordinator import OpenHVACCoordinator
-from .core.esphome_key import async_watch_esphome_key
+from .core.esphome_key import async_watch_esphome_key, esphome_noise_psk
 from .core.esphome_reauth import async_watch_esphome_reauth
 from .core.helpers import (
     async_get_parent_device,
@@ -293,10 +293,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenHVACConfigEntry) -> 
     @callback
     def _on_key_changed() -> None:
         hub.terminal_manager.async_key_changed(node.mac)  # an open diagnostic session uses the earlier key
-        node.async_publish()  # the panel shows whether the adapter is secured
+        node.securing.key_changed(esphome_noise_psk(hass, node.mac) is not None)  # publishes the node to the panel
 
     entry.async_on_unload(async_watch_esphome_key(hass, node.mac, _on_key_changed))
-    entry.async_on_unload(async_watch_esphome_reauth(hass, node.mac, node.async_publish))
+    entry.async_on_unload(async_watch_esphome_reauth(hass, node.mac, node.publish_state))
 
     # Single Device UX: Reconcile now and subscribe for late ESPHome adoption
     async_reconcile_device_attachment(hass, entry.entry_id, node.mac)

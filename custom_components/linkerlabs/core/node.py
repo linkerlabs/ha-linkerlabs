@@ -40,6 +40,7 @@ from .helpers import (
     format_openhvac_serial,
     mac_suffix,
 )
+from .key_securing import KeySecuring
 from .models import LinkerLabsConfigData, NodeInventoryData
 from .node_ac_verdict import AcVerdict
 from .node_actions import ActionState, NodeActionsManager
@@ -145,6 +146,7 @@ class OpenHVACNodeController:
             node=self,
         )
         self._recipe = NodeRecipeEngine(hass, self)
+        self.securing = KeySecuring(hass, lambda: bool(self.is_online), self.publish_state)
         self._setup = NodeSetupEngine(hass, self)
         self._events = NodeEventRouter(self)
         self._ac_verdict = AcVerdict(self)
@@ -179,11 +181,6 @@ class OpenHVACNodeController:
 
     def _on_failures_changed(self) -> None:
         """Push a changed failure set to local listeners and fleet subscribers."""
-        self.async_publish()
-
-    @callback
-    def async_publish(self) -> None:
-        """Send this node as it is now to local listeners and fleet subscribers."""
         self.async_notify_listeners()
         if self.hub:
             self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
@@ -626,6 +623,7 @@ class OpenHVACNodeController:
         """Clean teardown on unload."""
         self._events.stop()
         self._trial_poller.stop()
+        self.securing.stop()
         self._ota.cancel_watch()
         self._telemetry.async_stop_polling()
         self._presence.async_teardown()

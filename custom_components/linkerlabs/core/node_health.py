@@ -22,6 +22,7 @@ class NodeHealth(StrEnum):
     """Single resolved health state per node, in strict priority order (first match wins)."""
 
     KEY_PROBLEM = "key_problem"
+    SECURING = "securing"
     OFFLINE = "offline"
     UPDATING = "updating"
     MAINTENANCE = "maintenance"
@@ -302,6 +303,8 @@ class HealthInputs:
     identity_read: bool = True
     # ESPHome is asking the user about the security key (`esphome_reauth.py`): why the adapter cannot be reached.
     key_problem: HealthReasonCode | None = None
+    # A new key was just stored and the adapter is reconnecting with it (`key_securing.py`).
+    securing: bool = False
 
 
 def collect_reasons(inputs: HealthInputs) -> list[HealthReason]:
@@ -350,6 +353,8 @@ def resolve_health(inputs: HealthInputs) -> tuple[NodeHealth, list[HealthReason]
 
     if inputs.key_problem is not None and not inputs.ota_in_progress:
         return NodeHealth.KEY_PROBLEM, [HealthReason(inputs.key_problem, HealthSeverity.WARN), *reasons]
+    if inputs.securing and not inputs.ota_in_progress:
+        return NodeHealth.SECURING, reasons
     if not inputs.is_online:
         return NodeHealth.OFFLINE, reasons
     if inputs.ota_in_progress:

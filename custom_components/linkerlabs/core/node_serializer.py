@@ -133,6 +133,7 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
             trial_active=bool(node.trial_active),
             identity_read=bool(node.telemetry.baseline_read),
             key_problem=esphome_key_problem(node.hass, node.mac),
+            securing=getattr(getattr(node, "securing", None), "active", False) is True,
         )
     )
 

@@ -28,7 +28,7 @@ export const StatusPill: React.FC<{ health: NodeHealth; label?: string; classNam
 }) => {
   const { label: defaultLabel, tone } = HEALTH_COPY[health] ?? HEALTH_COPY.offline;
   const label = labelOverride ?? defaultLabel;
-  const busy = health === "updating" || health === "verifying" || health === "maintenance";
+  const busy = health === "updating" || health === "verifying" || health === "maintenance" || health === "securing";
   return (
     <span
       className={cn(

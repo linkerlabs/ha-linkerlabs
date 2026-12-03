@@ -3,7 +3,7 @@ import { cn, formatTelemetryTimestamp } from "@/core/utils";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { Button } from "@/components/ui/button";
 import { InspectorRow, TelemetrySlot } from "@/components/layout";
-import { AlertCircle, AlertTriangle, Info, WifiOff } from "@/components/ui/icons";
+import { Loader2, AlertCircle, AlertTriangle, Info, WifiOff } from "@/components/ui/icons";
 import type { FleetNode, HealthReason, ReleaseChannel } from "@/features/fleet";
 import { TerminalPane } from "@/features/terminal";
 import { NodeSettingsPane } from "@/features/node-actions";
@@ -16,7 +16,16 @@ import { BUILD_KIND_LABEL, buildInfo } from "../buildInfo";
 import { nodeBusy } from "../busy";
 import { FirmwareAdvanced } from "./FirmwareAdvanced";
 import { DiagnosticsView } from "../diagnostics/DiagnosticsView";
-import { REASON_COPY, TRACK_LABEL, activeRecipeLabel, brandLine, lineInversion } from "../copy";
+import {
+  REASON_COPY,
+  SECURING_TEXT,
+  SECURITY_NOTE,
+  TRACK_LABEL,
+  activeRecipeLabel,
+  brandLine,
+  lineInversion,
+  securityRows,
+} from "../copy";
 import { OpenEsphomeLink } from "./OpenEsphomeLink";
 import { useCatalogBrand, useDeviceMenu } from "../hooks/useDeviceActions";
 import { DETAIL_TABS, useDetailTabs, useRequestedDetailTab, type DetailTabsApi } from "../hooks/useDetailTabs";
@@ -180,9 +189,15 @@ export const DeviceDetail: React.FC<{ node: FleetNode; tabs?: DetailTabsApi; fix
       <ProcessFailures node={node} />
 
       {/* 1. What's going on */}
-      {(!online || reasons.length > 0) && (
+      {(!online || reasons.length > 0 || node.health === "securing") && (
         <Section title="Status">
-          {!online && (
+          {node.health === "securing" && (
+            <div className="flex gap-3">
+              <Loader2 className="h-5 w-5 shrink-0 mt-0.5 animate-spin text-info" />
+              <p className="text-sm">{SECURING_TEXT}</p>
+            </div>
+          )}
+          {!online && node.health !== "securing" && (
             <div className="flex gap-3">
               <WifiOff className="h-5 w-5 shrink-0 mt-0.5 text-ha-muted" />
               <div>
@@ -208,6 +223,21 @@ export const DeviceDetail: React.FC<{ node: FleetNode; tabs?: DetailTabsApi; fix
       {online && (
         <Section title="At a glance">
           <AtAGlance node={node} />
+        </Section>
+      )}
+
+      {/* 1c. What the security key protects (while it is changing or in question, the status above speaks) */}
+      {node.has_security_key !== undefined && node.health !== "securing" && node.health !== "key_problem" && (
+        <Section title="Security">
+          <dl className="space-y-1 text-sm">
+            {securityRows(node.has_security_key).map((row) => (
+              <div key={row.label} className="flex gap-3">
+                <dt className="text-ha-muted w-28 shrink-0">{row.label}</dt>
+                <dd className={cn("min-w-0", !node.has_security_key && "text-warn")}>{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-2 text-xs text-ha-muted">{SECURITY_NOTE[node.has_security_key ? "secured" : "open"]}</p>
         </Section>
       )}
 

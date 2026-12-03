@@ -55,6 +55,7 @@ export type OtaState =
 /** Single resolved health state per node (backend priority order, first match wins). */
 export type NodeHealth =
   | "key_problem"
+  | "securing"
   | "offline"
   | "updating"
   | "maintenance"

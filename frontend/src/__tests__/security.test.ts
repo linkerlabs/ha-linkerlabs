@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HEALTH_COPY, securityView } from "@/features/devices/copy";
+import { HEALTH_COPY, securityRows, securityView } from "@/features/devices/copy";
 import { presenceView } from "@/features/devices/components/status/presence";
 
 describe("securityView", () => {
@@ -15,6 +15,16 @@ describe("securityView", () => {
   it("explains an offline adapter by its key problem", () => {
     const view = presenceView({ health: "key_problem", presence_state: "offline", is_online: false });
     expect(view).toMatchObject({ tone: "warn", label: HEALTH_COPY.key_problem.label });
+  });
+
+  it("shows securing while a new key is being picked up, even offline", () => {
+    expect(securityView(true, "securing")).toMatchObject({ secured: false, tone: "info" });
+    expect(presenceView({ health: "securing", presence_state: "offline", is_online: false }).pulse).toBe("fast");
+  });
+
+  it("spells out the same three things with and without a key", () => {
+    expect(securityRows(true).map((r) => r.label)).toEqual(securityRows(false).map((r) => r.label));
+    expect(securityRows(false).every((r) => !r.value.startsWith("Encrypted"))).toBe(true);
   });
 
   it("shows nothing before the backend has said", () => {

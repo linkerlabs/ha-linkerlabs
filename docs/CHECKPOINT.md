@@ -143,6 +143,9 @@ All five steps are in. Next: board acceptance of the setup state (handoff sectio
 - 8888 over Noise (`docs/diag_encryption_handoff.md`, 2026-12-03): built and deployed; the owner reports it works and the
   extracted diagnostics look fine. The factory jig follows. Not reported as checked on the rig: a wrong and a missing key,
   and setting a key while a plain terminal is open.
+- Securing and details (2026-12-03): a new key in the ESPHome entry shows "Securing" until the adapter is back (at most
+  60 s, `core/key_securing.py`); the details view has a "Security" block. Not deployed. Check: how long "Securing" shows
+  on first setup and on a renewed key.
 - Card (2026-12-03): a lock says whether ESPHome holds a key (`has_security_key`, `SecurityBadge.tsx`); the "Working" pill
   is gone from healthy cards (the dot says it). Deployed.
 - Security key problem (2026-12-03): a pending ESPHome reauth is shown on the adapter with a link to ESPHome
@@ -167,6 +170,12 @@ All five steps are in. Next: board acceptance of the setup state (handoff sectio
 - Identity names (`hw_sku_name`, `identity_source_name`, WP-ID-1c keys are already accepted when present).
 
 **Proposals not built**
+- **Key state reported by the board** (proposed 2026-12-03, firmware contract change, not agreed with the firmware): today the lock
+  and "Securing" are inferred from the ESPHome entry and from the adapter reconnecting. Proposal: `api_key_set` (bool) in
+  `device_boot` and the `system` slice, plus an event `api_key_changed` (`has_key`) latched until delivered, because the board
+  drops its sessions when the key changes. Never the key or anything derived from it. HA would then show the lock from the
+  board's own statement, end "Securing" on confirmation, and flag a board and an entry that disagree. Costs: a contract version
+  (HA compares it with `==`), and `device_boot` is at the full `EventPayload` capacity (48 keys), so it must be raised.
 - Process failures: whole-push retry before the board seals, a `NodeHealth` reason for a failed last update, keeping the staged manual
   binary after a failure, a card-level hint.
 - Adoption: un-ignore as a separate panel action, a panel view of the fleet activity (adopt steps are only in the diagnostics

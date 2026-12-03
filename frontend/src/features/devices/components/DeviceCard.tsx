@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronDown, ChevronRight, Loader2, Terminal, WifiOff } from "@/components/ui/icons";
 import { TelemetrySlot } from "@/components/layout";
 import type { FleetNode, OtaState } from "@/features/fleet";
-import { REASON_COPY, brandLine, healthLabel } from "../copy";
+import { REASON_COPY, SECURING_TEXT, brandLine, healthLabel } from "../copy";
 import { runningBuildLabel } from "../buildInfo";
 import { useCatalogBrand, useDeviceMenu } from "../hooks/useDeviceActions";
 import { OtaSteps } from "./OtaSteps";
@@ -117,6 +117,7 @@ const CardSummary: React.FC<{ node: FleetNode; onDetails: () => void; expanded: 
       {node.health === "key_problem" && node.health_reasons[0] && (
         <p className="text-sm text-warn truncate">{REASON_COPY[node.health_reasons[0].code]?.title}</p>
       )}
+      {node.health === "securing" && <p className="text-sm text-info">{SECURING_TEXT}</p>}
       {(node.health === "not_configured" || node.setup.needs_onboarding) && (
         <p className="text-sm text-warn truncate">Choose which AC this adapter is connected to</p>
       )}
@@ -171,6 +172,12 @@ const CardFooter: React.FC<{
     primary = (
       <span className="flex items-center gap-2 text-sm text-ha-muted">
         <Loader2 className="h-4 w-4 animate-spin text-info" /> Restarting…
+      </span>
+    );
+  } else if (node.health === "securing") {
+    primary = (
+      <span className="flex items-center gap-2 text-sm text-ha-muted">
+        <Loader2 className="h-4 w-4 animate-spin text-info" /> Reconnecting…
       </span>
     );
   } else if (node.health === "key_problem") {

@@ -38,6 +38,29 @@ export const HEALTH_COPY: Record<NodeHealth, { label: string; tone: Tone }> = {
   no_ac_response: { label: "AC not responding", tone: "fault" },
   offline: { label: "Offline", tone: "muted" },
   key_problem: { label: "Security key problem", tone: "warn" },
+  securing: { label: "Securing", tone: "info" },
+};
+
+export const SECURING_TEXT = "Home Assistant set a new security key. Reconnecting to the adapter.";
+
+/** What the key protects, spelled out for the details view. */
+export function securityRows(hasKey: boolean): { label: string; value: string }[] {
+  return hasKey
+    ? [
+        { label: "Control", value: "Encrypted" },
+        { label: "Updates", value: "Encrypted; unencrypted uploads are refused" },
+        { label: "Diagnostics", value: "Encrypted" },
+      ]
+    : [
+        { label: "Control", value: "Not encrypted" },
+        { label: "Updates", value: "Not encrypted; anyone on your network can upload firmware" },
+        { label: "Diagnostics", value: "Readable by anyone on your network" },
+      ];
+}
+
+export const SECURITY_NOTE: Record<"secured" | "open", string> = {
+  secured: "Home Assistant keeps the key in this adapter's ESPHome entry.",
+  open: "Home Assistant normally sets a key by itself when the adapter is added in ESPHome.",
 };
 
 /** Home Assistant's ESPHome page, where its prompt about an adapter's key waits. */
@@ -195,6 +218,9 @@ export function securityView(
 ): { secured: boolean; tone: Tone; label: string } | null {
   if (health === "key_problem") {
     return { secured: false, tone: "warn", label: "Security key problem: ESPHome is waiting for you" };
+  }
+  if (health === "securing") {
+    return { secured: false, tone: "info", label: `Securing: ${SECURING_TEXT}` };
   }
   if (hasKey === undefined) return null;
   return hasKey

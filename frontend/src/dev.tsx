@@ -150,6 +150,7 @@ function makeNode(partial: Partial<FleetNode>): FleetNode {
     active_slot: "ota_0",
     available_brands: [],
     available_versions: [],
+    has_security_key: true,
     is_online: true,
     presence_state: "online",
     ota_in_progress: false,

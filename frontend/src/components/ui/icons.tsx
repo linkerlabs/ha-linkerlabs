@@ -41,6 +41,8 @@ import {
   mdiInformationOutline,
   mdiLayersOutline,
   mdiLoading,
+  mdiLockOpenVariantOutline,
+  mdiLockOutline,
   mdiMagnify,
   mdiPause,
   mdiPlay,
@@ -120,6 +122,8 @@ export const History = createIcon(mdiHistory, "History");
 export const Info = createIcon(mdiInformationOutline, "Info");
 export const Layers = createIcon(mdiLayersOutline, "Layers");
 export const Loader2 = createIcon(mdiLoading, "Loader2");
+export const Lock = createIcon(mdiLockOutline, "Lock");
+export const LockOpen = createIcon(mdiLockOpenVariantOutline, "LockOpen");
 export const Maximize2 = createIcon(mdiArrowExpand, "Maximize2");
 export const Minimize2 = createIcon(mdiArrowCollapse, "Minimize2");
 export const MoreVertical = createIcon(mdiDotsVertical, "MoreVertical");

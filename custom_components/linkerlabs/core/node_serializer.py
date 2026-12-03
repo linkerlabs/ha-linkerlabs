@@ -11,6 +11,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
 from ..net.github_client import normalize_version
+from .esphome_key import esphome_noise_psk
+from .esphome_reauth import esphome_key_problem
 from .helpers import (
     async_get_device_area_name,
     async_get_parent_device,
@@ -130,6 +132,7 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
             update_available=bool(update_info and update_info.available),
             trial_active=bool(node.trial_active),
             identity_read=bool(node.telemetry.baseline_read),
+            key_problem=esphome_key_problem(node.hass, node.mac),
         )
     )
 
@@ -145,6 +148,8 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
         "host": node.host,
         "ota_port": node.ota_port,
         "diag_port": getattr(node, "diag_port", 8888),
+        # Only whether the ESPHome entry holds a key, never the key (`esphome_key.py`)
+        "has_security_key": esphome_noise_psk(node.hass, node.mac) is not None,
         "api_port": getattr(node, "api_port", 6053),
         "model": node.model.upper() if node.model else None,
         "board_rev": f"Rev {node.board_rev}" if node.board_rev else None,

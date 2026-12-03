@@ -21,6 +21,7 @@ if TYPE_CHECKING:
 class NodeHealth(StrEnum):
     """Single resolved health state per node, in strict priority order (first match wins)."""
 
+    KEY_PROBLEM = "key_problem"
     OFFLINE = "offline"
     UPDATING = "updating"
     MAINTENANCE = "maintenance"
@@ -44,6 +45,9 @@ class HealthReasonCode(StrEnum):
     BUS_SILENT = "bus_silent"
     ROLLED_BACK = "rolled_back"
     SAFE_RECOVERY = "safe_recovery"
+    KEY_REMOVED = "key_removed"
+    KEY_NEEDED = "key_needed"
+    KEY_PROMPT = "key_prompt"
 
 
 class HealthSeverity(StrEnum):
@@ -296,6 +300,8 @@ class HealthInputs:
     trial_active: bool = False
     # The board has answered its identity slice this session. False means the brand is merely unknown.
     identity_read: bool = True
+    # ESPHome is asking the user about the security key (`esphome_reauth.py`): why the adapter cannot be reached.
+    key_problem: HealthReasonCode | None = None
 
 
 def collect_reasons(inputs: HealthInputs) -> list[HealthReason]:
@@ -335,12 +341,15 @@ def collect_reasons(inputs: HealthInputs) -> list[HealthReason]:
 def resolve_health(inputs: HealthInputs) -> tuple[NodeHealth, list[HealthReason]]:
     """Resolve the single health state for a node plus its supporting reasons.
 
+    A pending key prompt wins over offline, which it explains; a running install is shown as itself.
     Offline wins over faults: a fault reading we can't refresh is stale, so the reasons
     are still returned (as last-known) but the state is OFFLINE.
     """
     reasons = collect_reasons(inputs)
     codes = {r.code for r in reasons}
 
+    if inputs.key_problem is not None and not inputs.ota_in_progress:
+        return NodeHealth.KEY_PROBLEM, [HealthReason(inputs.key_problem, HealthSeverity.WARN), *reasons]
     if not inputs.is_online:
         return NodeHealth.OFFLINE, reasons
     if inputs.ota_in_progress:

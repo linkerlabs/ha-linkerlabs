@@ -842,6 +842,7 @@ async def test_node_serializer_and_release_manager():
     assert serialized["node_id"] == "openhvac_a0a3b3974b30"
     assert serialized["clean_mac"] == "a0a3b3974b30"
     assert serialized["brand"] == "mitsubishi"
+    assert serialized["has_security_key"] is False  # no ESPHome entry holds one; the key itself is never serialized
     assert serialized["presence_state"] == "online"
     assert serialized["ota_state"] == "idle"
     assert serialized["is_online"] is True

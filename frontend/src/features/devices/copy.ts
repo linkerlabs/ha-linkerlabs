@@ -37,7 +37,11 @@ export const HEALTH_COPY: Record<NodeHealth, { label: string; tone: Tone }> = {
   fault: { label: "Problem", tone: "fault" },
   no_ac_response: { label: "AC not responding", tone: "fault" },
   offline: { label: "Offline", tone: "muted" },
+  key_problem: { label: "Security key problem", tone: "warn" },
 };
+
+/** Home Assistant's ESPHome page, where its prompt about an adapter's key waits. */
+export const HA_ESPHOME_PATH = "/config/integrations/integration/esphome";
 
 export const TRACK_LABEL: Record<ReleaseChannel, string> = {
   stable: "Stable",
@@ -52,6 +56,19 @@ interface ReasonCopy {
 const atPort = (port: string | null) => (port ? `the ${port} port` : "the AC connector");
 
 export const REASON_COPY: Record<HealthReasonCode, ReasonCopy> = {
+  key_removed: {
+    title: "The adapter lost its security key",
+    fix: () =>
+      "Home Assistant still holds a key, but the adapter has none (it may have been reset). Open ESPHome and confirm that encryption was removed.",
+  },
+  key_needed: {
+    title: "Home Assistant needs the adapter's key",
+    fix: () => "The key Home Assistant holds doesn't work on this adapter. Open ESPHome and answer its prompt.",
+  },
+  key_prompt: {
+    title: "ESPHome needs your attention",
+    fix: () => "ESPHome is waiting for you to sign in to this adapter again. Open ESPHome and answer its prompt.",
+  },
   cable_disconnected: {
     title: "Cable unplugged",
     fix: ({ port }) =>
@@ -169,6 +186,20 @@ export function healthLabel(node: { health: NodeHealth; health_reasons?: HealthR
   if (node.health !== "no_ac_response" && node.health !== "fault") return generic;
   const first = node.health_reasons?.[0];
   return (first && REASON_COPY[first.code]?.title) || generic;
+}
+
+/** The lock on a device card; null while the backend has not said. */
+export function securityView(
+  hasKey: boolean | undefined,
+  health?: NodeHealth
+): { secured: boolean; tone: Tone; label: string } | null {
+  if (health === "key_problem") {
+    return { secured: false, tone: "warn", label: "Security key problem: ESPHome is waiting for you" };
+  }
+  if (hasKey === undefined) return null;
+  return hasKey
+    ? { secured: true, tone: "ok", label: "Secured: control, updates and diagnostics are encrypted with the adapter's security key" }
+    : { secured: false, tone: "muted", label: "Not secured: Home Assistant holds no security key for this adapter" };
 }
 
 /** Wording for maintenance actions (kept separate from OTA steps by design). */

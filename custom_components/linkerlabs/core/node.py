@@ -179,6 +179,11 @@ class OpenHVACNodeController:
 
     def _on_failures_changed(self) -> None:
         """Push a changed failure set to local listeners and fleet subscribers."""
+        self.async_publish()
+
+    @callback
+    def async_publish(self) -> None:
+        """Send this node as it is now to local listeners and fleet subscribers."""
         self.async_notify_listeners()
         if self.hub:
             self.hub.async_dispatch("node_updated", {"node": self.to_dict()})

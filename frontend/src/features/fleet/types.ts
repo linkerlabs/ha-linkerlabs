@@ -54,6 +54,7 @@ export type OtaState =
 
 /** Single resolved health state per node (backend priority order, first match wins). */
 export type NodeHealth =
+  | "key_problem"
   | "offline"
   | "updating"
   | "maintenance"
@@ -73,7 +74,10 @@ export type HealthReasonCode =
   | "cable_disconnected"
   | "bus_silent"
   | "rolled_back"
-  | "safe_recovery";
+  | "safe_recovery"
+  | "key_removed"
+  | "key_needed"
+  | "key_prompt";
 
 export type HealthSeverity = "info" | "warn" | "fault";
 
@@ -328,6 +332,8 @@ export interface FleetNode {
   ota_port: number;
   diag_port?: number;
   api_port?: number;
+  /** Home Assistant's ESPHome entry holds a security key for this adapter. */
+  has_security_key?: boolean;
   model: string | null;
   board_rev: string | null;
   brand: string | null;

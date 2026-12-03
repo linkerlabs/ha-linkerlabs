@@ -140,10 +140,16 @@ All five steps are in. Next: board acceptance of the setup state (handoff sectio
 - Check on the rig with the firmware spike: keyed install from the panel (target and manual file), wrong and missing key,
   and a support bundle read with the checklist above.
 - Other repos: the jig installs `aioesphomeapi` and passes the key; the workspace `AGENTS.md` names that library exception.
-- 8888 over Noise (`docs/diag_encryption_handoff.md`, 2026-12-03): built here, not deployed, not tried against a board.
-  Wanted before the testers' release candidate; the factory jig follows. Check on the rig: terminal and support bundle on
-  the keyed bench dongle, a wrong and a missing key, and setting a key while a plain terminal is open.
-- Open for discussion: show a pending ESPHome reauth prompt on the adapter.
+- 8888 over Noise (`docs/diag_encryption_handoff.md`, 2026-12-03): built and deployed; the owner reports it works and the
+  extracted diagnostics look fine. The factory jig follows. Not reported as checked on the rig: a wrong and a missing key,
+  and setting a key while a plain terminal is open.
+- Card (2026-12-03): a lock says whether ESPHome holds a key (`has_security_key`, `SecurityBadge.tsx`); the "Working" pill
+  is gone from healthy cards (the dot says it). Deployed.
+- Security key problem (2026-12-03): a pending ESPHome reauth is shown on the adapter with a link to ESPHome
+  (`core/esphome_reauth.py`, polled every 5 s). Deployed; seen on the rig 2026-12-03: a dongle that lost its key shows
+  "Security key problem", "The adapter lost its security key", the amber lock and "Open ESPHome"; the owner reports it works.
+  "Open ESPHome" works and the owner renewed the key there. Open: ESPHome's screens for the user documentation, the
+  `key_needed` case, the firmware reset button (`docs/key_reset_handoff.md`).
 
 **Logging (2026-12-02)**
 - The rig's `configuration.yaml` logs at `default: warning` (the debug block is gone; the old file is beside the config folder

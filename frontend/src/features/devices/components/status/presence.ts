@@ -17,6 +17,9 @@ export interface PresenceView {
 export function presenceView(node: Pick<FleetNode, "health" | "presence_state" | "is_online">): PresenceView {
   const { health, presence_state: presence } = node;
 
+  if (health === "key_problem") {
+    return { tone: "warn", pulse: "none", label: HEALTH_COPY[health].label };
+  }
   if (health === "offline" || presence === "offline" || node.is_online === false) {
     return { tone: "muted", pulse: "none", label: "Offline" };
   }

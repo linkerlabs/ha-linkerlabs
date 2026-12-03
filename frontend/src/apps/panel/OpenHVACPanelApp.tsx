@@ -17,6 +17,7 @@ import { LinkerLabsLogo } from "@/components/ui/LinkerLabsLogo";
 const SEARCH_THRESHOLD = 6;
 
 const ATTENTION: NodeHealth[] = [
+  "key_problem",
   "fault",
   "no_ac_response",
   "rolled_back",

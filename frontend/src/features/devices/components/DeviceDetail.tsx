@@ -17,6 +17,7 @@ import { nodeBusy } from "../busy";
 import { FirmwareAdvanced } from "./FirmwareAdvanced";
 import { DiagnosticsView } from "../diagnostics/DiagnosticsView";
 import { REASON_COPY, TRACK_LABEL, activeRecipeLabel, brandLine, lineInversion } from "../copy";
+import { OpenEsphomeLink } from "./OpenEsphomeLink";
 import { useCatalogBrand, useDeviceMenu } from "../hooks/useDeviceActions";
 import { DETAIL_TABS, useDetailTabs, useRequestedDetailTab, type DetailTabsApi } from "../hooks/useDetailTabs";
 
@@ -38,6 +39,9 @@ const ReasonItem: React.FC<{ reason: HealthReason; port: string | null; stale: b
 }) => {
   const copy = REASON_COPY[reason.code];
   if (!copy) return null;
+  // A pending key prompt is Home Assistant's own, current state: never "last reported", and it has somewhere to go.
+  const aboutKey = reason.code.startsWith("key_");
+  stale = stale && !aboutKey;
   const Icon = reason.severity === "fault" ? AlertCircle : AlertTriangle;
   const tone = stale ? "text-ha-muted" : reason.severity === "fault" ? "text-fault" : "text-warn";
   return (
@@ -49,6 +53,7 @@ const ReasonItem: React.FC<{ reason: HealthReason; port: string | null; stale: b
           {copy.title}
         </p>
         <p className="text-sm text-ha-muted">{copy.fix({ port, params: reason.params })}</p>
+        {aboutKey && <OpenEsphomeLink className="mt-2" />}
       </div>
     </li>
   );

@@ -3,6 +3,13 @@
 Written 2026-12-02. Follows `encryption_handoff.md` (sections 7, 8 and 9). One observation on real hardware; this file is the
 only thing added to this repository.
 
+## Status in this repository (2026-12-03)
+
+Point 2 is built, deployed and seen on the rig for the "board lost its key" case (2026-12-03): an adapter with a pending ESPHome reauth shows "Security key problem",
+what the pending step means, and a link to ESPHome (`core/esphome_reauth.py`, health `key_problem`). Nothing is answered
+automatically. Points 1 and 3 are open: ESPHome's own screens and clicks are not recorded here. The way out
+of a lost Home Assistant key needs the firmware's reset button (`key_reset_handoff.md`).
+
 ## What was seen
 
 Bench board (MAC `88:f1:55:93:63:a8`), official Hisense build of firmware `95d7265`, Home Assistant 2026.11.0. The board had been

@@ -25,19 +25,25 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 
-def esphome_noise_psk(hass: HomeAssistant, mac: str) -> str | None:
-    """The key of the ESPHome entry with this MAC; None without such an entry or a key.
-
-    None does not prove that the board has no key: the entry may be gone while the board keeps it.
-    """
+def esphome_entry(hass: HomeAssistant, mac: str) -> Any:
+    """The ESPHome config entry of the adapter with this MAC, or None."""
     wanted = clean_mac(mac)
     if not wanted:
         return None
     for entry in hass.config_entries.async_entries(ESPHOME_DOMAIN):
         if clean_mac(entry.unique_id or "") == wanted:
-            if key := entry.data.get(ESPHOME_CONF_NOISE_PSK):
-                return str(key)
+            return entry
     return None
+
+
+def esphome_noise_psk(hass: HomeAssistant, mac: str) -> str | None:
+    """The key of the ESPHome entry with this MAC; None without such an entry or a key.
+
+    None does not prove that the board has no key: the entry may be gone while the board keeps it.
+    """
+    entry = esphome_entry(hass, mac)
+    key = entry.data.get(ESPHOME_CONF_NOISE_PSK) if entry is not None else None
+    return str(key) if key else None
 
 
 def key_fingerprint(key: str | None) -> bytes | None:

@@ -7,11 +7,11 @@ Reference client (small, synchronous): `openhvac-firmware/toolchain/diag_link.py
 
 ## Status in this repository (2026-12-03)
 
-Sections 3 and 4 are built; **not committed, not deployed, not tried against a board.** Framing shared with OTA in
+Sections 3 and 4 are built and deployed; the owner reports it works on the dongle (2026-12-03). Framing shared with OTA in
 `net/noise_channel.py`, the link in `net/diag_link.py`, the session in `net/terminal.py`, panel wording in
 `frontend/src/features/terminal/errors.ts`, mock board in `tests/test_diag_link.py`. A session is reopened only when the
 ESPHome key changes, not when the board closes it for another reason (that would fight another client for the port).
-Open: the checks against the bench board (section 4), after the owner agrees to a deploy.
+Not reported as checked on a board: wrong and missing key, a key set while a plain terminal is open.
 
 ## Owner's decisions (2026-12-03)
 

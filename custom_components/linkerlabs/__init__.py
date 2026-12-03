@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import functools
 import hashlib
 import logging
 from dataclasses import dataclass
@@ -14,7 +13,7 @@ import voluptuous as vol
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import (
     config_validation as cv,
@@ -34,6 +33,7 @@ from .const import (
 )
 from .coordinator import OpenHVACCoordinator
 from .core.esphome_key import async_watch_esphome_key
+from .core.esphome_reauth import async_watch_esphome_reauth
 from .core.helpers import (
     async_get_parent_device,
     async_reconcile_device_attachment,
@@ -290,8 +290,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenHVACConfigEntry) -> 
 
     get_discovery_fsm(hass).mark_configured(node.mac)
 
-    reopen_diagnostics = functools.partial(hub.terminal_manager.async_key_changed, node.mac)
-    entry.async_on_unload(async_watch_esphome_key(hass, node.mac, reopen_diagnostics))
+    @callback
+    def _on_key_changed() -> None:
+        hub.terminal_manager.async_key_changed(node.mac)  # an open diagnostic session uses the earlier key
+        node.async_publish()  # the panel shows whether the adapter is secured
+
+    entry.async_on_unload(async_watch_esphome_key(hass, node.mac, _on_key_changed))
+    entry.async_on_unload(async_watch_esphome_reauth(hass, node.mac, node.async_publish))
 
     # Single Device UX: Reconcile now and subscribe for late ESPHome adoption
     async_reconcile_device_attachment(hass, entry.entry_id, node.mac)

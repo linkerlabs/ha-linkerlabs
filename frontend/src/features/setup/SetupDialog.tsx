@@ -5,7 +5,7 @@ import { OpenModal } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { AirConditioner, AlertTriangle, Check, CheckCircle2, Info, Loader2 } from "@/components/ui/icons";
 import { BrandConfirm, BrandPicker, OtaSteps, failureView, useInstallWatch, type Plan } from "@/features/devices";
-import { effectiveStep, finishView, initialStep, type SetupStep } from "./model";
+import { acAnswering, effectiveStep, finishView, initialStep, type SetupStep } from "./model";
 
 /**
  * First-time setup of an adapter: AC brand (and install when it differs) → the board is told the setup is done.
@@ -194,7 +194,7 @@ export function useSetupFlow(nodeId: string, onClose: () => void) {
       );
     }
   } else {
-    const acOk = node.ac_response === "ok";
+    const acOk = acAnswering(node);
     body = acOk ? (
       <div className="flex gap-3">
         <CheckCircle2 className="h-6 w-6 shrink-0 text-ok" />

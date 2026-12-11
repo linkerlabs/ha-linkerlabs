@@ -89,3 +89,16 @@ describe("deep link", () => {
     expect(withoutAddParam("?x=2&add=1")).toBe("?x=2");
   });
 });
+
+import { acAnswering } from "@/features/setup/model";
+
+describe("acAnswering", () => {
+  it("does not warn when the verdict is simply unknown", () => {
+    expect(acAnswering(node({ ac_response: null } as Partial<FleetNode>))).toBe(true);
+    expect(acAnswering(node({ ac_response: "ok" } as Partial<FleetNode>))).toBe(true);
+  });
+  it("warns on a recorded silence or a dead bus", () => {
+    expect(acAnswering(node({ ac_response: "none" } as Partial<FleetNode>))).toBe(false);
+    expect(acAnswering(node({ ac_response: null, health: "no_ac_response" } as Partial<FleetNode>))).toBe(false);
+  });
+});

@@ -18,6 +18,15 @@ export function effectiveStep(node: FleetNode, step: SetupStep): SetupStep {
   return node.setup.state === "configured" ? "done" : step;
 }
 
+/**
+ * Whether the AC answers, for the last screen. The integration's verdict (`ac_response`) only exists after a firmware
+ * install or switch, so "unknown" is the normal case when the brand was kept; it is no reason to warn. Only a recorded
+ * silence, or the board itself reporting a dead bus, is.
+ */
+export function acAnswering(node: FleetNode): boolean {
+  return node.ac_response !== "none" && node.health !== "no_ac_response";
+}
+
 export type FinishView = "verifying" | "completing" | "failed" | "ready";
 
 /**

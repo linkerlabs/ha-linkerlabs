@@ -1,7 +1,7 @@
 import * as React from "react";
 import { OpenModal } from "@/components/layout";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, Check, Loader2, Plus } from "@/components/ui/icons";
+import { AlertTriangle, Loader2, Plus } from "@/components/ui/icons";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import type { UnmanagedCandidate } from "@/features/fleet";
 import { useSetupFlow } from "@/features/setup";
@@ -20,32 +20,34 @@ import {
 const NOTE_TONE: Record<AdoptNote["tone"], string> = { info: "text-info", warn: "text-warn", fault: "text-fault" };
 const MAX_NAME_LEN = 64;
 
+/** Four bars and "Step 2 of 4: Add": the same on a phone and on a desktop, nothing to truncate. */
 const Stepper: React.FC<{ phase: Phase }> = ({ phase }) => {
   const current = stepIndex(phase);
+  const shown = Math.min(current, STEPS.length - 1);
   return (
-    <ol className="flex items-center gap-2 text-xs" aria-label="Steps">
-      {STEPS.map((s, i) => {
-        const done = i < current;
-        const active = i === current;
-        return (
-          <li key={s.phase} className="flex items-center gap-2 min-w-0" aria-current={active ? "step" : undefined}>
-            <span
-              className={`h-5 w-5 shrink-0 rounded-full border flex items-center justify-center text-xs ${
-                done
-                  ? "bg-ok/15 border-ok/40 text-ok"
-                  : active
-                    ? "bg-ha-primary/15 border-ha-primary text-ha-primary"
-                    : "border-ha-border text-ha-muted"
-              }`}
-            >
-              {done ? <Check className="h-3 w-3" /> : i + 1}
-            </span>
-            <span className={`truncate ${active ? "text-ha-text font-medium" : "text-ha-muted"}`}>{s.label}</span>
-            {i < STEPS.length - 1 && <span className="h-px w-3 bg-ha-border shrink-0" />}
-          </li>
-        );
-      })}
-    </ol>
+    <div className="space-y-1.5 pt-0.5" role="group" aria-label="Progress">
+      <ol className="flex gap-1.5">
+        {STEPS.map((s, i) => (
+          <li
+            key={s.phase}
+            aria-current={i === current ? "step" : undefined}
+            aria-label={`${s.label}${i < current ? ", done" : ""}`}
+            className={`h-1.5 flex-1 rounded-full transition-colors ${
+              i < current ? "bg-ok" : i === current ? "bg-ha-primary" : "bg-ha-border"
+            }`}
+          />
+        ))}
+      </ol>
+      <p className="text-xs text-ha-muted">
+        {current >= STEPS.length ? (
+          "All done"
+        ) : (
+          <>
+            Step {shown + 1} of {STEPS.length}: <span className="text-ha-text font-medium">{STEPS[shown].label}</span>
+          </>
+        )}
+      </p>
+    </div>
   );
 };
 

@@ -14,7 +14,7 @@ export const STEPS: { phase: Phase; label: string }[] = [
   { phase: "find", label: "Connect" },
   { phase: "add", label: "Add" },
   { phase: "name", label: "Name" },
-  { phase: "setup", label: "Set up the AC" },
+  { phase: "setup", label: "AC brand" },
 ];
 
 /** Index of the step to highlight; every step before it is done. "done" is past the last step. */

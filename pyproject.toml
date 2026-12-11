@@ -51,3 +51,10 @@ python_version = "3.12"
 ignore_missing_imports = true
 # Home Assistant is not installed in the dev environment, so many errors are stub noise; the
 # baseline is tracked in docs/CHECKPOINT.md and should only go down.
+
+[tool.coverage.run]
+source = ["custom_components/linkerlabs"]
+omit = ["*/dist/*", "*/__pycache__/*"]
+
+[tool.coverage.report]
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError"]

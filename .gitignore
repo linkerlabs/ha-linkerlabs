@@ -13,3 +13,8 @@ frontend/dist/
 *.swp
 *.swo
 .DS_Store
+
+# coverage output
+coverage-python.json
+.coverage
+frontend/coverage/

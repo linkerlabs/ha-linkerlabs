@@ -1,13 +1,12 @@
-# OTA / event hardware test checklist
+# Hardware test checklist
 
-Purpose: verify on a real board what the unit tests cannot (timing, the real HA runtime, real firmware events) after the
-2026-11-27 refactors. The last commit that was tested on hardware is `0347854`. Everything after it is new:
-`node.py` split (`node_events`, `node_identity`, `node_trial`), live/effective telemetry, the `node_ota.py` phases refactor,
-ruff import fixes, entity `translation_key` + `icons.json`, coordinator slimming, and the terminal-in-detail-tab change.
+What to verify on a **real board and a real Home Assistant**, because unit tests cannot see timing, the real HA runtime or real
+firmware events. Run it before a release, and after any change to the OTA, setup, adoption or event code. How to set up the rig
+is in [chapter 10](10-developing-and-testing.md); the behaviour being checked is explained in chapters 3 to 7.
 
 ## 0. Gates (do these first; stop if one fails)
-1. **Commit** the working tree so a regression can be bisected against `0347854`.
-2. **hassfest** (Docker, see AGENTS.md 4.1) passes: manifest, `strings.json`, `icons.json`, services.
+1. **Commit** the working tree so a regression can be bisected against the last tagged release.
+2. **hassfest** (Docker, see [chapter 10](10-developing-and-testing.md#the-test-layers)) passes: manifest, `strings.json`, `icons.json`, services.
 3. **Boot real HA** (rig or `ha-dev`), restart it with the new code, then read the log:
    no `ImportError` / `Traceback` from `custom_components.linkerlabs`; the integration loads; the three sensors
    (Active Partition, Active Engine, HVAC Bus Status) and two buttons (Restart Controller, Check Firmware Updates) exist
@@ -93,11 +92,31 @@ start a second install during a trial. A plain `deploy.py` verifies the normal b
 - Health returns to `ok` after each scenario without an HA restart.
 
 ## 4. If something fails, capture
-HA log (debug) around the failure, the raw `esphome.openhvac_event` list, the node payload
-(`linkerlabs/fleet/get_devices` result in the browser console), and the rig's `.storage/linkerlabs*`. Compare with
-`git diff 0347854 -- custom_components/linkerlabs/core/` to see which module changed.
+HA log (debug) around the failure, the raw `esphome.openhvac_event` list, the **support report**
+([chapter 9](09-diagnostics-and-support.md#4-the-support-report)), and the rig's `.storage/linkerlabs*`.
 
-## 5. Known and out of scope for this run
-Contract v2 (HA side, 2026-11-29): `device_boot`, `bus_status_changed`, `recipe_changed`, `verbose_debug_changed`,
-`trial_extended`, `ota_failed`, `ota_rejected`, `power_fault_*` are handled and unit-tested (`tests/test_device_boot.py`); the
-board acceptance list is in `docs/identity_and_events_handoff.md` (section 7 and the 1b addendum). Not yet run on a real board.
+## 5. Scenarios from the other chapters
+
+| # | Scenario | Expect |
+| :--- | :--- | :--- |
+| S1 | A board that never completed setup (fresh, or just updated) | `device_boot.setup_state=virgin`; the wizard is offered; no erase needed |
+| S2 | `complete_setup`, then power-cycle | `setup_state_changed source=complete changed=true persisted=true`; `configured` after the power cycle; no wizard. Calling it again reports `changed=false` |
+| S3 | Apply a recipe, reset it, switch Mitsubishi to Daikin and back | `setup_state` stays `configured` |
+| S4 | *Run setup again* | The board stays online; `recipe_changed source=reset`, then `setup_state_changed source=reset_setup`; `virgin`; wizard again |
+| S5 | *Factory reset* | The board restarts, the setup hotspot appears, after Wi-Fi is re-entered `device_boot` shows `virgin` and `kind=none`; the unit is shown offline meanwhile, no error |
+| S6 | *Factory reset* during a trial | Button disabled; if called directly the board does nothing and the call times out |
+| S7 | Power-cycle the board | Correct brand, version, slot, hardware names and authenticity label within seconds; **no** `static` request in the HA log |
+| S8 | Restart HA while the board runs | Same `boot_id`, no second logbook entry, verbose state correct |
+| S9 | Reboot the board | New `boot_id`; an OTA with a changed image logs exactly one entry |
+| S10 | Unplug and replug the HVAC cable; provoke noise | Card and health change on `bus_status_changed`, before any poll |
+| S11 | Apply a recipe, then `reset_hvac_config` | Confirmed from `recipe_changed`, AC verdict from `bus_status_changed`, no `bus` polling |
+| S12 | Hisense OTA with a saved Mitsubishi recipe | `device_boot kind=brand_switch`, then `recipe_changed source=brand_switch` |
+| S13 | `set_verbose_debug` on, restart HA | Still verbose; `verbose_debug_changed` on each change |
+| S14 | Trip and clear a power fault | One Repairs issue appears and clears |
+| S15 | A jig-signed board, and the same block on another board | *Genuine* on the first, a warning on the second |
+| S16 | OTA power cut mid-transfer, the board returns | State back to idle, update available, no trial shown; the other slot may read bootable but half written |
+| S17 | Revert to that half-written slot | Within seconds `slot_swap_refused image_verify_failed` with its text, no waiting spinner, no `board_unreachable`; the slot then reads *Not a valid image* and revert is disabled |
+| S18 | A revert or update between two **identical** images | `last_change: none` and no firmware-change entry: use two different builds to test change kinds |
+| S19 | Reboot once | Exactly one offline and one online presence entry |
+| S20 | Connected board | No Wi-Fi scan rows in the basic diagnostics |
+| S21 | Restart HA while a trial is pending and the board seals meanwhile | No stuck *verifying*; events arriving sealed-first never re-open the trial |

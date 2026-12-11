@@ -3,7 +3,6 @@ flash_firmware:
   description: Downloads and streams pre-compiled differential firmware to the LinkerLabs OpenHVAC controller via OTA port 3232.
   target:
     entity:
-      domain: update
       integration: linkerlabs
   fields:
     target_brand:

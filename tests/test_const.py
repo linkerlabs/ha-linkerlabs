@@ -4,13 +4,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-import sys
 
-_COMPONENT_PATH = Path(__file__).parents[1] / "custom_components" / "linkerlabs"
-if str(_COMPONENT_PATH) not in sys.path:
-    sys.path.insert(0, str(_COMPONENT_PATH))
-
-from const import (
+from custom_components.linkerlabs.const import (
     DEFAULT_OTA_PORT,
     DOMAIN,
     MANUFACTURER,
@@ -23,7 +18,12 @@ def test_constants() -> None:
     assert DOMAIN == "linkerlabs"
     assert MANUFACTURER == "LinkerLabs"
     assert DEFAULT_OTA_PORT == 3232
-    assert len(PLATFORMS) == 1
+    assert len(PLATFORMS) == 2
+    from homeassistant.const import Platform
+    assert Platform.UPDATE not in PLATFORMS
+    assert Platform.BUTTON in PLATFORMS
+    assert Platform.SENSOR in PLATFORMS
+    assert Platform.SELECT not in PLATFORMS
 
 
 def test_manifest_structure() -> None:
@@ -35,7 +35,7 @@ def test_manifest_structure() -> None:
 
     data = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert data["domain"] == DOMAIN
-    assert data["name"] == "LinkerLabs Firmware Manager"
+    assert data["name"] == "LinkerLabs Companion"
     assert data["config_flow"] is True
     assert data["iot_class"] == "local_push"
     assert any(

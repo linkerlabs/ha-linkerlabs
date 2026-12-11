@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://github.com/linkerlabs/ha-linkerlabs#readme
+    about: Setup, the OpenHVAC panel and troubleshooting.

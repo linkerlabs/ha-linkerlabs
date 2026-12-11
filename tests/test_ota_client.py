@@ -4,16 +4,12 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
-import sys
+
 import pytest
 
-# Ensure direct import without triggering Home Assistant package dependencies
-_COMPONENT_PATH = Path(__file__).parents[1] / "custom_components" / "linkerlabs"
-if str(_COMPONENT_PATH) not in sys.path:
-    sys.path.insert(0, str(_COMPONENT_PATH))
-
-from ota_client import OpenHVACOTAClient, OpenHVACOTAError
-from tests.conftest import MockESPHomeOTAServer, MockHTTPServer
+from custom_components.linkerlabs.failures import FailureCode
+from custom_components.linkerlabs.net.ota_client import OpenHVACOTAClient, OpenHVACOTAError
+from tests.conftest import MockESPHomeOTAServer
 
 
 async def test_ota_successful_upload(
@@ -103,67 +99,101 @@ async def test_ota_file_not_found() -> None:
         await client.async_flash_binary(Path("/non/existent/path/firmware.bin"))
 
 
-async def test_ota_http_upload(
-    tmp_path: Path, mock_http_server: MockHTTPServer
+# --- typed failures (what the panel reports) -------------------------------------------------
+
+
+def _bin(tmp_path: Path, chunks: int = 4) -> Path:
+    path = tmp_path / "fw.bin"
+    path.write_bytes(b"\xa5" * (8192 * chunks))
+    return path
+
+
+async def test_ota_stall_mid_transfer_is_a_typed_timeout(
+    tmp_path: Path, mock_ota_server: MockESPHomeOTAServer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Test HTTP POST (/update) upload transport."""
-    payload = b"WEB_SERVER_HTTP_UPLOAD_TEST_BIN_" * 100
-    test_bin = tmp_path / "test.bin"
-    test_bin.write_bytes(payload)
+    """A board that stops acking fails as TIMEOUT in the transfer stage, not as free text."""
+    monkeypatch.setattr("custom_components.linkerlabs.net.ota_client.CHUNK_TIMEOUT", 0.2)
+    mock_ota_server.stall_after_chunks = 1
+    client = OpenHVACOTAClient(host="127.0.0.1", port=mock_ota_server.port)
 
-    client = OpenHVACOTAClient(
-        host="127.0.0.1", port=3232, web_port=mock_http_server.port
-    )
-    progress: list[float] = []
+    with pytest.raises(OpenHVACOTAError) as exc:
+        await client.async_flash_binary(_bin(tmp_path))
 
-    success = await client.async_flash_binary_http(
-        test_bin, progress_callback=lambda p: progress.append(p)
-    )
-    assert success is True
-    assert bytes(mock_http_server.received_payload) == payload
-    assert progress[-1] == 100.0
+    assert exc.value.code == FailureCode.TIMEOUT
+    assert exc.value.stage == "transfer"
 
 
-async def test_ota_resilient_fallback_to_http(
-    tmp_path: Path, mock_http_server: MockHTTPServer
+async def test_ota_peer_hangup_mid_transfer_is_connection_lost(
+    tmp_path: Path, mock_ota_server: MockESPHomeOTAServer
 ) -> None:
-    """Test resilient transport falls back to Port 80 HTTP when Port 3232 is unreachable."""
-    payload = b"RESILIENT_FALLBACK_PAYLOAD" * 100
-    test_bin = tmp_path / "test.bin"
-    test_bin.write_bytes(payload)
+    mock_ota_server.drop_after_chunks = 1
+    client = OpenHVACOTAClient(host="127.0.0.1", port=mock_ota_server.port)
 
-    # Primary port 59998 is closed, secondary port is mock HTTP server
-    client = OpenHVACOTAClient(
-        host="127.0.0.1", port=59998, web_port=mock_http_server.port
-    )
-    progress: list[float] = []
+    with pytest.raises(OpenHVACOTAError) as exc:
+        await client.async_flash_binary(_bin(tmp_path))
 
-    success = await client.async_flash_binary_resilient(
-        test_bin, progress_callback=lambda p: progress.append(p)
-    )
-    assert success is True
-    assert bytes(mock_http_server.received_payload) == payload
-    assert progress[-1] == 100.0
+    assert exc.value.code == FailureCode.CONNECTION_LOST
+    assert exc.value.stage == "transfer"
 
 
-async def test_ota_resilient_primary_success(
-    tmp_path: Path,
-    mock_ota_server: MockESPHomeOTAServer,
-    mock_http_server: MockHTTPServer,
+async def test_ota_board_error_byte_mid_transfer_is_board_rejected(
+    tmp_path: Path, mock_ota_server: MockESPHomeOTAServer
 ) -> None:
-    """Test resilient transport uses primary port 3232 when available."""
-    payload = b"PRIMARY_SUCCESS_PAYLOAD" * 100
-    test_bin = tmp_path / "test.bin"
-    test_bin.write_bytes(payload)
+    mock_ota_server.error_after_chunks = (1, 0x83)  # "Error writing to flash"
+    client = OpenHVACOTAClient(host="127.0.0.1", port=mock_ota_server.port)
 
-    client = OpenHVACOTAClient(
-        host="127.0.0.1",
-        port=mock_ota_server.port,
-        web_port=mock_http_server.port,
-    )
+    with pytest.raises(OpenHVACOTAError) as exc:
+        await client.async_flash_binary(_bin(tmp_path))
 
-    success = await client.async_flash_binary_resilient(test_bin)
-    assert success is True
-    assert bytes(mock_ota_server.received_bytes) == payload
-    # Mock HTTP server should not have received anything
-    assert len(mock_http_server.received_payload) == 0
+    assert exc.value.code == FailureCode.BOARD_REJECTED
+    assert exc.value.stage == "transfer"
+
+
+async def test_ota_error_codes_map_to_specific_failures(
+    tmp_path: Path, mock_ota_server: MockESPHomeOTAServer
+) -> None:
+    mock_ota_server.reject_md5 = True  # board answers 0x8B
+    client = OpenHVACOTAClient(host="127.0.0.1", port=mock_ota_server.port)
+
+    with pytest.raises(OpenHVACOTAError) as exc:
+        await client.async_flash_binary(_bin(tmp_path, 1))
+
+    assert exc.value.code == FailureCode.CHECKSUM_MISMATCH
+    assert exc.value.stage == "checksum"
+
+
+async def test_ota_connect_and_missing_file_codes(tmp_path: Path) -> None:
+    with pytest.raises(OpenHVACOTAError) as missing:
+        await OpenHVACOTAClient("127.0.0.1", 3232).async_flash_binary(tmp_path / "nope.bin")
+    assert missing.value.code == FailureCode.FILE_NOT_FOUND
+
+    with pytest.raises(OpenHVACOTAError) as refused:
+        await OpenHVACOTAClient("127.0.0.1", 59999).async_flash_binary(_bin(tmp_path, 1))
+    assert refused.value.code == FailureCode.CONNECT_FAILED
+    assert refused.value.stage == "connect"
+
+
+async def test_ota_progress_callback_errors_never_abort_the_flash(
+    tmp_path: Path, mock_ota_server: MockESPHomeOTAServer
+) -> None:
+    def broken(_pct: float) -> None:
+        raise RuntimeError("listener bug")
+
+    client = OpenHVACOTAClient(host="127.0.0.1", port=mock_ota_server.port)
+    assert await client.async_flash_binary(_bin(tmp_path, 2), progress_callback=broken) is True
+
+
+@pytest.mark.parametrize("answer", [0x82, 0x01, 0x02])
+async def test_ota_a_board_with_a_password_refuses_the_unencrypted_upload(
+    tmp_path: Path, mock_ota_server: MockESPHomeOTAServer, answer: int
+) -> None:
+    """A locked board answers 0x82; one that asks for a password gets none. Nothing is sent after the refusal."""
+    mock_ota_server.auth_response = answer
+    client = OpenHVACOTAClient(host="127.0.0.1", port=mock_ota_server.port)
+
+    with pytest.raises(OpenHVACOTAError) as exc:
+        await client.async_flash_binary(_bin(tmp_path, 1))
+
+    assert exc.value.code == FailureCode.AUTH_FAILED
+    assert exc.value.stage == "handshake"
+    assert mock_ota_server.received_size == 0

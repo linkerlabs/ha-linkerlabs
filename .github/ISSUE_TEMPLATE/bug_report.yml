@@ -1,0 +1,57 @@
+name: Bug report
+description: Something does not work with the LinkerLabs Companion integration or the OpenHVAC adapter panel.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. The fastest way to get help is the **diagnostics file** from the panel:
+        open your adapter in the OpenHVAC panel, go to **Diagnostics**, choose **Collect diagnostics**, wait for it to finish and
+        download the `.zip`. You will drag it into the last field of this form.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: ha-version
+    attributes:
+      label: Home Assistant version
+      placeholder: "2026.12.0"
+    validations:
+      required: true
+  - type: input
+    id: integration-version
+    attributes:
+      label: LinkerLabs Companion version
+      description: Settings > Devices & services > LinkerLabs Companion, or HACS.
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Adapter firmware (brand and version)
+      placeholder: "mitsubishi 0.1.0-alpha.6"
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run Home Assistant?
+      options:
+        - Home Assistant OS
+        - Container
+        - Supervised
+        - Core
+        - Other
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics file
+      description: |
+        Drag the `.zip` from **Collect diagnostics** here (GitHub accepts files up to 25 MB; ours is a few MB).
+        It contains your adapter's firmware log, its state and this integration's activity. IP addresses, Wi-Fi names,
+        passwords and tokens are removed; the adapter's MAC address and serial number are kept so we can identify it.
+        Look inside before you attach it if you want to.
+    validations:
+      required: false

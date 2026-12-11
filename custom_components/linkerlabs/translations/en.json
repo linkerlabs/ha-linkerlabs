@@ -5,9 +5,17 @@
         "title": "LinkerLabs Device Discovered",
         "description": "Do you want to configure LinkerLabs Firmware Manager for {model} (Rev {hw_rev}) on {host}?"
       },
+      "hub_confirm": {
+        "title": "Set up LinkerLabs Companion",
+        "description": "Adds the LinkerLabs sidebar panel, where OpenHVAC adapters are found, added and kept up to date. No adapter is needed yet."
+      },
       "user": {
-        "title": "Attach LinkerLabs Companion",
+        "title": "Set up LinkerLabs",
         "description": "Select the discovered ESPHome OpenHVAC controller to attach LinkerLabs firmware lifecycle management.",
+        "menu_options": {
+          "hub_confirm": "Set up the LinkerLabs Companion panel",
+          "device": "Add an OpenHVAC adapter now"
+        },
         "data": {
           "device_entry": "ESPHome Controller"
         }
@@ -17,37 +25,113 @@
         "description": "Enter the network details for your LinkerLabs device to connect the supervisor over LAN.",
         "data": {
           "host": "IP Address or Hostname",
-          "ota_port": "OTA Port (Default: 3232)",
-          "password": "OTA Password (Optional)"
+          "ota_port": "ESPHome OTA Port (TCP, Default: 3232)",
+          "diag_port": "DiagStream Terminal Port (TCP, Default: 8888)",
+          "github_token": "GitHub Token (for private firmware releases)"
         }
       }
     },
     "error": {
       "cannot_connect": "Failed to connect to the LinkerLabs device over LAN port 3232.",
-      "invalid_auth": "Invalid OTA password.",
       "unknown": "An unexpected error occurred."
     },
     "abort": {
-      "already_configured": "This LinkerLabs device is already configured."
+      "already_configured": "This LinkerLabs device is already configured.",
+      "invalid_mac": "The device MAC address is invalid or cannot be parsed.",
+      "esphome_not_adopted": "The underlying ESPHome controller must be adopted before LinkerLabs companion setup."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "LinkerLabs Firmware Options",
-        "description": "Select the target brand profile and firmware version to configure.",
+        "title": "Configure LinkerLabs Companion",
+        "description": "Adjust firmware release channels, GitHub API credentials, and telemetry cadences.",
         "data": {
-          "target_brand": "Target Brand Profile",
-          "firmware_version": "Target Firmware Release"
+          "github_token": "GitHub Personal Access Token (for rate limits / private repos)",
+          "release_channel": "Firmware Release Channel",
+          "telemetry_mode": "Telemetry Cadence Mode",
+          "max_focused_nodes": "Maximum High-Frequency Focused Nodes (LRU Concurrency)",
+          "ota_port": "ESPHome OTA Port (TCP 3232)",
+          "diag_port": "DiagStream Terminal Port (TCP 8888)",
+          "api_port": "ESPHome Native API Port (TCP 6053)",
+          "github_repo": "Firmware GitHub Repository"
         }
+      },
+      "hub": {
+        "title": "LinkerLabs Companion",
+        "description": "Adapters are managed in the LinkerLabs panel.\n\n[Open LinkerLabs]({panel_url})\n\n[Add an adapter]({add_url})"
       }
+    },
+    "abort": {
+      "closed": "Closed."
+    }
+  },
+  "issues": {
+    "ota_rollback": {
+      "title": "Firmware update rolled back on {device_name}",
+      "description": "The controller attempted to boot firmware version {attempted_version}, but crashed or watchdogged during startup. The hardware safety system safely reverted to partition {reverted_slot}.\n\nReason: {reason}.\n\nInspect diagnostics and re-flash from the LinkerLabs Fleet Hub."
+    },
+    "safe_recovery": {
+      "title": "HVAC serial bus isolated in Safe Recovery on {device_name}",
+      "description": "The controller detected {unstable_boots} consecutive software crashes ({reason}). The HVAC communication bus has been isolated to protect equipment while keeping Wi-Fi, OTA, and diagnostic recovery online.\n\nOnce the controller runs stably for 30 seconds with verified network connectivity, Safe Recovery will self-heal and clear automatically."
+    },
+    "hardware_profile_mismatch": {
+      "title": "Newer board revision on {device_name}",
+      "description": "Board revision {detected} is newer than this firmware knows; running with the rev {newest_known} profile. Update the firmware when available."
+    },
+    "power_supply_fault": {
+      "title": "Power supply fault on {device_name}",
+      "description": "The adapter reported a power supply problem ({reason}): supply {supply_mv} mV, dip {dip_mv} mV. Check the wiring and the power supply. This notice goes away by itself when the supply is back to normal."
+    },
+    "node_setup_failed": {
+      "title": "LinkerLabs could not finish starting {device_name}",
+      "description": "Starting the adapter failed ({error}). It is still listed in the LinkerLabs panel, but live data and actions may be missing. Check that the adapter is powered and reachable, then reload the LinkerLabs entry; if it keeps failing, open a support bundle from the panel."
+    },
+    "contract_version": {
+      "title": "Adapter firmware not supported on {device_name}",
+      "description": "The adapter speaks event contract version {board_version}, but this integration needs version {supported_version}. Update the adapter firmware (or this integration) so both match; until then its events are ignored."
+    },
+    "bus_disconnected": {
+      "title": "HVAC serial bus disconnected on {device_name}",
+      "description": "No communication frames detected on the HVAC CN105/S21 interface cable. Check the physical connector."
+    },
+    "adapters_waiting": {
+      "title": "OpenHVAC adapters ready to add",
+      "description": "{count} OpenHVAC adapter(s) were found on your network and are waiting to be added.\n\nOpen LinkerLabs Companion in the sidebar and press Set up adapter. This notice goes away by itself once they are added."
+    },
+    "firmware_floor_violation": {
+      "title": "Firmware version unsupported on {device_name}",
+      "description": "The controller is running {firmware_version}, which does not meet the minimum supported firmware floor ({min_version}). Please update firmware via LinkerLabs Fleet Hub."
+    },
+    "hvac_disabled": {
+      "title": "{device_name} is not controlling the air conditioner",
+      "description": "The adapter crashed {unstable_boots} times in a row ({reason}), so it switched its HVAC control off to protect the unit. Home Assistant cannot change the temperature, mode or fan until this is fixed.\n\nThe air conditioner is not switched off: it keeps its last setting and runs its own thermostat and its remote control. If your heating or cooling depends on Home Assistant, act now.\n\nThis does not clear by itself. Open LinkerLabs, choose Restart adapter on this device (or unplug it for a few seconds). If it comes back here, reinstall the firmware, or send a support bundle."
     }
   },
   "entity": {
-    "update": {
-      "firmware": {
-        "name": "Firmware"
+    "sensor": {
+      "active_partition": {
+        "name": "Active Partition"
+      },
+      "firmware_brand": {
+        "name": "Active Engine"
+      },
+      "bus_status": {
+        "name": "HVAC Bus Status"
       }
+    },
+    "button": {
+      "restart": {
+        "name": "Restart Controller"
+      },
+      "check_updates": {
+        "name": "Check Firmware Updates"
+      }
+    }
+  },
+  "exceptions": {
+    "flash_firmware_no_target": {
+      "message": "No LinkerLabs adapter matches this request. Give the device, entity or MAC address of an adapter that is set up."
     }
   }
 }

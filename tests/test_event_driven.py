@@ -1,0 +1,478 @@
+"""Tests for OpenHVAC Tier-2 Event-Driven Architecture (openhvac_event)."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import Any
+from unittest.mock import MagicMock
+
+import pytest
+
+from custom_components.linkerlabs.core.node import OpenHVACNodeController
+from tests.mock_event_bus import MockEventBus
+
+
+@pytest.fixture
+def event_bus() -> MockEventBus:
+    return MockEventBus()
+
+
+@pytest.fixture
+def mock_hass(event_bus: MockEventBus) -> Any:
+    hass = MagicMock()
+    hass.bus = event_bus
+    hass.states = {}
+    hass.data = {}
+    hass.services = MagicMock()
+    hass.config_entries = MagicMock()
+
+    # Track async_create_task invocations
+    created_tasks: list[Any] = []
+
+    def _create_task(coro: Any, name: str | None = None) -> Any:
+        created_tasks.append(coro)
+        task = asyncio.create_task(coro)
+        return task
+
+    hass.async_create_task = _create_task
+    return hass
+
+
+@pytest.fixture
+def node(mock_hass: Any) -> OpenHVACNodeController:
+    entry = MagicMock()
+    entry.entry_id = "test_entry_event_001"
+    entry.data = {
+        "host": "192.168.1.100",
+        "mac": "a0:a3:b3:97:4b:30",
+        "model": "openhvac",
+        "board_rev": "1.0",
+        "brand": "mitsubishi",
+        "ota_port": 3232,
+        "firmware_version": "v1.0.0",
+        "active_slot": "ota_0",
+    }
+    entry.options = {}
+
+    ctrl = OpenHVACNodeController(mock_hass, entry)
+    ctrl.installed_version = "v1.0.0"
+    ctrl.active_slot = "ota_0"
+    ctrl.brand = "mitsubishi"
+    ctrl.is_online = True
+    return ctrl
+
+
+@pytest.mark.asyncio
+async def test_event_driven_ota_rollback_reception(mock_hass: Any, node: OpenHVACNodeController):
+    """Verify openhvac_event triggers rollback alert with accurate payload."""
+    await node.async_setup()
+
+    assert node.has_rollback_alert is False
+    assert node.rollback_alert == {}
+
+    # Simulate firmware emitting openhvac_event upon detecting rollback
+    await mock_hass.bus.async_fire(
+        "openhvac_event",
+        {
+            "mac": "A0:A3:B3:97:4B:30",
+            "event": "ota_rollback",
+            "failed_slot": "ota_1",
+            "failed_ver": "v0.1.0-alpha.3",
+            "reverted_slot": "ota_0",
+            "reason": "bootloop_detected",
+        },
+    )
+
+    # Let scheduled async_create_task settle
+    await asyncio.sleep(0.01)
+
+    assert node.has_rollback_alert is True
+    alert = node.rollback_alert
+    assert alert.get("active") is True
+    assert alert.get("reverted_slot") == "ota_0"
+    assert alert.get("attempted_version") == "v0.1.0-alpha.3"
+    assert alert.get("reason") == "bootloop_detected"
+    assert "timestamp" in alert
+
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_event_driven_esphome_prefixed_event(mock_hass: Any, node: OpenHVACNodeController):
+    """Verify esphome.openhvac_event works identically to direct openhvac_event."""
+    await node.async_setup()
+
+    await mock_hass.bus.async_fire(
+        "esphome.openhvac_event",
+        {
+            "device_id": "AA:BB:CC:DD:EE:FF",  # Should be ignored (mismatched MAC)
+            "event": "ota_rollback",
+            "failed_slot": "ota_1",
+            "failed_ver": "v0.2.0",
+            "reverted_slot": "ota_0",
+            "reason": "watchdog_panic",
+        },
+    )
+    await asyncio.sleep(0.01)
+    assert node.has_rollback_alert is False
+
+    # Now fire for matching device_id
+    await mock_hass.bus.async_fire(
+        "esphome.openhvac_event",
+        {
+            "device_id": "A0:A3:B3:97:4B:30",
+            "event_type": "ota_rollback",
+            "failed_slot": "ota_1",
+            "failed_version": "v0.1.0-alpha.3",
+            "running_slot": "ota_0",
+            "reason": "watchdog_panic",
+        },
+    )
+    await asyncio.sleep(0.01)
+
+    assert node.has_rollback_alert is True
+    assert node.rollback_alert.get("attempted_version") == "v0.1.0-alpha.3"
+    assert node.rollback_alert.get("reason") == "watchdog_panic"
+
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_event_driven_flash_stability_sealed_clears_alert(mock_hass: Any, node: OpenHVACNodeController):
+    """Verify flash_stability_sealed event cancels active rollback alert."""
+    await node.async_setup()
+
+    # 1. Trigger rollback alert
+    await mock_hass.bus.async_fire(
+        "openhvac_event",
+        {
+            "mac": "A0:A3:B3:97:4B:30",
+            "event": "ota_rollback",
+            "failed_slot": "ota_1",
+            "failed_ver": "v0.1.0-alpha.3",
+            "reverted_slot": "ota_0",
+            "reason": "bootloop_detected",
+        },
+    )
+    await asyncio.sleep(0.01)
+    assert node.has_rollback_alert is True
+
+    # 2. Firmware qualifies stability after 30s and dispatches flash_stability_sealed
+    await mock_hass.bus.async_fire(
+        "openhvac_event",
+        {
+            "mac": "A0:A3:B3:97:4B:30",
+            "event": "flash_stability_sealed",
+            "slot": "ota_0",
+            "uptime_s": "30",
+        },
+    )
+    await asyncio.sleep(0.01)
+
+    assert node.has_rollback_alert is False
+    assert node.rollback_alert.get("active") is False
+    assert "dismissed_at" in node.rollback_alert
+
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_event_driven_fleet_isolation(mock_hass: Any, node: OpenHVACNodeController):
+    """Verify events targeting other nodes or lacking identity are dropped without side-effects."""
+    await node.async_setup()
+
+    # 1. Foreign node MAC
+    await mock_hass.bus.async_fire(
+        "openhvac_event",
+        {
+            "mac": "11:22:33:44:55:66",
+            "event": "ota_rollback",
+            "failed_slot": "ota_1",
+            "failed_ver": "v9.9.9",
+            "reverted_slot": "ota_0",
+            "reason": "foreign_node_event",
+        },
+    )
+    await asyncio.sleep(0.01)
+    assert node.has_rollback_alert is False
+
+    # 2. Untargeted event without MAC or node_id
+    await mock_hass.bus.async_fire(
+        "openhvac_event",
+        {
+            "event": "ota_rollback",
+            "failed_slot": "ota_1",
+            "failed_ver": "v9.9.9",
+            "reverted_slot": "ota_0",
+            "reason": "anonymous_event",
+        },
+    )
+    await asyncio.sleep(0.01)
+    assert node.has_rollback_alert is False
+
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_event_driven_teardown_unsubscribes_cleanly(mock_hass: Any, node: OpenHVACNodeController, event_bus: MockEventBus):
+    """Verify async_teardown detaches all bus listeners so dead nodes don't leak callbacks."""
+    await node.async_setup()
+    assert len(event_bus._listeners.get("openhvac_event", [])) == 1
+    assert len(event_bus._listeners.get("esphome.openhvac_event", [])) == 1
+
+    await node.async_teardown()
+    assert len(event_bus._listeners.get("openhvac_event", [])) == 0
+    assert len(event_bus._listeners.get("esphome.openhvac_event", [])) == 0
+
+
+@pytest.mark.asyncio
+async def test_event_driven_bus_status_changed_polarity_inverted(mock_hass: Any, node: OpenHVACNodeController):
+    """`bus_status_changed` carries the verdict: no polling, the effective bus status follows at once."""
+    await node.async_setup()
+    node.telemetry.advanced_telemetry = {"bus_status": "synced"}
+
+    await mock_hass.bus.async_fire(
+        "openhvac_event",
+        {
+            "mac": "A0:A3:B3:97:4B:30",
+            "event": "bus_status_changed",
+            "status": "polarity_inverted",
+            "previous": "synced",
+            "hvac_online": "false",
+            "latency_ms": "0",
+            "reason": "polarity_inverted",
+        },
+    )
+    await asyncio.sleep(0.01)
+
+    assert node.effective_telemetry.get("bus_status") == "polarity_inverted"
+    assert node.effective_telemetry.get("hvac_online") is False
+    assert node.effective_telemetry.get("polarity_reversed") is True
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_event_driven_profile_mismatch_names_detected_and_newest_known(mock_hass: Any, node: OpenHVACNodeController):
+    """`profile_mismatch` is informational: the Repairs text says which revision runs with which profile."""
+    from unittest.mock import patch
+
+    from custom_components.linkerlabs.core.repairs import OpenHVACIssue
+
+    await node.async_setup()
+
+    with patch("custom_components.linkerlabs.core.node_events.async_raise_node_issue") as mock_raise:
+        await mock_hass.bus.async_fire(
+            "openhvac_event",
+            {
+                "mac": "A0:A3:B3:97:4B:30",
+                "event": "profile_mismatch",
+                "newest_known": "1.0",
+                "detected": "1.2",
+            },
+        )
+        await asyncio.sleep(0.01)
+        mock_raise.assert_called_once()
+        args, kwargs = mock_raise.call_args
+        assert args[1] == node
+        assert args[2] == OpenHVACIssue.HARDWARE_PROFILE_MISMATCH
+        assert kwargs["placeholders"]["detected"] == "1.2"
+        assert kwargs["placeholders"]["newest_known"] == "1.0"
+
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_event_driven_bus_status_issue_raised_once_and_cleared(mock_hass: Any, node: OpenHVACNodeController):
+    """The cable-disconnected Repairs issue follows `bus_status_changed`: one raise per transition, one clear."""
+    from unittest.mock import patch
+
+    from custom_components.linkerlabs.core.repairs import OpenHVACIssue
+
+    await node.async_setup()
+    base = {"mac": "A0:A3:B3:97:4B:30", "event": "bus_status_changed", "hvac_online": "true", "latency_ms": "0"}
+
+    with patch("custom_components.linkerlabs.core.node_events.async_raise_node_issue") as mock_raise:
+        await mock_hass.bus.async_fire(
+            "openhvac_event",
+            {**base, "status": "cable_disconnected", "previous": "synced", "reason": "timeout"},
+        )
+        await asyncio.sleep(0.01)
+        await mock_hass.bus.async_fire(  # a repeat (e.g. only the AC link flag changed)
+            "openhvac_event",
+            {**base, "status": "cable_disconnected", "previous": "cable_disconnected", "hvac_online": "false"},
+        )
+        await asyncio.sleep(0.01)
+        mock_raise.assert_called_once()
+        assert mock_raise.call_args.args[2] == OpenHVACIssue.BUS_DISCONNECTED
+        assert node.effective_telemetry.get("bus_status") == "cable_disconnected"
+        assert node.effective_telemetry.get("cable_disconnected") is True
+
+    with patch("custom_components.linkerlabs.core.node_events.async_clear_node_issue") as mock_clear:
+        await mock_hass.bus.async_fire(
+            "openhvac_event",
+            {**base, "status": "synced", "previous": "cable_disconnected", "reason": "active"},
+        )
+        await asyncio.sleep(0.01)
+        mock_clear.assert_called_once_with(mock_hass, node, OpenHVACIssue.BUS_DISCONNECTED)
+        assert node.effective_telemetry.get("cable_disconnected") is False
+        assert node.effective_telemetry.get("bus_status") == "synced"
+
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_event_driven_throttles_high_frequency_flood(mock_hass: Any, node: OpenHVACNodeController):
+    """An unknown event flood is throttled (contract events never are) to protect the event loop."""
+    await node.async_setup()
+
+    for _ in range(10):
+        await mock_hass.bus.async_fire(
+            "openhvac_event", {"mac": "A0:A3:B3:97:4B:30", "event": "diag_noise"}
+        )
+    await asyncio.sleep(0.01)
+
+    seen = sum(e["count"] for e in node.activity.entries() if e["event"] == "diag_noise")
+    assert 1 <= seen <= 4  # THROTTLE_MAX_EVENTS per second
+
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_event_driven_ota_trial_started(mock_hass: Any, node: OpenHVACNodeController):
+    """Verify ota_trial_started updates slot, version, and initiates trial probation progress."""
+    await node.async_setup()
+
+    assert node.active_slot == "ota_0"
+    assert node.installed_version == "v1.0.0"
+
+    await mock_hass.bus.async_fire(
+        "openhvac_event",
+        {
+            "mac": "A0:A3:B3:97:4B:30",
+            "event": "ota_trial_started",
+            "slot": "ota_1",
+            "version": "v1.1.0",
+            "probation_s": "30",
+            "boot_count": "1",
+        },
+    )
+    await asyncio.sleep(0.01)
+
+    assert node.active_slot == "ota_1"
+    assert node.installed_version == "v1.1.0"
+    assert "Probation" in node.ota.status_message
+    assert node.ota.state.value == "verifying_slot"
+
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_event_driven_safe_recovery_lifecycle(mock_hass: Any, node: OpenHVACNodeController):
+    """Verify safe_recovery_entered raises issue and safe_recovery_cleared clears it."""
+    from unittest.mock import patch
+
+    from custom_components.linkerlabs.core.repairs import OpenHVACIssue
+
+    await node.async_setup()
+
+    # 1. Device enters Safe Recovery after 3 consecutive crashes
+    with patch("custom_components.linkerlabs.core.node_events.async_raise_node_issue") as mock_raise:
+        await mock_hass.bus.async_fire(
+            "openhvac_event",
+            {
+                "mac": "A0:A3:B3:97:4B:30",
+                "event": "safe_recovery_entered",
+                "slot": "ota_0",
+                "unstable_boots": "3",
+                "reset_reason": "Software Crash (Panic)",
+                "bus_suppressed": "true",
+            },
+        )
+        await asyncio.sleep(0.01)
+
+        mock_raise.assert_called_once()
+        args, kwargs = mock_raise.call_args
+        assert args[1] == node
+        assert args[2] == OpenHVACIssue.SAFE_RECOVERY
+        assert kwargs["placeholders"]["unstable_boots"] == "3"
+        assert kwargs["placeholders"]["reason"] == "Software Crash (Panic)"
+        assert node.effective_telemetry.get("safe_recovery") is True
+        assert node.effective_telemetry.get("bus_status") == "safe_recovery"
+
+    # 2. Device runs stably for 30s and clears Safe Recovery
+    with patch("custom_components.linkerlabs.core.node_events.async_clear_node_issue") as mock_clear:
+        await mock_hass.bus.async_fire(
+            "openhvac_event",
+            {
+                "mac": "A0:A3:B3:97:4B:30",
+                "event": "safe_recovery_cleared",
+                "slot": "ota_0",
+                "uptime_s": "30",
+            },
+        )
+        await asyncio.sleep(0.01)
+
+        # Both notices end: the warning of the older firmware and the error of the one that switches the HVAC library off
+        assert [c.args[2] for c in mock_clear.call_args_list] == [OpenHVACIssue.SAFE_RECOVERY, OpenHVACIssue.HVAC_DISABLED]
+        assert node.effective_telemetry.get("safe_recovery") is False
+        assert node.effective_telemetry.get("bus_status") == "synced"
+
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_event_driven_ota_slot_swap_initiated(mock_hass: Any, node: OpenHVACNodeController):
+    """Verify ota_slot_swap_initiated updates actions state without hijacking OTA domain."""
+    await node.async_setup()
+
+    await mock_hass.bus.async_fire(
+        "openhvac_event",
+        {
+            "mac": "A0:A3:B3:97:4B:30",
+            "event": "ota_slot_swap_initiated",
+            "from_slot": "ota_0",
+            "target_slot": "ota_1",
+            "target_version": "v1.0.0",
+        },
+    )
+    await asyncio.sleep(0.01)
+
+    # Must update ActionState, NEVER OtaState (Domain Isolation AGENTS.md §2.6)
+    assert node.actions.state.value == "rebooting"
+    assert "Rebooting into partition ota_1" in node.actions.status_message
+    assert node.ota_in_progress is False
+
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_priority_lifecycle_events_bypass_flood_throttling(mock_hass: Any, node: OpenHVACNodeController):
+    """Verify that priority lifecycle events bypass throttling even in rapid succession."""
+    await node.async_setup()
+
+    call_count = 0
+
+    def listener() -> None:
+        nonlocal call_count
+        call_count += 1
+
+    node.async_add_listener(listener)
+
+    # Rapidly fire 5 priority lifecycle events
+    for _ in range(5):
+        await mock_hass.bus.async_fire(
+            "openhvac_event",
+            {
+                "mac": "A0:A3:B3:97:4B:30",
+                "event": "flash_stability_sealed",
+                "slot": "ota_1",
+                "uptime_s": "30",
+            },
+        )
+    await asyncio.sleep(0.01)
+
+    # All 5 priority events must pass through without being dropped by rate-limiting
+    assert call_count >= 5
+
+    await node.async_teardown()
+

@@ -1,7 +1,7 @@
 # Dropdown-Driven Firmware OTA Management Engine
 
 **Document Version:** 1.0.0  
-**Target Repository:** [`linkerlabs/ha-openhvac`](https://github.com/LinkerLabs/ha-openhvac)  
+**Target Repository:** [`linkerlabs/ha-linkerlabs`](https://github.com/LinkerLabs/ha-linkerlabs)  
 **Author:** LinkerLabs Engineering  
 
 ---
@@ -10,7 +10,7 @@
 
 In traditional ESPHome setups, updating device firmware requires end-users to have the ESPHome Dashboard add-on installed and compile C++ code locally from source. On low-power Home Assistant host systems (such as Raspberry Pi 3/4 or Home Assistant Green), compilation is slow and memory-constrained.
 
-**OpenHVAC eliminates this bottleneck** by distributing pre-compiled, factory-tested `.ota.bin` binaries via GitHub Releases. The Home Assistant integration (`ha-openhvac`) provides:
+**OpenHVAC eliminates this bottleneck** by distributing pre-compiled, factory-tested `.ota.bin` binaries via GitHub Releases. The Home Assistant integration (`ha-linkerlabs`) provides:
 1. A **Version Selection Dropdown** (`select.openhvac_firmware_release`) populated with available official releases.
 2. An **Update Entity** (`update.openhvac_firmware`) tracking installed vs. selected versions, displaying release notes, and handling execution.
 3. A **Direct Socket Flashing Client** that streams the binary over the local network using the ESPHome OTA Protocol v2 (TCP port `3232`).
@@ -50,7 +50,7 @@ The firmware release engine uploads `dist/release_manifest.json` with every GitH
 ```
 
 * **Application OTA Partition**: The `.ota.bin` flashes exclusively to `ota_0` or `ota_1`.
-* **Hardware Identity Preservation**: The calibrated `factory_cal` partition at `0xf000` remains untouched across updates.
+* **Hardware Identity Preservation**: The read-only `factory_data` partition (identity and calibration) remains untouched across updates.
 
 ---
 
@@ -72,7 +72,7 @@ Unauthenticated GitHub API calls are limited to 60 requests per hour per public 
 
 ## 4. Hardened Multi-Transport Flashing Engine (`ota_client.py`)
 
-`ha-openhvac` implements a dual-transport flashing architecture combining hardened ESPHome Native Socket OTA (Port `3232`) with Web Server HTTP Upload (Port `80`) fallback.
+`ha-linkerlabs` implements a dual-transport flashing architecture combining hardened ESPHome Native Socket OTA (Port `3232`) with Web Server HTTP Upload (Port `80`) fallback.
 
 ### 4.1 Production Hardening Controls
 
@@ -80,7 +80,7 @@ To eliminate fragility under high-latency or packet-jitter Wi-Fi conditions:
 1. **Pre-Flash Contention Disconnect**: Before opening the OTA streaming socket, `coordinator.py` cleanly disconnects the Native API client (`port 6053`). This prevents LwIP buffer starvation, FreeRTOS task watchdog panics, and flash cache contention on the ESP32 while sectors are being erased.
 2. **Socket Hardening (`TCP_NODELAY` + Keepalive)**: Nagle's algorithm is explicitly disabled on the Python stream writer (`TCP_NODELAY`), eliminating delayed ACK latency across chunk transfers.
 3. **Multi-Attempt Connection Retry**: The client performs 3 connection attempts with exponential backoff if the board's listen backlog is temporarily full.
-4. **Resilient Feature & Auth Negotiation**: Fully supports legacy feature acks (`0x40`), compression offers (`0x46`), extended feature flags (`0x48`), and MD5/SHA256 password challenge negotiation.
+4. **Resilient Feature & Auth Negotiation**: Fully supports legacy feature acks (`0x40`), compression offers (`0x46`), and extended feature flags (`0x48`). There is no OTA password: a board that asks for one refuses the unencrypted upload (`auth_failed`). When the adapter's ESPHome entry holds an API key, the whole upload is encrypted with it (Noise) and never falls back to plain (`docs/encryption_handoff.md`).
 5. **Differentiated Stage Timeouts**: Handshake (15s), Flash Erase/Prepare (45s), Chunk ACK (15s), and Commit/Verify (30s) are individually gated to prevent premature socket timeouts during long flash sector erases.
 6. **Dual-Transport Fallback**: If Port `3232` is firewalled or rejected, `async_flash_binary_resilient()` automatically falls back to an HTTP multipart upload against the ESPHome `web_server` endpoint (`POST /update` on Port `80`).
 
@@ -89,7 +89,7 @@ To eliminate fragility under high-latency or packet-jitter Wi-Fi conditions:
 ```mermaid
 sequenceDiagram
     autonumber
-    participant HA as ha-openhvac (ota_client.py)
+    participant HA as ha-linkerlabs (ota_client.py)
     participant Board as OpenHVAC ESP32 (Port 3232)
 
     Note over HA,Board: Step 0: Disconnect Native API (Port 6053) to eliminate CPU/flash contention
@@ -122,5 +122,5 @@ sequenceDiagram
 ## 5. Verification & Rollback Guarantees
 
 1. **Pre-Flash Verification**: Before connecting to port 3232, the client verifies that `sha256(downloaded_file) == manifest.sha256`.
-2. **Device Hardware Guardrail**: Upon boot, `openhvac_core` reads silicon hardware revision from `factory_cal` (`0xf000`). If a binary for an incompatible revision was flashed, a profile mismatch alarm is triggered immediately.
+2. **Device Hardware Guardrail**: Upon boot, `openhvac_core` reads the silicon hardware revision from its factory identity. If a binary for an incompatible revision was flashed, a profile mismatch alarm is triggered immediately.
 3. **Rollback Availability**: The version dropdown lists historical stable releases, allowing users to downgrade firmware with a single click if needed.

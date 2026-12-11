@@ -1,17 +1,24 @@
 {
   "domain": "linkerlabs",
-  "name": "LinkerLabs Firmware Manager",
-  "codeowners": ["@LinkerLabs"],
+  "name": "LinkerLabs Companion",
+  "after_dependencies": ["esphome", "lovelace"],
+  "codeowners": ["@linkerlabs"],
   "config_flow": true,
-  "documentation": "https://github.com/LinkerLabs/ha-linkerlabs",
-  "issue_tracker": "https://github.com/LinkerLabs/ha-linkerlabs/issues",
+  "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
+  "dhcp": [
+    {
+      "registered_devices": true
+    }
+  ],
+  "documentation": "https://github.com/linkerlabs/ha-linkerlabs",
+  "integration_type": "hub",
   "iot_class": "local_push",
+  "issue_tracker": "https://github.com/linkerlabs/ha-linkerlabs/issues",
+  "requirements": [],
+  "version": "1.0.0",
   "zeroconf": [
     {
       "type": "_linkerlabs._tcp.local."
     }
-  ],
-  "requirements": [],
-  "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
-  "version": "1.0.0"
+  ]
 }

@@ -2,7 +2,7 @@
 
 **Document Version:** 2.0.0  
 **Target Component:** `custom_components/openhvac/` (Companion Firmware & Release Manager)  
-**Target Repository:** [`linkerlabs/ha-openhvac`](https://github.com/LinkerLabs/ha-openhvac)  
+**Target Repository:** [`linkerlabs/ha-linkerlabs`](https://github.com/LinkerLabs/ha-linkerlabs)  
 **Firmware Counterpart:** [`linkerlabs/openhvac-firmware`](https://github.com/LinkerLabs/openhvac-firmware)  
 **Hardware Revision:** OpenHVAC Rev 1.0 (ESP32-WROOM-32UE)  
 **Author:** LinkerLabs Systems Architecture  
@@ -22,7 +22,7 @@ Rather than re-inventing the massive climate state machines and telemetry pollin
 │                        THE PROVEN 2-TIER MODEL                         │
 ├──────────────────────────────────┬─────────────────────────────────────┤
 │  1. Operational HVAC Engine      │  2. LinkerLabs Companion Supervisor │
-│     (Home Assistant Core)        │     (ha-openhvac Companion)         │
+│     (Home Assistant Core)        │     (ha-linkerlabs Companion)         │
 ├──────────────────────────────────┼─────────────────────────────────────┤
 │ • Native ESPHome Core client     │ • Branded LinkerLabs supervisor     │
 │ • Zero Python code maintenance   │ • Target Release & Profile Dropdown │
@@ -42,7 +42,7 @@ sequenceDiagram
     actor User as Client / Smart Home Installer
     participant Board as OpenHVAC ESP32 Board
     participant HA_Core as HA Core ESPHome Driver
-    participant HA_Mgr as LinkerLabs Companion (ha-openhvac)
+    participant HA_Mgr as LinkerLabs Companion (ha-linkerlabs)
     participant GH as GitHub Releases API
 
     Note over Board: Connected to AC Header & Local Wi-Fi
@@ -82,8 +82,8 @@ Because the physical OpenHVAC Rev 1.0 hardware **has no USB port**, firmware dep
 
 | Tier | Environment | Target Interface | Mechanism | Use Case |
 | :--- | :--- | :--- | :--- | :--- |
-| **Tier 1** | Factory Assembly Line | Hardware Pogo-Pins (`UART0`) | `esptool.py` serial flashing | Burns bootloader, partition table, factory calibration at `0xF000`, and initial `.factory.bin`. |
-| **Tier 2** | Everyday Smart Home | Local LAN (`Port 3232`) | `ha-openhvac` companion client | Routine version updates (`v1.0.0` ➔ `v1.0.1`) and in-app brand switching with 0–100% progress. |
+| **Tier 1** | Factory Assembly Line | Hardware Pogo-Pins (`UART0`) | `esptool.py` serial flashing | Burns bootloader, partition table, the factory identity into `factory_data`, and initial `.factory.bin`. |
+| **Tier 2** | Everyday Smart Home | Local LAN (`Port 3232`) | `ha-linkerlabs` companion client | Routine version updates (`v1.0.0` ➔ `v1.0.1`) and in-app brand switching with 0–100% progress. |
 | **Tier 3** | Emergency Rescue / Field Tech | Web Browser (`HTTP Port 80`) | On-board `web_server` | Drag-and-drop `.ota.bin` upload over local Wi-Fi when Home Assistant is offline or unavailable. |
 
 ---
@@ -114,10 +114,10 @@ This delivers commercial-grade separation: operational thermostat controls and f
 
 ---
 
-## 6. Repository Layout (`ha-openhvac`)
+## 6. Repository Layout (`ha-linkerlabs`)
 
 ```text
-ha-openhvac/
+ha-linkerlabs/
 ├── hacs.json                        # HACS repository metadata
 ├── AGENTS.md                        # AI agent guidelines & guardrails (No autonomous commits)
 ├── README.md                        # User documentation with 1-click badges

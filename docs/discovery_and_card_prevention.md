@@ -2,7 +2,7 @@
 
 **Document Version:** 2.0.0  
 **Target Component:** `custom_components/openhvac/`  
-**Target Repository:** [`linkerlabs/ha-openhvac`](https://github.com/LinkerLabs/ha-openhvac)  
+**Target Repository:** [`linkerlabs/ha-linkerlabs`](https://github.com/LinkerLabs/ha-linkerlabs)  
 **Author:** LinkerLabs Systems Architecture  
 
 ---
@@ -32,7 +32,7 @@ We solve the collision at the network layer by enforcing **Asymmetric Discovery*
    * The user sees **one single prompt**: `Discovered: OpenHVAC Mitsubishi by LinkerLabs`.
    * With 1 click, the user adopts the device. Home Assistant Core automatically provisions the thermostat (`climate`), fan modes, vanes, and diagnostic sensors.
 
-2. **`ha-openhvac` omits `zeroconf` from `manifest.json`**:
+2. **`ha-linkerlabs` omits `zeroconf` from `manifest.json`**:
    * Because LinkerLabs Companion does not declare a Zeroconf listener in `manifest.json`, Home Assistant's discovery engine **never** spawns a second competing discovery card.
 
 3. **Zero-Click Companion Auto-Pairing**:

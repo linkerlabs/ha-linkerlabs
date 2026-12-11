@@ -1,0 +1,25 @@
+{
+  "entity": {
+    "sensor": {
+      "active_partition": {
+        "default": "mdi:memory"
+      },
+      "firmware_brand": {
+        "default": "mdi:air-conditioner"
+      },
+      "bus_status": {
+        "default": "mdi:serial-port"
+      }
+    },
+    "button": {
+      "check_updates": {
+        "default": "mdi:cloud-search-outline"
+      }
+    }
+  },
+  "services": {
+    "flash_firmware": {
+      "service": "mdi:flash"
+    }
+  }
+}

@@ -1,18 +1,32 @@
 {
-  "name": "ha-openhvac-card",
-  "version": "1.0.0",
-  "description": "Lovelace card for LinkerLabs OpenHVAC firmware lifecycle and brand engine management",
+  "name": "ha-linkerlabs-frontend",
+  "version": "2.0.0",
+  "description": "Preact + Vite + Zustand frontend for the LinkerLabs OpenHVAC Home Assistant panel",
   "type": "module",
   "scripts": {
     "dev": "vite build --watch",
-    "build": "tsc && vite build",
-    "preview": "vite preview"
+    "dev:server": "vite",
+    "lint:palette": "node scripts/check-palette.mjs",
+    "build": "node scripts/check-palette.mjs && tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "dependencies": {
-    "lit": "^3.2.1"
+    "@mdi/js": "^7.4.47",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "preact": "^11.2.0",
+    "snarkdown": "^2.0.0",
+    "tailwindcss-animate": "^1.0.7",
+    "zustand": "^5.0.3"
   },
   "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.5.1",
+    "tailwindcss": "^3.4.17",
     "typescript": "^5.7.3",
-    "vite": "^6.0.7"
+    "vite": "^6.1.0",
+    "vitest": "^5.1.2"
   }
 }

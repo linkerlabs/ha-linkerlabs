@@ -53,6 +53,12 @@ export type OtaState =
 // ---------------------------------------------------------------------------
 
 /** Single resolved health state per node (backend priority order, first match wins). */
+export type AuthenticityStatus = "verified" | "invalid" | "unsigned" | "unknown_key" | "unknown";
+export interface Authenticity {
+  status: AuthenticityStatus;
+  label: string;
+}
+
 export type NodeHealth =
   | "key_problem"
   | "securing"
@@ -394,6 +400,8 @@ export interface FleetNode {
   power_status?: "nominal" | "rf_sag_warning" | "brownout_risk";
   /** Firmware contract: "signed" | "unsigned" | "unknown_revision". The rest are legacy values. */
   identity_status?: "signed" | "unsigned" | "unknown_revision" | "genuine_calibrated" | "genuine_signed" | "bench_prototype" | "profile_mismatch";
+  /** Did the LinkerLabs shop sign this board? Checked by Home Assistant against the published public key. */
+  authenticity?: Authenticity;
   is_verbose_debug?: boolean;
   diagnostics?: Record<string, DiagnosticEntry>;
   advanced_telemetry?: Record<string, unknown>;

@@ -13,6 +13,7 @@ import { OtaSteps } from "./OtaSteps";
 import { OverflowMenu } from "./OverflowMenu";
 import { StatusPill } from "./StatusPill";
 import { SecurityBadge } from "./SecurityBadge";
+import { GenuineBadge } from "./GenuineBadge";
 import { OpenEsphomeLink } from "./OpenEsphomeLink";
 import { DeviceDetail } from "./DeviceDetail";
 import { BrandChip } from "./brand/BrandChip";
@@ -94,6 +95,7 @@ const CardSummary: React.FC<{ node: FleetNode; onDetails: () => void; expanded: 
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          <GenuineBadge node={node} />
           <SecurityBadge node={node} />
           {/* A healthy adapter needs no words: the dot on its tile says it. The pill is for everything else. */}
           {node.health !== "ok" && <StatusPill health={node.health} label={healthLabel(node)} dot={false} />}

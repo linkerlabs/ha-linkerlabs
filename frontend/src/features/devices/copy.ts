@@ -330,3 +330,28 @@ export function brandSwitchNotes(
   notes.push(`The ${old} firmware stays on the adapter, so you can go back afterwards.`);
   return notes;
 }
+
+/**
+ * What the card says about where the adapter came from. Only a verified board earns a mark, and only a mismatch
+ * a warning: community and DIY boards are welcome and must not look wrong, and "not read yet" says nothing.
+ */
+export function authenticityView(
+  a: { status: string } | undefined
+): { genuine: boolean; tone: Tone; label: string } | null {
+  switch (a?.status) {
+    case "verified":
+      return { genuine: true, tone: "ok", label: "Genuine LinkerLabs hardware: signed by the shop and verified" };
+    case "invalid":
+      return { genuine: false, tone: "warn", label: "Not verified: the signature does not match this board" };
+    case "unknown_key":
+      return { genuine: false, tone: "warn", label: "Signed with a key this version does not know: update the integration" };
+    default:
+      return null;
+  }
+}
+
+/** The row in Diagnostics: always says something once the board is read. */
+export function authenticityText(a: { status: string; label?: string } | undefined): { text: string; genuine: boolean } | null {
+  if (!a || a.status === "unknown") return null;
+  return { text: a.label ?? a.status, genuine: a.status === "verified" };
+}

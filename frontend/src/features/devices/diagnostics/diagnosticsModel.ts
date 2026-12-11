@@ -18,7 +18,7 @@ import {
   formatWifiSignal,
 } from "@/core/utils";
 import { decodeHwSku, decodeIdentitySource } from "./decoders";
-import { activeRecipeLabel, lineInversion, uartFormat } from "../copy";
+import { activeRecipeLabel, authenticityText, lineInversion, uartFormat } from "../copy";
 import { buildInfo, runningBuildLabel } from "../buildInfo";
 import { changeKindLabel, previousFirmwareLabel, slotStatusLabel } from "@/features/fleet";
 import { sealReasonLabel, wifiGateView } from "../firmwareReasons";
@@ -314,7 +314,7 @@ function buildAll(node: FleetNode, hass?: HomeAssistant | null): DiagSection[] {
         { key: "board", label: "Board", value: join(str(t.board_name), boardRev) },
         { key: "mac", label: "MAC address", value: str(node.mac), code: true },
         { key: "serial", label: "Serial number", value: str(node.serial_number), code: true },
-        { key: "identity", label: "Authenticity", value: identityLabel, ok: signed, advanced: true },
+        { key: "identity", label: "Authenticity", value: authenticityText(node.authenticity)?.text ?? identityLabel, ok: authenticityText(node.authenticity)?.genuine ?? signed },
         { key: "sku", label: "Hardware SKU", value: decodeHwSku(t.hw_sku) ?? null, code: true, supportOnly: true },
         { key: "batch", label: "Manufacturing batch", value: str(t.mfg_batch), code: true, supportOnly: true },
         { key: "id_source", label: "Identity source", value: decodeIdentitySource(t.identity_source) ?? null, supportOnly: true },

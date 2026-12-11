@@ -12,6 +12,7 @@ from homeassistant.helpers import entity_registry as er
 from ..net.github_client import normalize_version
 from .display_name import device_display_name
 from .esphome_bridge import esphome_noise_psk
+from .authenticity import authenticity_of
 from .esphome_reauth import esphome_key_problem
 from .helpers import (
     async_get_device_area_name,
@@ -177,6 +178,7 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
         "official_build": advanced_telemetry.get("official_build"),
         "power_status": advanced_telemetry.get("power_status"),
         "identity_status": advanced_telemetry.get("identity_status"),
+        "authenticity": authenticity_of(advanced_telemetry, node.mac),
         "is_verbose_debug": node.is_verbose_debug,
         "diagnostics": diagnostics,
         "advanced_telemetry": advanced_telemetry,

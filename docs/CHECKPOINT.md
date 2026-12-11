@@ -408,3 +408,28 @@ ChangeAcDialog like the card's "Set up"). The step is computed from facts in `wa
 `acSetupPending`), never from a counter. Companion entry "Configure" (options flow step `hub`) shows links to the panel and to
 `/openhvac?add=1`, which the panel reads once and cleans from the address. Not done: naming the exact setup Wi-Fi (needs the unique
 hotspot name from the firmware handoff), and "set up" still means two things in the card copy (wizard vs whole flow).
+
+**KEY PROMPT AFTER DELETING AN ADAPTER: investigated, NOT fixed in code (2026-12-11).** Hisense `88:f1:55:93:4f:c8`: after its ESPHome entry
+was deleted, adding it again asked for an encryption key, from the panel and from ESPHome's own screen. The board had no key
+(hotspot page "Security key: Not set"; plain reply on 6053, plain stream on 8888). Facts from the rig's HA 2026.11.0 source and files:
+- ESPHome saves a key it generated in `.storage/esphome.encryption_keys` (by MAC) and, on entry removal, wipes it from the board
+  only for keys found there (`_async_clear_dynamic_encryption_key`); keys typed by hand are left on the board. On add it tries
+  stored key, then dashboard key, then asks.
+- The same ESPHome flow (one flow id) sat on `encryption_key` for 45 min and every adopt press resumed it ("needs_input").
+  Aborting it (`DELETE /api/config/config_entries/flow/<id>`) and adding by IP created the entry at once, key generated and saved.
+- Repeating the delete on the same board opened a clean `discovery_confirm` flow in 3 s: not reproducible on demand. Reading: a
+  timing race in HA discovery at the delete (cf. core#188216), not firmware, not LinkerLabs.
+- HA writes the key to the board first and saves its own copy after, so an interruption between the two leaves a keyed board with
+  no saved key (a real lockout; hotspot "Reset security key" is the way out). Not proven for this board.
+Tried and reverted by decision: an adopt-step workaround (probe the board with one plaintext hello; if it answers without a key,
+abort the stale ESPHome flow and add by IP). Removed to keep the code clean; the README section "Deleted an adapter and Home Assistant
+asks for its encryption key?" carries the findings and the manual way out. Open: report the stale flow upstream; a clean reproduction
+needs a delete while HA discovery races the wipe.
+
+**DEVICE AUTHENTICITY: HA VERIFIER BUILT (2026-12-11).** `core/authenticity.py` verifies the jig's Ed25519 signature over
+`b"OHVC-DEV-ID-MAC" || block[0:32] || mac` with the published production key (`PUBLIC_KEYS[0]`, derived from the jig's
+`master_signing.key`, equals `expected_public_key` in the jig config). Results `verified / invalid / unsigned / unknown_key / unknown`
+in the node as `authenticity {status,label}`; card shield (green genuine, warning when a signature fails, nothing for community
+boards), Diagnostics "Authenticity" row. A label only: never gates setup, control or OTA. Test vector equals the jig's doc 16
+(signature `4eee2cbc12609c83...437a00e`). Not done: repair issue for two entries reporting one MAC; rig boards signed before the
+MAC binding show "Not verified" until re-provisioned on the jig.

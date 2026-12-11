@@ -15,7 +15,7 @@ import custom_components.linkerlabs as integration
 def _hub(**nodes):
     hub = MagicMock()
     hub.nodes = nodes
-    hub.get_node = lambda entry_id: nodes.get(entry_id)
+    hub.get_node = lambda key: nodes.get(key)
     return hub
 
 
@@ -31,12 +31,17 @@ def test_resolves_from_entity_list() -> None:
 def test_resolves_from_device_list() -> None:
     node = object()
     devices = MagicMock()
-    devices.async_get = lambda did: SimpleNamespace(config_entries={"e2"}) if did == "d1" else None
+    # An ESPHome-owned device: the board's MAC (its connection) leads to our node.
+    devices.async_get = lambda did: (
+        SimpleNamespace(identifiers={("esphome", "x")}, connections={(integration.dr.CONNECTION_NETWORK_MAC, "aa:bb:cc:dd:ee:ff")})
+        if did == "d1"
+        else None
+    )
     with (
         patch.object(integration.er, "async_get", return_value=MagicMock()),
         patch.object(integration.dr, "async_get", return_value=devices),
     ):
-        found = integration._resolve_flash_target(MagicMock(), _hub(e2=node), {"device_id": ["d1"]})
+        found = integration._resolve_flash_target(MagicMock(), _hub(**{"aa:bb:cc:dd:ee:ff": node}), {"device_id": ["d1"]})
     assert found is node
 
 

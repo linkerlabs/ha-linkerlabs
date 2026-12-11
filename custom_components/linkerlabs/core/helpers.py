@@ -17,13 +17,13 @@ if TYPE_CHECKING:
 # Re-export Device Registry and reconciliation domain
 from .device_registry import (
     ar,
-    async_canonicalize_openhvac_device_name,
     async_get_device_area_name,
     async_get_parent_device,
+    async_link_device_to_panel,
     async_reconcile_device_attachment,
     dr,
     er,
-    get_device_config_entry_ids,
+    get_device_owner_entry_id,
     is_openhvac_device_or_entry,
 )
 
@@ -47,7 +47,6 @@ from .mac import (
     KNOWN_BRANDS,
     clean_mac,
     format_mac_address,
-    format_openhvac_device_name,
     format_openhvac_serial,
     infer_brand_from_text,
     mac_suffix,
@@ -60,7 +59,6 @@ from .models import LinkerLabsConfigData, OpenHVACDiscoveryCandidate
 from .node_releases import NodeReleaseManager
 from .node_serializer import (
     collect_node_diagnostics,
-    extract_device_friendly_name,
     serialize_fleet_node,
 )
 
@@ -85,7 +83,6 @@ __all__ = [
     "KNOWN_BRANDS",
     "clean_mac",
     "format_mac_address",
-    "format_openhvac_device_name",
     "format_openhvac_serial",
     "mac_suffix",
     "infer_brand_from_text",
@@ -93,8 +90,8 @@ __all__ = [
     "ar",
     "dr",
     "er",
-    "get_device_config_entry_ids",
-    "async_canonicalize_openhvac_device_name",
+    "get_device_owner_entry_id",
+    "async_link_device_to_panel",
     "async_get_parent_device",
     "async_reconcile_device_attachment",
     "async_get_device_area_name",
@@ -112,7 +109,6 @@ __all__ = [
     "NodeReleaseManager",
     "serialize_fleet_node",
     "collect_node_diagnostics",
-    "extract_device_friendly_name",
     # Models
     "LinkerLabsConfigData",
     "OpenHVACDiscoveryCandidate",

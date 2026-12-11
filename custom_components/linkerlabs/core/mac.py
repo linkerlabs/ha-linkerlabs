@@ -12,13 +12,6 @@ def format_openhvac_serial(mac: str) -> str:
     return f"{SKU_PREFIX}{mac_suffix(mac)}"
 
 
-def format_openhvac_device_name(brand: str | None) -> str:
-    """Return canonical Home Assistant device name (e.g. Mitsubishi - OpenHVAC or OpenHVAC)."""
-    if brand:
-        return f"{brand.title()} - OpenHVAC"
-    return "OpenHVAC"
-
-
 def clean_mac(raw: str) -> str:
     """Return lower-case alphanumeric MAC address without delimiters."""
     return str(raw or "").lower().replace(":", "").replace("-", "")

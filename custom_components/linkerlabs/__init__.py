@@ -12,7 +12,7 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import (
@@ -20,9 +20,9 @@ from homeassistant.helpers import (
     device_registry as dr,
     entity_registry as er,
 )
-from homeassistant.helpers.device_registry import EVENT_DEVICE_REGISTRY_UPDATED
 
 from .const import (
+    CONF_MAC,
     CONF_MAX_FOCUSED_NODES,
     DOMAIN,
     FRONTEND_FILE,
@@ -32,7 +32,9 @@ from .const import (
     URL_BASE,
 )
 from .coordinator import OpenHVACCoordinator
-from .core.esphome_key import async_watch_esphome_key, esphome_noise_psk
+from .core.activity import ActivitySource
+from .core.esphome_bridge import esphome_noise_psk
+from .core.esphome_key import async_watch_esphome_key
 from .core.esphome_reauth import async_watch_esphome_reauth
 from .core.helpers import (
     async_get_parent_device,
@@ -43,6 +45,9 @@ from .core.helpers import (
 from .core.hub import OpenHVACFleetHub
 from .core.models import is_hub_entry
 from .core.node import OpenHVACNodeController
+from .core.orphans import async_remember_esphome_entry, async_setup_orphan_watch
+from .core.registry_events import async_registry_events
+from .core.repairs import OpenHVACIssue, async_clear_node_issue, async_raise_node_issue
 from .http.ota_upload import OpenHVACManualOtaUploadView
 from .http.support_download import OpenHVACSupportDownloadView
 from .support.collector import SupportBundleCollector
@@ -50,6 +55,9 @@ from .support.sources import build_sources
 from .websocket import async_setup_websocket
 
 _LOGGER = logging.getLogger(__name__)
+
+# What a board that is off, slow or answering oddly raises while starting. Anything else is a bug and fails the entry.
+SETUP_RECOVERABLE = (OSError, TimeoutError, ValueError, KeyError, RuntimeError)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -181,9 +189,12 @@ def _resolve_flash_target(
     for device_id in data.get("device_id", []):
         device_entry = device_registry.async_get(device_id)
         if device_entry:
-            for entry_id in device_entry.config_entries:
-                node = hub.get_node(entry_id)
-                if node:
+            # The device is owned by ESPHome (or by us, standalone): the board's MAC finds our node.
+            for domain, identifier in device_entry.identifiers:
+                if domain == DOMAIN and (node := hub.get_node(identifier)):
+                    return node
+            for conn_type, mac in device_entry.connections:
+                if conn_type == dr.CONNECTION_NETWORK_MAC and (node := hub.get_node(mac)):
                     return node
 
     if len(hub.nodes) == 1:
@@ -195,7 +206,9 @@ async def _async_flash_firmware(hass: HomeAssistant, hub: OpenHVACFleetHub, call
     """Handle the `linkerlabs.flash_firmware` service call."""
     node = _resolve_flash_target(hass, hub, call.data)
     if node is None:
-        raise ServiceValidationError("Could not resolve an active LinkerLabs node for flash_firmware")
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="flash_firmware_no_target"
+        )
 
     brand = call.data.get("target_brand")
     version = call.data.get("target_version")
@@ -209,6 +222,11 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     hub = OpenHVACFleetHub(hass)
     hass.data[DOMAIN] = hub
     await hub.async_setup()
+
+    async def _async_stop_hub(_event: Any) -> None:
+        await hub.async_teardown()  # saves metadata, ends diagnostic sessions, cancels timers and listeners
+
+    hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _async_stop_hub)
 
     # 2. Register WebSocket API commands for fleet management
     async_setup_websocket(hass)
@@ -259,6 +277,9 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     # 6. Companion Watcher: Auto-discover adopted ESPHome OpenHVAC devices via Device Registry
     async_setup_companion_watcher(hass)
 
+    # 7. A board whose ESPHome entry is removed leaves LinkerLabs with it (core/orphans.py)
+    hub.keep_listener(async_setup_orphan_watch(hass))
+
     return True
 
 
@@ -277,8 +298,23 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenHVACConfigEntry) -> 
 
     try:
         await node.async_setup()
-    except Exception:  # noqa: BLE001 - keep the node registered so the panel can still show and recover it
-        _LOGGER.exception("Node setup failed for %s; continuing with a degraded node", node.clean_mac)
+    except SETUP_RECOVERABLE as err:
+        # The board is unreachable or answered badly: keep it registered so the panel can still show and recover it,
+        # and say so in the activity trail and in Repairs instead of only in a log nobody opens.
+        _LOGGER.warning("Node setup failed for %s (%s); continuing with a degraded node", node.clean_mac, err)
+        node.activity.record(ActivitySource.FAILURE, "setup_failed", error=type(err).__name__)
+        async_raise_node_issue(
+            hass,
+            node,
+            OpenHVACIssue.NODE_SETUP_FAILED,
+            placeholders={"device_name": node.display_name, "error": type(err).__name__},
+        )
+    except BaseException:
+        # A bug, not a board problem: let Home Assistant mark the entry as failed, and leave no ghost in the panel.
+        await hub.async_unregister_node(entry.entry_id)
+        raise
+    else:
+        async_clear_node_issue(hass, node, OpenHVACIssue.NODE_SETUP_FAILED)
 
     coordinator = OpenHVACCoordinator(hass, entry, node)
 
@@ -300,6 +336,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenHVACConfigEntry) -> 
 
     # Single Device UX: Reconcile now and subscribe for late ESPHome adoption
     async_reconcile_device_attachment(hass, entry.entry_id, node.mac)
+    async_remember_esphome_entry(hass, entry)
 
     # Apply any fleet-level options configured on this entry
     if entry.options and CONF_MAX_FOCUSED_NODES in entry.options:
@@ -308,12 +345,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenHVACConfigEntry) -> 
     # Ensure the frontend sidebar panel is registered
     hass.async_create_task(async_register_panel(hass))
 
-    async def _async_on_device_registry_change(event: Any) -> None:
+    @callback
+    def _async_on_device_registry_change(event: Any) -> None:
         """Link companion via_device if parent ESPHome device is adopted later."""
         event_data = getattr(event, "data", {}) or {}
-        if event_data.get("action") not in ("create", "update"):
-            return
-
         dev_id = event_data.get("device_id")
         if not dev_id:
             return
@@ -333,21 +368,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenHVACConfigEntry) -> 
         node.async_setup_state_tracking()
 
     entry.async_on_unload(
-        hass.bus.async_listen(EVENT_DEVICE_REGISTRY_UPDATED, _async_on_device_registry_change)
+        async_registry_events(hass).subscribe(_async_on_device_registry_change, ("create", "update"))
     )
 
-    # Dynamic IP updates are handled live via PresenceSignal.DISCOVERY in config_flow without reloading.
-    # Strictly reload entry only when entry.options (user configuration) changes, ignoring live entry.data updates.
-    cached_options = dict(entry.options)
-
-    async def _async_on_entry_update(hass_inst: HomeAssistant, updated_entry: ConfigEntry) -> None:
-        nonlocal cached_options
-        if updated_entry.options != cached_options:
-            _LOGGER.info("OpenHVAC entry options updated; reloading entry %s", updated_entry.entry_id)
-            cached_options = dict(updated_entry.options)
-            await hass_inst.config_entries.async_reload(updated_entry.entry_id)
-
-    entry.async_on_unload(entry.add_update_listener(_async_on_entry_update))
+    # A changed IP is applied live (PresenceSignal.DISCOVERY); changed options reload the entry through
+    # `OptionsFlowWithReload` (options_flow.py), so no update listener here: it would reload a second time.
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
@@ -356,6 +381,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenHVACConfigEntry) -> 
 async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Reload config entry when its options are updated."""
     await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: OpenHVACConfigEntry) -> None:
+    """A board's entry was removed (by the user, the panel or its ESPHome entry going away): purge what we kept."""
+    hub = hass.data.get(DOMAIN)
+    if hub is not None and not is_hub_entry(entry):
+        await hub.async_forget_node(str(entry.data.get(CONF_MAC, "")))
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: OpenHVACConfigEntry) -> bool:

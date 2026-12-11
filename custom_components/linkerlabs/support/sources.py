@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from ..const import DEFAULT_DIAG_PORT, ISSUE_TRACKER_URL
-from ..core.esphome_key import esphome_noise_psk
+from ..core.esphome_bridge import esphome_noise_psk
 from .bundle import Gathered
 from .capture import Listener, Subscribe
 from .collector import SLICE_TIMEOUT_S, SupportSources

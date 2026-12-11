@@ -4,7 +4,10 @@ Deploy custom_components/linkerlabs to the remote Ubuntu Home Assistant server.
 Includes automated Vite frontend compilation and fast container restart.
 
 Usage:
-    python scripts/deploy.py [--server USER@HOST] [--skip-build] [--no-logs] [--test-bypass]
+    python scripts/deploy.py [--server USER@HOST] [--skip-build] [--no-logs] [--test-bypass] [--clean] [--check]
+
+    --clean deletes the integration folder on the server first (after a backup tarball in the server's home), so files
+    removed or renamed in the repository do not linger there. Only custom_components/linkerlabs is touched.
 
     --test-bypass builds AND verifies a bundle with the panel guards off (hardware tests);
     without it the bundle is verified to be the normal one.
@@ -175,6 +178,17 @@ def main() -> int:
         "(the board still refuses on its own). Never use for a release.",
     )
     parser.add_argument(
+        "--clean",
+        action="store_true",
+        help="Delete the integration folder on the server before copying (a backup tarball is kept in its home), "
+        "so stale files from older layouts are gone",
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="After the restart, run scripts/rig_check.py (waits up to 150 s for Home Assistant) and fail on a FAIL",
+    )
+    parser.add_argument(
         "--skip-tests",
         action="store_true",
         help="Skip running pre-flight tests before deploying",
@@ -221,8 +235,19 @@ def main() -> int:
 
     # 3. Ensure remote permissions & target directory exist
     print("[2/4] Ensuring remote directory permissions...")
+    target_dir = f"{args.remote_path}/custom_components/linkerlabs"
+    clean_cmd = ""
+    if args.clean:
+        # Back up first; `&&` so a failed backup stops the delete. The folder is recreated by the copy below.
+        clean_cmd = (
+            f"if [ -d {target_dir} ]; then "
+            f"tar czf ~/linkerlabs_preclean_$(date +%Y%m%d_%H%M%S).tgz -C {args.remote_path}/custom_components linkerlabs "
+            f"&& rm -rf {target_dir}; fi; "
+        )
+        print("[clean] Backing up and deleting the remote integration folder first")
     setup_cmd = (
-        f"docker exec {REMOTE_DOCKER_CONTAINER} chown -R {REMOTE_CHOWN_UID_GID} /config/custom_components 2>/dev/null || true; "
+        clean_cmd
+        + f"docker exec {REMOTE_DOCKER_CONTAINER} chown -R {REMOTE_CHOWN_UID_GID} /config/custom_components 2>/dev/null || true; "
         f"rm -rf {args.remote_path}/custom_components/openhvac 2>/dev/null || true; "
         f"mkdir -p {args.remote_path}/custom_components/linkerlabs"
     )
@@ -279,6 +304,17 @@ def main() -> int:
         print(f"[ERROR] Failed to restart container: {e}", file=sys.stderr)
         return 1
     print("Home Assistant container restarted successfully.")
+
+    # 5b. Look at the real Home Assistant (read only): loaded, no warnings, pairing, entities, files
+    if args.check:
+        print("\n[check] Waiting for Home Assistant, then running scripts/rig_check.py ...")
+        res = subprocess.run(
+            [sys.executable, str(SCRIPT_DIR / "rig_check.py"), "--server", args.server, "--remote-path", args.remote_path, "--wait", "150"],
+            check=False,
+        )
+        if res.returncode != 0:
+            print("[ERROR] The rig check failed (see above).", file=sys.stderr)
+            return res.returncode
 
     # 6. Tail logs
     if not args.no_logs:

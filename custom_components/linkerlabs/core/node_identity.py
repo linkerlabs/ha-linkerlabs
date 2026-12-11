@@ -21,7 +21,7 @@ from ..const import (
     CONF_MODEL,
 )
 from ..net.github_client import normalize_version
-from .helpers import async_canonicalize_openhvac_device_name, async_get_parent_device
+from .helpers import async_get_parent_device
 from .mac import KNOWN_BRANDS
 
 if TYPE_CHECKING:
@@ -91,9 +91,6 @@ class NodeIdentitySync:
                 node.brand = norm_brand
                 self.persist(brand=norm_brand)
                 self._reconcile_after_brand_change()
-                parent = async_get_parent_device(node.hass, node.mac)
-                if parent:
-                    async_canonicalize_openhvac_device_name(node.hass, parent, node.mac, node.entry.entry_id)
 
         if device_updated:
             self._update_device_registry()

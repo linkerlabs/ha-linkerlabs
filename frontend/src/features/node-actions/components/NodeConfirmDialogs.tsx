@@ -2,7 +2,7 @@ import React from "react";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { previousFirmwareLabel, revertWarning, type FleetNode } from "@/features/fleet";
 import { ActionConfirmDialog } from "./ActionConfirmDialog";
-import { RotateCcw, AlertTriangle } from "@/components/ui/icons";
+import { RotateCcw, AlertTriangle, Trash2 } from "@/components/ui/icons";
 
 interface NodeConfirmProps {
   node: FleetNode;
@@ -54,6 +54,38 @@ export const RollbackDialog: React.FC<NodeConfirmProps> = ({ node, onClose }) =>
       confirmButtonClass="bg-fault hover:bg-fault/90 text-primary-foreground"
       onConfirm={async () => {
         await rollbackNode(node.entry_id);
+      }}
+    />
+  );
+};
+
+/** "Remove from LinkerLabs": the board stays in ESPHome, so it can be added again from the panel. */
+export const RemoveNodeDialog: React.FC<NodeConfirmProps> = ({ node, onClose }) => {
+  const removeNode = useOpenHVACStore((s) => s.removeNode);
+  return (
+    <ActionConfirmDialog
+      open
+      onClose={onClose}
+      icon={<Trash2 className="h-5 w-5" />}
+      iconContainerClass="bg-fault/10 text-fault border border-fault/20"
+      title={`Remove ${node.name} from LinkerLabs?`}
+      description={
+        <>
+          LinkerLabs forgets this adapter and its saved notes. The adapter itself is not touched, and its ESPHome device
+          stays in Home Assistant, so you can add it here again at any time.
+          <span className="block mt-2">
+            To remove it from Home Assistant completely, delete its ESPHome integration entry; LinkerLabs follows
+            automatically.
+          </span>
+        </>
+      }
+      confirmLabel="Remove"
+      confirmingLabel="Removing…"
+      confirmedLabel="Removed"
+      confirmButtonClass="bg-fault hover:bg-fault/90 text-primary-foreground"
+      onConfirm={async () => {
+        const error = await removeNode(node);
+        if (error) throw new Error(error);
       }}
     />
   );

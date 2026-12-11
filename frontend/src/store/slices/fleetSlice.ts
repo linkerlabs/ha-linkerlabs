@@ -4,6 +4,7 @@ import type { ActivityEntry, RestartHistory, AdoptOutcome, FleetResponse, FleetW
 import { errorCode } from "@/core/utils";
 import { applyFleetEvent } from "../fleetEvents";
 import { callRpc } from "../utils/callRpc";
+import { sendNodeCommand } from "../utils/nodeCommand";
 
 // Module-level in-flight request tracker to coalesce concurrent fetches across component mounts
 const inFlightFetches = new Map<string, Promise<Record<string, unknown> | null>>();
@@ -142,6 +143,8 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
     await fetchFleet(true);
     return res?.outcome ?? "failed";
   },
+
+  removeNode: (node) => sendNodeCommand(get, { type: "linkerlabs/fleet/remove_node", entry_id: node.entry_id }),
 
   fetchActivity: async (entryId, options) => {
     const { hass } = get();

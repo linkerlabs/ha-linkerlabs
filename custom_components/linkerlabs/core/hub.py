@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from collections.abc import Callable, Mapping
 from datetime import timedelta
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.device_registry import EVENT_DEVICE_REGISTRY_UPDATED
 from homeassistant.helpers.entity_registry import EVENT_ENTITY_REGISTRY_UPDATED
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
@@ -32,9 +32,11 @@ from .adoption import (
     async_list_candidates,
     serialize_candidate,
 )
+from .discovery_fsm import get_discovery_fsm
 from .helpers import clean_mac
 from .manual_ota import ManualOtaManager
 from .node_health import NodeHealth, serialize_catalog
+from .registry_events import async_registry_events
 from .repairs import async_clear_all_node_issues, async_sync_waiting_adapters
 
 if TYPE_CHECKING:
@@ -44,6 +46,9 @@ _LOGGER = logging.getLogger(__name__)
 
 STORAGE_KEY = STORAGE_METADATA_KEY
 CANDIDATE_SCAN_INTERVAL_SEC = 30
+MAC_HEX_LEN = 12
+# `openhvac-92c2d4.local.`: the firmware's hostname, ending in the last three bytes of the MAC
+HOSTNAME_RE = re.compile(r"openhvac-([0-9a-f]{6})(?:\.local\.?)?")
 STORAGE_VERSION = STORAGE_METADATA_VERSION
 METADATA_WRITE_DELAY_SEC = 10
 
@@ -79,44 +84,37 @@ class OpenHVACFleetHub:
         """Read-only view of the registered nodes, keyed by config-entry id."""
         return MappingProxyType(self._nodes)
 
-    def get_node(self, node_id_or_entry_id: str) -> Any | None:
-        """Find a node controller by either entry_id, clean MAC, node_id, hostname, or IP."""
-        if not node_id_or_entry_id:
+    def get_node(self, identifier: str) -> Any | None:
+        """The node with exactly this config-entry id, node id (`openhvac_<mac>`), MAC (any notation) or host; else None.
+
+        Exact only: a guess that picks the wrong board would act on someone else's air conditioner. A hostname from
+        discovery goes through `get_node_by_hostname`.
+        """
+        if not identifier:
             return None
-
-        if node_id_or_entry_id in self._nodes:
-            return self._nodes[node_id_or_entry_id]
-
-        target = (
-            str(node_id_or_entry_id)
-            .lower()
-            .replace(".local.", "")
-            .replace(".local", "")
-            .replace("openhvac_", "")
-            .replace("openhvac-", "")
-            .replace("openhvac", "")
-            .replace(":", "")
-            .replace("-", "")
-        )
+        key = str(identifier)
+        if key in self._nodes:
+            return self._nodes[key]
+        mac = clean_mac(key)
+        wanted_host = key.lower()
         for node in self._nodes.values():
-            clean = getattr(node, "clean_mac", None)
-            if clean:
-                if clean.lower() == target:
-                    return node
-                if len(target) >= 6 and clean.lower().endswith(target[-6:]):
-                    return node
-            if getattr(node, "node_id", None) == node_id_or_entry_id:
+            if getattr(node, "entry_id", None) == key or getattr(node, "node_id", None) == key:
                 return node
-            if getattr(node, "host", None) == node_id_or_entry_id:
+            if mac and len(mac) == MAC_HEX_LEN and clean_mac(getattr(node, "clean_mac", "") or "") == mac:
                 return node
-            if getattr(node, "entry_id", None) == node_id_or_entry_id:
+            host = getattr(node, "host", None)
+            if isinstance(host, str) and host and host.lower() == wanted_host:
                 return node
-
-        # If exactly 1 node registered and lookup uses generic alias
-        if len(self._nodes) == 1 and (node_id_or_entry_id in ("all", "default", "openhvac", "single")):
-            return next(iter(self._nodes.values()))
-
         return None
+
+    def get_node_by_hostname(self, hostname: str | None) -> Any | None:
+        """The node for an mDNS hostname `openhvac-<last 6 hex of the MAC>[.local[.]]`, only when exactly one board fits."""
+        match = HOSTNAME_RE.fullmatch(str(hostname or "").strip().lower())
+        if not match:
+            return None
+        tail = match.group(1)
+        found = [n for n in self._nodes.values() if str(getattr(n, "clean_mac", "") or "").lower().endswith(tail)]
+        return found[0] if len(found) == 1 else None
 
     @property
     def max_focused_nodes(self) -> int:
@@ -407,6 +405,24 @@ class OpenHVACFleetHub:
             self._publish_candidates()
 
     @callback
+    def keep_listener(self, unsub: Callable[[], None]) -> None:
+        """Hand the hub a listener to release when the hub shuts down."""
+        self._unsub_listeners.append(unsub)
+
+    async def async_remove_node(self, entry_id: str) -> None:
+        """Take a board out of LinkerLabs (its ESPHome entry and device stay). Our saved data goes with it."""
+        await self.hass.config_entries.async_remove(entry_id)
+
+    async def async_forget_node(self, mac: str) -> None:
+        """Purge everything kept for a board whose LinkerLabs entry was removed, then show it as a candidate again."""
+        if cleaned := clean_mac(mac):
+            if self._metadata.pop(cleaned, None) is not None:
+                await self._store.async_save(self._metadata)
+            self._wanted_areas.forget(cleaned)
+            get_discovery_fsm(self.hass).forget(cleaned)
+        self._publish_candidates()
+
+    @callback
     def _publish_candidates(self) -> None:
         """Tell the panel the candidate list changed and keep the Repairs notice in step with it."""
         candidates = self.get_unmanaged_candidates()
@@ -556,9 +572,7 @@ class OpenHVACFleetHub:
                 self._wanted_areas.apply_due(self.hass)
                 self._publish_candidates()
 
-        self._unsub_listeners.append(
-            self.hass.bus.async_listen(EVENT_DEVICE_REGISTRY_UPDATED, _on_registry_change)
-        )
+        self._unsub_listeners.append(async_registry_events(self.hass).subscribe(_on_registry_change))
         self._unsub_listeners.append(
             self.hass.bus.async_listen(EVENT_ENTITY_REGISTRY_UPDATED, _on_registry_change)
         )

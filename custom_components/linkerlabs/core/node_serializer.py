@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import re
 from typing import TYPE_CHECKING, Any
 
 import homeassistant.util.dt as dt_util
@@ -11,12 +10,12 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
 from ..net.github_client import normalize_version
-from .esphome_key import esphome_noise_psk
+from .display_name import device_display_name
+from .esphome_bridge import esphome_noise_psk
 from .esphome_reauth import esphome_key_problem
 from .helpers import (
     async_get_device_area_name,
     async_get_parent_device,
-    format_openhvac_device_name,
     format_openhvac_serial,
     mac_suffix,
 )
@@ -46,28 +45,6 @@ def format_ha_timestamp(iso_str: str | None) -> str | None:
         return local_dt.strftime("%b %d, %H:%M")
     except Exception:
         return iso_str
-
-
-def extract_device_friendly_name(parent: Any, default_clean: str) -> str:
-    """Extract a clean, user-friendly name from the parent device entry."""
-    if not parent:
-        return default_clean
-
-    if getattr(parent, "name_by_user", None):
-        return parent.name_by_user
-
-    if parent.name and isinstance(parent.name, str):
-        cleaned_parent = re.sub(r"[\s_-]+[0-9a-fA-F]{5,6}$", "", parent.name).strip()
-        # If parent.name is empty or an unbranded generic compiler placeholder, yield to default_clean
-        if (
-            not cleaned_parent
-            or cleaned_parent.lower() in ("openhvac", "linkerlabs", "linkerlabs openhvac")
-            or re.match(r"^[0-9a-fA-F]{5,6}\s*-\s*openhvac", parent.name, re.I)
-        ):
-            return default_clean
-        return cleaned_parent
-
-    return default_clean
 
 
 def collect_node_diagnostics(
@@ -106,8 +83,9 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
     area_name = async_get_device_area_name(node.hass, parent) if parent else None
     suffix = mac_suffix(node.mac)
     serial_number = format_openhvac_serial(node.mac)
-    default_clean = format_openhvac_device_name(node.brand)
-    friendly_name = extract_device_friendly_name(parent, default_clean)
+    friendly_name = device_display_name(
+        getattr(parent, "name_by_user", None), getattr(parent, "name", None), node.mac
+    )
 
     is_online = node.is_online
     if is_online and not node.last_seen:

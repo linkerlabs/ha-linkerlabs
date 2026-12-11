@@ -11,7 +11,6 @@ Responsible for:
 from __future__ import annotations
 
 import logging
-import re
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -27,37 +26,19 @@ from homeassistant.helpers.device_registry import (
 )
 
 from ..const import (
-    DOMAIN,
     ESPHOME_DOMAIN,
     LEGACY_DIAGNOSTIC_ENTITY_SUFFIXES,
     URL_PANEL_NAVIGATE,
 )
-from .mac import (
-    KNOWN_BRANDS,
-    clean_mac,
-    format_mac_address,
-    format_openhvac_device_name,
-    format_openhvac_serial,
-    infer_brand_from_text,
-)
+from .mac import clean_mac, format_mac_address, format_openhvac_serial
 
 _LOGGER = logging.getLogger(__name__)
 
 
-def get_device_config_entry_ids(device: DeviceEntry | Any) -> set[str]:
-    """Extract set of config entry IDs associated with a device across HA Core versions."""
-    if not device:
-        return set()
-    cfg_id = getattr(device, "config_entry_id", None)
-    if isinstance(cfg_id, str):
-        return {cfg_id}
-    primary = getattr(device, "primary_config_entry", None)
-    if isinstance(primary, str):
-        return {primary}
-    entries = getattr(device, "config_entries", None)
-    if isinstance(entries, (set, list, tuple)):
-        return set(entries)
-    return set()
+def get_device_owner_entry_id(device: DeviceEntry | Any) -> str | None:
+    """The one config entry that owns a device (Home Assistant 2026.8+: a device has a single owner)."""
+    owner = getattr(device, "config_entry_id", None)
+    return owner if isinstance(owner, str) else None
 
 
 def async_get_parent_device(hass: HomeAssistant, mac: str) -> DeviceEntry | None:
@@ -76,9 +57,9 @@ def async_get_parent_device(hass: HomeAssistant, mac: str) -> DeviceEntry | None
     # Devices are unique per config entry, so several entries may share this MAC connection.
     # Take the one owned by an adopted ESPHome entry.
     for dev in dev_reg.async_get_devices(connections={conn}):
-        for entry_id in get_device_config_entry_ids(dev):
-            if (entry := hass.config_entries.async_get_entry(entry_id)) and entry.domain == ESPHOME_DOMAIN:
-                return dev
+        owner = get_device_owner_entry_id(dev)
+        if owner and (entry := hass.config_entries.async_get_entry(owner)) and entry.domain == ESPHOME_DOMAIN:
+            return dev
 
     return None
 
@@ -156,100 +137,23 @@ def async_reconcile_device_attachment(
                         parent.id,
                     )
 
-            # 3. Canonicalize friendly device branding on ESPHome parent (e.g. 'Mitsubishi - OpenHVAC')
-            async_canonicalize_openhvac_device_name(hass, parent, mac, config_entry_id)
+            async_link_device_to_panel(hass, parent, mac)
     except Exception as err:
         _LOGGER.warning("Error during device attachment reconciliation: %s", err)
 
     return parent
 
 
-def async_canonicalize_openhvac_device_name(
-    hass: HomeAssistant,
-    parent: DeviceEntry,
-    mac: str,
-    config_entry_id: str | None = None,
-) -> str:
-    """Canonicalize raw ESPHome compiler hostname into professional product branding (e.g. 'Mitsubishi - OpenHVAC').
+def async_link_device_to_panel(hass: HomeAssistant, parent: DeviceEntry, mac: str) -> None:
+    """Point the ESPHome device's page at the panel and give it the board's serial, once.
 
-    Strictly preserves user-defined names (name_by_user). Only upgrades default compiler names
-    such as 'openhvac-974b30' or unbranded hostnames into authoritative commercial device names.
+    Never the name: ESPHome sets the device name from the board's `friendly_name` at every connect and a rename
+    here would be undone. The panel shows its own unique name (`core/display_name.py`).
     """
-    # 1. Resolve authoritative brand from config entry, node, or text inference
-    brand: str | None = None
-    if config_entry_id:
-        ll_entry = hass.config_entries.async_get_entry(config_entry_id)
-        if ll_entry and isinstance(ll_entry.data, dict):
-            cfg_brand = ll_entry.data.get("brand")
-            if cfg_brand and str(cfg_brand).lower() in KNOWN_BRANDS:
-                brand = str(cfg_brand).lower()
-
-    if not brand:
-        hub = hass.data.get(DOMAIN)
-        if hub and hasattr(hub, "get_node"):
-            node = hub.get_node(mac)
-            if node and getattr(node, "brand", None) and node.brand.lower() in KNOWN_BRANDS:
-                brand = node.brand.lower()
-
-    if not brand:
-        brand = infer_brand_from_text(parent.name or "", default=None)
-
-    if not brand and parent:
-        try:
-            ent_reg = er.async_get(hass)
-            for entry in er.async_entries_for_device(ent_reg, parent.id):
-                entity_text = f"{entry.entity_id} {entry.original_name or ''} {entry.name or ''}"
-                inferred = infer_brand_from_text(entity_text, default=None)
-                if inferred:
-                    brand = inferred
-                    break
-        except Exception as err:  # noqa: BLE001 - brand inference is a best-effort hint
-            _LOGGER.debug("Brand inference from parent entities failed: %s", err)
-
-    clean_name = format_openhvac_device_name(brand)
-    dev_reg = dr.async_get(hass)
-
-    # 2. Update default name if unset, raw hostname, MAC suffix polluted, or corrupted MAC brand,
-    # while strictly preserving user customizations (name_by_user)
-    if not getattr(parent, "name_by_user", None):
-        current_name = parent.name or ""
-        if (
-            not current_name
-            or current_name.lower().startswith("openhvac")
-            or re.search(r"[\s_-]+[0-9a-fA-F]{5,6}$", current_name)
-            or re.match(r"^[0-9a-fA-F]{5,6}\s*-\s*openhvac", current_name, re.I)
-        ):
-            update_kwargs: dict[str, Any] = {
-                "name": clean_name,
-                "configuration_url": URL_PANEL_NAVIGATE,
-                "serial_number": format_openhvac_serial(mac),
-            }
-            try:
-                dev_reg.async_update_device(parent.id, **update_kwargs)
-            except TypeError:
-                update_kwargs.pop("serial_number", None)
-                dev_reg.async_update_device(parent.id, **update_kwargs)
-
-            _LOGGER.debug(
-                "Canonicalized OpenHVAC device name to '%s' for device %s",
-                clean_name,
-                parent.id,
-            )
-
-    # 3. Synchronize companion ESPHome config entry title if needed
-    for entry_id in get_device_config_entry_ids(parent):
-        if entry := hass.config_entries.async_get_entry(entry_id):
-            if entry.domain == ESPHOME_DOMAIN and not getattr(parent, "name_by_user", None):
-                entry_title = entry.title or ""
-                if (
-                    entry_title.lower().startswith("openhvac")
-                    or re.search(r"[\s_-]+[0-9a-fA-F]{5,6}$", entry_title)
-                    or re.match(r"^[0-9a-fA-F]{5,6}\s*-\s*openhvac", entry_title, re.I)
-                ):
-                    hass.config_entries.async_update_entry(entry, title=clean_name)
-                    _LOGGER.info("Synchronized ESPHome companion entry title to '%s'", clean_name)
-
-    return clean_name
+    wanted = {"configuration_url": URL_PANEL_NAVIGATE, "serial_number": format_openhvac_serial(mac)}
+    changes = {key: value for key, value in wanted.items() if getattr(parent, key, None) != value}
+    if changes:
+        dr.async_get(hass).async_update_device(parent.id, **changes)
 
 
 def async_get_device_area_name(hass: HomeAssistant, device: DeviceEntry | None) -> str | None:
@@ -262,38 +166,33 @@ def async_get_device_area_name(hass: HomeAssistant, device: DeviceEntry | None) 
     return area.name if area else None
 
 
-def has_openhvac_signature(*texts: Any) -> bool:
-    """Return True if any candidate string matches an OpenHVAC hardware signature."""
-    tokens = ("openhvac", "linkerlabs", "linker labs")
-    return any(isinstance(t, str) and any(tok in t.lower() for tok in tokens) for t in texts)
+# Home Assistant derives manufacturer and model of an ESPHome device from the project name `linkerlabs.openhvac`,
+# and the hostname is `openhvac-<mac6>`. None of these is a name a user or this integration changes.
+OPENHVAC_MANUFACTURER = "linkerlabs"
+OPENHVAC_NAME_PREFIX = "openhvac"
+
+
+def is_openhvac_hostname(name: Any) -> bool:
+    """True for the hostname the firmware gives every board (`openhvac-92c2d4`)."""
+    return isinstance(name, str) and name.lower().startswith(OPENHVAC_NAME_PREFIX)
 
 
 def is_openhvac_device_or_entry(
     device: DeviceEntry | None = None,
     entry: ConfigEntry | None = None,
 ) -> bool:
-    """Return True if the DeviceEntry or ConfigEntry matches an OpenHVAC hardware signature.
+    """True for an ESPHome device or entry that is one of our boards (never a smart plug or a sensor).
 
-    Filters out generic ESPHome devices (e.g. smart plugs, ambient sensors) so only
-    authentic OpenHVAC controllers trigger companion discovery and fleet management.
+    Decided by the project's manufacturer and model on the device, or by the hostname on the ESPHome entry. The device
+    name, the user's name for it and the entry title are never looked at: they change.
     """
     if device is not None:
-        if has_openhvac_signature(
-            getattr(device, "manufacturer", None),
-            getattr(device, "model", None),
-            getattr(device, "name_by_user", None),
-            getattr(device, "name", None),
-        ):
+        manufacturer = str(getattr(device, "manufacturer", None) or "").lower()
+        model = str(getattr(device, "model", None) or "").lower()
+        if manufacturer == OPENHVAC_MANUFACTURER and model.startswith(OPENHVAC_NAME_PREFIX):
             return True
-
     if entry is not None:
-        data = entry.data if hasattr(entry, "data") and isinstance(entry.data, dict) else {}
-        if has_openhvac_signature(
-            getattr(entry, "title", None),
-            data.get("device_name"),
-            data.get("project_name"),
-            str(data),
-        ):
+        data = entry.data if isinstance(getattr(entry, "data", None), dict) else {}
+        if is_openhvac_hostname(data.get("device_name")):
             return True
-
     return False

@@ -10,7 +10,7 @@ topic docs (`docs/identity_and_events_handoff.md`, `docs/ota_trial_and_rollback_
 
 ```powershell
 # Python (Python 3.13; the default `python` is 3.11 and cannot import the code)
-py -3.13 -m pytest tests -q                    # 557 passed (2026-12-03)
+py -3.13 -m pytest tests -q                    # 632 passed (2026-12-11; plus `test_contract_sync`, see below)
 py -3.13 -m ruff check custom_components       # All checks passed
 py -3.13 -m mypy custom_components/linkerlabs  # baseline 35 errors (HA not installed => stub noise); must only go down
 py -3.13 -m compileall -q custom_components
@@ -201,6 +201,102 @@ entries with the same MAC raise a clone repair issue. It is a label, never a gat
 plus a table-driven test with a fixed test key pair. Replace the name-based `_has_openhvac_signature()` only if the user agrees (it
 also gates discovery).
 
+**HA guideline audit, device naming and setup walkthrough (2026-12-11, owner discussion; code reading plus the rig; proposals are NOT built)**
+Owner order: (1) fix the naming, (2) then the setup walkthrough, (3) compliance quick wins, (4) isolate the ESPHome coupling. The naming
+needs a decision that touches the firmware repo (read-only for this agent): propose, do not edit it.
+
+*Built and deployed to the rig in this discussion (uncommitted):* a board leaves LinkerLabs when its ESPHome entry is removed
+(`core/orphans.py`: `esphome_entry_id` recorded at setup, check 5 s after a device-registry `remove` and once at start; hand-added hosts
+never auto-removed; `async_remove_entry` purges metadata and discovery state); panel "Remove from LinkerLabs"
+(`linkerlabs/fleet/remove_node`, admin, refused during OTA; it never deletes ESPHome's entry); single-owner devices
+(`get_device_owner_entry_id` reads only `DeviceEntry.config_entry_id`: HA 2026.10 warns on `config_entries` / `primary_config_entry`);
+`scripts/deploy.py --clean` (backup tarball on the server, then wipes `custom_components/linkerlabs`). Verified on the rig (HA 2026.11.0,
+`homeserver@192.168.3.14`, SSH key): loads, 3 boards registered, pairing recorded, no deprecation warnings, 15 entities still sit on the
+ESPHome-owned devices. NOT run live: deleting an ESPHome entry (would remove a real board), the panel remove button in a browser. The rig
+still holds 14 stale LinkerLabs entities of three old entries (`update.testing_...`, `button.living_room_...`, `button.bedroom_...`):
+delete them in HA. Credentials never go into this repo (AGENTS.md 4.4).
+
+*Audit against the quality scale (`docs/quality-scale-audit.md` is out of date; superseded by this block):*
+- Bronze gaps: **test-before-setup** (`async_setup_entry` swallows every node-setup error and continues degraded, `__init__.py` ~278; HA
+  expects `ConfigEntryNotReady`); **config-flow-test-coverage** (all tests run on stubbed HA modules).
+- Silver gaps: **action-exceptions** (`ServiceValidationError` at `__init__.py` ~203 has no translation key). No reauth flow (ESPHome owns
+  the key prompt on purpose).
+- Gold gaps: **reconfiguration-flow** (no `async_step_reconfigure`); **exception-translations**; repair issues are not fixable (links
+  only); **devices / stale-devices** deliberately non-standard (companion overlay, see below).
+- Platinum: **strict-typing** (mypy not strict, no `py.typed`); no `quality_scale` in the manifest; no CI (`.github` has only issue
+  templates). Possible double reload per options save (`OptionsFlowWithReload` plus the update listener): not confirmed.
+- Not audited: appropriate-polling, entity-category / device-class, websession, the docs rules.
+- Cross-integration coupling (HA docs neither forbid nor describe it; the risk is fragility): reads ESPHome's `noise_psk` and
+  `runtime_data` (`esphome_key.py`, `node_presence.py`); drives ESPHome's config flow to adopt (`adoption.py`); rewrites the ESPHome
+  device name, `configuration_url`, serial and its entry title (`device_registry.py`); purges entities. Entities sit on ESPHome's device
+  through `self.device_entry`, which the 2026 device-registry post recommends for linking to a device you do not own, so that part is the
+  closest to standard. Plan item 4: put every ESPHome touch behind one `esphome_bridge` module with defensive reads and tests.
+- The "Configure" button of the device-less companion entry aborts ("unknown": the options flow needs a node).
+
+*1. Device naming (investigated 2026-12-11; no change made):*
+- **Firmware** (`openhvac-firmware`): `esphome.name` is `openhvac` with `name_add_mac_suffix: true` (`yaml/services/common.yaml:12`), so the
+  hostname is `openhvac-<mac6>`, the only name that tells boards apart. `friendly_name` is `"<Brand> - OpenHVAC"` for every board of a
+  brand (`toolchain/composer.py:72`) and the setup hotspot is `"${friendly_name} Setup"` (`common.yaml:146`): two boards of one brand in
+  setup mode at once look the same. Not verified on a board: whether ESPHome appends the suffix to `friendly_name` or the SSID itself.
+- **Why the integration renames** (`core/device_registry.py` `async_canonicalize_openhvac_device_name`, commit `3d4b301`, 2026-11-16):
+  cosmetic. Unless the user set `name_by_user`, a name that starts with `openhvac` or ends in 5 to 6 hex characters becomes
+  `"<Brand> - OpenHVAC"` (MAC suffix removed), plus `configuration_url` and serial; the ESPHome entry title is rewritten the same way.
+  Nothing in the code needs that name.
+- **Effects seen on the rig:** two Hisense boards are both "Hisense - OpenHVAC" (device and ESPHome entry title). Entity ids come from the
+  device name at creation, so they collide (`_2`) or carry a stale brand: a device named Hisense has `button.living_room_mitsubishi_
+  openhvac_restart_controller`. The name changes with the AC brand (a software choice) while the hardware is the same board. The panel
+  card title comes from the same device name (`extract_device_friendly_name`, to be checked). In a fleet nobody can tell them apart
+  except by area.
+- **Proposal (owner to decide):** (A, recommended) HA code stops renaming ESPHome's device and entry. The firmware names the board
+  brand-free and unique: `friendly_name` `"OpenHVAC"` so ESPHome's suffix gives `OpenHVAC 92C2D4` (hostname already `openhvac-92c2d4`),
+  hotspot `"OpenHVAC 92C2D4 Setup"` (matches the board label and the jig QR), brand shown as model / sw_version / panel field, not in the
+  name. Needs a firmware change (other repo: write it as instructions for that session, do not edit). (B) keep the rename but keep the
+  suffix: `"<Brand> - OpenHVAC 92C2D4"`; still flips with the brand and still rewrites another integration's objects. The product is not
+  deployed, so no migration of existing names (testers start in January). Keep `LinkerLabs OpenHVAC (92C2D4)` for the standalone device.
+- **Research (2026-12-11, read from sources):** (1) HA's ESPHome integration rewrites the device registry name from the board's
+  `friendly_name` (or `name`) on every connect (`homeassistant/components/esphome/manager.py` `_async_setup_device_registry`, summary of
+  the source, not read line by line), and never writes `name_by_user`. So our rename is a tug of war we cannot win: ESPHome puts its
+  name back at the next reconnect (likely why a rig device flipped from Hisense to Mitsubishi after a restart); a user's own
+  `name_by_user` is the only name that sticks. (2) ESPHome docs: `friendly_name` is "used by Home Assistant as the integration and
+  device name"; `name_add_mac_suffix` makes the hostname `<name>-aabbcc`; the docs do NOT say whether `friendly_name` or the hotspot name
+  get the suffix: verify on a board before relying on it. (3) Shipped example verified: Home Assistant Voice PE (`esphome/home-assistant-
+  voice-pe`): `name: home-assistant-voice`, `friendly_name: Home Assistant Voice`, `name_add_mac_suffix: true`, no custom AP name: product
+  name plus per-unit suffix, no variant in the name. Apollo, Athom, Everything Presence, Shelly, Tasmota: NOT checked. (4) HA naming
+  guidance: entity names short, HA puts the device name in front; entity ids are built from the names when the entity is first
+  registered and are not regenerated on rename; no rule about manufacturer in a device name.
+- Open: confirm A; who edits the firmware; whether the panel keeps showing brand next to the name; whether the Add step offers a "Name"
+  (sets `name_by_user`, the user-owned field; area is already set that way).
+
+*AGREED PACKAGE "stop being brittle" (owner, 2026-12-11; order 1..7; each item with tests, then `deploy --clean` and a rig check; nothing
+committed by the agent).* Firmware side of the naming: `openhvac-firmware/docs/device_naming_handoff.md` (written, not built; the HA side
+must work without it). Decisions: keep setting `configuration_url` and the serial on the ESPHome device (a panel link, not fought by
+ESPHome); a failed node setup keeps the degraded card but is reported (activity record + Repairs issue), no `ConfigEntryNotReady`;
+real-HA tests (`pytest-homeassistant-custom-component`, needs pip) are allowed in this repo only, as their own package afterwards.
+1. Name-agnostic: stop renaming the ESPHome device name / entry title; panel `display_name` (user name, else HA name plus the MAC suffix
+   when missing; replaces the suffix stripping in `node_serializer.extract_device_friendly_name`); board recognition from manufacturer,
+   model, project name and the `openhvac-` hostname only (no free-text names, no `str(entry.data)`).
+2. `scripts/rig_check.py` after each deploy (loaded, nodes = entries, no deprecation warnings, entities on the owner device, no duplicate
+   names).
+3. `core/esphome_bridge.py`: every ESPHome read/flow in one place, defensive, one activity record when a shape is unexpected.
+4. One device-registry dispatcher with an event filter instead of five listeners.
+5. Strict node lookup: exact by entry id and by MAC; drop the fuzzy matching in `hub.get_node`.
+6. Failed node setup reported (narrow except, activity record, Repairs issue).
+7. Options flow without the double reload; translated `flash_firmware` error.
+Then, separately: the setup walkthrough (below), real-HA tests, CI.
+
+*2. Setup walkthrough (after the naming; proposal, nothing built):* today the empty state is a static three-line list, the header has no
+"Add adapter" button once a board exists (a new board shows only if discovered), a board that never appears gets no help, "setup" means
+two things (the brand wizard, and the whole plug-in to done flow), and HA's own entry point is the dead "Configure". Plan: (a) an always
+visible "Add adapter" in the panel header opening a guided dialog (plug in, join the setup Wi-Fi, finding it live from
+`candidates_updated`, add with area, choose the brand with the existing `SetupDialog`, done); state comes from facts (candidate stage,
+`node.setup`), never from the dialog; (b) after about 90 s without a candidate show a checklist (same network, ESPHome installed: cheap
+pre-check, "add by IP" = the existing manual step); (c) companion entry "Configure" becomes a menu (open the panel / add an adapter) and
+the panel takes a deep link `/openhvac?add=1`; (d) one wording for "set up" on cards and in the dialog. With unique hotspot names the
+second step can name the exact network to join.
+
+*3. Compliance quick wins:* translate the service exception; `async_step_reconfigure`; `ConfigEntryNotReady` for a failed node setup (the
+node stays registered for the panel); check the double reload; CI with hassfest and the HACS action; real-HA tests (backlog item 3).
+
 ## Repository rename: ha-openhvac -> ha-linkerlabs (2026-12-01)
 - Done here: all `ha-openhvac` references, `hacs.json` / `pyproject.toml` display name ("LinkerLabs Companion"), stale
   `custom_components\openhvac` doc paths. Uncommitted.
@@ -247,3 +343,32 @@ Do them after the user has verified the current work on hardware; keep the layou
   `frontend/src/store/fleetEvents.ts`.
 - Guards: `tests/test_frontend_contract.py` (panel RPC calls vs backend schemas; 11 Python wire enums vs TypeScript unions),
   `tests/test_admin_gate.py` (every WebSocket command is admin-only).
+
+**PACKAGE "stop being brittle": DONE and deployed to the rig (2026-12-11, nothing committed).** All 7 items, each with tests;
+`deploy --clean --check` and `scripts/rig_check.py` pass (3 of 3 boards loaded, log clean, 116 files match).
+
+1. Name-agnostic: no rename of ESPHome's device or entry title any more (`async_link_device_to_panel` only sets the panel URL and
+   serial once). The panel name is `core/display_name.py` (user name, else HA name + 6-char MAC tail). A board is recognised by
+   manufacturer `linkerlabs` + model `openhvac*` or hostname `openhvac-*`, never by a free-text name.
+2. `scripts/rig_check.py` (+ `deploy.py --check`): reads the rig (log since last start, registries, files); FAIL/WARN/PASS.
+3. `core/esphome_bridge.py`: the only reader of ESPHome entries/`runtime_data` (guard test fails if another module reads them).
+4. `core/registry_events.py`: one device-registry bus listener for the whole integration (filter must be a `@callback`: HA
+   refused it on the rig while the stubbed tests passed, which is why the rig check exists).
+5. `hub.get_node` is exact (entry id, node id, full MAC, host); hostname via `get_node_by_hostname` only when one board fits;
+   the "only board answers to `all`" alias is gone.
+6. A board that fails to start: narrow except, activity record `setup_failed`, Repairs issue `node_setup_failed` (cleared on a good
+   start); a bug (not OSError/Timeout/Value/Key/Runtime) fails the entry and leaves no ghost card.
+7. Options reload once (removed our own update listener; `OptionsFlowWithReload` reloads); `flash_firmware` error is translated.
+
+Open: `tests/test_contract_sync.py` fails because the firmware's working copy has a newer `contract/ha_contract.json`
+(`safe_recovery_entered.hvac_disabled` text -> bool); run `python scripts/sync_contract.py` when the firmware change is accepted.
+Rig note: `docker logs --since` returns nothing on the rig, so the check cuts the log at the last HA start marker.
+
+**REAL-HA TESTS: DONE (2026-12-11).** `tests_ha/` (10 tests) run in Docker with `python scripts/run_ha_tests.py`: companion load/unload,
+board on the ESPHome device (name never rewritten), two boards, unload, real ESPHome-entry removal -> ours removed after 5 s,
+hand-added board kept, one registry dispatcher, failed start -> real Repairs issue, bug -> SETUP_ERROR and no card, options reload
+exactly once. Mutation check: dropping `@callback` on the bus filter fails all 10. Bugs found by it and fixed:
+- `hub.async_teardown()` was never called (listeners, orphan timer, support jobs leaked; hub metadata not saved at stop):
+  now runs on `EVENT_HOMEASSISTANT_STOP`.
+- `available_brands` was `[None]` for a board with no brand yet: the options form crashed in HA's selector.
+Next: CI (hassfest + HACS action + both suites), then the setup walkthrough.

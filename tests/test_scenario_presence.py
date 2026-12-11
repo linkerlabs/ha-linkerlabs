@@ -61,7 +61,7 @@ async def test_presence_lifecycle_disconnect_and_instant_recovery(mock_hass: Any
     # 1. Setup mock parent device and adopted entity
     mock_parent = MagicMock()
     mock_parent.id = parent_device_id
-    mock_parent.config_entries = {"esphome_entry_id"}
+    mock_parent.config_entry_id = "esphome_entry_id"
 
     mock_adopted_entry = MagicMock()
     mock_adopted_entry.entity_id = "climate.living_room_ac"
@@ -202,7 +202,7 @@ async def test_presence_esphome_runtime_data_fallback(mock_hass: Any):
 
     mock_parent = MagicMock()
     mock_parent.id = parent_device_id
-    mock_parent.config_entries = {entry_id}
+    mock_parent.config_entry_id = entry_id
 
     mock_esphome_entry = MagicMock()
     mock_esphome_entry.domain = ESPHOME_DOMAIN

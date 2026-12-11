@@ -29,7 +29,7 @@ from ..failures import FailureCode, ProcessFailureError, ProcessKind
 from ..net.github_client import GitHubReleaseManager, normalize_brand, normalize_version
 from ..net.ota_client import OpenHVACOTAClient
 from .activity import ActivitySource
-from .esphome_key import esphome_noise_psk
+from .esphome_bridge import esphome_noise_psk
 from .firmware_reasons import rollback_reason_text
 from .node_trial import FlashStatus, TrialObservation, TrialStatus
 from .restart_history import RestartCause

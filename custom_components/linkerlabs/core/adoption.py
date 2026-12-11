@@ -24,14 +24,15 @@ import voluptuous as vol
 from homeassistant.config_entries import SOURCE_IGNORE, SOURCE_INTEGRATION_DISCOVERY
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers.device_registry import EVENT_DEVICE_REGISTRY_UPDATED
 
-from ..const import CONF_HOST, CONF_MAC, DOMAIN, ESPHOME_DOMAIN
+from ..const import CONF_MAC, DOMAIN, ESPHOME_DOMAIN
 from .activity import ActivityLog, ActivitySource
-from .device_registry import ar, async_get_parent_device, dr, has_openhvac_signature
+from .device_registry import ar, async_get_parent_device, dr, is_openhvac_hostname
 from .discovery_fsm import async_get_unmanaged_openhvac_candidates, get_discovery_fsm
+from .esphome_bridge import esphome_host
 from .mac import clean_mac, format_mac_address, infer_brand_from_text
 from .models import CandidateStage, LinkerLabsConfigData, OpenHVACDiscoveryCandidate
+from .registry_events import async_registry_events
 
 # How long to wait for ESPHome to connect to a board it has just set up, before reporting WAITING.
 ESPHOME_SETUP_TIMEOUT_S = 30.0
@@ -69,7 +70,7 @@ def _pending_esphome_candidates(
             continue
         name = str((context.get("title_placeholders") or {}).get("name") or "")
         announced = fsm.get_pending(mac)  # our `_linkerlabs._tcp` listener heard this board
-        if not announced and not has_openhvac_signature(name):
+        if not announced and not is_openhvac_hostname(name):
             continue  # some other ESPHome device
         known_macs.add(cleaned)
         candidates.append(
@@ -198,7 +199,7 @@ async def _async_wait_for_parent_device(hass: HomeAssistant, mac: str, timeout: 
         if async_get_parent_device(hass, mac):
             appeared.set()
 
-    unsub = hass.bus.async_listen(EVENT_DEVICE_REGISTRY_UPDATED, _on_registry_update)
+    unsub = async_registry_events(hass).subscribe(_on_registry_update)
     try:
         async with asyncio.timeout(timeout):
             await appeared.wait()
@@ -221,11 +222,7 @@ def _find_companion_flow(hass: HomeAssistant, mac: str) -> dict[str, Any] | None
 
 def _esphome_host(hass: HomeAssistant, mac: str) -> str:
     """Address of the board according to its (now existing) ESPHome entry."""
-    cleaned = clean_mac(mac)
-    for entry in hass.config_entries.async_entries(ESPHOME_DOMAIN):
-        if clean_mac(entry.unique_id or "") == cleaned:
-            return str(entry.data.get(CONF_HOST, ""))
-    return ""
+    return esphome_host(hass, mac)
 
 
 async def _async_forget_ignored(hass: HomeAssistant, mac: str) -> None:

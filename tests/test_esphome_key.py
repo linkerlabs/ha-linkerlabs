@@ -9,7 +9,8 @@ from typing import Any
 import pytest
 
 from custom_components.linkerlabs.core import esphome_key
-from custom_components.linkerlabs.core.esphome_key import async_watch_esphome_key, esphome_noise_psk
+from custom_components.linkerlabs.core.esphome_bridge import esphome_noise_psk
+from custom_components.linkerlabs.core.esphome_key import async_watch_esphome_key
 
 MAC = "a0:a3:b3:97:4b:30"
 

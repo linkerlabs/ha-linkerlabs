@@ -28,7 +28,8 @@ class NodeReleaseManager:
         """Initialize the release manager for a controller node."""
         self.node = node
         self.available_releases: list[str] = []
-        self.available_brands: list[str] = [node.brand]
+        # A board whose brand is not known yet has no brand to offer: `[None]` broke the options form in Home Assistant
+        self.available_brands: list[str] = [node.brand] if node.brand else []
         self.available_brand_descriptors: list[dict[str, Any]] = []
         self.brand_available_versions: dict[str, list[str]] = {}
         self.latest_version: str = node.installed_version
@@ -57,7 +58,9 @@ class NodeReleaseManager:
                     valid_brands.insert(0, current_desc)
                     valid_keys.add(self.node.brand)
 
-            self.available_brands = [b.brand for b in valid_brands] if valid_brands else [self.node.brand]
+            self.available_brands = (
+                [b.brand for b in valid_brands] if valid_brands else ([self.node.brand] if self.node.brand else [])
+            )
             self.available_brand_descriptors = [
                 {"key": b.brand, "label": b.label, "port": b.protocol_port}
                 for b in valid_brands

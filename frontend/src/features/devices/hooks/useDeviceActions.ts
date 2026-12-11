@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Settings,
   SwapHorizontal,
+  Trash2,
 } from "@/components/ui/icons";
 import type { MenuItem } from "../components/OverflowMenu";
 
@@ -79,6 +80,15 @@ export function useDeviceMenu(node: FleetNode): MenuItem[] {
         label: "Settings & notes",
         icon: Settings,
         onSelect: () => setActiveModal("settings", node),
+      },
+      {
+        key: "remove_node",
+        label: "Remove from LinkerLabs",
+        icon: Trash2,
+        onSelect: () => setActiveModal("remove_node", node),
+        disabled: busy,
+        separated: true,
+        destructive: true,
       },
     ],
     [node, online, busy, setActiveModal]

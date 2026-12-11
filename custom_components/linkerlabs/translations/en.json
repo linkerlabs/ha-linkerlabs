@@ -76,6 +76,10 @@
       "title": "Power supply fault on {device_name}",
       "description": "The adapter reported a power supply problem ({reason}): supply {supply_mv} mV, dip {dip_mv} mV. Check the wiring and the power supply. This notice goes away by itself when the supply is back to normal."
     },
+    "node_setup_failed": {
+      "title": "LinkerLabs could not finish starting {device_name}",
+      "description": "Starting the adapter failed ({error}). It is still listed in the LinkerLabs panel, but live data and actions may be missing. Check that the adapter is powered and reachable, then reload the LinkerLabs entry; if it keeps failing, open a support bundle from the panel."
+    },
     "contract_version": {
       "title": "Adapter firmware not supported on {device_name}",
       "description": "The adapter speaks event contract version {board_version}, but this integration needs version {supported_version}. Update the adapter firmware (or this integration) so both match; until then its events are ignored."
@@ -112,6 +116,11 @@
       "check_updates": {
         "name": "Check Firmware Updates"
       }
+    }
+  },
+  "exceptions": {
+    "flash_firmware_no_target": {
+      "message": "No LinkerLabs adapter matches this request. Give the device, entity or MAC address of an adapter that is set up."
     }
   }
 }

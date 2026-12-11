@@ -53,7 +53,7 @@ def mock_adopted_parent(
     parent_dev = MagicMock()
     parent_dev.id = parent_id
     if host:
-        parent_dev.config_entries = {"esphome_entry_id"}
+        parent_dev.config_entry_id = "esphome_entry_id"
         esphome_entry = MagicMock()
         esphome_entry.domain = "esphome"
         esphome_entry.data = {"host": host}
@@ -529,9 +529,10 @@ def test_hub_get_node_resolves_hostname_and_ip_variants():
     assert hub.get_node("openhvac_a0a3b3974b30") is node
     # By host IP
     assert hub.get_node("192.168.3.33") is node
-    # By ESPHome mDNS hostname with suffix
-    assert hub.get_node("openhvac-974b30.local.") is node
-    assert hub.get_node("openhvac-974b30") is node
+    # Hostnames only through their own method
+    assert hub.get_node_by_hostname("openhvac-974b30.local.") is node
+    assert hub.get_node_by_hostname("openhvac-974b30") is node
+    assert hub.get_node("openhvac-974b30") is None
 
 
 @pytest.mark.asyncio

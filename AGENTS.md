@@ -47,6 +47,8 @@ Home Assistant runs on a single async Python event loop (`asyncio`). Any blockin
 7. **Companion (hub) Entry**: Home Assistant loads an integration (and so its sidebar panel) only once an entry exists. The device-less `entry_kind: hub` entry (`HUB_UNIQUE_ID`) keeps the panel available before any board is added; boards are then added from the panel (`core/adoption.py`). It is offered by "Add integration" and by the `_linkerlabs._tcp`/DHCP flows only while nothing of ours is set up, as one card for every board. Never create it without the user's confirmation.
 8. **Diagnostics Without Global Debug**: what the integration did is kept in `core/activity.py` (short scalar records, no payloads, repeats counted) and shown in the panel, the support report and the HA diagnostics download. Never log telemetry payloads or exception text into it.
 
+9. **A board leaves with its ESPHome entry (`core/orphans.py`)**: LinkerLabs owns no device (its entities sit on the ESPHome device), so Home Assistant never asks us when the user deletes the board. Each entry records the ESPHome entry it was paired with (`esphome_entry_id`); when that entry is gone (checked 5 s after any device-registry `remove` and once at start) and no other ESPHome entry has the board's MAC, our entry is removed without asking: no second confirmation. An entry never paired (a host added by hand) is never auto-removed. `async_remove_entry` purges the board's metadata and discovery state. The panel's "Remove from LinkerLabs" (`linkerlabs/fleet/remove_node`, admin) removes only our entry; it never deletes another integration's entry.
+
 ### 2.3 Differential Firmware OTA Flashing Engine & Elimination of Standard Update Entities
 1. **Rate-Limit Safe Polling**: Query GitHub Releases API with HTTP `ETag` (`If-None-Match`) caching to prevent exhausting the 60 req/hr unauthenticated limit.
 2. **Release Manifest Resolution**: Always parse `dist/release_manifest.json` from the release assets to match the exact hardware revision (`rev1_0`) and brand (`mitsubishi`, `daikin`, etc.).
@@ -255,6 +257,21 @@ docker stop ha-dev
 Remove-Item -Recurse -Force D:\SideHustle\Sw\LinkerLabs\OpenHVAC\ha-test-config\.storage
 docker start ha-dev
 ```
+
+### 4.3b Real Home Assistant tests (`tests_ha/`, run before a deploy that touches registries, entries, timers or decorators)
+
+`tests/` stubs Home Assistant, so it cannot see a changed API or a rule HA enforces (e.g. an `event_filter` must be a
+`@callback`: it broke the rig while 632 stubbed tests passed). `python scripts/run_ha_tests.py` runs `tests_ha/` against a real HA
+core in a Docker image (Python 3.14 + `pytest-homeassistant-custom-component`; nothing is installed on this machine; the first
+run builds the image, `--rebuild` refreshes it). HA's Python 3.14 requirement is why it is not a local virtual environment. The
+pinned HA release is the one the plugin pins (see `tests_ha/requirements_ha_tests.txt`); the rig may be one release ahead.
+Do not mix the two suites: `tests_ha/` needs the real `homeassistant`, `tests/` needs it stubbed.
+
+### 4.4 The Real Test Rig: HA on the Ubuntu Server (preferred over 4.3)
+Home Assistant for integration and bench testing already runs on **`homeserver@192.168.3.14`** (Docker, `network_mode: host`, container `homeassistant`, UI `http://192.168.3.14:8123`, config `/home/homeserver/homeassistant/config`, compose in `/home/homeserver/homeassistant`). It has real mDNS and the bench boards on the LAN, so use it before starting a local container.
+* Addresses and paths live in `scripts/dev_config.py` (override locally in `scripts/dev_config.local.json`); the workflow is in `docs/development_pipeline_and_lan_testing.md` and `docs/testing_and_development.md`.
+* Read the container log with `ssh homeserver@192.168.3.14 docker logs homeassistant`; deploy by syncing `custom_components/linkerlabs` as those docs describe, then restart the container.
+* **Credentials are never written into this repository.** Use SSH keys; if `sudo` is needed, give it through the user's environment (not a file in the workspace) or a `NOPASSWD` rule limited to the docker commands.
 
 ---
 

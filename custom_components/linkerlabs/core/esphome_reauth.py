@@ -17,7 +17,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.event import async_track_time_interval
 
 from ..const import ESPHOME_DOMAIN
-from .esphome_key import esphome_entry
+from .esphome_bridge import esphome_entry
 from .node_health import HealthReasonCode
 
 if TYPE_CHECKING:

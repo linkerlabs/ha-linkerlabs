@@ -28,7 +28,8 @@ from ..const import (
     DIAG_HEARTBEAT_INTERVAL_SEC,
     DOMAIN,
 )
-from ..core.esphome_key import esphome_noise_psk, key_fingerprint
+from ..core.esphome_bridge import esphome_noise_psk
+from ..core.esphome_key import key_fingerprint
 from ..core.helpers import async_get_parent_device
 from ..core.mac import clean_mac
 from .diag_link import DiagLink, DiagLinkError, open_diag_link

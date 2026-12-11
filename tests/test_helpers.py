@@ -160,7 +160,9 @@ def test_reconcile_device_attachment():
         assert result == mock_parent
 
         # Verify companion device was linked via via_device_id
-        mock_dev_reg.async_update_device.assert_called_once_with("linkerlabs_companion_id", via_device_id="parent_esphome_id")
+        mock_dev_reg.async_update_device.assert_any_call("linkerlabs_companion_id", via_device_id="parent_esphome_id")
+        # ESPHome's device name is never rewritten (ESPHome would put its own back at the next connect)
+        assert all("name" not in call.kwargs for call in mock_dev_reg.async_update_device.call_args_list)
 
 
 def test_reconcile_device_attachment_purges_legacy_select_and_update():
@@ -340,42 +342,29 @@ def test_node_inventory_data_model():
 
 
 def test_is_openhvac_device_or_entry():
-    """Test detection of authentic OpenHVAC devices vs generic ESPHome devices."""
+    """Our boards are recognised by manufacturer + model or by hostname, never by a name that can change."""
     from unittest.mock import MagicMock
 
-    # 1. DeviceEntry positive matches
-    dev_mfr = MagicMock(manufacturer="LinkerLabs", model="ESP32", name="Living Room AC", name_by_user=None)
-    assert is_openhvac_device_or_entry(device=dev_mfr) is True
+    # ESPHome derives manufacturer and model from the project name `linkerlabs.openhvac`
+    board = MagicMock(manufacturer="linkerlabs", model="openhvac", name="Hisense - OpenHVAC", name_by_user=None)
+    assert is_openhvac_device_or_entry(device=board) is True
+    # our own model text on the device ("OPENHVAC Rev 1.0") still matches, whatever the case
+    assert is_openhvac_device_or_entry(device=MagicMock(manufacturer="LinkerLabs", model="OPENHVAC Rev 1.0")) is True
+    # the hostname on the ESPHome entry
+    assert is_openhvac_device_or_entry(entry=MagicMock(title="x", data={"device_name": "openhvac-974b30"})) is True
 
-    dev_model = MagicMock(manufacturer="ESPHome", model="OpenHVAC-Rev1.0", name="Heat Pump", name_by_user=None)
-    assert is_openhvac_device_or_entry(device=dev_model) is True
+    # a renamed board still matches; a plug named like one does not
+    renamed = MagicMock(manufacturer="linkerlabs", model="openhvac", name="Living room AC", name_by_user="Attic")
+    assert is_openhvac_device_or_entry(device=renamed) is True
+    named_like_us = MagicMock(manufacturer="Sonoff", model="S31", name="OpenHVAC lamp", name_by_user="OpenHVAC")
+    assert is_openhvac_device_or_entry(device=named_like_us) is False
+    assert is_openhvac_device_or_entry(entry=MagicMock(title="OpenHVAC plug", data={"device_name": "plug-1"})) is False
+    # another LinkerLabs product is not an OpenHVAC board
+    assert is_openhvac_device_or_entry(device=MagicMock(manufacturer="linkerlabs", model="gate-controller")) is False
 
-    dev_name = MagicMock(manufacturer="ESPHome", model="esp32dev")
-    dev_name.name = "openhvac-mitsubishi"
-    dev_name.name_by_user = None
-    assert is_openhvac_device_or_entry(device=dev_name) is True
-
-    dev_user_name = MagicMock(manufacturer="ESPHome", model="esp32dev")
-    dev_user_name.name = "Device"
-    dev_user_name.name_by_user = "OpenHVAC Office"
-    assert is_openhvac_device_or_entry(device=dev_user_name) is True
-
-    # 2. ConfigEntry positive matches
-    entry_title = MagicMock(title="OpenHVAC Living Room", data={})
-    assert is_openhvac_device_or_entry(entry=entry_title) is True
-
-    entry_dev_name = MagicMock(title="ESPHome Device", data={"device_name": "openhvac-974b30"})
-    assert is_openhvac_device_or_entry(entry=entry_dev_name) is True
-
-    entry_project = MagicMock(title="ESPHome Device", data={"project_name": "linkerlabs.openhvac"})
-    assert is_openhvac_device_or_entry(entry=entry_project) is True
-
-    # 3. Negative matches (Generic ESPHome devices)
-    dev_generic = MagicMock(manufacturer="Sonoff", model="S31", name="Living Room Lamp", name_by_user=None)
-    entry_generic = MagicMock(title="Sonoff Plug", data={"device_name": "living-room-plug", "host": "192.168.1.50"})
-    assert is_openhvac_device_or_entry(device=dev_generic, entry=entry_generic) is False
-
-    # Empty / None
+    generic_dev = MagicMock(manufacturer="Sonoff", model="S31", name="Living Room Lamp", name_by_user=None)
+    generic_entry = MagicMock(title="Sonoff Plug", data={"device_name": "living-room-plug", "host": "192.168.1.50"})
+    assert is_openhvac_device_or_entry(device=generic_dev, entry=generic_entry) is False
     assert is_openhvac_device_or_entry(device=None, entry=None) is False
 
 
@@ -470,8 +459,8 @@ def test_async_get_parent_device_lookup():
     mock_dev_reg = MagicMock()
 
     # A MAC connection belongs to exactly one device; it is the parent only if an ESPHome entry owns it
-    dev_esphome = MagicMock(primary_config_entry="entry_esphome", config_entries={"entry_esphome"})
-    dev_other = MagicMock(primary_config_entry="entry_other", config_entries={"entry_other"})
+    dev_esphome = MagicMock(config_entry_id="entry_esphome")
+    dev_other = MagicMock(config_entry_id="entry_other")
     owner = {"device": dev_esphome}
     mock_dev_reg = _StrictDeviceRegistry(lambda connections: [owner["device"]])
 
@@ -510,7 +499,7 @@ def test_async_reconcile_device_leaves_parent_untouched_and_links_via_device():
     parent_dev = MagicMock(
         id="parent_dev_123",
         name="Living Room AC",
-        config_entries={"esphome_entry_1"},
+        config_entry_id="esphome_entry_1",
     )
 
     # Companion device belonging to LinkerLabs config entry
@@ -536,53 +525,45 @@ def test_async_reconcile_device_leaves_parent_untouched_and_links_via_device():
 
     assert result is parent_dev
     # Verify async_update_device was called on the COMPANION device with via_device_id pointing to parent
-    mock_dev_reg.async_update_device.assert_called_once_with("linkerlabs_companion_dev", via_device_id="parent_dev_123")
-    # Verify parent ESPHome config entry was NOT modified because name was already customized
+    mock_dev_reg.async_update_device.assert_any_call("linkerlabs_companion_dev", via_device_id="parent_dev_123")
+    assert all("name" not in call.kwargs for call in mock_dev_reg.async_update_device.call_args_list)
+    # The ESPHome config entry (its title) is never touched
     mock_hass.config_entries.async_update_entry.assert_not_called()
 
 
-def test_async_canonicalize_openhvac_device_name():
-    """Verify async_canonicalize_openhvac_device_name upgrades default compiler name into branded name."""
+def test_the_device_link_sets_the_panel_url_and_serial_but_never_the_name():
     from unittest.mock import MagicMock
 
-    from custom_components.linkerlabs.const import ESPHOME_DOMAIN
-    from custom_components.linkerlabs.core.device_registry import (
-        async_canonicalize_openhvac_device_name,
-    )
+    from custom_components.linkerlabs.const import URL_PANEL_NAVIGATE
+    from custom_components.linkerlabs.core.device_registry import async_link_device_to_panel
 
     mock_hass = MagicMock()
     mock_dev_reg = MagicMock()
-
-    # Raw compiler default name
-    parent_dev = MagicMock(
-        id="parent_dev_123",
-        name="openhvac-974b30",
-        name_by_user=None,
-        config_entry_id="esphome_entry_1",
-    )
-    esphome_entry = MagicMock(
-        domain=ESPHOME_DOMAIN,
-        title="openhvac-974b30",
-    )
-    mock_hass.config_entries.async_get_entry.return_value = esphome_entry
+    parent_dev = MagicMock(id="parent_dev_123", configuration_url=None, serial_number=None)
+    parent_dev.name = "openhvac-974b30"
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr("custom_components.linkerlabs.core.device_registry.dr.async_get", lambda hass: mock_dev_reg)
+        async_link_device_to_panel(mock_hass, parent_dev, "a0:a3:b3:97:4b:30")
 
-        clean_name = async_canonicalize_openhvac_device_name(
-            mock_hass,
-            parent=parent_dev,
-            mac="a0:a3:b3:97:4b:30",
-        )
-
-    assert clean_name == "OpenHVAC"
-    mock_dev_reg.async_update_device.assert_called_once()
-    call_kwargs = mock_dev_reg.async_update_device.call_args[1]
-    assert call_kwargs["name"] == "OpenHVAC"
-    assert call_kwargs["serial_number"] == "LL-OH10-74B30"
-    mock_hass.config_entries.async_update_entry.assert_called_once_with(
-        esphome_entry, title="OpenHVAC"
+    mock_dev_reg.async_update_device.assert_called_once_with(
+        "parent_dev_123", configuration_url=URL_PANEL_NAVIGATE, serial_number="LL-OH10-74B30"
     )
+    mock_hass.config_entries.async_update_entry.assert_not_called()  # the ESPHome entry title stays ESPHome's
+
+
+def test_the_device_link_writes_nothing_when_it_is_already_there():
+    from unittest.mock import MagicMock
+
+    from custom_components.linkerlabs.const import URL_PANEL_NAVIGATE
+    from custom_components.linkerlabs.core.device_registry import async_link_device_to_panel
+
+    mock_dev_reg = MagicMock()
+    parent_dev = MagicMock(id="p", configuration_url=URL_PANEL_NAVIGATE, serial_number="LL-OH10-74B30")
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("custom_components.linkerlabs.core.device_registry.dr.async_get", lambda hass: mock_dev_reg)
+        async_link_device_to_panel(MagicMock(), parent_dev, "a0:a3:b3:97:4b:30")
+    mock_dev_reg.async_update_device.assert_not_called()
 
 
 def test_async_get_parent_device_strictly_requires_adopted_esphome():
@@ -604,7 +585,7 @@ def test_async_get_parent_device_strictly_requires_adopted_esphome():
     unadopted_dev = MagicMock(
         id="unadopted_dev_1",
         connections={conn},
-        config_entries={"some_other_domain_entry"},
+        config_entry_id="some_other_domain_entry",
     )
     mock_dev_reg = _StrictDeviceRegistry(lambda connections: [unadopted_dev])
 
@@ -620,7 +601,7 @@ def test_async_get_parent_device_strictly_requires_adopted_esphome():
     adopted_dev = MagicMock(
         id="adopted_esphome_dev",
         connections={conn},
-        config_entries={"esphome_entry_123"},
+        config_entry_id="esphome_entry_123",
     )
     mock_dev_reg = _StrictDeviceRegistry(lambda connections: [adopted_dev])
     mock_esphome_entry = MagicMock(domain=ESPHOME_DOMAIN)
@@ -632,16 +613,11 @@ def test_async_get_parent_device_strictly_requires_adopted_esphome():
         assert parent is adopted_dev
 
 
-def test_format_serial_and_device_name():
-    """Test SKU and default device name formatting helpers."""
-    from custom_components.linkerlabs.core.helpers import (
-        format_openhvac_device_name,
-        format_openhvac_serial,
-    )
+def test_format_serial():
+    """Test the serial number formatting helper."""
+    from custom_components.linkerlabs.core.helpers import format_openhvac_serial
 
     assert format_openhvac_serial("A0:B1:C2:D3:E4:F5") == "LL-OH10-3E4F5"
-    assert format_openhvac_device_name("mitsubishi") == "Mitsubishi - OpenHVAC"
-    assert format_openhvac_device_name("daikin") == "Daikin - OpenHVAC"
 
 
 def test_async_get_entry_coordinator():
@@ -704,7 +680,6 @@ async def test_node_serializer_and_release_manager():
 
     from custom_components.linkerlabs.core.helpers import (
         NodeReleaseManager,
-        extract_device_friendly_name,
         serialize_fleet_node,
     )
     from custom_components.linkerlabs.net.github_client import (
@@ -712,28 +687,6 @@ async def test_node_serializer_and_release_manager():
         ChannelRelease,
         ChannelsCatalog,
     )
-
-    # 1. extract_device_friendly_name
-    assert extract_device_friendly_name(None, "Mitsubishi AC") == "Mitsubishi AC"
-    parent_with_user_name = MagicMock(name_by_user="Office AC")
-    parent_with_user_name.name = "openhvac-123456"
-    assert extract_device_friendly_name(parent_with_user_name, "Mitsubishi AC") == "Office AC"
-
-    parent_with_default_esphome_name = MagicMock(name_by_user=None)
-    parent_with_default_esphome_name.name = "74b30 - openhvac"
-    assert extract_device_friendly_name(parent_with_default_esphome_name, "Mitsubishi AC") == "Mitsubishi AC"
-
-    parent_with_openhvac_suffix = MagicMock(name_by_user=None)
-    parent_with_openhvac_suffix.name = "openhvac-37390"
-    assert extract_device_friendly_name(parent_with_openhvac_suffix, "Hisense - OpenHVAC") == "Hisense - OpenHVAC"
-
-    parent_with_unbranded_name = MagicMock(name_by_user=None)
-    parent_with_unbranded_name.name = "OpenHVAC"
-    assert extract_device_friendly_name(parent_with_unbranded_name, "Hisense - OpenHVAC") == "Hisense - OpenHVAC"
-
-    parent_with_clean_name = MagicMock(name_by_user=None)
-    parent_with_clean_name.name = "Living Room 74B30"
-    assert extract_device_friendly_name(parent_with_clean_name, "Mitsubishi AC") == "Living Room"
 
     # 2. NodeReleaseManager
     mock_node = MagicMock()
@@ -877,8 +830,7 @@ def test_sync_hardware_from_telemetry_board_identity_and_canonicalization():
         "firmware_version": "0.1.0-alpha.6",
     }
 
-    with patch("custom_components.linkerlabs.core.node_identity.async_get_parent_device") as mock_get_parent, \
-         patch("custom_components.linkerlabs.core.node_identity.async_canonicalize_openhvac_device_name") as mock_canonicalize:
+    with patch("custom_components.linkerlabs.core.node_identity.async_get_parent_device") as mock_get_parent:
         mock_parent = MagicMock()
         mock_get_parent.return_value = mock_parent
 
@@ -889,10 +841,8 @@ def test_sync_hardware_from_telemetry_board_identity_and_canonicalization():
         assert node.brand == "hisense"
         assert node.clean_model == "OPENHVAC Rev 1.0"
 
-        # Verified live canonicalization triggered on brand change
-        mock_canonicalize.assert_called_once_with(
-            mock_hass, mock_parent, node.mac, "test_entry_id"
-        )
+        # A brand change never rewrites an entry title (ESPHome's or ours)
+        assert all("title" not in call.kwargs for call in mock_hass.config_entries.async_update_entry.call_args_list)
 
 
 
@@ -902,3 +852,37 @@ def test_sync_hardware_from_telemetry_board_identity_and_canonicalization():
 
 
 
+
+
+# ------------------------------------------------------- single-owner devices
+
+
+class _DeprecatedAccessRaises:
+    """A device that, like Core 2026.10, refuses the old multi-entry properties."""
+
+    def __init__(self, config_entry_id):
+        self.config_entry_id = config_entry_id
+
+    @property
+    def config_entries(self):
+        raise AssertionError("DeviceEntry.config_entries is deprecated")
+
+    @property
+    def primary_config_entry(self):
+        raise AssertionError("DeviceEntry.primary_config_entry is deprecated")
+
+
+def test_the_owner_is_the_single_config_entry_id_and_nothing_deprecated_is_read():
+    from custom_components.linkerlabs.core.device_registry import get_device_owner_entry_id
+
+    assert get_device_owner_entry_id(_DeprecatedAccessRaises("esphome_entry_1")) == "esphome_entry_1"
+
+
+def test_a_device_without_an_owner_has_none():
+    from unittest.mock import MagicMock
+
+    from custom_components.linkerlabs.core.device_registry import get_device_owner_entry_id
+
+    assert get_device_owner_entry_id(None) is None
+    assert get_device_owner_entry_id(_DeprecatedAccessRaises(None)) is None
+    assert get_device_owner_entry_id(MagicMock()) is None  # an attribute that is not an id string

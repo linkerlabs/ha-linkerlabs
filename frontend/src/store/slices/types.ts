@@ -26,6 +26,7 @@ export type ModalType =
   | "setup"
   | "reset_setup"
   | "factory_reset"
+  | "remove_node"
   | "support"
   | null;
 
@@ -57,6 +58,8 @@ export interface FleetSlice {
   /** Dismiss a recorded process failure (optimistic; the backend's node update confirms it). */
   dismissFailure: (node: FleetNode, process: ProcessKind) => Promise<boolean>;
   adoptCandidate: (candidateId: string, areaId?: string) => Promise<AdoptOutcome>;
+  /** Take a board out of LinkerLabs (its ESPHome device stays). Resolves to an error message or null. */
+  removeNode: (node: FleetNode) => Promise<string | null>;
   /** The integration's own trail for one adapter (support aid); [] when it cannot be read. */
   /** Null when it could not be read. */
   fetchRestarts: (entryId: string) => Promise<RestartHistory | null>;

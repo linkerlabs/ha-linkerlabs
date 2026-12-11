@@ -13,7 +13,13 @@ class MockEventBus:
     def __init__(self) -> None:
         self._listeners: dict[str, list[Any]] = {}
 
-    def async_listen(self, event_type: str, listener: Any) -> Any:
+    def async_listen(self, event_type: str, listener: Any, event_filter: Any = None) -> Any:
+        original = listener
+        if event_filter is not None:  # like Home Assistant: the filter sees the event data and may drop the event
+
+            def listener(event: Any, _inner: Any = original) -> Any:  # noqa: F811
+                return _inner(event) if event_filter(event.data) else None
+
         self._listeners.setdefault(event_type, []).append(listener)
 
         def _remove() -> None:

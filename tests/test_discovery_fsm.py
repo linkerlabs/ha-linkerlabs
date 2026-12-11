@@ -76,7 +76,7 @@ async def test_discovery_fsm_sequential_workflow(mock_hass):
         connections={(CONNECTION_NETWORK_MAC, mac)},
         manufacturer="LinkerLabs",
         model="OpenHVAC-Rev1.0",
-        config_entries=["entry_esphome"],
+        config_entry_id="entry_esphome",
     )
     dev_openhvac.name = "openhvac-974b30"
     dev_openhvac.name_by_user = None
@@ -139,7 +139,7 @@ async def test_discovery_fsm_ignores_generic_esphome(mock_hass):
         connections={(CONNECTION_NETWORK_MAC, "11:22:33:44:55:66")},
         manufacturer="Sonoff",
         model="S31",
-        config_entries=["entry_plug"],
+        config_entry_id="entry_plug",
     )
     dev_plug.name = "Living Room Lamp"
     dev_plug.name_by_user = None

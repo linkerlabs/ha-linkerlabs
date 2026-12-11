@@ -42,6 +42,7 @@ class Rig:
 
     def __init__(self, monkeypatch):
         self.hass = MagicMock()
+        self.hass.data = {}
         self.entries: dict[str, list] = {DOMAIN: [], ESPHOME_DOMAIN: []}
         self.flows: dict[str, list] = {DOMAIN: [], ESPHOME_DOMAIN: []}
         self.ready: list[OpenHVACDiscoveryCandidate] = []

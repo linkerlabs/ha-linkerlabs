@@ -26,7 +26,6 @@ from homeassistant.config_entries import SOURCE_INTEGRATION_DISCOVERY, ConfigEnt
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import (
     CONNECTION_NETWORK_MAC,
-    EVENT_DEVICE_REGISTRY_UPDATED,
     DeviceEntry,
 )
 
@@ -40,7 +39,7 @@ from ..const import (
 from .device_registry import (
     async_get_parent_device,
     dr,
-    get_device_config_entry_ids,
+    get_device_owner_entry_id,
     is_openhvac_device_or_entry,
 )
 from .mac import (
@@ -49,6 +48,7 @@ from .mac import (
     infer_brand_from_text,
 )
 from .models import LinkerLabsConfigData, OpenHVACDiscoveryCandidate
+from .registry_events import async_registry_events
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -158,15 +158,12 @@ class DiscoveryFSM:
 
         @callback
         def _on_device_registry_updated(event: Any) -> None:
-            action = getattr(event, "data", {}).get("action")
-            if action not in ("create", "update"):
-                return
             device_id = getattr(event, "data", {}).get("device_id")
             if device_id and (device := dev_reg.async_get(device_id)):
                 self.inspect_and_trigger(device)
 
-        self._unsub_device_listener = self.hass.bus.async_listen(
-            EVENT_DEVICE_REGISTRY_UPDATED, _on_device_registry_updated
+        self._unsub_device_listener = async_registry_events(self.hass).subscribe(
+            _on_device_registry_updated, ("create", "update")
         )
 
         # Non-blocking scan of existing devices already adopted in Home Assistant
@@ -233,14 +230,12 @@ class DiscoveryFSM:
         Returns True if a companion config flow was initiated.
         """
         # 1. Resolve associated ESPHome config entry
-        entry_ids = get_device_config_entry_ids(device)
+        owner = get_device_owner_entry_id(device)
 
         esphome_entry: ConfigEntry | None = None
-        for entry_id in entry_ids:
-            if entry_id and (entry := self.hass.config_entries.async_get_entry(entry_id)):
-                if entry.domain == ESPHOME_DOMAIN:
-                    esphome_entry = entry
-                    break
+        if owner and (entry := self.hass.config_entries.async_get_entry(owner)):
+            if entry.domain == ESPHOME_DOMAIN:
+                esphome_entry = entry
 
         has_esphome_id = any(
             domain == ESPHOME_DOMAIN for domain, _ in getattr(device, "identifiers", ())
@@ -321,6 +316,11 @@ class DiscoveryFSM:
         cleaned = clean_mac(mac)
         if cleaned in self._devices:
             self._devices[cleaned].state = DiscoveryState.CONFIGURED
+
+    @callback
+    def forget(self, mac: str) -> None:
+        """Drop everything remembered about a board (its entry was removed from Home Assistant)."""
+        self._devices.pop(clean_mac(mac), None)
 
     @callback
     def mark_ignored(self, mac: str) -> None:

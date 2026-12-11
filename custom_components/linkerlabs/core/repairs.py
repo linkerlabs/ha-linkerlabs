@@ -36,6 +36,7 @@ class OpenHVACIssue(StrEnum):
     BUS_DISCONNECTED = "bus_disconnected"
     FIRMWARE_FLOOR_VIOLATION = "firmware_floor_violation"
     CONTRACT_VERSION = "contract_version"
+    NODE_SETUP_FAILED = "node_setup_failed"
 
 
 ISSUE_ADAPTERS_WAITING = "adapters_waiting"

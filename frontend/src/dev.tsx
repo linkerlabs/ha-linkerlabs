@@ -375,6 +375,9 @@ function createMockHass(dark: boolean): HomeAssistant {
       case "linkerlabs/fleet/adopt_node":
         store.setState({ unmanagedCandidates: [] });
         return { outcome: "added" };
+      case "linkerlabs/fleet/remove_node":
+        store.setState((s) => ({ fleetNodes: s.fleetNodes.filter((n) => n.entry_id !== msg.entry_id) }));
+        return { removed: true };
       case "linkerlabs/fleet/get_devices":
         return null;
       case "linkerlabs/fleet/get_release_notes":

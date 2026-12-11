@@ -31,7 +31,6 @@ from .const import (
     DEFAULT_OTA_PORT,
     DOMAIN,
     ENTRY_KIND_HUB,
-    ESPHOME_DOMAIN,
     HUB_UNIQUE_ID,
     PROBE_TIMEOUT_DISCOVERY,
 )
@@ -40,6 +39,7 @@ from .core.discovery_fsm import (
     async_get_unmanaged_openhvac_candidates,
     get_discovery_fsm,
 )
+from .core.esphome_bridge import esphome_entry_by_host
 from .core.helpers import (
     clean_mac,
     format_mac_address,
@@ -121,7 +121,7 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             node = (
                 hub.get_node(formatted_mac)
                 or hub.get_node(discovery_info.host)
-                or (hub.get_node(discovery_info.hostname) if discovery_info.hostname else None)
+                or hub.get_node_by_hostname(discovery_info.hostname)
             )
             if node:
                 if hasattr(node, "presence"):
@@ -179,7 +179,7 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             node = (
                 hub.get_node(formatted_mac)
                 or hub.get_node(discovery_info.ip)
-                or (hub.get_node(discovery_info.hostname) if getattr(discovery_info, "hostname", None) else None)
+                or hub.get_node_by_hostname(getattr(discovery_info, "hostname", None))
             )
             if node and hasattr(node, "presence"):
                 node.presence.signal(PresenceSignal.DISCOVERY, {"host": discovery_info.ip})
@@ -382,11 +382,9 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             # Look up physical MAC from existing ESPHome entry or fallback to host
             mac = host
             companion_found = False
-            for entry in self.hass.config_entries.async_entries(ESPHOME_DOMAIN):
-                if str(entry.data.get("host")).lower() == host.lower():
-                    mac = entry.unique_id or host
-                    companion_found = True
-                    break
+            if (esphome := esphome_entry_by_host(self.hass, host)) is not None:
+                mac = esphome.unique_id or host
+                companion_found = True
 
             # Pre-flight LAN reachability check when adding standalone
             if not companion_found:

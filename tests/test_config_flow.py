@@ -212,7 +212,7 @@ async def test_device_registry_companion_watcher():
 
     bus_listeners = {}
 
-    def mock_async_listen(event_type, callback_fn):
+    def mock_async_listen(event_type, callback_fn, event_filter=None):
         bus_listeners[event_type] = callback_fn
         return MagicMock()
 
@@ -236,7 +236,7 @@ async def test_device_registry_companion_watcher():
         connections={(CONNECTION_NETWORK_MAC, "11:22:33:44:55:66")},
         manufacturer="Sonoff",
         model="S31",
-        config_entries=["entry_plug"],
+        config_entry_id="entry_plug",
     )
     dev_plug.name = "Living Room Lamp"
     dev_plug.name_by_user = None
@@ -253,7 +253,7 @@ async def test_device_registry_companion_watcher():
         connections={(CONNECTION_NETWORK_MAC, "a0:a3:b3:97:4b:30")},
         manufacturer="LinkerLabs",
         model="OpenHVAC-Rev1.0",
-        config_entries=["entry_openhvac"],
+        config_entry_id="entry_openhvac",
     )
     dev_openhvac.name = "openhvac-mitsubishi"
     dev_openhvac.name_by_user = None
@@ -286,6 +286,7 @@ async def test_device_registry_companion_watcher():
         mp.setattr("custom_components.linkerlabs.dr.async_get", lambda hass: mock_dev_reg)
         mp.setattr("custom_components.linkerlabs.async_register_panel", AsyncMock())
         mp.setattr("custom_components.linkerlabs.async_setup_websocket", MagicMock())
+        mp.setattr("custom_components.linkerlabs.async_setup_orphan_watch", MagicMock())
         result = await async_setup(mock_hass, {})
         assert result is True
 

@@ -42,6 +42,8 @@ DIAG_CONNECT_TIMEOUT_SEC: Final = 5.0
 # The companion (hub) entry: it holds no device. It exists so the integration, and with it the sidebar
 # panel, is loaded before any board has been added; boards are then added from the panel.
 CONF_ENTRY_KIND: Final = "entry_kind"
+# The ESPHome config entry this board was paired with (see core/orphans.py); absent for a manually added host.
+CONF_ESPHOME_ENTRY_ID: Final = "esphome_entry_id"
 ENTRY_KIND_HUB: Final = "hub"
 HUB_UNIQUE_ID: Final = "linkerlabs_companion"
 

@@ -25,7 +25,8 @@ from ..const import (
     PROBE_TIMEOUT_DEFAULT,
     TELEMETRY_CONSECUTIVE_TIMEOUTS_THRESHOLD,
 )
-from .device_registry import async_get_parent_device, get_device_config_entry_ids
+from .device_registry import async_get_parent_device, get_device_owner_entry_id
+from .esphome_bridge import esphome_connected
 from .telemetry_pipeline import TelemetrySubpath
 
 _LOGGER = logging.getLogger(__name__)
@@ -126,12 +127,11 @@ class NodePresenceManager:
 
         parent = async_get_parent_device(self.hass, self.mac)
         if parent:
-            entry_ids = get_device_config_entry_ids(parent)
-            for entry_id in entry_ids:
-                if entry_id and entry_id != self.entry_id:
-                    other_entry = self.hass.config_entries.async_get_entry(entry_id)
-                    if other_entry and other_entry.data.get("host"):
-                        return str(other_entry.data["host"])
+            owner = get_device_owner_entry_id(parent)
+            if owner and owner != self.entry_id:
+                other_entry = self.hass.config_entries.async_get_entry(owner)
+                if other_entry and other_entry.data.get("host"):
+                    return str(other_entry.data["host"])
 
         if self.entry and self.entry.data.get(CONF_HOST):
             return str(self.entry.data[CONF_HOST])
@@ -243,24 +243,10 @@ class NodePresenceManager:
             return not all_unavailable
 
         # 2. Inspect ESPHome config entry runtime_data if available
-        for entry_id in get_device_config_entry_ids(parent):
-            if entry := self.hass.config_entries.async_get_entry(entry_id):
-                if entry.domain == ESPHOME_DOMAIN:
-                    runtime_data = getattr(entry, "runtime_data", None)
-                    if runtime_data is not None:
-                        if hasattr(runtime_data, "available"):
-                            return bool(runtime_data.available)
-                        client = getattr(runtime_data, "client", None)
-                        if client is not None and hasattr(client, "is_connected"):
-                            return bool(client.is_connected)
-                    domain_data = self.hass.data.get(ESPHOME_DOMAIN, {})
-                    if isinstance(domain_data, dict) and entry_id in domain_data:
-                        ed = domain_data[entry_id]
-                        if hasattr(ed, "available"):
-                            return bool(ed.available)
-                        client = getattr(ed, "client", None)
-                        if client is not None and hasattr(client, "is_connected"):
-                            return bool(client.is_connected)
+        owner = get_device_owner_entry_id(parent)
+        entry = self.hass.config_entries.async_get_entry(owner) if owner else None
+        if entry is not None and entry.domain == ESPHOME_DOMAIN:
+            return esphome_connected(entry)
 
         return None
 

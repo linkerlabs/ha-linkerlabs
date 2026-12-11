@@ -59,6 +59,8 @@ async def test_fleet_hub_node_registration_lifecycle(mock_hass):
     mock_node.entry_id = "entry_abc"
     mock_node.clean_mac = "a0a3b3974b30"
     mock_node.mac = "a0:a3:b3:97:4b:30"
+    mock_node.node_id = "openhvac_a0a3b3974b30"
+    mock_node.host = "10.0.0.9"
     mock_node.to_dict = MagicMock(return_value={
         "node_id": "openhvac_a0a3b3974b30",
         "entry_id": "entry_abc",
@@ -226,7 +228,7 @@ async def test_fleet_hub_no_legacy_telemetry_event_listeners(mock_hass):
     hub = OpenHVACFleetHub(mock_hass)
 
     telemetry_callbacks = []
-    mock_hass.bus.async_listen.side_effect = lambda event_name, cb: telemetry_callbacks.append((event_name, cb))
+    mock_hass.bus.async_listen.side_effect = lambda event_name, cb, **_kw: telemetry_callbacks.append((event_name, cb))
     await hub.async_setup()
 
     # Verify no telemetry event listeners are registered on the event bus
@@ -376,3 +378,51 @@ def test_the_notice_points_at_the_panel_and_carries_the_count(monkeypatch):
 
     repairs.async_sync_waiting_adapters(MagicMock(), 0)
     assert delete.call_args.kwargs["issue_id"] == "adapters_waiting"
+
+
+def _hub_with(*boards):
+    from types import SimpleNamespace
+
+    from custom_components.linkerlabs.core.hub import OpenHVACFleetHub
+
+    hass = MagicMock()
+    hass.data = {}
+    hub = OpenHVACFleetHub(hass)
+    for entry_id, clean_mac, host in boards:
+        hub._nodes[entry_id] = SimpleNamespace(
+            entry_id=entry_id, clean_mac=clean_mac, node_id=f"openhvac_{clean_mac}", host=host
+        )
+    return hub
+
+
+def test_a_lookup_never_guesses_which_board_is_meant():
+    hub = _hub_with(("e1", "88f15592c2d4", "10.0.0.5"), ("e2", "88f155934fc8", "10.0.0.6"))
+    # exact things work: entry id, node id, the MAC in any notation, the host in any case
+    assert hub.get_node("e1").entry_id == "e1"
+    assert hub.get_node("openhvac_88f155934fc8").entry_id == "e2"
+    assert hub.get_node("88:F1:55:93:4F:C8").entry_id == "e2"
+    assert hub.get_node("10.0.0.5").entry_id == "e1"
+    # guesses do not: a tail, an alias, text with "openhvac" cut out of it
+    assert hub.get_node("92c2d4") is None
+    assert hub.get_node("c2d4") is None
+    assert hub.get_node("all") is None
+    assert hub.get_node("openhvac-92c2d4") is None
+    assert hub.get_node("") is None
+
+
+def test_the_only_board_is_not_the_answer_to_every_alias():
+    hub = _hub_with(("e1", "88f15592c2d4", "10.0.0.5"))
+    for alias in ("all", "default", "openhvac", "single"):
+        assert hub.get_node(alias) is None
+
+
+def test_a_hostname_finds_its_board_only_when_one_board_fits():
+    hub = _hub_with(("e1", "88f15592c2d4", "10.0.0.5"), ("e2", "88f155934fc8", "10.0.0.6"))
+    assert hub.get_node_by_hostname("openhvac-92c2d4.local.").entry_id == "e1"
+    assert hub.get_node_by_hostname("OpenHVAC-934FC8").entry_id == "e2"
+    assert hub.get_node_by_hostname("openhvac-000000") is None
+    assert hub.get_node_by_hostname("someone-elses-plug") is None
+    assert hub.get_node_by_hostname(None) is None
+    # two boards that share the last six characters: no answer rather than a guess
+    twin = _hub_with(("e1", "88f15592c2d4", "10.0.0.5"), ("e3", "aaaaaa92c2d4", "10.0.0.7"))
+    assert twin.get_node_by_hostname("openhvac-92c2d4") is None

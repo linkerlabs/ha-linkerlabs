@@ -1,0 +1,106 @@
+# Manual only: nothing here runs on push or pull request. Start it from the Actions tab ("Run workflow"),
+# or with `gh workflow run checks.yml`. Pick which checks to run; the default is all of them.
+name: Checks
+
+on:
+  workflow_dispatch:
+    inputs:
+      lint:
+        description: "Ruff on the integration and the tests"
+        type: boolean
+        default: true
+      unit_tests:
+        description: "Tests with Home Assistant stubbed (tests/)"
+        type: boolean
+        default: true
+      ha_tests:
+        description: "Tests against a real Home Assistant, in Docker (tests_ha/)"
+        type: boolean
+        default: true
+      hassfest:
+        description: "Home Assistant's hassfest (manifest, translations, services)"
+        type: boolean
+        default: true
+      hacs:
+        description: "HACS validation"
+        type: boolean
+        default: true
+      frontend:
+        description: "Panel: palette check, type check, unit tests, and that dist/ is the build of src/"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    if: ${{ inputs.lint }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install ruff
+      # Scope: the integration and the files written with it. tests/ and the older scripts still carry lint findings
+      # that predate this workflow; add them here once they are cleaned.
+      - run: ruff check custom_components tests_ha scripts/rig_check.py scripts/run_ha_tests.py
+
+  unit-tests:
+    if: ${{ inputs.unit_tests }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r requirements_dev.txt
+      # The contract test compares with the firmware repository and skips itself when it is not next to this one.
+      - run: python -m pytest tests -q
+
+  ha-tests:
+    if: ${{ inputs.ha_tests }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/run_ha_tests.py
+
+  hassfest:
+    if: ${{ inputs.hassfest }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    if: ${{ inputs.hacs }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hacs/action@main
+        with:
+          category: integration
+          ignore: brands
+
+  frontend:
+    if: ${{ inputs.frontend }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: dist/ must be the build of src/
+        working-directory: .
+        run: |
+          git diff --exit-code -- custom_components/linkerlabs/dist \
+            || { echo "::error::custom_components/linkerlabs/dist is not the build of frontend/src: run 'npm run build' and commit it"; exit 1; }

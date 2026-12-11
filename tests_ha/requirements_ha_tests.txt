@@ -1,0 +1,28 @@
+# Test-only. The first line pins the Home Assistant release the tests run against (`pip show homeassistant` in the image).
+pytest-homeassistant-custom-component
+
+# What HA's own components ask for in that release (frontend: a dependency of our manifest; the rest: the real `esphome`
+# component, which HA imports when an ESPHome entry is removed). Regenerate when the pinned HA release changes.
+home-assistant-frontend==20260930.5
+aioesphomeapi==46.6.0
+aiohasupervisor==0.6.0
+aiousbwatcher==1.1.2
+bleak-esphome==4.0.0
+bleak-retry-connector==4.7.1
+bleak==3.0.2
+bluetooth-adapters==2.4.0
+bluetooth-auto-recovery==1.6.4
+bluetooth-data-tools==1.29.24
+dbus-fast==5.0.22
+esphome-dashboard-api==1.4.0
+gazetteer-matcher==1.1.0
+ha-ffmpeg==3.2.2
+habluetooth==7.1.2
+hassil==3.12.1
+home-assistant-intents==2026.10.6
+ifaddr==0.2.0
+mutagen==1.48.1
+pymicro-vad==1.0.1
+pyspeex-noise==1.0.2
+serialx==1.11.0
+zeroconf==0.151.5

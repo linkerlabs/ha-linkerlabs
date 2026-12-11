@@ -381,3 +381,21 @@ its own, restart / unplug), health reason severity FAULT, panel label "AC not co
 warning stays for firmware without the flag; every clear path (new boot, reconcile, cleared event) clears both issues. Not done
 here (firmware/HA side): the ESPHome climate entity itself is not marked unavailable by the firmware, so its card still looks
 usable; a user automation can watch the Repairs issue or the adapter's health.
+
+**RENAME + BRAND CHIP (2026-12-11).** Rename = `name_by_user` on the adapter's HA device (`linkerlabs/fleet/rename_node`, "Rename" in
+the card menu): the thermostat card, the device page and the panel follow it, ESPHome never overwrites it (real-HA test), entity ids
+are NOT changed (automations). Blank = back to the default. The card and the modal title show the AC brand as a text chip.
+
+**BRAND LOGOS: investigated, decision = text for now (2026-12-11).** What was found (sources are web pages, not legal advice):
+- Simple Icons (a common source of logo SVGs) is CC0 for the files, but states that this does not cover the brands' trademarks;
+  I could not confirm which of Daikin, Hisense, Midea, Panasonic, Mitsubishi Electric it includes.
+- Trademark law lets a project NAME a product to identify it (nominative use). Policies of open-source foundations (Apache,
+  HashiCorp, Meta) limit that to the word mark and ask not to use marks more prominently than needed; logos are the grey area.
+- Midea's site terms forbid displaying its logos without permission; I found no terms text for the other four (not verified, not
+  evidence of permission).
+- Loading logos from the internet at run time contradicts the README ("100% local, no cloud") and fails on an offline LAN, so any
+  logo would have to be bundled and redistributed in this public MIT repository.
+- Using the logo "to represent the AC itself" is the strongest argument (identification, not branding of our product), but it does
+  not remove the need for each owner's logo terms.
+Decision: names only. If logos are wanted later: ask each brand (or check its published brand guidelines), bundle monochrome
+marks with a "not affiliated" notice, never fetch them at run time, and ship them only for brands that agree.

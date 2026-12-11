@@ -325,6 +325,8 @@ export interface FleetNode {
   node_id: string;
   name: string;
   area: string | null;
+  /** What the user typed for this adapter (Home Assistant's own rename); null = the default name. */
+  custom_name?: string | null;
   mac: string;
   clean_mac: string;
   mac_suffix: string;

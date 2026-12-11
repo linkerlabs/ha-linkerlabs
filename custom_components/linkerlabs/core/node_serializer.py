@@ -119,6 +119,8 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
         "entry_id": node.entry_id,
         "node_id": node.node_id,
         "name": friendly_name,
+        # What the user typed for it (None = the default name above); the rename dialog starts from this
+        "custom_name": (getattr(parent, "name_by_user", None) or None) if parent else None,
         "area": area_name,
         "mac": node.formatted_mac,
         "clean_mac": node.clean_mac,

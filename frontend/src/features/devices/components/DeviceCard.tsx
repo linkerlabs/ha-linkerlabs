@@ -15,6 +15,7 @@ import { StatusPill } from "./StatusPill";
 import { SecurityBadge } from "./SecurityBadge";
 import { OpenEsphomeLink } from "./OpenEsphomeLink";
 import { DeviceDetail } from "./DeviceDetail";
+import { BrandChip } from "./brand/BrandChip";
 import { DeviceAvatar, TelemetryStrip } from "./status";
 
 const CANCELLABLE: OtaState[] = ["preflight", "downloading", "verifying", "flashing"];
@@ -86,7 +87,10 @@ const CardSummary: React.FC<{ node: FleetNode; onDetails: () => void; expanded: 
           <DeviceAvatar node={node} />
           <div className="min-w-0">
             <h3 className="text-base font-medium truncate">{node.name}</h3>
-            {node.area && <p className="text-sm text-ha-muted truncate">{node.area}</p>}
+            <div className="flex items-center gap-2 min-w-0">
+              <BrandChip node={node} />
+              {node.area && <p className="text-sm text-ha-muted truncate">{node.area}</p>}
+            </div>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">

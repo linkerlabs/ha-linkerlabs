@@ -4,6 +4,7 @@ import { useNode } from "@/store/selectors";
 import { OpenModal } from "@/components/layout";
 import { OpenHvacMark } from "@/components/ui/OpenHvacMark";
 import { StatusPill } from "./StatusPill";
+import { BrandChip } from "./brand/BrandChip";
 import { DeviceDetail } from "./DeviceDetail";
 import { useDetailTabs, useRequestedDetailTab } from "../hooks/useDetailTabs";
 import { healthLabel } from "../copy";
@@ -35,7 +36,12 @@ export const DeviceDetailDialog: React.FC = () => {
       iconClassName="text-ha-text"
       title={node.name}
       badge={<StatusPill health={node.health} label={healthLabel(node)} />}
-      subtitle={node.area ?? undefined}
+      subtitle={
+        <span className="inline-flex items-center gap-2">
+          <BrandChip node={node} />
+          {node.area}
+        </span>
+      }
     >
       {({ fixed }) => (
         <div className={fixed ? "py-2 flex-1 min-h-0 flex flex-col" : "py-2"}>

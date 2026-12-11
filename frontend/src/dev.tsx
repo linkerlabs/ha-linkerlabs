@@ -375,6 +375,15 @@ function createMockHass(dark: boolean): HomeAssistant {
       case "linkerlabs/fleet/adopt_node":
         store.setState({ unmanagedCandidates: [] });
         return { outcome: "added" };
+      case "linkerlabs/fleet/rename_node": {
+        const custom = String(msg.name ?? "").trim() || null;
+        store.setState((s) => ({
+          fleetNodes: s.fleetNodes.map((n) =>
+            n.entry_id === msg.entry_id ? { ...n, custom_name: custom, name: custom ?? `OpenHVAC ${n.mac_suffix}` } : n
+          ),
+        }));
+        return { renamed: true };
+      }
       case "linkerlabs/fleet/remove_node":
         store.setState((s) => ({ fleetNodes: s.fleetNodes.filter((n) => n.entry_id !== msg.entry_id) }));
         return { removed: true };

@@ -9,9 +9,11 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant
 
+from ...core.device_registry import MAX_USER_NAME_LEN, async_set_user_name
 from .common import (
     WS_TYPE_ADOPT_NODE,
     WS_TYPE_REMOVE_NODE,
+    WS_TYPE_RENAME_NODE,
     get_hub,
     resolve_target_node,
 )
@@ -58,3 +60,27 @@ async def ws_remove_node(
         return
     await hub.async_remove_node(node.entry_id)
     connection.send_result(msg["id"], {"removed": True})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TYPE_RENAME_NODE,
+    vol.Required("entry_id"): str,
+    # The user's own name for the adapter; blank takes it back (the default name is shown again).
+    vol.Required("name"): vol.All(str, vol.Length(max=MAX_USER_NAME_LEN * 2)),
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_rename_node(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Rename the adapter's device in Home Assistant (`name_by_user`); the thermostat card follows."""
+    hub, node = resolve_target_node(hass, connection, msg)
+    if hub is None:
+        return
+    if not async_set_user_name(hass, node.mac, msg["name"]):
+        connection.send_error(msg["id"], "no_device", "This adapter has no device in Home Assistant yet")
+        return
+    node.publish_state()
+    connection.send_result(msg["id"], {"renamed": True})

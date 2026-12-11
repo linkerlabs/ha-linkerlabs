@@ -9,7 +9,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant
 
 from .handlers.activity import ws_get_activity
-from .handlers.candidates import ws_adopt_node, ws_remove_node
+from .handlers.candidates import ws_adopt_node, ws_remove_node, ws_rename_node
 from .handlers.failures import ws_dismiss_failure
 from .handlers.firmware import (
     ws_acknowledge_rollback,
@@ -84,6 +84,7 @@ ALL_WS_COMMANDS: Sequence[Any] = (
     # Unmanaged candidates
     ws_adopt_node,
     ws_remove_node,
+    ws_rename_node,
     # Real-time DiagStream terminal & diagnostics
     ws_subscribe_terminal,
     ws_send_terminal,

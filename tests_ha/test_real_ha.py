@@ -186,3 +186,51 @@ async def test_hvac_disabled_is_an_error_in_repairs_and_ends_with_the_restart(ha
     node._events.reconcile_safe_recovery({"unstable_boots": 0})  # the restarted board reports a clean count
     await hass.async_block_till_done()
     assert [i for i in ir.async_get(hass).issues.values() if i.domain == DOMAIN] == []
+
+
+# ------------------------------------------------------------------ rename
+
+
+async def test_the_users_name_sticks_when_esphome_rewrites_its_own_name(hass: HomeAssistant, quiet_node) -> None:
+    """The reason rename uses `name_by_user`: ESPHome puts the firmware's name back on every connect, but never this one."""
+    from custom_components.linkerlabs.core.device_registry import async_set_user_name
+
+    ours, esphome, device = await add_board(hass)
+    await _start(hass, await add_companion(hass), ours)
+
+    assert async_set_user_name(hass, MAC, "  Attic AC ")
+    registry = dr.async_get(hass)
+    assert registry.async_get(device.id).name_by_user == "Attic AC"
+
+    # what ESPHome does at the next connect
+    registry.async_get_or_create(
+        config_entry_id=esphome.entry_id,
+        connections={(dr.CONNECTION_NETWORK_MAC, MAC)},
+        identifiers={("esphome", MAC)},
+        manufacturer="linkerlabs",
+        model="openhvac",
+        name="Hisense - OpenHVAC",
+    )
+    after = registry.async_get(device.id)
+    assert after.name == "Hisense - OpenHVAC" and after.name_by_user == "Attic AC"
+
+    # the panel's name follows, and a blank name hands the device back to the default
+    assert hass.data[DOMAIN].get_node(MAC).to_dict()["name"] == "Attic AC"
+    assert hass.data[DOMAIN].get_node(MAC).to_dict()["custom_name"] == "Attic AC"
+    assert async_set_user_name(hass, MAC, "")
+    assert registry.async_get(device.id).name_by_user is None
+    assert hass.data[DOMAIN].get_node(MAC).to_dict()["custom_name"] is None
+
+
+async def test_the_rename_command_needs_an_admin_and_changes_the_device(hass: HomeAssistant, hass_ws_client, quiet_node) -> None:
+    ours, _, device = await add_board(hass)
+    await _start(hass, await add_companion(hass), ours)
+
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "linkerlabs/fleet/rename_node", "entry_id": ours.entry_id, "name": "Garage"})
+    reply = await client.receive_json()
+    assert reply["success"], reply
+    assert dr.async_get(hass).async_get(device.id).name_by_user == "Garage"
+
+    await client.send_json_auto_id({"type": "linkerlabs/fleet/rename_node", "entry_id": "no-such-entry", "name": "x"})
+    assert not (await client.receive_json())["success"]

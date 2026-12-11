@@ -146,6 +146,9 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
 
   removeNode: (node) => sendNodeCommand(get, { type: "linkerlabs/fleet/remove_node", entry_id: node.entry_id }),
 
+  renameNode: (node, name) =>
+    sendNodeCommand(get, { type: "linkerlabs/fleet/rename_node", entry_id: node.entry_id, name }),
+
   fetchActivity: async (entryId, options) => {
     const { hass } = get();
     if (!hass) return [];

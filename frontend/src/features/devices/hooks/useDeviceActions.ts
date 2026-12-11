@@ -5,6 +5,7 @@ import { TRIAL_HINT, nodeBusy } from "../busy";
 import {
   FileText,
   History,
+  Pencil,
   AlertTriangle,
   RotateCcw,
   Settings,
@@ -28,6 +29,12 @@ export function useDeviceMenu(node: FleetNode): MenuItem[] {
 
   return React.useMemo<MenuItem[]>(
     () => [
+      {
+        key: "rename_node",
+        label: "Rename",
+        icon: Pencil,
+        onSelect: () => setActiveModal("rename_node", node),
+      },
       {
         key: "change_ac",
         label: "Change AC brand",

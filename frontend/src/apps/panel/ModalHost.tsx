@@ -9,7 +9,7 @@ import {
   UpdateAllDialog,
   VersionHistoryDialog,
 } from "@/features/devices";
-import { NodeSettingsModal, RemoveNodeDialog, RestartDialog, RollbackDialog } from "@/features/node-actions";
+import { NodeSettingsModal, RemoveNodeDialog, RenameNodeDialog, RestartDialog, RollbackDialog } from "@/features/node-actions";
 import { FactoryResetDialog, ResetSetupDialog, SetupDialog } from "@/features/setup";
 import { CollectDialog } from "@/features/support";
 
@@ -57,6 +57,7 @@ const MODALS: Record<Exclude<ModalType, null>, ModalEntry> = {
   },
   reset_setup: { needsNode: true, render: ({ node, close }) => <ResetSetupDialog node={node} onClose={close} /> },
   factory_reset: { needsNode: true, render: ({ node, close }) => <FactoryResetDialog node={node} onClose={close} /> },
+  rename_node: { needsNode: true, render: ({ node, close }) => <RenameNodeDialog node={node} onClose={close} /> },
   remove_node: { needsNode: true, render: ({ node, close }) => <RemoveNodeDialog node={node} onClose={close} /> },
   support: {
     needsNode: true,

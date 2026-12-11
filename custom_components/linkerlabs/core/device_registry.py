@@ -26,6 +26,7 @@ from homeassistant.helpers.device_registry import (
 )
 
 from ..const import (
+    DOMAIN,
     ESPHOME_DOMAIN,
     LEGACY_DIAGNOSTIC_ENTITY_SUFFIXES,
     URL_PANEL_NAVIGATE,
@@ -62,6 +63,34 @@ def async_get_parent_device(hass: HomeAssistant, mac: str) -> DeviceEntry | None
             return dev
 
     return None
+
+
+MAX_USER_NAME_LEN = 64
+
+
+def normalize_user_name(name: Any) -> str | None:
+    """The name a user typed for a board, or None for "no name of my own" (blank, or only spaces/control characters)."""
+    cleaned = "".join(ch for ch in str(name or "") if ch.isprintable()).strip()
+    return cleaned[:MAX_USER_NAME_LEN] or None
+
+
+def async_set_user_name(hass: HomeAssistant, mac: str, name: Any) -> bool:
+    """Give the board's Home Assistant device the user's own name (`name_by_user`), or take it back with a blank name.
+
+    This is Home Assistant's own rename: ESPHome puts the firmware's name on the device at every connect but never touches
+    `name_by_user`, so it sticks. The thermostat card, the device page and our panel all follow it. Entity ids are not changed
+    (that would break the user's automations). Returns False when the board has no device yet.
+    """
+    device = async_get_parent_device(hass, mac)
+    if device is None:
+        found = dr.async_get(hass).async_get_devices(identifiers={(DOMAIN, clean_mac(mac))})
+        device = found[0] if found else None
+    if device is None:
+        return False
+    wanted = normalize_user_name(name)
+    if device.name_by_user != wanted:
+        dr.async_get(hass).async_update_device(device.id, name_by_user=wanted)
+    return True
 
 
 def async_reconcile_device_attachment(

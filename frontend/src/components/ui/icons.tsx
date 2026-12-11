@@ -52,6 +52,7 @@ import {
   mdiRefresh,
   mdiRestart,
   mdiRotateRight,
+  mdiPencilOutline,
   mdiSend,
   mdiShieldAlertOutline,
   mdiShieldCheckOutline,
@@ -137,6 +138,7 @@ export const RotateCw = createIcon(mdiRotateRight, "RotateCw");
 export const Save = createIcon(mdiContentSaveOutline, "Save");
 export const Search = createIcon(mdiMagnify, "Search");
 export const Send = createIcon(mdiSend, "Send");
+export const Pencil = createIcon(mdiPencilOutline, "Pencil");
 export const Settings = createIcon(mdiCogOutline, "Settings");
 export const ShieldAlert = createIcon(mdiShieldAlertOutline, "ShieldAlert");
 export const ShieldCheck = createIcon(mdiShieldCheckOutline, "ShieldCheck");

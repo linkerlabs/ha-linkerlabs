@@ -1,67 +1,34 @@
 import * as React from "react";
+import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { Button } from "@/components/ui/button";
 import { Plus } from "@/components/ui/icons";
 import type { UnmanagedCandidate } from "@/features/fleet";
-import { ADOPT_ACTION, CANDIDATE_HINT, CANDIDATE_TITLE, HA_INTEGRATIONS_PATH, type AdoptNote } from "../adoption";
-import { useAdopt } from "../hooks/useAdopt";
+import { ADOPT_ACTION, CANDIDATE_HINT, CANDIDATE_TITLE } from "../adoption";
 
-const NOTE_TONE: Record<AdoptNote["tone"], string> = { info: "text-info", warn: "text-warn", fault: "text-fault" };
-
-/** A discovered adapter that isn't added yet — lives in the grid, same footprint as a device card. */
+/**
+ * A discovered adapter that isn't added yet: a highlighted banner above the grid. It only announces the
+ * adapter; adding it (area, name, AC brand) happens in the one walkthrough dialog, so the two can never disagree.
+ */
 export const NewDeviceCard: React.FC<{ candidate: UnmanagedCandidate }> = ({ candidate }) => {
-  const { areas, areaId, setAreaId, adding, note, add } = useAdopt(candidate);
-
+  const setActiveModal = useOpenHVACStore((s) => s.setActiveModal);
   return (
-    <article className="flex flex-col rounded-[var(--radius)] border-2 border-dashed border-ha-border bg-ha-card/60 text-ha-text">
-      <div className="px-4 pt-4 pb-3 space-y-1 flex-1">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="text-base font-medium truncate">{CANDIDATE_TITLE[candidate.stage]}</h3>
-          <Plus className="h-5 w-5 text-ha-primary shrink-0" />
-        </div>
-        <p className="text-sm text-ha-muted truncate">{candidate.title}</p>
-        {candidate.host && <p className="text-sm text-ha-muted truncate">{candidate.host}</p>}
+    <article
+      className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-[var(--radius)] border-2 border-ha-primary bg-ha-primary/10 px-4 py-3 text-ha-text shadow-[0_0_0_4px_color-mix(in_srgb,var(--ha-primary)_15%,transparent)]"
+    >
+      <span className="hidden sm:flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+        <Plus className="h-5 w-5" />
+      </span>
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <h3 className="text-base font-medium">{CANDIDATE_TITLE[candidate.stage]}</h3>
+        <p className="text-sm text-ha-muted truncate">
+          {candidate.title}
+          {candidate.host ? ` · ${candidate.host}` : ""}
+        </p>
         <p className="text-xs text-ha-muted">{CANDIDATE_HINT[candidate.stage]}</p>
-        {areas.length > 0 && (
-          <label className="block pt-2 text-xs text-ha-muted">
-            Area
-            <select
-              value={areaId}
-              disabled={adding}
-              onChange={(e) => setAreaId((e.target as HTMLSelectElement).value)}
-              className="mt-1 block w-full h-9 rounded-lg border border-ha-border bg-ha-card px-3 text-sm text-ha-text focus:outline-none focus:border-ha-primary disabled:opacity-60"
-            >
-              <option value="">No area</option>
-              {areas.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {note && (
-          <p className={`text-xs ${NOTE_TONE[note.tone]}`}>
-            {note.text}
-            {note.openHomeAssistant && (
-              <>
-                {" "}
-                <a className="underline" href={HA_INTEGRATIONS_PATH} target="_top">
-                  Open Home Assistant
-                </a>
-              </>
-            )}
-          </p>
-        )}
       </div>
-      <footer className="border-t border-ha-divider px-4 py-2.5 min-h-[61px] flex items-center">
-        <Button
-          isLoading={adding}
-          loadingText="Adding…"
-          onClick={() => void add()}
-        >
-          {ADOPT_ACTION[candidate.stage]}
-        </Button>
-      </footer>
+      <Button className="shrink-0 self-start sm:self-center" onClick={() => setActiveModal("add_adapter")}>
+        {ADOPT_ACTION[candidate.stage]}
+      </Button>
     </article>
   );
 };

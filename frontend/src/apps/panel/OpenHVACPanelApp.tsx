@@ -202,6 +202,13 @@ export const OpenHVACPanelApp: React.FC<PanelProps> = ({ narrow }) => {
             </div>
           ) : (
             <>
+              {unmanagedCandidates.length > 0 && (
+                <div className="space-y-3">
+                  {unmanagedCandidates.map((c) => (
+                    <NewDeviceCard key={c.entry_id} candidate={c} />
+                  ))}
+                </div>
+              )}
               <div
                 className="grid gap-4"
                 style={{
@@ -209,9 +216,6 @@ export const OpenHVACPanelApp: React.FC<PanelProps> = ({ narrow }) => {
                   alignItems: columns === 1 ? "start" : "stretch",
                 }}
               >
-                {unmanagedCandidates.map((c) => (
-                  <NewDeviceCard key={c.entry_id} candidate={c} />
-                ))}
                 {visibleNodes.map((node) => (
                   <DeviceCard key={node.node_id} nodeId={node.node_id} detailMode={detailMode} />
                 ))}

@@ -3,10 +3,10 @@ import { cn, formatTelemetryTimestamp } from "@/core/utils";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { useNode } from "@/store/selectors";
 import { Button } from "@/components/ui/button";
-import { ChevronDown, ChevronRight, Loader2, Terminal, WifiOff } from "@/components/ui/icons";
+import { ChevronDown, ChevronRight, ExternalLink, Loader2, Terminal, WifiOff } from "@/components/ui/icons";
 import { TelemetrySlot } from "@/components/layout";
 import type { FleetNode, OtaState } from "@/features/fleet";
-import { REASON_COPY, SECURING_TEXT, brandLine, healthLabel } from "../copy";
+import { REASON_COPY, SECURING_TEXT, brandLine, haDevicePath, healthLabel } from "../copy";
 import { runningBuildLabel } from "../buildInfo";
 import { useCatalogBrand, useDeviceMenu } from "../hooks/useDeviceActions";
 import { OtaSteps } from "./OtaSteps";
@@ -239,6 +239,17 @@ const CardFooter: React.FC<{
       <div className="flex items-center justify-between gap-2 min-h-[40px]">
         <div className="min-w-0 flex-1 flex items-center">{primary}</div>
         <div className="flex items-center gap-1 shrink-0">
+          {node.device_id && (
+            <a
+              href={haDevicePath(node.device_id)}
+              target="_top"
+              title="Open the device in Home Assistant"
+              aria-label={`Open ${node.name} in Home Assistant`}
+              className="allow-offline h-10 w-10 rounded-full inline-flex items-center justify-center text-ha-muted hover:text-ha-text hover:bg-ha-card-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ha-primary"
+            >
+              <ExternalLink className="h-5 w-5" />
+            </a>
+          )}
           <Button
             variant="ghost"
             size="icon"

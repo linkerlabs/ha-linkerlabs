@@ -15,6 +15,32 @@ export interface MenuItem {
   separated?: boolean;
 }
 
+interface Placement {
+  up: boolean;
+  maxHeight: number;
+}
+
+/** The nearest ancestor that clips (scroll container or dialog); the viewport when there is none. */
+function clippingBounds(el: HTMLElement): { top: number; bottom: number } {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p);
+    if (/(auto|scroll|hidden|clip)/.test(o.overflowY)) {
+      const r = p.getBoundingClientRect();
+      return { top: Math.max(r.top, 0), bottom: Math.min(r.bottom, window.innerHeight) };
+    }
+  }
+  return { top: 0, bottom: window.innerHeight };
+}
+
+/** Open on the side with more room, and never taller than that room (the list scrolls instead of being cut off). */
+export function placeMenu(trigger: { top: number; bottom: number }, bounds: { top: number; bottom: number }): Placement {
+  const margin = 12;
+  const above = trigger.top - bounds.top - margin;
+  const below = bounds.bottom - trigger.bottom - margin;
+  const up = above >= below;
+  return { up, maxHeight: Math.max(120, Math.floor(up ? above : below)) };
+}
+
 /** Small kebab menu anchored to its trigger (renders inside the shadow root). */
 export const OverflowMenu: React.FC<{ items: MenuItem[]; label?: string; className?: string }> = ({
   items,
@@ -23,6 +49,13 @@ export const OverflowMenu: React.FC<{ items: MenuItem[]; label?: string; classNa
 }) => {
   const [open, setOpen] = React.useState(false);
   const rootRef = React.useRef<HTMLDivElement>(null);
+  const [placement, setPlacement] = React.useState<Placement>({ up: true, maxHeight: 400 });
+
+  React.useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!open || !root) return;
+    setPlacement(placeMenu(root.getBoundingClientRect(), clippingBounds(root)));
+  }, [open]);
 
   React.useEffect(() => {
     if (!open) return undefined;
@@ -60,7 +93,11 @@ export const OverflowMenu: React.FC<{ items: MenuItem[]; label?: string; classNa
       {open && (
         <div
           role="menu"
-          className="absolute right-0 bottom-full mb-1 z-30 min-w-[220px] rounded-lg border border-ha-border bg-ha-card py-1 shadow-lg"
+          style={{ maxHeight: placement.maxHeight }}
+          className={cn(
+            "absolute right-0 z-30 min-w-[220px] overflow-y-auto rounded-lg border border-ha-border bg-ha-card py-1 shadow-lg",
+            placement.up ? "bottom-full mb-1" : "top-full mt-1"
+          )}
         >
           {items.map((item) => (
             <React.Fragment key={item.key}>

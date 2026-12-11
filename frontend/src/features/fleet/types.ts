@@ -327,6 +327,8 @@ export interface FleetNode {
   area: string | null;
   /** What the user typed for this adapter (Home Assistant's own rename); null = the default name. */
   custom_name?: string | null;
+  /** Home Assistant's device id (the ESPHome device); null until the device exists. */
+  device_id?: string | null;
   mac: string;
   clean_mac: string;
   mac_suffix: string;

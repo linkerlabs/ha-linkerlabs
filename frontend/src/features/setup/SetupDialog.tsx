@@ -13,7 +13,7 @@ import { effectiveStep, finishView, initialStep, type SetupStep } from "./model"
  * completed by the integration as soon as a brand switch is committed; here the user only confirms the cable
  * (same brand) or waits.
  */
-export const SetupDialog: React.FC<{ nodeId: string; onClose: () => void }> = ({ nodeId, onClose }) => {
+export function useSetupFlow(nodeId: string, onClose: () => void) {
   const node = useNode(nodeId);
   const catalog = useOpenHVACStore((s) => s.catalog);
   const flashNode = useOpenHVACStore((s) => s.flashNode);
@@ -227,17 +227,30 @@ export const SetupDialog: React.FC<{ nodeId: string; onClose: () => void }> = ({
     );
   }
 
+  return {
+    node,
+    shown,
+    subtitle: shown === "pick" ? "Which AC is this adapter connected to?" : undefined,
+    body: <div className="py-2">{body}</div>,
+    footer: <div className="flex flex-wrap justify-end gap-2 w-full">{footer}</div>,
+  };
+}
+
+/** The setup as a dialog of its own (a card's "Set up"). The add-an-adapter walkthrough embeds the same flow. */
+export const SetupDialog: React.FC<{ nodeId: string; onClose: () => void }> = ({ nodeId, onClose }) => {
+  const flow = useSetupFlow(nodeId, onClose);
+  if (!flow) return null;
   return (
     <OpenModal
       open
       onOpenChange={(open) => !open && onClose()}
       size="md"
-      icon={shown === "done" ? <Check className="h-5 w-5" /> : <AirConditioner className="h-5 w-5" />}
-      title={`Set up ${node.name}`}
-      subtitle={shown === "pick" ? "Which AC is this adapter connected to?" : undefined}
-      footer={<div className="flex flex-wrap justify-end gap-2 w-full">{footer}</div>}
+      icon={flow.shown === "done" ? <Check className="h-5 w-5" /> : <AirConditioner className="h-5 w-5" />}
+      title={`Set up ${flow.node.name}`}
+      subtitle={flow.subtitle}
+      footer={flow.footer}
     >
-      <div className="py-2">{body}</div>
+      {flow.body}
     </OpenModal>
   );
 };

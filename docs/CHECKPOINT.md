@@ -403,7 +403,7 @@ marks with a "not affiliated" notice, never fetch them at run time, and ship the
 **SETUP WALKTHROUGH: BUILT (2026-12-11), not yet clicked through in a browser.** Panel header "Add adapter" (always) and the empty
 state button open `AddAdapterDialog` (`frontend/src/features/devices/addAdapter/`): Connect (plug in, join the setup Wi-Fi, "looking
 for adapters", after 90 s a checklist: power, home Wi-Fi, same network, ESPHome installed, add by IP) -> Add (found adapters with area,
-shared `useAdopt` with the grid card) -> Name (optional, the rename) -> Set up the AC (hands over to the existing SetupDialog /
+shared `useAdopt` with the grid card) -> Name (optional, the rename) -> Set up the AC (the same flow as the card, `useSetupFlow`, embedded in the dialog; 
 ChangeAcDialog like the card's "Set up"). The step is computed from facts in `walkthrough.ts` (candidates, node with the same MAC,
 `acSetupPending`), never from a counter. Companion entry "Configure" (options flow step `hub`) shows links to the panel and to
 `/openhvac?add=1`, which the panel reads once and cleans from the address. Not done: naming the exact setup Wi-Fi (needs the unique

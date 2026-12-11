@@ -114,7 +114,8 @@ export const DialogContent = React.forwardRef<
         className={cn(
           "relative z-50 flex flex-col w-full my-auto min-h-0",
           // Responsive max height preventing off-screen overflow on mobile
-          "max-h-[calc(100vh-1.5rem)] max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100vh-3rem)] sm:max-h-[calc(100dvh-3rem)]",
+          // Follows the overlay (fixed inset-0, padded), not viewport units: the panel can sit under Home Assistant chrome
+          "max-h-full",
           // Size tiers
           dialogSizeClasses[size],
           // Theme styling

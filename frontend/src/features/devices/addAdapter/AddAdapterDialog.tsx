@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { AlertTriangle, Check, Loader2, Plus } from "@/components/ui/icons";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import type { UnmanagedCandidate } from "@/features/fleet";
+import { useSetupFlow } from "@/features/setup";
 import { ADOPT_ACTION, CANDIDATE_HINT, CANDIDATE_TITLE, HA_INTEGRATIONS_PATH, type AdoptNote } from "../adoption";
 import { useAdopt } from "../hooks/useAdopt";
 import {
@@ -198,6 +199,25 @@ const NameStep: React.FC<{ nodeName: string; onDone: () => void; onRename: (name
   );
 };
 
+/** The last steps: the same brand choice and install as a card's "Set up", inside the walkthrough. */
+const SetupPhase: React.FC<{ nodeId: string; phase: Phase; onClose: () => void }> = ({ nodeId, phase, onClose }) => {
+  const flow = useSetupFlow(nodeId, onClose);
+  return (
+    <OpenModal
+      open
+      onOpenChange={(open) => !open && onClose()}
+      size="md"
+      icon={<Plus className="h-5 w-5" />}
+      iconClassName="bg-ha-primary/10 text-ha-primary border border-ha-primary/20"
+      title="Add an adapter"
+      subtitle={<Stepper phase={phase} />}
+      footer={flow?.footer}
+    >
+      {flow?.body}
+    </OpenModal>
+  );
+};
+
 /**
  * "Add an adapter": plug in, find it, add it, name it, choose the AC brand. The step shown is worked out from facts
  * (`phaseFor`), so it is right even if the adapter is added from another tab meanwhile.
@@ -206,7 +226,6 @@ export const AddAdapterDialog: React.FC<{ onClose: () => void }> = ({ onClose })
   const candidates = useOpenHVACStore((s) => s.unmanagedCandidates);
   const nodes = useOpenHVACStore((s) => s.fleetNodes);
   const renameNode = useOpenHVACStore((s) => s.renameNode);
-  const setActiveModal = useOpenHVACStore((s) => s.setActiveModal);
 
   const [addedMac, setAddedMac] = React.useState<string | null>(null);
   const [named, setNamed] = React.useState(false);
@@ -224,10 +243,9 @@ export const AddAdapterDialog: React.FC<{ onClose: () => void }> = ({ onClose })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
-  const openSetup = () => {
-    if (!added) return;
-    setActiveModal(added.setup?.needs_onboarding ? "setup" : "change_ac", added);
-  };
+  if (added && (phase === "setup" || phase === "done")) {
+    return <SetupPhase nodeId={added.node_id} phase={phase} onClose={onClose} />;
+  }
 
   return (
     <OpenModal
@@ -240,13 +258,8 @@ export const AddAdapterDialog: React.FC<{ onClose: () => void }> = ({ onClose })
       subtitle={<Stepper phase={phase} />}
       footer={
         <div className="flex items-center justify-end gap-2 w-full">
-          {phase === "setup" && (
-            <Button size="sm" onClick={openSetup}>
-              Choose the AC brand
-            </Button>
-          )}
-          <Button variant={phase === "done" ? "default" : "outline"} size="sm" onClick={onClose}>
-            {phase === "done" ? "Done" : "Close"}
+          <Button variant="outline" size="sm" onClick={onClose}>
+            Close
           </Button>
         </div>
       }
@@ -272,18 +285,6 @@ export const AddAdapterDialog: React.FC<{ onClose: () => void }> = ({ onClose })
           <NameStep nodeName={added.name} onDone={() => setNamed(true)} onRename={(name) => renameNode(added, name)} />
         )}
 
-        {phase === "setup" && (
-          <p className="text-sm text-ha-muted">
-            One thing left: tell the adapter which air conditioner it is plugged into. It installs the matching firmware.
-          </p>
-        )}
-
-        {phase === "done" && added && (
-          <p className="flex items-center gap-2 text-sm text-ha-text">
-            <Check className="h-4 w-4 text-ok" />
-            {added.name} is ready.
-          </p>
-        )}
       </div>
     </OpenModal>
   );

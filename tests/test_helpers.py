@@ -794,6 +794,7 @@ async def test_node_serializer_and_release_manager():
     serialized = serialize_fleet_node(mock_node)
     assert serialized["node_id"] == "openhvac_a0a3b3974b30"
     assert serialized["clean_mac"] == "a0a3b3974b30"
+    assert "device_id" in serialized  # the panel links to the ESPHome device page with it
     assert serialized["brand"] == "mitsubishi"
     assert serialized["has_security_key"] is False  # no ESPHome entry holds one; the key itself is never serialized
     assert serialized["presence_state"] == "online"

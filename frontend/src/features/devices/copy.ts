@@ -76,6 +76,9 @@ export function securitySummary(hasKey: boolean): SecuritySummary {
 }
 
 /** Home Assistant's ESPHome page, where its prompt about an adapter's key waits. */
+/** The adapter's device page in Home Assistant (its ESPHome device, with the entities and the ESPHome controls). */
+export const haDevicePath = (deviceId: string): string => `/config/devices/device/${deviceId}`;
+
 export const HA_ESPHOME_PATH = "/config/integrations/integration/esphome";
 
 export const TRACK_LABEL: Record<ReleaseChannel, string> = {

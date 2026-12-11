@@ -44,6 +44,7 @@ import {
   mdiLockOpenVariantOutline,
   mdiLockOutline,
   mdiMagnify,
+  mdiOpenInNew,
   mdiPause,
   mdiPlay,
   mdiPlus,
@@ -128,6 +129,7 @@ export const LockOpen = createIcon(mdiLockOpenVariantOutline, "LockOpen");
 export const Maximize2 = createIcon(mdiArrowExpand, "Maximize2");
 export const Minimize2 = createIcon(mdiArrowCollapse, "Minimize2");
 export const MoreVertical = createIcon(mdiDotsVertical, "MoreVertical");
+export const ExternalLink = createIcon(mdiOpenInNew, "ExternalLink");
 export const Pause = createIcon(mdiPause, "Pause");
 export const Play = createIcon(mdiPlay, "Play");
 export const Plus = createIcon(mdiPlus, "Plus");

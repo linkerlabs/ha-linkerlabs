@@ -121,6 +121,8 @@ def serialize_fleet_node(node: OpenHVACNodeController) -> dict[str, Any]:
         "name": friendly_name,
         # What the user typed for it (None = the default name above); the rename dialog starts from this
         "custom_name": (getattr(parent, "name_by_user", None) or None) if parent else None,
+        # Home Assistant's id of the ESPHome-owned device: the panel links to its page (/config/devices/device/<id>)
+        "device_id": parent.id if parent else None,
         "area": area_name,
         "mac": node.formatted_mac,
         "clean_mac": node.clean_mac,

@@ -108,3 +108,14 @@ async def test_the_command_stops_when_the_board_is_unknown(monkeypatch):
     monkeypatch.setattr(candidates, "resolve_target_node", lambda *_a: (None, None))
     monkeypatch.setattr(candidates, "async_set_user_name", AsyncMock(side_effect=AssertionError("must not run")))
     await candidates.ws_rename_node(MagicMock(), MagicMock(), {"id": 9, "entry_id": "nope", "name": "x"})
+
+
+def test_the_deep_link_in_the_options_flow_is_the_one_the_panel_opens():
+    """`Configure` links to /openhvac?add=1; the panel reads that same address (walkthrough.ts). They must not drift."""
+    import re
+    from pathlib import Path
+
+    from custom_components.linkerlabs import options_flow
+
+    ts = (Path(__file__).resolve().parents[1] / "frontend/src/features/devices/addAdapter/walkthrough.ts").read_text(encoding="utf-8")
+    assert re.search(r'ADD_DEEP_LINK = "([^"]+)"', ts).group(1) == options_flow.PANEL_ADD_URL

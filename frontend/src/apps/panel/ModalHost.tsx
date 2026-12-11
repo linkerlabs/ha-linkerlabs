@@ -3,6 +3,7 @@ import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import type { FleetNode } from "@/features/fleet";
 import type { ModalType } from "@/store/slices/types";
 import {
+  AddAdapterDialog,
   ChangeAcDialog,
   ChangelogDialog,
   RecipeDialog,
@@ -68,6 +69,7 @@ const MODALS: Record<Exclude<ModalType, null>, ModalEntry> = {
     render: ({ node, close }) => <VersionHistoryDialog nodeId={node.node_id} onClose={close} />,
   },
   update_all: { needsNode: false, render: ({ close }) => <UpdateAllDialog onClose={close} /> },
+  add_adapter: { needsNode: false, render: ({ close }) => <AddAdapterDialog onClose={close} /> },
 };
 
 export const ModalHost: React.FC = () => {

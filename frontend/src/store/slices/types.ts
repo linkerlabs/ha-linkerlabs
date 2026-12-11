@@ -22,6 +22,7 @@ export type ModalType =
   | "change_ac"
   | "version_history"
   | "update_all"
+  | "add_adapter"
   | "recipe"
   | "setup"
   | "reset_setup"

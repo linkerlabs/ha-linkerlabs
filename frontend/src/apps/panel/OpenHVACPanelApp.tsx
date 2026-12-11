@@ -7,11 +7,14 @@ import {
   DeviceDetailDialog,
   NewDeviceCard,
   useGridColumns,
+  wantsAddDialog,
+  withoutAddParam,
 } from "@/features/devices";
 import type { FleetNode, NodeHealth } from "@/features/fleet";
-import { AirConditioner, Loader2, RefreshCw, Search } from "@/components/ui/icons";
+import { AirConditioner, Loader2, Plus, RefreshCw, Search } from "@/components/ui/icons";
 import { cn } from "@/core/utils";
 import { LinkerLabsLogo } from "@/components/ui/LinkerLabsLogo";
+import { Button } from "@/components/ui/button";
 
 /** Search only earns its place once there are more adapters than fit on one screen. */
 const SEARCH_THRESHOLD = 6;
@@ -65,6 +68,13 @@ export const OpenHVACPanelApp: React.FC<PanelProps> = ({ narrow }) => {
     return () => unsub?.();
   }, [subscribeFleet, probeNode]);
 
+  // `/openhvac?add=1` (the integration's Configure menu) opens the walkthrough once, then the address is cleaned.
+  useEffect(() => {
+    if (!wantsAddDialog(window.location.search)) return;
+    setActiveModal("add_adapter");
+    window.history.replaceState(null, "", `${window.location.pathname}${withoutAddParam(window.location.search)}${window.location.hash}`);
+  }, [setActiveModal]);
+
   // Home Assistant's own sidebar toggle (shown by HA when the layout is narrow).
   useEffect(() => {
     const container = menuButtonContainerRef.current;
@@ -111,6 +121,15 @@ export const OpenHVACPanelApp: React.FC<PanelProps> = ({ narrow }) => {
         </h1>
         {columns > 1 && <span className="ml-4 text-sm opacity-80 truncate min-w-0">{summary}</span>}
         <div className="ml-auto flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => setActiveModal("add_adapter")}
+            title="Add an adapter"
+            className="h-9 px-3 rounded-full text-sm font-medium whitespace-nowrap flex items-center gap-1.5 hover:bg-[color-mix(in_srgb,currentColor_12%,transparent)] transition-colors"
+          >
+            <Plus className="h-5 w-5" />
+            <span className={columns > 1 ? "" : "sr-only"}>Add adapter</span>
+          </button>
           {updatable.length > 0 && (
             <button
               type="button"
@@ -177,6 +196,9 @@ export const OpenHVACPanelApp: React.FC<PanelProps> = ({ narrow }) => {
                 </li>
                 <li>Within a minute it appears here. Press Set up adapter.</li>
               </ol>
+              <div className="text-center">
+                <Button onClick={() => setActiveModal("add_adapter")}>Add an adapter</Button>
+              </div>
             </div>
           ) : (
             <>

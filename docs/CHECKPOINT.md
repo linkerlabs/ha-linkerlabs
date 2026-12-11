@@ -399,3 +399,12 @@ are NOT changed (automations). Blank = back to the default. The card and the mod
   not remove the need for each owner's logo terms.
 Decision: names only. If logos are wanted later: ask each brand (or check its published brand guidelines), bundle monochrome
 marks with a "not affiliated" notice, never fetch them at run time, and ship them only for brands that agree.
+
+**SETUP WALKTHROUGH: BUILT (2026-12-11), not yet clicked through in a browser.** Panel header "Add adapter" (always) and the empty
+state button open `AddAdapterDialog` (`frontend/src/features/devices/addAdapter/`): Connect (plug in, join the setup Wi-Fi, "looking
+for adapters", after 90 s a checklist: power, home Wi-Fi, same network, ESPHome installed, add by IP) -> Add (found adapters with area,
+shared `useAdopt` with the grid card) -> Name (optional, the rename) -> Set up the AC (hands over to the existing SetupDialog /
+ChangeAcDialog like the card's "Set up"). The step is computed from facts in `walkthrough.ts` (candidates, node with the same MAC,
+`acSetupPending`), never from a counter. Companion entry "Configure" (options flow step `hub`) shows links to the panel and to
+`/openhvac?add=1`, which the panel reads once and cleans from the address. Not done: naming the exact setup Wi-Fi (needs the unique
+hotspot name from the firmware handoff), and "set up" still means two things in the card copy (wizard vs whole flow).

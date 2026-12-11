@@ -234,3 +234,19 @@ async def test_the_rename_command_needs_an_admin_and_changes_the_device(hass: Ho
 
     await client.send_json_auto_id({"type": "linkerlabs/fleet/rename_node", "entry_id": "no-such-entry", "name": "x"})
     assert not (await client.receive_json())["success"]
+
+
+# ------------------------------------------------------------------ Configure on the companion entry
+
+
+async def test_configure_on_the_companion_entry_points_at_the_panel_and_the_walkthrough(hass: HomeAssistant) -> None:
+    hub = await add_companion(hass)
+    await _start(hass, hub)
+
+    flow = await hass.config_entries.options.async_init(hub.entry_id)
+    assert flow["type"] is FlowResultType.FORM and flow["step_id"] == "hub"
+    assert flow["description_placeholders"] == {"panel_url": "/openhvac", "add_url": "/openhvac?add=1"}
+
+    done = await hass.config_entries.options.async_configure(flow["flow_id"], {})
+    assert done["type"] is FlowResultType.ABORT and done["reason"] == "closed"
+    assert hub.state is ConfigEntryState.LOADED  # closing changed nothing, so nothing reloaded

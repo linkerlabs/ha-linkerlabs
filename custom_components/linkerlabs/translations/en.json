@@ -56,7 +56,14 @@
           "api_port": "ESPHome Native API Port (TCP 6053)",
           "github_repo": "Firmware GitHub Repository"
         }
+      },
+      "hub": {
+        "title": "LinkerLabs Companion",
+        "description": "Adapters are managed in the LinkerLabs panel.\n\n[Open LinkerLabs]({panel_url})\n\n[Add an adapter]({add_url})"
       }
+    },
+    "abort": {
+      "closed": "Closed."
     }
   },
   "issues": {

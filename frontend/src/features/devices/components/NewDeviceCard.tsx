@@ -1,28 +1,15 @@
 import * as React from "react";
-import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { Button } from "@/components/ui/button";
 import { Plus } from "@/components/ui/icons";
 import type { UnmanagedCandidate } from "@/features/fleet";
-import {
-  ADOPT_ACTION,
-  ADOPT_NOTE,
-  CANDIDATE_HINT,
-  CANDIDATE_TITLE,
-  HA_INTEGRATIONS_PATH,
-  areaOptions,
-  type AdoptNote,
-} from "../adoption";
+import { ADOPT_ACTION, CANDIDATE_HINT, CANDIDATE_TITLE, HA_INTEGRATIONS_PATH, type AdoptNote } from "../adoption";
+import { useAdopt } from "../hooks/useAdopt";
 
 const NOTE_TONE: Record<AdoptNote["tone"], string> = { info: "text-info", warn: "text-warn", fault: "text-fault" };
 
 /** A discovered adapter that isn't added yet — lives in the grid, same footprint as a device card. */
 export const NewDeviceCard: React.FC<{ candidate: UnmanagedCandidate }> = ({ candidate }) => {
-  const adoptCandidate = useOpenHVACStore((s) => s.adoptCandidate);
-  const hass = useOpenHVACStore((s) => s.hass);
-  const areas = React.useMemo(() => areaOptions(hass), [hass]);
-  const [areaId, setAreaId] = React.useState("");
-  const [adding, setAdding] = React.useState(false);
-  const [note, setNote] = React.useState<AdoptNote | null>(null);
+  const { areas, areaId, setAreaId, adding, note, add } = useAdopt(candidate);
 
   return (
     <article className="flex flex-col rounded-[var(--radius)] border-2 border-dashed border-ha-border bg-ha-card/60 text-ha-text">
@@ -70,13 +57,7 @@ export const NewDeviceCard: React.FC<{ candidate: UnmanagedCandidate }> = ({ can
         <Button
           isLoading={adding}
           loadingText="Adding…"
-          onClick={async () => {
-            setAdding(true);
-            setNote(null);
-            const outcome = await adoptCandidate(candidate.entry_id, areaId || undefined);
-            setAdding(false);
-            if (outcome !== "added") setNote(ADOPT_NOTE[outcome]);
-          }}
+          onClick={() => void add()}
         >
           {ADOPT_ACTION[candidate.stage]}
         </Button>

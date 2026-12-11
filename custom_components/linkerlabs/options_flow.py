@@ -33,16 +33,33 @@ from .const import (
     TELEMETRY_MODE_RESPONSIVE,
 )
 from .core.helpers import async_get_entry_node
+from .core.models import is_hub_entry
 from .net.github_client import normalize_brand, normalize_version
+
+# The panel, and the panel opened on its "Add an adapter" walkthrough (frontend/src/features/devices/addAdapter/walkthrough.ts)
+PANEL_URL = "/openhvac"
+PANEL_ADD_URL = "/openhvac?add=1"
 
 
 class LinkerLabsOptionsFlowHandler(config_entries.OptionsFlowWithReload):
     """Handle options for LinkerLabs device configuration."""
 
+    async def async_step_hub(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        """The companion entry has no settings of its own: point at the panel and at adding an adapter."""
+        if user_input is not None:
+            return self.async_abort(reason="closed")  # nothing changed, so no reload of the entry either
+        return self.async_show_form(
+            step_id="hub",
+            data_schema=vol.Schema({}),
+            description_placeholders={"panel_url": PANEL_URL, "add_url": PANEL_ADD_URL},
+        )
+
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         """Manage LinkerLabs supervisor options."""
+        if is_hub_entry(self.config_entry):
+            return await self.async_step_hub()
         node = async_get_entry_node(self.config_entry)
         if not node:
             return self.async_abort(reason="unknown")

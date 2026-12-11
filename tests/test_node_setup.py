@@ -37,6 +37,7 @@ def _make(state: str | None = "virgin", **boot_state: Any) -> tuple[NodeSetupEng
         activity=ActivityLog("test"),
         is_online=True,
         publish_state=lambda: None,
+        restarts=SimpleNamespace(expect=lambda cause: None, forget=lambda: None, start=lambda state: None),
         boot=SimpleNamespace(
             setup_handled_boot=None,
             mark_setup_handled=lambda boot_id: handled.append(boot_id),

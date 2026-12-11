@@ -143,6 +143,10 @@ All five steps are in. Next: board acceptance of the setup state (handoff sectio
 - 8888 over Noise (`docs/diag_encryption_handoff.md`, 2026-12-03): built and deployed; the owner reports it works and the
   extracted diagnostics look fine. The factory jig follows. Not reported as checked on the rig: a wrong and a missing key,
   and setting a key while a plain terminal is open.
+- Restart history (2026-12-03): one stored entry per new boot (`core/restart_history.py`, cap 200 per adapter, boot loops
+  folded), shown in the Diagnostics tab, `restarts.json` in the bundle, the diagnostics download, and a logbook line for
+  unexpected ones. Not deployed. Check on the rig: restart and update from the panel read as asked, a power cut as
+  unexpected "Power On", the history survives an HA restart. A restart pressed on ESPHome's own button reads unexpected.
 - Securing and details (2026-12-03): a new key in the ESPHome entry shows "Securing" until the adapter is back (at most
   60 s, `core/key_securing.py`); the details view has a security panel (`SecurityPanel.tsx`: verdict, then control,
   updates, diagnostics). Not reported as deployed. Check on the rig: how long "Securing" shows on first setup and on a

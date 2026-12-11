@@ -63,6 +63,7 @@ from .repairs import (
     async_clear_node_issue,
     async_raise_node_issue,
 )
+from .restart_history import RestartHistory
 from .telemetry_pipeline import TelemetrySubpath
 
 if TYPE_CHECKING:
@@ -147,6 +148,7 @@ class OpenHVACNodeController:
         )
         self._recipe = NodeRecipeEngine(hass, self)
         self.securing = KeySecuring(hass, lambda: bool(self.is_online), self.publish_state)
+        self.restarts = RestartHistory(lambda: self._inventory.restarts, self._keep_restarts)
         self._setup = NodeSetupEngine(hass, self)
         self._events = NodeEventRouter(self)
         self._ac_verdict = AcVerdict(self)
@@ -755,6 +757,7 @@ class OpenHVACNodeController:
 
     def _on_board_payload(self, payload: dict[str, Any]) -> None:
         """Fresh board payload (a slice read on demand): update the trial state and check the contract version."""
+        self.restarts.observe(payload)
         self._ota.trial.sync_from_board(payload)
         self._events.reconcile_safe_recovery(payload)
         if "contract_version" in payload:
@@ -769,6 +772,11 @@ class OpenHVACNodeController:
         self.async_notify_listeners()
         if self.hub:
             self.hub.async_dispatch("node_updated", {"node": self.to_dict()})
+
+    def _keep_restarts(self, data: dict[str, Any], write: bool) -> None:
+        self._inventory.restarts = data
+        if self.hub:
+            self.hub.async_keep_node_metadata(self.clean_mac, {"restarts": data}, write=write)
 
     def hydrate_metadata(self, meta: dict[str, Any]) -> None:
         """Hydrate persistent metadata and last known telemetry."""

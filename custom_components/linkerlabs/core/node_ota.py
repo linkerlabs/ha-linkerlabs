@@ -32,6 +32,7 @@ from .activity import ActivitySource
 from .esphome_key import esphome_noise_psk
 from .firmware_reasons import rollback_reason_text
 from .node_trial import FlashStatus, TrialObservation, TrialStatus
+from .restart_history import RestartCause
 from .wire import as_int
 
 if TYPE_CHECKING:
@@ -121,6 +122,8 @@ class NodeOtaManager:
 
     def dispatch_progress(self, state: OtaState, progress: float, status: str) -> None:
         """Broadcast live OTA operation progress through the node and hub."""
+        if state == OtaState.REBOOTING and self._state != OtaState.REBOOTING:
+            self.node.restarts.expect(RestartCause.UPDATE)
         self._state = state
         self.ota_progress_percentage = progress
         self.status_message = status

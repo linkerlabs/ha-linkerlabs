@@ -68,6 +68,7 @@ async def async_get_config_entry_diagnostics(
         },
         # What the integration did, newest last (see core/activity.py): no payloads, no addresses.
         "activity": node.activity.entries(),
+        "restarts": node.restarts.snapshot(),
     }
 
     return diag_data

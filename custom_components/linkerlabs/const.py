@@ -24,6 +24,7 @@ EVENT_RECIPE_CLEARED: Final = "linkerlabs_recipe_cleared"
 EVENT_FIRMWARE_VERIFIED: Final = "linkerlabs_firmware_verified"
 EVENT_FIRMWARE_ROLLED_BACK: Final = "linkerlabs_firmware_rolled_back"
 EVENT_SLOT_SWAP_REFUSED: Final = "linkerlabs_slot_swap_refused"
+EVENT_ADAPTER_RESTARTED: Final = "linkerlabs_adapter_restarted"  # unexpected restarts only
 MANUFACTURER: Final = "LinkerLabs"
 
 # Default Network Ports

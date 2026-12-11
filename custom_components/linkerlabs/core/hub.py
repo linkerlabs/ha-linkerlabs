@@ -45,6 +45,7 @@ _LOGGER = logging.getLogger(__name__)
 STORAGE_KEY = STORAGE_METADATA_KEY
 CANDIDATE_SCAN_INTERVAL_SEC = 30
 STORAGE_VERSION = STORAGE_METADATA_VERSION
+METADATA_WRITE_DELAY_SEC = 10
 
 
 class OpenHVACFleetHub:
@@ -383,6 +384,14 @@ class OpenHVACFleetHub:
 
         _LOGGER.info("FleetHub: saved persistent metadata for %s", clean)
         return current
+
+    @callback
+    def async_keep_node_metadata(self, clean_mac_val: str, updates: dict[str, Any], *, write: bool) -> None:
+        """Keep frequently refreshed per-node data: current at once, written to storage only when `write` asks."""
+        if clean := clean_mac(clean_mac_val):
+            self._metadata.setdefault(clean, {}).update(updates)
+            if write:
+                self._store.async_delay_save(lambda: self._metadata, METADATA_WRITE_DELAY_SEC)
 
     async def async_unregister_node(self, entry_id: str) -> None:
         """Unregister a node controller and notify subscribers."""

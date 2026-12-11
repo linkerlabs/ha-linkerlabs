@@ -13,6 +13,7 @@ from collections.abc import Callable
 from typing import Any
 
 from ..const import (
+    EVENT_ADAPTER_RESTARTED,
     EVENT_FIRMWARE_CHANGED,
     EVENT_FIRMWARE_ROLLED_BACK,
     EVENT_FIRMWARE_VERIFIED,
@@ -123,7 +124,17 @@ def describe_slot_swap_refused(data: dict[str, Any]) -> str:
     return f"Revert refused: {why}" if why else "Revert refused by the adapter"
 
 
+def describe_adapter_restarted(data: dict[str, Any]) -> str:
+    """A restart Home Assistant did not ask for and that brought no new firmware."""
+    reason = _text(data.get("reason"))
+    text = f"Adapter restarted unexpectedly: {reason}" if reason else "Adapter restarted unexpectedly"
+    if missed := data.get("missed"):
+        text = f"{text} (and {missed} earlier restarts Home Assistant did not see)"
+    return text
+
+
 DESCRIBERS: dict[str, Callable[[dict[str, Any]], str | None]] = {
+    EVENT_ADAPTER_RESTARTED: describe_adapter_restarted,
     EVENT_FIRMWARE_CHANGED: describe_firmware_changed,
     EVENT_RECIPE_CLEARED: describe_recipe_cleared,
     EVENT_FIRMWARE_VERIFIED: describe_firmware_verified,

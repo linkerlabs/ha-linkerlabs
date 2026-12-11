@@ -74,6 +74,9 @@ if "homeassistant" not in sys.modules:
         async def async_save(self, data: Any) -> None:
             self.data = data
 
+        def async_delay_save(self, data_func: Any, delay: float = 0) -> None:
+            self.data = data_func()
+
         def __class_getitem__(cls, item: Any) -> Any:
             return cls
 

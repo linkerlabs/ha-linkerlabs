@@ -1,6 +1,6 @@
 import type { StateCreator } from "zustand";
 import type { RootStore, FleetSlice } from "./types";
-import type { ActivityEntry, AdoptOutcome, FleetResponse, FleetWebSocketEvent } from "@/features/fleet";
+import type { ActivityEntry, RestartHistory, AdoptOutcome, FleetResponse, FleetWebSocketEvent } from "@/features/fleet";
 import { errorCode } from "@/core/utils";
 import { applyFleetEvent } from "../fleetEvents";
 import { callRpc } from "../utils/callRpc";
@@ -153,6 +153,12 @@ export const createFleetSlice: StateCreator<RootStore, [], [], FleetSlice> = (se
       ...(options?.source ? { source: options.source } : {}),
     });
     return res?.entries ?? [];
+  },
+
+  fetchRestarts: async (entryId) => {
+    const { hass } = get();
+    if (!hass) return null;
+    return (await callRpc<RestartHistory>(hass, { type: "linkerlabs/node/get_restarts", entry_id: entryId })) ?? null;
   },
 
   requestDiagnostics: async (

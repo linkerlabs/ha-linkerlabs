@@ -1,6 +1,6 @@
 import type { HomeAssistant } from "@/core/types";
 import type {
-  ActivityEntry,
+  ActivityEntry, RestartHistory,
   ActivitySource,
   AdoptOutcome,
   FleetNode,
@@ -58,6 +58,8 @@ export interface FleetSlice {
   dismissFailure: (node: FleetNode, process: ProcessKind) => Promise<boolean>;
   adoptCandidate: (candidateId: string, areaId?: string) => Promise<AdoptOutcome>;
   /** The integration's own trail for one adapter (support aid); [] when it cannot be read. */
+  /** Null when it could not be read. */
+  fetchRestarts: (entryId: string) => Promise<RestartHistory | null>;
   fetchActivity: (entryId: string, options?: { source?: ActivitySource | null; limit?: number }) => Promise<ActivityEntry[]>;
   requestDiagnostics: (
     entryId: string,

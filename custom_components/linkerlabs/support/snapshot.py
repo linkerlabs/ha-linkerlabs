@@ -96,7 +96,8 @@ def node_part(node: OpenHVACNodeController) -> dict[str, Any]:
 
 
 def inventory_part(node: OpenHVACNodeController) -> dict[str, Any]:
-    return {k: v for k, v in node.inventory.to_dict().items() if k not in PERSONAL_INVENTORY_KEYS}
+    own_file = PERSONAL_INVENTORY_KEYS | {"restarts"}  # `restarts.json`
+    return {k: v for k, v in node.inventory.to_dict().items() if k not in own_file}
 
 
 def telemetry_part(node: OpenHVACNodeController) -> dict[str, Any]:

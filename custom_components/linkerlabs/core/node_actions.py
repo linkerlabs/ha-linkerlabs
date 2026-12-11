@@ -22,6 +22,7 @@ from ..const import (
 )
 from ..failures import FailureCode, ProcessKind
 from .helpers import async_get_parent_device
+from .restart_history import RestartCause
 
 if TYPE_CHECKING:
     from .node import OpenHVACNodeController
@@ -77,6 +78,7 @@ class NodeActionsManager:
     def handle_slot_swap_refused(self, reason: str | None) -> None:
         """The board refused the slot swap: end a waiting rollback right away with the reason."""
         self._refusal = SLOT_SWAP_REFUSALS.get(str(reason), FailureCode.BOARD_REJECTED)
+        self.node.restarts.forget()
         self._action_event.set()
         self.reset_if_orphaned()  # `ota_slot_swap_initiated` may have set `rebooting`; the swap did not happen
 
@@ -194,6 +196,7 @@ class NodeActionsManager:
             self.dispatch_progress(ActionState.FAILED, 0.0, "Restart failed")
             return False
 
+        self.node.restarts.expect(RestartCause.RESTART)
         reconnected = False
         restart_error: BaseException | None = None
         try:
@@ -277,6 +280,7 @@ class NodeActionsManager:
             self.dispatch_progress(ActionState.FAILED, 0.0, "Rollback failed")
             return False
 
+        self.node.restarts.expect(RestartCause.REVERT)
         # Await maiden boot into alternate partition via Event Stream (Zero Polling)
         reconnected = False
         is_verified = False

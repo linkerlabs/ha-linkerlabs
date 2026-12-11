@@ -16,6 +16,7 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from ..const import (
+    EVENT_ADAPTER_RESTARTED,
     EVENT_FIRMWARE_CHANGED,
     EVENT_FIRMWARE_ROLLED_BACK,
     EVENT_FIRMWARE_VERIFIED,
@@ -122,6 +123,15 @@ class FirmwareLifecycle:
             # The board does not repeat `history` after this: the other slot cannot be reverted to any more.
             node.telemetry.apply_pushed({"prev_status": PrevSlotStatus.INVALID.value})
         self._fire_log_event(EVENT_SLOT_SWAP_REFUSED, {"reason": reason})
+
+    # ------------------------------------------------------------------ restarts
+
+    def on_unexpected_restart(self, restart: dict[str, Any]) -> None:
+        """A restart nobody asked for (`restart_history.py`): one logbook line."""
+        self._fire_log_event(
+            EVENT_ADAPTER_RESTARTED,
+            {"reason": restart.get("reason"), "missed": restart.get("missed") or None, "change": restart.get("change")},
+        )
 
     # ------------------------------------------------------------------ helpers
 

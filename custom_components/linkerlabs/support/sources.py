@@ -53,6 +53,7 @@ def build_sources(hass: HomeAssistant, hub: OpenHVACFleetHub) -> SupportSources:
             "inventory": safe_part(lambda: inventory_part(node)),
             "failures": safe_part(lambda: node.failures.as_dict()),
             "activity": safe_part(lambda: node.activity.entries()),
+            "restarts": safe_part(lambda: node.restarts.snapshot()),
             "fleet_activity": safe_part(lambda: hub.activity.entries()),
             "entry": safe_part(lambda: entry_part(entry)),
             "repairs": safe_part(lambda: repairs_part(hass, node)),

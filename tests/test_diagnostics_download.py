@@ -45,6 +45,7 @@ def _node() -> Any:
         status_message="Ready",
         failures=SimpleNamespace(as_dict=lambda: failure),
         activity=SimpleNamespace(entries=lambda: [{"event": "ota_failed"}]),
+        restarts=SimpleNamespace(snapshot=lambda: {"since": None, "entries": []}),
     )
 
 

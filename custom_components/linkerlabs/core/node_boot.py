@@ -233,6 +233,7 @@ class BootHandler:
         boot_id = state.get("boot_id")
         new_boot = bool(boot_id) and boot_id != self._boot_id
         self.received = True
+        first_boot = self._boot_id is None
 
         self._apply(state, new_boot=new_boot)
         node.telemetry.baseline_read = True
@@ -248,9 +249,14 @@ class BootHandler:
             fresh_change = key is not None and key != self._change
             if key is not None:
                 self._change = key
+            restart = node.restarts.new_boot(state, change=key[0] if key and fresh_change else None, first=first_boot)
             self._persist()
+            if restart and restart["unexpected"]:
+                node.firmware_events.on_unexpected_restart(restart)
             if fresh_change:
                 node.firmware_events.on_boot_change(data)
+        else:
+            node.restarts.start(state)
         node.setup.evaluate()
         node.publish_state()
 

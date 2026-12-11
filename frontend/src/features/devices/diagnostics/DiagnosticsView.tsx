@@ -11,6 +11,7 @@ import { useNow } from "@/features/support/hooks/useNow";
 import { collectButtonLabel, isActive } from "@/features/support/model";
 import { buildDiagnostics, type DiagField } from "./diagnosticsModel";
 import { ActivityLog } from "./ActivityLog";
+import { RestartHistorySection } from "./RestartHistorySection";
 import { buildSupportReport } from "./supportReport";
 
 const FieldRow: React.FC<{ field: DiagField }> = ({ field }) => {
@@ -147,6 +148,8 @@ export const DiagnosticsView: React.FC<{ node: FleetNode }> = ({ node }) => {
         <ChevronDown className={cn("h-4 w-4 transition-transform", showAll && "rotate-180")} />
         {showAll ? "Show less" : "Show all details"}
       </button>
+
+      <RestartHistorySection node={node} />
 
       <ActivityLog node={node} />
     </div>

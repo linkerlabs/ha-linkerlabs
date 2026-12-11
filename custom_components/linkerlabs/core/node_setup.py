@@ -31,6 +31,7 @@ from ..const import (
 )
 from ..failures import FailureCode, ProcessKind
 from .activity import ActivitySource
+from .restart_history import RestartCause
 from .setup_state import SetupSource, SetupState, SetupStateChange, setup_due, setup_state_of
 
 if TYPE_CHECKING:
@@ -208,12 +209,15 @@ class NodeSetupEngine:
 
     async def _async_reset(self, scope: ResetScope) -> None:
         data = {"confirm": FACTORY_RESET_CONFIRM, "scope": scope.value}
+        if scope is ResetScope.FULL:
+            self.node.restarts.expect(RestartCause.FACTORY_RESET)
         try:
             answer = await self._async_request(SERVICE_SUFFIX_FACTORY_RESET, data, _RESET_SOURCE[scope])
         except SetupError as err:
             self._fail(FailureCode.NOT_AVAILABLE, str(err))
             return
         except Exception as err:  # noqa: BLE001
+            self.node.restarts.forget()
             self._fail(FailureCode.BOARD_REJECTED, str(err))
             return
         if answer is None:

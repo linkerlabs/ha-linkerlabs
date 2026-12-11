@@ -454,6 +454,30 @@ export interface PreviousFirmware {
   revert_changes_brand: boolean | null;
 }
 
+/** Why Home Assistant expected a restart: 1:1 with `RestartCause` in core/restart_history.py. */
+export type RestartCause = "restart" | "update" | "revert" | "factory_reset";
+
+export interface RestartEntry {
+  at: string;
+  last_at: string;
+  count: number;
+  reason: string | null;
+  cause: RestartCause | null;
+  change: string | null;
+  unexpected: boolean;
+  version: string | null;
+  boot_count: number | null;
+  missed: number;
+  ran_for_s: number | null;
+  min_heap_kb: number | null;
+  wifi_rssi: number | null;
+}
+
+export interface RestartHistory {
+  since: string | null;
+  entries: RestartEntry[];
+}
+
 /** Where an activity record comes from: 1:1 with `ActivitySource` in core/activity.py. */
 export type ActivitySource = "presence" | "telemetry" | "firmware" | "ota" | "failure" | "adopt";
 

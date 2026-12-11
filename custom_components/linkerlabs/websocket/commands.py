@@ -32,6 +32,7 @@ from .handlers.fleet import (
     ws_subscribe_fleet,
 )
 from .handlers.recipes import ws_apply_recipe, ws_revert_recipe, ws_use_default_recipe
+from .handlers.restarts import ws_get_restarts
 from .handlers.setup import ws_setup_complete, ws_setup_reset
 from .handlers.support import ws_support_cancel, ws_support_collect, ws_support_watch
 from .handlers.terminal import (
@@ -68,6 +69,7 @@ ALL_WS_COMMANDS: Sequence[Any] = (
     ws_get_release_notes,
     ws_dismiss_failure,
     ws_get_activity,
+    ws_get_restarts,
     # HVAC connection recipes
     ws_apply_recipe,
     ws_revert_recipe,

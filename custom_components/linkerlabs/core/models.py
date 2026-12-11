@@ -138,6 +138,8 @@ class NodeInventoryData:
     # Last `device_boot` seen: {"boot_id": str, "change": [kind, from_sha, commit] | None}. Persisted so an HA
     # restart (same boot) and a repeated change report (new boot_id) do not log the same change twice.
     boot: dict[str, Any] = field(default_factory=dict)
+    # Restart history (`core/restart_history.py`): since, boot_count, entries, and the latest reading of the running boot.
+    restarts: dict[str, Any] = field(default_factory=dict)
     # Per-device release track override ("stable" | "prerelease"); None follows the entry option.
     release_channel: str | None = None
 
@@ -146,6 +148,7 @@ class NodeInventoryData:
         """Create inventory instance from storage dictionary."""
         alert = data.get("rollback_alert")
         boot = data.get("boot")
+        restarts = data.get("restarts")
         return cls(
             custom_notes=str(data.get("custom_notes", "")),
             indoor_model=str(data.get("indoor_model", "")),
@@ -153,6 +156,7 @@ class NodeInventoryData:
             location_tag=str(data.get("location_tag", "")),
             rollback_alert=dict(alert) if isinstance(alert, dict) else {},
             boot=dict(boot) if isinstance(boot, dict) else {},
+            restarts=dict(restarts) if isinstance(restarts, dict) else {},
             release_channel=(
                 data.get("release_channel")
                 if data.get("release_channel") in ("stable", "prerelease")
@@ -169,5 +173,6 @@ class NodeInventoryData:
             "location_tag": self.location_tag,
             "rollback_alert": self.rollback_alert,
             "boot": self.boot,
+            "restarts": self.restarts,
             "release_channel": self.release_channel,
         }

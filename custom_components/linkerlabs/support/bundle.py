@@ -102,6 +102,7 @@ WHAT IS INSIDE
   inventory.json      stored per-adapter data (last boot record, release track)
   activity.json       the integration's short trail for this adapter
   fleet_activity.json the integration's trail for adding adapters
+  restarts.json       the adapter's restart history: when, why, and whether Home Assistant asked for it
   entry.json          the integration's configuration for this adapter
   repairs.json        open Repairs issues of this integration for the adapter
   versions.json       Home Assistant, integration, Python and library versions

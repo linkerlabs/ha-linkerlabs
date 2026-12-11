@@ -22,12 +22,11 @@ def _reconcile(node: Any, payload: dict[str, Any], *, open_issue: bool) -> Any:
 
 def test_a_stale_issue_is_cleared_when_the_board_reports_no_unstable_boots(node: Any) -> None:  # noqa: F811
     cleared = _reconcile(node, {"unstable_boots": 0}, open_issue=True)
-    cleared.assert_called_once()
-    assert cleared.call_args.args[2].value == "safe_recovery"
+    assert [c.args[2].value for c in cleared.call_args_list] == ["safe_recovery", "hvac_disabled"]
 
 
 def test_the_string_zero_of_a_wire_value_counts_too(node: Any) -> None:  # noqa: F811
-    _reconcile(node, {"unstable_boots": "0"}, open_issue=True).assert_called_once()
+    _reconcile(node, {"unstable_boots": "0"}, open_issue=True).assert_called()
 
 
 def test_a_board_still_in_safe_recovery_keeps_its_issue(node: Any) -> None:  # noqa: F811
@@ -46,7 +45,7 @@ def test_nothing_is_cleared_when_there_is_no_issue_and_no_stale_state(node: Any)
 
 def test_a_stale_flag_is_cleared_even_when_the_issue_is_already_gone(node: Any) -> None:  # noqa: F811
     node.telemetry.set_live(safe_recovery=True, bus_status="safe_recovery")
-    _reconcile(node, {"unstable_boots": 0}, open_issue=False).assert_called_once()
+    _reconcile(node, {"unstable_boots": 0}, open_issue=False).assert_called()
     assert node.effective_telemetry["safe_recovery"] is False
     assert node.effective_telemetry.get("bus_status") != "safe_recovery"
 

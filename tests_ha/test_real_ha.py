@@ -160,3 +160,29 @@ async def test_changing_options_reloads_the_entry_exactly_once(hass: HomeAssista
     assert ours.options["max_focused_nodes"] == 2
     assert loads == 1
     assert ours.state is ConfigEntryState.LOADED
+
+
+# ------------------------------------------------------------------ Safe Recovery with the HVAC library off
+
+
+async def test_hvac_disabled_is_an_error_in_repairs_and_ends_with_the_restart(hass: HomeAssistant, quiet_node) -> None:
+    """The air conditioner is not controlled: a real Repairs error (not a warning) that nothing clears but a restart."""
+    ours, _, _ = await add_board(hass)
+    await _start(hass, await add_companion(hass), ours)
+    node = hass.data[DOMAIN].get_node(MAC)
+
+    node._events._on_safe_recovery_entered(
+        {"slot": "ota_0", "unstable_boots": "3", "reset_reason": "Software Crash (Panic)", "hvac_disabled": "true"}
+    )
+    await hass.async_block_till_done()
+    issues = [i for i in ir.async_get(hass).issues.values() if i.domain == DOMAIN]
+    assert [i.translation_key for i in issues] == ["hvac_disabled"]
+    assert issues[0].severity is ir.IssueSeverity.ERROR
+    assert issues[0].is_fixable is False
+
+    node._events.reconcile_safe_recovery({"unstable_boots": 3})  # still crashing: a count above zero never clears it
+    assert [i.translation_key for i in ir.async_get(hass).issues.values() if i.domain == DOMAIN] == ["hvac_disabled"]
+
+    node._events.reconcile_safe_recovery({"unstable_boots": 0})  # the restarted board reports a clean count
+    await hass.async_block_till_done()
+    assert [i for i in ir.async_get(hass).issues.values() if i.domain == DOMAIN] == []

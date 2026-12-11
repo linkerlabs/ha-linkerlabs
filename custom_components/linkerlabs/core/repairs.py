@@ -37,6 +37,8 @@ class OpenHVACIssue(StrEnum):
     FIRMWARE_FLOOR_VIOLATION = "firmware_floor_violation"
     CONTRACT_VERSION = "contract_version"
     NODE_SETUP_FAILED = "node_setup_failed"
+    # Safe Recovery with the HVAC library switched off: the adapter no longer controls the air conditioner (an error, not a pause)
+    HVAC_DISABLED = "hvac_disabled"
 
 
 ISSUE_ADAPTERS_WAITING = "adapters_waiting"

@@ -12,6 +12,7 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.helpers.issue_registry import IssueSeverity
 
 from custom_components.linkerlabs.const import (
     CONTRACT_VERSION,
@@ -787,4 +788,61 @@ async def test_row17b_an_action_that_ha_runs_itself_is_not_reset_by_a_boot(mock_
         assert node.action_state.value == "rebooting"  # the flow ends its own state
     finally:
         node.actions._action_lock.release()
+    await node.async_teardown()
+
+
+# --------------------------------------------------------------------------- safe recovery with the HVAC library off
+
+DISABLED = {**ENTERED, "hvac_disabled": "true"}
+
+
+def _safe_recovery_reason(node: Any) -> dict[str, Any]:
+    return next(r for r in node.to_dict()["health_reasons"] if r["code"] == "safe_recovery")
+
+
+@pytest.mark.asyncio
+async def test_safe_recovery_with_the_hvac_library_off_is_raised_as_an_error(mock_hass: Any, quiet: Any) -> None:  # noqa: F811
+    """The air conditioner is then not controlled at all: an error in Repairs and a fault in the panel, not a pause."""
+    node = quiet
+    await node.async_setup()
+    await _event(mock_hass, "device_boot", **boot(boot_id="CRASHED"))
+    with patch(f"{NODE_EVENTS}.async_raise_node_issue") as raised:
+        await _event(mock_hass, "safe_recovery_entered", **DISABLED)
+    (call,) = raised.call_args_list
+    assert call.args[2] == OpenHVACIssue.HVAC_DISABLED
+    assert call.kwargs["severity"] == IssueSeverity.ERROR
+    assert node.effective_telemetry["hvac_disabled"] is True
+    reason = _safe_recovery_reason(node)
+    assert reason["severity"] == "fault" and reason["params"]["hvac_disabled"] is True
+    assert node.activity.entries()[-1]["event"] == "safe_recovery_entered"
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_safe_recovery_without_the_flag_stays_the_old_warning(mock_hass: Any, quiet: Any) -> None:  # noqa: F811
+    """Firmware before the fail-safe change does not send `hvac_disabled`: the bus is isolated and the library runs on."""
+    node = quiet
+    await node.async_setup()
+    await _event(mock_hass, "device_boot", **boot(boot_id="CRASHED"))
+    with patch(f"{NODE_EVENTS}.async_raise_node_issue") as raised:
+        await _event(mock_hass, "safe_recovery_entered", **ENTERED)
+    assert raised.call_args.args[2] == OpenHVACIssue.SAFE_RECOVERY
+    assert raised.call_args.kwargs["severity"] == IssueSeverity.WARNING
+    assert _safe_recovery_reason(node)["severity"] == "warn"
+    await node.async_teardown()
+
+
+@pytest.mark.asyncio
+async def test_a_new_boot_ends_the_hvac_disabled_notice_and_the_state(mock_hass: Any, quiet: Any) -> None:  # noqa: F811
+    node = quiet
+    await node.async_setup()
+    await _event(mock_hass, "device_boot", **boot(boot_id="CRASHED"))
+    await _event(mock_hass, "safe_recovery_entered", **DISABLED)
+    with patch(f"{NODE_BOOT}.async_clear_node_issue") as cleared:
+        await _event(mock_hass, "device_boot", **boot(boot_id="CRASHED"))  # same boot reconnecting: still disabled
+        assert OpenHVACIssue.HVAC_DISABLED not in {c.args[2] for c in cleared.call_args_list}
+        await _event(mock_hass, "device_boot", **boot(boot_id="RESTARTED"))  # the requested restart
+        assert OpenHVACIssue.HVAC_DISABLED in {c.args[2] for c in cleared.call_args_list}
+    assert "hvac_disabled" not in node.effective_telemetry
+    assert "safe_recovery" not in _health_codes(node)
     await node.async_teardown()

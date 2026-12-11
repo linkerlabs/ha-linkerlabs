@@ -372,3 +372,12 @@ exactly once. Mutation check: dropping `@callback` on the bus filter fails all 1
   now runs on `EVENT_HOMEASSISTANT_STOP`.
 - `available_brands` was `[None]` for a board with no brand yet: the options form crashed in HA's selector.
 Next: CI (hassfest + HACS action + both suites), then the setup walkthrough.
+
+**FAIL-SAFE VISIBILITY (2026-12-11).** Firmware 39b469a: in Safe Recovery the HVAC library is disabled (`mark_failed`), the count is
+kept 5 min, it ends only by a requested restart, a power cycle or a new image; `safe_recovery_cleared` is no longer sent;
+`safe_recovery_entered` carries `hvac_disabled`. Silent for the user = a climate that does nothing while the AC keeps its last state
+and its own thermostat/remote. Now: `hvac_disabled` -> Repairs issue `hvac_disabled` (ERROR, says the AC is not controlled, runs on
+its own, restart / unplug), health reason severity FAULT, panel label "AC not controlled" with the same plain text; the old
+warning stays for firmware without the flag; every clear path (new boot, reconcile, cleared event) clears both issues. Not done
+here (firmware/HA side): the ESPHome climate entity itself is not marked unavailable by the firmware, so its card still looks
+usable; a user automation can watch the Repairs issue or the adapter's health.

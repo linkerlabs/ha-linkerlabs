@@ -48,6 +48,8 @@ PARSED = {
     "bus_status_changed": {"hvac_online", "latency_ms"},
     "recipe_changed": {"recipe_ovr", "uart_cfg", "baud", "persisted"},
     "verbose_debug_changed": {"enabled"},
+    # Safe Recovery with the HVAC library off: the air conditioner is not controlled (Repairs error, health fault)
+    "safe_recovery_entered": {"hvac_disabled"},
     "setup_state_changed": {"changed", "persisted"},
     "trial_extended": {"ceiling_s"},
 }

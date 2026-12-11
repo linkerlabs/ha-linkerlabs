@@ -330,7 +330,13 @@ def collect_reasons(inputs: HealthInputs) -> list[HealthReason]:
             params["unstable_boots"] = t.get("unstable_boots")
         if t.get("reset_reason"):
             params["reset_reason"] = t.get("reset_reason")
-        reasons.append(HealthReason(HealthReasonCode.SAFE_RECOVERY, HealthSeverity.WARN, params))
+        # The HVAC library is off: the air conditioner is not controlled by this adapter, which is a fault, not a pause
+        hvac_disabled = t.get("hvac_disabled") is True
+        if hvac_disabled:
+            params["hvac_disabled"] = True
+        reasons.append(
+            HealthReason(HealthReasonCode.SAFE_RECOVERY, HealthSeverity.FAULT if hvac_disabled else HealthSeverity.WARN, params)
+        )
     if t.get("cable_disconnected") is True or status == "cable_disconnected":
         reasons.append(HealthReason(HealthReasonCode.CABLE_DISCONNECTED, HealthSeverity.FAULT))
     elif inputs.brand and resolve_bus_link(t) == BusLink.SILENT and status not in (

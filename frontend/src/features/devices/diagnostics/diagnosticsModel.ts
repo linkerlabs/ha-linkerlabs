@@ -83,9 +83,9 @@ const BUS_LINK: Record<string, { label: string; tone?: DiagTone; hint?: string }
     hint: "The AC is talking, but not in the selected brand's protocol.",
   },
   safe_recovery: {
-    label: "Paused after repeated errors",
-    tone: "warn",
-    hint: "Retries automatically after a stable period.",
+    label: "Control switched off after repeated errors",
+    tone: "fault",
+    hint: "The AC keeps its last setting and runs on its own. Restart the adapter to resume control.",
   },
 };
 

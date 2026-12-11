@@ -16,6 +16,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import callback
+from homeassistant.helpers.issue_registry import IssueSeverity
 
 from ..failures import FailureCode
 from ..net.github_client import normalize_version
@@ -294,22 +295,30 @@ class NodeEventRouter:
     def _on_safe_recovery_entered(self, data: dict[str, Any]) -> None:
         unstable_boots = str(data.get("unstable_boots", "3"))
         reset_reason = str(data.get("reset_reason") or "Repeated Crashes")
+        # Newer firmware switches the HVAC library off here: nothing controls the air conditioner until a restart, a power
+        # cycle or a new image. That is an error to raise, not a pause that heals itself.
+        hvac_disabled = as_bool(data.get("hvac_disabled")) is True
         self.node.telemetry.set_live(
             safe_recovery=True,
             bus_status="safe_recovery",
             unstable_boots=unstable_boots,
             reset_reason=reset_reason,
+            hvac_disabled=hvac_disabled,
         )
 
         async_raise_node_issue(
             self.node.hass,
             self.node,
-            OpenHVACIssue.SAFE_RECOVERY,
+            OpenHVACIssue.HVAC_DISABLED if hvac_disabled else OpenHVACIssue.SAFE_RECOVERY,
+            severity=IssueSeverity.ERROR if hvac_disabled else IssueSeverity.WARNING,
             placeholders={
                 "device_name": self._device_name(),
                 "reason": reset_reason,
                 "unstable_boots": unstable_boots,
             },
+        )
+        self.node.activity.record(
+            ActivitySource.FIRMWARE, "safe_recovery_entered", hvac_disabled=hvac_disabled, unstable_boots=unstable_boots
         )
         self._notify_and_broadcast()
 
@@ -325,19 +334,26 @@ class NodeEventRouter:
         telemetry = self.node.telemetry
         flagged = telemetry.effective.get("safe_recovery") is True
         bus_flagged = telemetry.live.get("bus_status") == "safe_recovery"
-        if not (flagged or bus_flagged or async_node_issue_open(self.node.hass, self.node, OpenHVACIssue.SAFE_RECOVERY)):
+        issue_open = any(
+            async_node_issue_open(self.node.hass, self.node, issue)
+            for issue in (OpenHVACIssue.SAFE_RECOVERY, OpenHVACIssue.HVAC_DISABLED)
+        )
+        if not (flagged or bus_flagged or issue_open):
             return
         async_clear_node_issue(self.node.hass, self.node, OpenHVACIssue.SAFE_RECOVERY)
-        telemetry.set_live(safe_recovery=False)
+        async_clear_node_issue(self.node.hass, self.node, OpenHVACIssue.HVAC_DISABLED)
+        telemetry.set_live(safe_recovery=False, hvac_disabled=False)
         if bus_flagged:
             del telemetry.live["bus_status"]  # back to what the board itself reported
         self.node.activity.record(ActivitySource.FIRMWARE, "safe_recovery_reconciled")
         self._notify_and_broadcast()
 
     def _on_safe_recovery_cleared(self, data: dict[str, Any]) -> None:
+        # Older firmware only: the newer one never ends Safe Recovery by itself and sends no such event.
         async_clear_node_issue(self.node.hass, self.node, OpenHVACIssue.SAFE_RECOVERY)
+        async_clear_node_issue(self.node.hass, self.node, OpenHVACIssue.HVAC_DISABLED)
         telemetry = self.node.telemetry
-        telemetry.set_live(safe_recovery=False)
+        telemetry.set_live(safe_recovery=False, hvac_disabled=False)
         if telemetry.effective.get("bus_status") == "safe_recovery":
             telemetry.set_live(bus_status="synced")
         self._notify_and_broadcast()

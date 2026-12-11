@@ -412,11 +412,8 @@ async def test_event_driven_safe_recovery_lifecycle(mock_hass: Any, node: OpenHV
         )
         await asyncio.sleep(0.01)
 
-        mock_clear.assert_called_once_with(
-            mock_hass,
-            node,
-            OpenHVACIssue.SAFE_RECOVERY,
-        )
+        # Both notices end: the warning of the older firmware and the error of the one that switches the HVAC library off
+        assert [c.args[2] for c in mock_clear.call_args_list] == [OpenHVACIssue.SAFE_RECOVERY, OpenHVACIssue.HVAC_DISABLED]
         assert node.effective_telemetry.get("safe_recovery") is False
         assert node.effective_telemetry.get("bus_status") == "synced"
 

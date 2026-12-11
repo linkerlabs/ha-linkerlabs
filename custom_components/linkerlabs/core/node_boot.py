@@ -244,6 +244,7 @@ class BootHandler:
             node.actions.reset_if_orphaned()  # the board came back: a `rebooting` state nobody is waiting for is over
             # Whatever the previous boot announced is over: a rescue by OTA reboots before `safe_recovery_cleared`.
             async_clear_node_issue(node.hass, node, OpenHVACIssue.SAFE_RECOVERY)
+            async_clear_node_issue(node.hass, node, OpenHVACIssue.HVAC_DISABLED)
             self._boot_id = boot_id
             key = change_key(data)
             fresh_change = key is not None and key != self._change

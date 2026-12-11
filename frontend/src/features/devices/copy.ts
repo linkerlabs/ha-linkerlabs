@@ -33,7 +33,7 @@ export const HEALTH_COPY: Record<NodeHealth, { label: string; tone: Tone }> = {
   identifying: { label: "Reading adapter", tone: "info" },
   not_configured: { label: "Needs setup", tone: "warn" },
   rolled_back: { label: "Update reverted", tone: "warn" },
-  safe_recovery: { label: "Paused", tone: "warn" },
+  safe_recovery: { label: "AC not controlled", tone: "fault" },
   fault: { label: "Problem", tone: "fault" },
   no_ac_response: { label: "AC not responding", tone: "fault" },
   offline: { label: "Offline", tone: "muted" },
@@ -137,9 +137,11 @@ export const REASON_COPY: Record<HealthReasonCode, ReasonCopy> = {
     },
   },
   safe_recovery: {
-    title: "Communication paused after repeated errors",
-    fix: () =>
-      "The adapter stopped talking to the AC to protect it and will retry by itself. If this keeps happening, reinstall the firmware.",
+    title: "The adapter stopped controlling the AC",
+    fix: ({ params }) =>
+      params.hvac_disabled
+        ? "After repeated crashes the adapter switched its control off to protect the unit. Home Assistant cannot change the temperature, mode or fan. The AC keeps its last setting and runs its own thermostat and remote. This does not clear by itself: choose Restart adapter, or unplug the adapter for a few seconds. If it comes back, reinstall the firmware or send a support bundle."
+        : "The adapter stopped talking to the AC to protect it. Choose Restart adapter. If this keeps happening, reinstall the firmware.",
   },
 };
 

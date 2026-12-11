@@ -95,6 +95,10 @@
     "firmware_floor_violation": {
       "title": "Firmware version unsupported on {device_name}",
       "description": "The controller is running {firmware_version}, which does not meet the minimum supported firmware floor ({min_version}). Please update firmware via LinkerLabs Fleet Hub."
+    },
+    "hvac_disabled": {
+      "title": "{device_name} is not controlling the air conditioner",
+      "description": "The adapter crashed {unstable_boots} times in a row ({reason}), so it switched its HVAC control off to protect the unit. Home Assistant cannot change the temperature, mode or fan until this is fixed.\n\nThe air conditioner is not switched off: it keeps its last setting and runs its own thermostat and its remote control. If your heating or cooling depends on Home Assistant, act now.\n\nThis does not clear by itself. Open LinkerLabs, choose Restart adapter on this device (or unplug it for a few seconds). If it comes back here, reinstall the firmware, or send a support bundle."
     }
   },
   "entity": {

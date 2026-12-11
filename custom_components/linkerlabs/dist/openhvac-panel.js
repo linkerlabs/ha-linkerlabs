@@ -2,7 +2,7 @@ var D, Qa, le, Vt, nt, er, Qe, tr, Yt, $t, ar, ut = Symbol.for("pv"), it = {}, s
 function fe(e) {
   e && e.parentNode && e.remove();
 }
-function Ae(e, t, a) {
+function Le(e, t, a) {
   var n, i, s, o = {}, l = arguments.length;
   for (s in t) s == "key" ? n = t[s] : s == "ref" && typeof e != "function" ? i = t[s] : o[s] = t[s];
   return l > 2 && (o.children = l > 3 ? mt.call(arguments, 2) : a), be(e, o, n, i, null);
@@ -16,7 +16,7 @@ function be(e, t, a, n, i) {
   var s = { type: e, props: t, key: a, ref: n, __k: null, __: null, __b: 0, __e: null, __c: null, constructor: ut, __v: i || ++Qa, __i: -1, __u: 0 };
   return !i && D.vnode && D.vnode(s), s;
 }
-function Ln() {
+function An() {
   return { current: null };
 }
 function R(e) {
@@ -30,7 +30,7 @@ function de(e, t) {
   for (var a; t < e.__k.length; t++) if ((a = e.__k[t]) && a.__e) return a.__e;
   return typeof e.type != "function" || e.props.__P ? null : de(e);
 }
-function An(e) {
+function Ln(e) {
   var t, a = e.__v, n = a.__e, i = [], s = [], o = e.__P;
   o && ((t = ce({ constructor: ut }, a)).__v = a.__v + 1, D.vnode && D.vnode(t), qt(o, t, a, e.__n, o.namespaceURI, 32 & a.__u ? [n] : null, i, n || de(a), 32 & a.__u, s), t.__v = a.__v, t.__.__k[t.__i] = t, lr(i, t, s), a.__ = a.__e = null, t.__e != n && rr(t));
 }
@@ -44,7 +44,7 @@ function Rt(e) {
 }
 function nr() {
   try {
-    for (var e, t = 1; le.length; ) le.length > t && le.sort(er), e = le.shift(), t = le.length, 8 & e.__g && An(e);
+    for (var e, t = 1; le.length; ) le.length > t && le.sort(er), e = le.shift(), t = le.length, 8 & e.__g && Ln(e);
   } finally {
     (nt = le.length) && (Vt || queueMicrotask)(nr);
   }
@@ -304,7 +304,7 @@ function Me(e, t) {
   var a = Z.__H || (Z.__H = { __: [], __h: [] });
   return e >= a.__.length && a.__.push({}), a.__[e];
 }
-function A(e) {
+function L(e) {
   return Se = 1, Qt(mr, e);
 }
 function Qt(e, t, a) {
@@ -523,7 +523,7 @@ function Zn(e, t) {
     return s != i.ref && s && (typeof s == "function" ? s(null) : s.current = null), t ? !t(this.props, i) || s != i.ref : Ft(this.props, i);
   }
   function n(i) {
-    return this.shouldComponentUpdate = a, Ae(e, i);
+    return this.shouldComponentUpdate = a, Le(e, i);
   }
   return n.displayName = "Memo(" + (e.displayName || e.name) + ")", n.prototype.isReactComponent = !0, n.type = e, n;
 }
@@ -532,7 +532,7 @@ function vr(e, t) {
   return a.containerInfo = t, a;
 }
 var Ce, tt, Ca, wr = Symbol.for("react.element"), Yn = /^(?:accent|alignment|arabic|baseline|cap|clip(?!PathU)|color|dominant|fill|flood|font|glyph(?!R)|horiz|image(?!S)|letter|lighting|marker(?!H|W|U)|overline|paint|pointer|shape|stop|strikethrough|stroke|text(?!L)|transform|underline|unicode|units|v|vector|vert|word|writing|x(?!C))[A-Z]/, qn = /[A-Z0-9]/g, Gn = typeof document < "u", xr = /* @__PURE__ */ yr(function(e, t, a) {
-  var n = D.__s || tt ? (a || t)() : t(), i = A({ t: { __: n, u: t } }), s = i[0].t, o = i[1];
+  var n = D.__s || tt ? (a || t)() : t(), i = L({ t: { __: n, u: t } }), s = i[0].t, o = i[1];
   return Ve(function() {
     s.__ = n, s.u = t, Nt(s) && o({ t: s });
   }, [e, n, t]), B(function() {
@@ -564,9 +564,9 @@ re.prototype.isReactComponent = !0, ["componentWillMount", "componentWillReceive
     Object.defineProperty(this, e, { configurable: !0, writable: !0, value: t });
   } });
 });
-var La = D.event;
+var Aa = D.event;
 D.event = function(e) {
-  return La && (e = La(e)), e.persist = function() {
+  return Aa && (e = Aa(e)), e.persist = function() {
   }, e.isPropagationStopped = function() {
     return this.cancelBubble;
   }, e.isDefaultPrevented = function() {
@@ -575,7 +575,7 @@ D.event = function(e) {
 };
 var Jn = { configurable: !0, get: function() {
   return this.class;
-} }, Aa = D.vnode;
+} }, La = D.vnode;
 function yr(e) {
   if (!Ca) {
     Ca = !0;
@@ -622,7 +622,7 @@ D.vnode = function(e) {
     for (var a in e.type.defaultProps) t[a] === void 0 && (t[a] = e.type.defaultProps[a]);
     e.props = t;
   }
-  e.ref && !("ref" in e.props) && Object.defineProperty(e.props, "ref", { value: e.ref, configurable: !0, writable: !0 }), e.$$typeof = wr, Aa && Aa(e);
+  e.ref && !("ref" in e.props) && Object.defineProperty(e.props, "ref", { value: e.ref, configurable: !0, writable: !0 }), e.$$typeof = wr, La && La(e);
 };
 var kr = /* @__PURE__ */ yr(function(e) {
   if (e.then) {
@@ -635,7 +635,7 @@ var kr = /* @__PURE__ */ yr(function(e) {
   }
   var t = e.__c, a = Ce.__n[t];
   return a ? (Ce[t] || (Ce[t] = !0, a.sub(Ce)), a.props.value) : e.__;
-}), Qn = { ReactCurrentDispatcher: { current: { readContext: kr, useCallback: G, useContext: Ie, useDebugValue: ur, useDeferredValue: fr, useEffect: B, useId: hr, useImperativeHandle: dr, useInsertionEffect: br, useLayoutEffect: Ve, useMemo: J, useReducer: Qt, useRef: K, useState: A, useSyncExternalStore: xr, useTransition: gr } } }, ei = Symbol.for("pv");
+}), Qn = { ReactCurrentDispatcher: { current: { readContext: kr, useCallback: G, useContext: Ie, useDebugValue: ur, useDeferredValue: fr, useEffect: B, useId: hr, useImperativeHandle: dr, useInsertionEffect: br, useLayoutEffect: Ve, useMemo: J, useReducer: Qt, useRef: K, useState: L, useSyncExternalStore: xr, useTransition: gr } } }, ei = Symbol.for("pv");
 function Nr(e, t, a) {
   if (e) {
     var n = e.__c && e.__c.__H;
@@ -699,7 +699,7 @@ function ti() {
       }
       this.__b = null;
     }
-    return [Ae(R, null, a.__a ? null : t.children), a.__a && Ae(R, null, t.fallback)];
+    return [Le(R, null, a.__a ? null : t.children), a.__a && Le(R, null, t.fallback)];
   }, e;
 }
 var ai = /* @__PURE__ */ ti();
@@ -712,12 +712,12 @@ function ri(e) {
       a = l, n = !0;
     }), a) throw a;
     if (!n) throw t;
-    return i ? Ae(i, o) : null;
+    return i ? Le(i, o) : null;
   }
   return s.displayName = "Lazy", s;
 }
 function ni(e) {
-  return Ae.bind(null, e);
+  return Le.bind(null, e);
 }
 function lt(e) {
   return !!e && e.$$typeof === wr;
@@ -731,7 +731,7 @@ function si(e) {
 function oi(e) {
   return lt(e) ? Cn.apply(null, arguments) : e;
 }
-function Lr(e) {
+function Ar(e) {
   return !!e.__k && (Xt(null, e), !0);
 }
 function li(e) {
@@ -752,7 +752,7 @@ var ci = function(e, t) {
 function di(e, t) {
   return e(t);
 }
-var at = { useState: A, useId: hr, useReducer: Qt, useEffect: B, useLayoutEffect: Ve, useInsertionEffect: br, useTransition: gr, useDeferredValue: fr, useSyncExternalStore: xr, useEffectEvent: Wn, startTransition: pr, useRef: K, useImperativeHandle: dr, useMemo: J, useCallback: G, useContext: Ie, use: kr, useDebugValue: ur, version: "19.0.0", Children: zn, render: _r, hydrate: Xn, unmountComponentAtNode: Lr, createPortal: vr, createElement: Ae, createContext: Jt, createFactory: ni, cloneElement: oi, createRef: Ln, Fragment: R, isValidElement: lt, isElement: lt, isFragment: ii, isMemo: si, findDOMNode: li, Component: re, PureComponent: Un, memo: Zn, forwardRef: se, flushSync: ci, unstable_batchedUpdates: di, StrictMode: R, Suspense: ai, lazy: ri, __SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED: Qn };
+var at = { useState: L, useId: hr, useReducer: Qt, useEffect: B, useLayoutEffect: Ve, useInsertionEffect: br, useTransition: gr, useDeferredValue: fr, useSyncExternalStore: xr, useEffectEvent: Wn, startTransition: pr, useRef: K, useImperativeHandle: dr, useMemo: J, useCallback: G, useContext: Ie, use: kr, useDebugValue: ur, version: "19.0.0", Children: zn, render: _r, hydrate: Xn, unmountComponentAtNode: Ar, createPortal: vr, createElement: Le, createContext: Jt, createFactory: ni, cloneElement: oi, createRef: An, Fragment: R, isValidElement: lt, isElement: lt, isFragment: ii, isMemo: si, findDOMNode: li, Component: re, PureComponent: Un, memo: Zn, forwardRef: se, flushSync: ci, unstable_batchedUpdates: di, StrictMode: R, Suspense: ai, lazy: ri, __SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED: Qn };
 function ui(e) {
   return {
     // eslint-disable-next-line
@@ -761,15 +761,15 @@ function ui(e) {
     },
     // eslint-disable-next-line
     unmount: function() {
-      Lr(e);
+      Ar(e);
     }
   };
 }
-const Ar = Jt(null);
+const Lr = Jt(null);
 function hi() {
-  return Ie(Ar) ?? void 0;
+  return Ie(Lr) ?? void 0;
 }
-const mi = ({ container: e, children: t }) => /* @__PURE__ */ r(Ar.Provider, { value: e, children: t });
+const mi = ({ container: e, children: t }) => /* @__PURE__ */ r(Lr.Provider, { value: e, children: t });
 class pi extends re {
   constructor() {
     super(...arguments), this.state = {
@@ -1165,7 +1165,7 @@ async function q(e, t) {
     return Vr(a) === "unknown_command" ? console.debug(`WebSocket RPC endpoint [${t.type}] not registered on backend.`) : console.error(`WebSocket RPC failed [${t.type}]:`, a), null;
   }
 }
-async function Le(e, t) {
+async function Ae(e, t) {
   const { hass: a, fetchFleet: n } = e();
   if (!a?.connection) return "Not connected to Home Assistant";
   try {
@@ -1174,7 +1174,7 @@ async function Le(e, t) {
     return i?.message || String(i);
   }
 }
-const Ne = /* @__PURE__ */ new Map(), Li = (e, t) => ({
+const Ne = /* @__PURE__ */ new Map(), Ai = (e, t) => ({
   fleetNodes: [],
   unmanagedCandidates: [],
   fleetSummary: null,
@@ -1273,7 +1273,7 @@ const Ne = /* @__PURE__ */ new Map(), Li = (e, t) => ({
     });
     return await s(!0), o?.outcome ?? "failed";
   },
-  removeNode: (a) => Le(t, { type: "linkerlabs/fleet/remove_node", entry_id: a.entry_id }),
+  removeNode: (a) => Ae(t, { type: "linkerlabs/fleet/remove_node", entry_id: a.entry_id }),
   fetchActivity: async (a, n) => {
     const { hass: i } = t();
     return i ? (await q(i, {
@@ -1414,7 +1414,7 @@ function ra(e) {
 function xe(e) {
   return y((t) => t.fleetNodes.find((a) => a.node_id === e));
 }
-const Ai = (e, t) => ({
+const Li = (e, t) => ({
   submitting: {},
   errors: {},
   changelogCache: {},
@@ -1533,13 +1533,13 @@ const Ai = (e, t) => ({
   },
   applyRecipe: async (a, n) => {
     const i = { type: "linkerlabs/node/apply_recipe", entry_id: a.entry_id };
-    return "recipeId" in n ? i.recipe_id = n.recipeId : i.custom = n.custom, Le(t, i);
+    return "recipeId" in n ? i.recipe_id = n.recipeId : i.custom = n.custom, Ae(t, i);
   },
-  revertRecipe: async (a) => Le(t, { type: "linkerlabs/node/revert_recipe", entry_id: a.entry_id }),
-  useDefaultRecipe: async (a) => Le(t, { type: "linkerlabs/node/use_default_recipe", entry_id: a.entry_id })
+  revertRecipe: async (a) => Ae(t, { type: "linkerlabs/node/revert_recipe", entry_id: a.entry_id }),
+  useDefaultRecipe: async (a) => Ae(t, { type: "linkerlabs/node/use_default_recipe", entry_id: a.entry_id })
 }), Si = (e, t) => ({
-  completeSetup: (a) => Le(t, { type: "linkerlabs/node/setup_complete", entry_id: a.entry_id }),
-  resetSetup: (a, n) => Le(t, { type: "linkerlabs/node/setup_reset", entry_id: a.entry_id, scope: n })
+  completeSetup: (a) => Ae(t, { type: "linkerlabs/node/setup_complete", entry_id: a.entry_id }),
+  resetSetup: (a, n) => Ae(t, { type: "linkerlabs/node/setup_reset", entry_id: a.entry_id, scope: n })
 }), Hi = /* @__PURE__ */ new Set(["failed", "cancelled", "expired"]);
 function Ti(e) {
   return e?.message || String(e);
@@ -1670,8 +1670,8 @@ const Mi = (e, t) => {
   setHass: (n) => {
     e({ hass: n });
   },
-  ...Li(e, t),
   ...Ai(e, t),
+  ...Li(e, t),
   ...Si(e, t),
   ...Mi(e, t),
   ...Vi(e, t),
@@ -1783,7 +1783,7 @@ const ae = {
   identifying: { label: "Reading adapter", tone: "info" },
   not_configured: { label: "Needs setup", tone: "warn" },
   rolled_back: { label: "Update reverted", tone: "warn" },
-  safe_recovery: { label: "Paused", tone: "warn" },
+  safe_recovery: { label: "AC not controlled", tone: "fault" },
   fault: { label: "Problem", tone: "fault" },
   no_ac_response: { label: "AC not responding", tone: "fault" },
   offline: { label: "Offline", tone: "muted" },
@@ -1813,7 +1813,7 @@ function Bi(e) {
 const Ui = "/config/integrations/integration/esphome", je = {
   stable: "Stable",
   prerelease: "Early access"
-}, Lt = (e) => e ? `the ${e} port` : "the AC connector", pt = {
+}, At = (e) => e ? `the ${e} port` : "the AC connector", pt = {
   key_removed: {
     title: "The adapter lost its security key",
     fix: () => "Home Assistant still holds a key, but the adapter has none (it may have been reset). Open ESPHome and confirm that encryption was removed."
@@ -1828,15 +1828,15 @@ const Ui = "/config/integrations/integration/esphome", je = {
   },
   cable_disconnected: {
     title: "Cable unplugged",
-    fix: ({ port: e }) => `Make sure the adapter is firmly plugged into ${Lt(e)} on the indoor unit.`
+    fix: ({ port: e }) => `Make sure the adapter is firmly plugged into ${At(e)} on the indoor unit.`
   },
   bus_silent: {
     title: "Your AC isn't answering",
-    fix: ({ port: e }) => `Check the adapter is in ${Lt(e)}. If it is, the selected AC brand may not match your unit.`
+    fix: ({ port: e }) => `Check the adapter is in ${At(e)}. If it is, the selected AC brand may not match your unit.`
   },
   polarity_reversed: {
     title: "Data lines are swapped",
-    fix: ({ port: e }) => `Check the cable at ${Lt(e)}. Some indoor unit models use inverted data lines: pick your model under Connection settings.`
+    fix: ({ port: e }) => `Check the cable at ${At(e)}. Some indoor unit models use inverted data lines: pick your model under Connection settings.`
   },
   power_fault: {
     title: "Power problem",
@@ -1850,8 +1850,8 @@ const Ui = "/config/integrations/integration/esphome", je = {
     }
   },
   safe_recovery: {
-    title: "Communication paused after repeated errors",
-    fix: () => "The adapter stopped talking to the AC to protect it and will retry by itself. If this keeps happening, reinstall the firmware."
+    title: "The adapter stopped controlling the AC",
+    fix: ({ params: e }) => e.hvac_disabled ? "After repeated crashes the adapter switched its control off to protect the unit. Home Assistant cannot change the temperature, mode or fan. The AC keeps its last setting and runs its own thermostat and remote. This does not clear by itself: choose Restart adapter, or unplug the adapter for a few seconds. If it comes back, reinstall the firmware or send a support bundle." : "The adapter stopped talking to the AC to protect it. Choose Restart adapter. If this keeps happening, reinstall the firmware."
   }
 }, pe = [
   { key: "download", label: "Downloading", hint: "Getting the file and making sure it is intact.", states: ["preflight", "downloading", "verifying"] },
@@ -2003,7 +2003,7 @@ const Ji = {
   )
 );
 Fe.displayName = "Progress";
-var es = "M6.59,0.66C8.93,-1.15 11.47,1.06 12.04,4.5C12.47,4.5 12.89,4.62 13.27,4.84C13.79,4.24 14.25,3.42 14.07,2.5C13.65,0.35 16.06,-1.39 18.35,1.58C20.16,3.92 17.95,6.46 14.5,7.03C14.5,7.46 14.39,7.89 14.16,8.27C14.76,8.78 15.58,9.24 16.5,9.06C18.63,8.64 20.38,11.04 17.41,13.34C15.07,15.15 12.53,12.94 11.96,9.5C11.53,9.5 11.11,9.37 10.74,9.15C10.22,9.75 9.75,10.58 9.93,11.5C10.35,13.64 7.94,15.39 5.65,12.42C3.83,10.07 6.05,7.53 9.5,6.97C9.5,6.54 9.63,6.12 9.85,5.74C9.25,5.23 8.43,4.76 7.5,4.94C5.37,5.36 3.62,2.96 6.59,0.66M5,16H7A2,2 0 0,1 9,18V24H7V22H5V24H3V18A2,2 0 0,1 5,16M5,18V20H7V18H5M12.93,16H15L12.07,24H10L12.93,16M18,16H21V18H18V22H21V24H18A2,2 0 0,1 16,22V18A2,2 0 0,1 18,16Z", ts = "M11,15H13V17H11V15M11,7H13V13H11V7M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20Z", as = "M8.27,3L3,8.27V15.73L8.27,21H15.73C17.5,19.24 21,15.73 21,15.73V8.27L15.73,3M9.1,5H14.9L19,9.1V14.9L14.9,19H9.1L5,14.9V9.1M11,15H13V17H11V15M11,7H13V13H11V7", rs = "M12,2L1,21H23M12,6L19.53,19H4.47M11,10V14H13V10M11,16V18H13V16", ns = "M19.5,3.09L15,7.59V4H13V11H20V9H16.41L20.91,4.5L19.5,3.09M4,13V15H7.59L3.09,19.5L4.5,20.91L9,16.41V20H11V13H4Z", is = "M11,4H13V16L18.5,10.5L19.92,11.92L12,19.84L4.08,11.92L5.5,10.5L11,16V4Z", ss = "M10,21V19H6.41L10.91,14.5L9.5,13.09L5,17.59V14H3V21H10M14.5,10.91L19,6.41V10H21V3H14V5H17.59L13.09,9.5L14.5,10.91Z", os = "M12,7L17,12H14V16H10V12H7L12,7M12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20Z", ls = "M20,8H17.19C16.74,7.2 16.12,6.5 15.37,6L17,4.41L15.59,3L13.42,5.17C12.96,5.06 12.5,5 12,5C11.5,5 11.05,5.06 10.59,5.17L8.41,3L7,4.41L8.62,6C7.87,6.5 7.26,7.21 6.81,8H4V10H6.09C6.03,10.33 6,10.66 6,11V12H4V14H6V15C6,15.34 6.03,15.67 6.09,16H4V18H6.81C8.47,20.87 12.14,21.84 15,20.18C15.91,19.66 16.67,18.9 17.19,18H20V16H17.91C17.97,15.67 18,15.34 18,15V14H20V12H18V11C18,10.66 17.97,10.33 17.91,10H20V8M16,15A4,4 0 0,1 12,19A4,4 0 0,1 8,15V11A4,4 0 0,1 12,7A4,4 0 0,1 16,11V15M14,10V12H10V10H14M10,14H14V16H10V14Z", cs = "M7.05 3.5C5.68 4.88 5.68 7.1 7.05 8.47L15.54 16.95C16.12 17.54 16.12 18.5 15.54 19.07C14.95 19.66 14 19.66 13.41 19.07L9.17 14.83L10.23 13.77L6.7 10.23L6.34 10.59L4.93 9.17C4.54 8.78 3.91 8.78 3.5 9.17L2.1 10.59C1.71 11 1.71 11.61 2.1 12L3.5 13.41L3.16 13.77L6.7 17.3L7.76 16.24L12 20.5C13.37 21.85 15.58 21.85 16.95 20.5C18.32 19.12 18.32 16.9 16.95 15.54L8.46 7.05C7.88 6.46 7.88 5.5 8.46 4.93C9.05 4.34 10 4.34 10.59 4.93L14.83 9.17L13.77 10.23L17.3 13.77L17.66 13.41L19.07 14.83C19.46 15.22 20.1 15.22 20.5 14.83L21.9 13.41C22.29 13 22.29 12.39 21.9 12L20.5 10.59L20.84 10.23L17.3 6.7L16.24 7.76L12 3.5C10.63 2.15 8.42 2.15 7.05 3.5M2.81 11.29L4.22 9.88L5.64 11.29L4.22 12.71M18.36 12.71L19.78 11.29L21.19 12.71L19.78 14.12Z", ds = "M12 12H17V17H12V12M19 3H18V1H16V3H8V1H6V3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3M19 5V7H5V5H19M5 19V9H19V19H5Z", us = "M12 2C17.5 2 22 6.5 22 12S17.5 22 12 22 2 17.5 2 12 6.5 2 12 2M12 4C10.1 4 8.4 4.6 7.1 5.7L18.3 16.9C19.3 15.5 20 13.8 20 12C20 7.6 16.4 4 12 4M16.9 18.3L5.7 7.1C4.6 8.4 4 10.1 4 12C4 16.4 7.6 20 12 20C13.9 20 15.6 19.4 16.9 18.3Z", hs = "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z", ms = "M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M12 20C7.59 20 4 16.41 4 12S7.59 4 12 4 20 7.59 20 12 16.41 20 12 20M16.59 7.58L10 14.17L7.41 11.59L6 13L10 17L18 9L16.59 7.58Z", ps = "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z", fs = "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z", gs = "M7.41,15.41L12,10.83L16.59,15.41L18,14L12,8L6,14L7.41,15.41Z", bs = "M6,4H18V5H21V7H18V9H21V11H18V13H21V15H18V17H21V19H18V20H6V19H3V17H6V15H3V13H6V11H3V9H6V7H3V5H6V4M11,15V18H12V15H11M13,15V18H14V15H13M15,15V18H16V15H15Z", vs = "M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z", ws = "M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z", xs = "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z", _s = "M6.5 20Q4.22 20 2.61 18.43 1 16.85 1 14.58 1 12.63 2.17 11.1 3.35 9.57 5.25 9.15 5.88 6.85 7.75 5.43 9.63 4 12 4 14.93 4 16.96 6.04 19 8.07 19 11 20.73 11.2 21.86 12.5 23 13.78 23 15.5 23 17.38 21.69 18.69 20.38 20 18.5 20H13Q12.18 20 11.59 19.41 11 18.83 11 18V12.85L9.4 14.4L8 13L12 9L16 13L14.6 14.4L13 12.85V18H18.5Q19.55 18 20.27 17.27 21 16.55 21 15.5 21 14.45 20.27 13.73 19.55 13 18.5 13H17V11Q17 8.93 15.54 7.46 14.08 6 12 6 9.93 6 8.46 7.46 7 8.93 7 11H6.5Q5.05 11 4.03 12.03 3 13.05 3 14.5 3 15.95 4.03 17 5.05 18 6.5 18H9V20M12 13Z", ys = "M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8M12,10A2,2 0 0,0 10,12A2,2 0 0,0 12,14A2,2 0 0,0 14,12A2,2 0 0,0 12,10M10,22C9.75,22 9.54,21.82 9.5,21.58L9.13,18.93C8.5,18.68 7.96,18.34 7.44,17.94L4.95,18.95C4.73,19.03 4.46,18.95 4.34,18.73L2.34,15.27C2.21,15.05 2.27,14.78 2.46,14.63L4.57,12.97L4.5,12L4.57,11L2.46,9.37C2.27,9.22 2.21,8.95 2.34,8.73L4.34,5.27C4.46,5.05 4.73,4.96 4.95,5.05L7.44,6.05C7.96,5.66 8.5,5.32 9.13,5.07L9.5,2.42C9.54,2.18 9.75,2 10,2H14C14.25,2 14.46,2.18 14.5,2.42L14.87,5.07C15.5,5.32 16.04,5.66 16.56,6.05L19.05,5.05C19.27,4.96 19.54,5.05 19.66,5.27L21.66,8.73C21.79,8.95 21.73,9.22 21.54,9.37L19.43,11L19.5,12L19.43,13L21.54,14.63C21.73,14.78 21.79,15.05 21.66,15.27L19.66,18.73C19.54,18.95 19.27,19.04 19.05,18.95L16.56,17.95C16.04,18.34 15.5,18.68 14.87,18.93L14.5,21.58C14.46,21.82 14.25,22 14,22H10M11.25,4L10.88,6.61C9.68,6.86 8.62,7.5 7.85,8.39L5.44,7.35L4.69,8.65L6.8,10.2C6.4,11.37 6.4,12.64 6.8,13.8L4.68,15.36L5.43,16.66L7.86,15.62C8.63,16.5 9.68,17.14 10.87,17.38L11.24,20H12.76L13.13,17.39C14.32,17.14 15.37,16.5 16.14,15.62L18.57,16.66L19.32,15.36L17.2,13.81C17.6,12.64 17.6,11.37 17.2,10.2L19.31,8.65L18.56,7.35L16.15,8.39C15.38,7.5 14.32,6.86 13.12,6.62L12.75,4H11.25Z", ks = "M20,19V7H4V19H20M20,3A2,2 0 0,1 22,5V19A2,2 0 0,1 20,21H4A2,2 0 0,1 2,19V5C2,3.89 2.9,3 4,3H20M13,17V15H18V17H13M9.58,13L5.57,9H8.4L11.7,12.3C12.09,12.69 12.09,13.33 11.7,13.72L8.42,17H5.59L9.58,13Z", Ns = "M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z", Cs = "M17 3H5C3.89 3 3 3.9 3 5V19C3 20.1 3.89 21 5 21H19C20.1 21 21 20.1 21 19V7L17 3M19 19H5V5H16.17L19 7.83V19M12 12C10.34 12 9 13.34 9 15S10.34 18 12 18 15 16.66 15 15 13.66 12 12 12M6 6H15V10H6V6Z", Ls = "M19,1L17.74,3.75L15,5L17.74,6.26L19,9L20.25,6.26L23,5L20.25,3.75M9,4L6.5,9.5L1,12L6.5,14.5L9,20L11.5,14.5L17,12L11.5,9.5M19,15L17.74,17.74L15,19L17.74,20.25L19,23L20.25,20.25L23,19L20.25,17.74", As = "M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z", Ss = "M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z", Hs = "M14,2L20,8V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2H14M18,20V9H13V4H6V20H18M12,12L16,16H13.5V19H10.5V16H8L12,12Z", Ts = "M7,2H17L13.5,9H17L10,22V14H7V2M9,4V12H12V14.66L14,11H10.24L13.76,4H9Z", Ms = "M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M12,4A6,6 0 0,0 6,10C6,13.31 8.69,16 12.1,16L11.22,13.77C10.95,13.29 11.11,12.68 11.59,12.4L12.45,11.9C12.93,11.63 13.54,11.79 13.82,12.27L15.74,14.69C17.12,13.59 18,11.9 18,10A6,6 0 0,0 12,4M12,9A1,1 0 0,1 13,10A1,1 0 0,1 12,11A1,1 0 0,1 11,10A1,1 0 0,1 12,9M7,18A1,1 0 0,0 6,19A1,1 0 0,0 7,20A1,1 0 0,0 8,19A1,1 0 0,0 7,18M12.09,13.27L14.58,19.58L17.17,18.08L12.95,12.77L12.09,13.27Z", Vs = "M13.5,8H12V13L16.28,15.54L17,14.33L13.5,12.25V8M13,3A9,9 0 0,0 4,12H1L4.96,16.03L9,12H6A7,7 0 0,1 13,5A7,7 0 0,1 20,12A7,7 0 0,1 13,19C11.07,19 9.32,18.21 8.06,16.94L6.64,18.36C8.27,20 10.5,21 13,21A9,9 0 0,0 22,12A9,9 0 0,0 13,3", $s = "M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z", Rs = "M12,18.54L19.37,12.8L21,14.07L12,21.07L3,14.07L4.62,12.81L12,18.54M12,16L3,9L12,2L21,9L12,16M12,4.53L6.26,9L12,13.47L17.74,9L12,4.53Z", Ds = "M12,4V2A10,10 0 0,0 2,12H4A8,8 0 0,1 12,4Z", Es = "M10 13C11.1 13 12 13.89 12 15C12 16.11 11.11 17 10 17S8 16.11 8 15 8.9 13 10 13M18 1C15.24 1 13 3.24 13 6V8H4C2.9 8 2 8.9 2 10V20C2 21.1 2.9 22 4 22H16C17.1 22 18 21.1 18 20V10C18 8.9 17.1 8 16 8H15V6C15 4.34 16.34 3 18 3S21 4.34 21 6V8H23V6C23 3.24 20.76 1 18 1M16 10V20H4V10H16Z", Os = "M12,17C10.89,17 10,16.1 10,15C10,13.89 10.89,13 12,13A2,2 0 0,1 14,15A2,2 0 0,1 12,17M18,20V10H6V20H18M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6C4.89,22 4,21.1 4,20V10C4,8.89 4.89,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z", Fs = "M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z", Ps = "M14,19H18V5H14M6,19H10V5H6V19Z", zs = "M8,5.14V19.14L19,12.14L8,5.14Z", Is = "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z", Bs = "M3,13H5.79L10.1,4.79L11.28,13.75L14.5,9.66L17.83,13H21V15H17L14.67,12.67L9.92,18.73L8.94,11.31L7,15H3V13Z", Us = "M12,10A2,2 0 0,1 14,12C14,12.5 13.82,12.94 13.53,13.29L16.7,22H14.57L12,14.93L9.43,22H7.3L10.47,13.29C10.18,12.94 10,12.5 10,12A2,2 0 0,1 12,10M12,8A4,4 0 0,0 8,12C8,12.5 8.1,13 8.28,13.46L7.4,15.86C6.53,14.81 6,13.47 6,12A6,6 0 0,1 12,6A6,6 0 0,1 18,12C18,13.47 17.47,14.81 16.6,15.86L15.72,13.46C15.9,13 16,12.5 16,12A4,4 0 0,0 12,8M12,4A8,8 0 0,0 4,12C4,14.36 5,16.5 6.64,17.94L5.92,19.94C3.54,18.11 2,15.23 2,12A10,10 0 0,1 12,2A10,10 0 0,1 22,12C22,15.23 20.46,18.11 18.08,19.94L17.36,17.94C19,16.5 20,14.36 20,12A8,8 0 0,0 12,4Z", js = "M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z", Ws = "M12,4C14.1,4 16.1,4.8 17.6,6.3C20.7,9.4 20.7,14.5 17.6,17.6C15.8,19.5 13.3,20.2 10.9,19.9L11.4,17.9C13.1,18.1 14.9,17.5 16.2,16.2C18.5,13.9 18.5,10.1 16.2,7.7C15.1,6.6 13.5,6 12,6V10.6L7,5.6L12,0.6V4M6.3,17.6C3.7,15 3.3,11 5.1,7.9L6.6,9.4C5.5,11.6 5.9,14.4 7.8,16.2C8.3,16.7 8.9,17.1 9.6,17.4L9,19.4C8,19 7.1,18.4 6.3,17.6Z", Zs = "M16.89,15.5L18.31,16.89C19.21,15.73 19.76,14.39 19.93,13H17.91C17.77,13.87 17.43,14.72 16.89,15.5M13,17.9V19.92C14.39,19.75 15.74,19.21 16.9,18.31L15.46,16.87C14.71,17.41 13.87,17.76 13,17.9M19.93,11C19.76,9.61 19.21,8.27 18.31,7.11L16.89,8.53C17.43,9.28 17.77,10.13 17.91,11M15.55,5.55L11,1V4.07C7.06,4.56 4,7.92 4,12C4,16.08 7.05,19.44 11,19.93V17.91C8.16,17.43 6,14.97 6,12C6,9.03 8.16,6.57 11,6.09V10L15.55,5.55Z", Ys = "M2,21L23,12L2,3V10L17,12L2,14V21Z", qs = "M21,11C21,16.55 17.16,21.74 12,23C6.84,21.74 3,16.55 3,11V5L12,1L21,5V11M12,21C15.75,20 19,15.54 19,11.22V6.3L12,3.18L5,6.3V11.22C5,15.54 8.25,20 12,21M11,7H13V13H11V7M11,15H13V17H11V15Z", Gs = "M21,11C21,16.55 17.16,21.74 12,23C6.84,21.74 3,16.55 3,11V5L12,1L21,5V11M12,21C15.75,20 19,15.54 19,11.22V6.3L12,3.18L5,6.3V11.22C5,15.54 8.25,20 12,21M10,17L6,13L7.41,11.59L10,14.17L16.59,7.58L18,9", Ks = "M13,14C9.64,14 8.54,15.35 8.18,16.24C9.25,16.7 10,17.76 10,19A3,3 0 0,1 7,22A3,3 0 0,1 4,19C4,17.69 4.83,16.58 6,16.17V7.83C4.83,7.42 4,6.31 4,5A3,3 0 0,1 7,2A3,3 0 0,1 10,5C10,6.31 9.17,7.42 8,7.83V13.12C8.88,12.47 10.16,12 12,12C14.67,12 15.56,10.66 15.85,9.77C14.77,9.32 14,8.25 14,7A3,3 0 0,1 17,4A3,3 0 0,1 20,7C20,8.34 19.12,9.5 17.91,9.86C17.65,11.29 16.68,14 13,14M7,18A1,1 0 0,0 6,19A1,1 0 0,0 7,20A1,1 0 0,0 8,19A1,1 0 0,0 7,18M7,4A1,1 0 0,0 6,5A1,1 0 0,0 7,6A1,1 0 0,0 8,5A1,1 0 0,0 7,4M17,6A1,1 0 0,0 16,7A1,1 0 0,0 17,8A1,1 0 0,0 18,7A1,1 0 0,0 17,6Z", Xs = "M21,9L17,5V8H10V10H17V13M7,11L3,15L7,19V16H14V14H7V11Z", Js = "M5,3C3.89,3 3,3.89 3,5V19C3,20.11 3.89,21 5,21H19C20.11,21 21,20.11 21,19V5C21,3.89 20.11,3 19,3H5M5,5H19V19H5V5M7,7V9H17V7H7M7,11V13H17V11H7M7,15V17H14V15H7Z", Qs = "M9,3V4H4V6H5V19A2,2 0 0,0 7,21H17A2,2 0 0,0 19,19V6H20V4H15V3H9M7,6H17V19H7V6M9,8V17H11V8H9M13,8V17H15V8H13Z", eo = "M3,17V19H9V17H3M3,5V7H13V5H3M13,21V19H21V17H13V15H11V21H13M7,9V11H3V13H7V15H9V9H7M21,13V11H11V13H21M15,9H17V7H21V5H17V3H15V9Z", to = "M13.5,7A6.5,6.5 0 0,1 20,13.5A6.5,6.5 0 0,1 13.5,20H10V18H13.5C16,18 18,16 18,13.5C18,11 16,9 13.5,9H7.83L10.91,12.09L9.5,13.5L4,8L9.5,2.5L10.92,3.91L7.83,7H13.5M6,18H8V20H6V18Z", ao = "M12,21L15.6,16.2C14.6,15.45 13.35,15 12,15C10.65,15 9.4,15.45 8.4,16.2L12,21M12,3C7.95,3 4.21,4.34 1.2,6.6L3,9C5.5,7.12 8.62,6 12,6C15.38,6 18.5,7.12 21,9L22.8,6.6C19.79,4.34 16.05,3 12,3M12,9C9.3,9 6.81,9.89 4.8,11.4L6.6,13.8C8.1,12.67 9.97,12 12,12C14.03,12 15.9,12.67 17.4,13.8L19.2,11.4C17.19,9.89 14.7,9 12,9Z", ro = "M2.28,3L1,4.27L2.47,5.74C2.04,6 1.61,6.29 1.2,6.6L3,9C3.53,8.6 4.08,8.25 4.66,7.93L6.89,10.16C6.15,10.5 5.44,10.91 4.8,11.4L6.6,13.8C7.38,13.22 8.26,12.77 9.2,12.47L11.75,15C10.5,15.07 9.34,15.5 8.4,16.2L12,21L14.46,17.73L17.74,21L19,19.72M12,3C9.85,3 7.8,3.38 5.9,4.07L8.29,6.47C9.5,6.16 10.72,6 12,6C15.38,6 18.5,7.11 21,9L22.8,6.6C19.79,4.34 16.06,3 12,3M12,9C11.62,9 11.25,9 10.88,9.05L14.07,12.25C15.29,12.53 16.43,13.07 17.4,13.8L19.2,11.4C17.2,9.89 14.7,9 12,9Z", no = "M21,5H3V7H21V5M3,19H10V17H3V19M3,13H18C19,13 20,13.43 20,15C20,16.57 19,17 18,17H16V15L12,18L16,21V19H18C20.95,19 22,17.73 22,15C22,12.28 21,11 18,11H3V13Z";
+var es = "M6.59,0.66C8.93,-1.15 11.47,1.06 12.04,4.5C12.47,4.5 12.89,4.62 13.27,4.84C13.79,4.24 14.25,3.42 14.07,2.5C13.65,0.35 16.06,-1.39 18.35,1.58C20.16,3.92 17.95,6.46 14.5,7.03C14.5,7.46 14.39,7.89 14.16,8.27C14.76,8.78 15.58,9.24 16.5,9.06C18.63,8.64 20.38,11.04 17.41,13.34C15.07,15.15 12.53,12.94 11.96,9.5C11.53,9.5 11.11,9.37 10.74,9.15C10.22,9.75 9.75,10.58 9.93,11.5C10.35,13.64 7.94,15.39 5.65,12.42C3.83,10.07 6.05,7.53 9.5,6.97C9.5,6.54 9.63,6.12 9.85,5.74C9.25,5.23 8.43,4.76 7.5,4.94C5.37,5.36 3.62,2.96 6.59,0.66M5,16H7A2,2 0 0,1 9,18V24H7V22H5V24H3V18A2,2 0 0,1 5,16M5,18V20H7V18H5M12.93,16H15L12.07,24H10L12.93,16M18,16H21V18H18V22H21V24H18A2,2 0 0,1 16,22V18A2,2 0 0,1 18,16Z", ts = "M11,15H13V17H11V15M11,7H13V13H11V7M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20Z", as = "M8.27,3L3,8.27V15.73L8.27,21H15.73C17.5,19.24 21,15.73 21,15.73V8.27L15.73,3M9.1,5H14.9L19,9.1V14.9L14.9,19H9.1L5,14.9V9.1M11,15H13V17H11V15M11,7H13V13H11V7", rs = "M12,2L1,21H23M12,6L19.53,19H4.47M11,10V14H13V10M11,16V18H13V16", ns = "M19.5,3.09L15,7.59V4H13V11H20V9H16.41L20.91,4.5L19.5,3.09M4,13V15H7.59L3.09,19.5L4.5,20.91L9,16.41V20H11V13H4Z", is = "M11,4H13V16L18.5,10.5L19.92,11.92L12,19.84L4.08,11.92L5.5,10.5L11,16V4Z", ss = "M10,21V19H6.41L10.91,14.5L9.5,13.09L5,17.59V14H3V21H10M14.5,10.91L19,6.41V10H21V3H14V5H17.59L13.09,9.5L14.5,10.91Z", os = "M12,7L17,12H14V16H10V12H7L12,7M12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20Z", ls = "M20,8H17.19C16.74,7.2 16.12,6.5 15.37,6L17,4.41L15.59,3L13.42,5.17C12.96,5.06 12.5,5 12,5C11.5,5 11.05,5.06 10.59,5.17L8.41,3L7,4.41L8.62,6C7.87,6.5 7.26,7.21 6.81,8H4V10H6.09C6.03,10.33 6,10.66 6,11V12H4V14H6V15C6,15.34 6.03,15.67 6.09,16H4V18H6.81C8.47,20.87 12.14,21.84 15,20.18C15.91,19.66 16.67,18.9 17.19,18H20V16H17.91C17.97,15.67 18,15.34 18,15V14H20V12H18V11C18,10.66 17.97,10.33 17.91,10H20V8M16,15A4,4 0 0,1 12,19A4,4 0 0,1 8,15V11A4,4 0 0,1 12,7A4,4 0 0,1 16,11V15M14,10V12H10V10H14M10,14H14V16H10V14Z", cs = "M7.05 3.5C5.68 4.88 5.68 7.1 7.05 8.47L15.54 16.95C16.12 17.54 16.12 18.5 15.54 19.07C14.95 19.66 14 19.66 13.41 19.07L9.17 14.83L10.23 13.77L6.7 10.23L6.34 10.59L4.93 9.17C4.54 8.78 3.91 8.78 3.5 9.17L2.1 10.59C1.71 11 1.71 11.61 2.1 12L3.5 13.41L3.16 13.77L6.7 17.3L7.76 16.24L12 20.5C13.37 21.85 15.58 21.85 16.95 20.5C18.32 19.12 18.32 16.9 16.95 15.54L8.46 7.05C7.88 6.46 7.88 5.5 8.46 4.93C9.05 4.34 10 4.34 10.59 4.93L14.83 9.17L13.77 10.23L17.3 13.77L17.66 13.41L19.07 14.83C19.46 15.22 20.1 15.22 20.5 14.83L21.9 13.41C22.29 13 22.29 12.39 21.9 12L20.5 10.59L20.84 10.23L17.3 6.7L16.24 7.76L12 3.5C10.63 2.15 8.42 2.15 7.05 3.5M2.81 11.29L4.22 9.88L5.64 11.29L4.22 12.71M18.36 12.71L19.78 11.29L21.19 12.71L19.78 14.12Z", ds = "M12 12H17V17H12V12M19 3H18V1H16V3H8V1H6V3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3M19 5V7H5V5H19M5 19V9H19V19H5Z", us = "M12 2C17.5 2 22 6.5 22 12S17.5 22 12 22 2 17.5 2 12 6.5 2 12 2M12 4C10.1 4 8.4 4.6 7.1 5.7L18.3 16.9C19.3 15.5 20 13.8 20 12C20 7.6 16.4 4 12 4M16.9 18.3L5.7 7.1C4.6 8.4 4 10.1 4 12C4 16.4 7.6 20 12 20C13.9 20 15.6 19.4 16.9 18.3Z", hs = "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z", ms = "M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M12 20C7.59 20 4 16.41 4 12S7.59 4 12 4 20 7.59 20 12 16.41 20 12 20M16.59 7.58L10 14.17L7.41 11.59L6 13L10 17L18 9L16.59 7.58Z", ps = "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z", fs = "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z", gs = "M7.41,15.41L12,10.83L16.59,15.41L18,14L12,8L6,14L7.41,15.41Z", bs = "M6,4H18V5H21V7H18V9H21V11H18V13H21V15H18V17H21V19H18V20H6V19H3V17H6V15H3V13H6V11H3V9H6V7H3V5H6V4M11,15V18H12V15H11M13,15V18H14V15H13M15,15V18H16V15H15Z", vs = "M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z", ws = "M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z", xs = "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z", _s = "M6.5 20Q4.22 20 2.61 18.43 1 16.85 1 14.58 1 12.63 2.17 11.1 3.35 9.57 5.25 9.15 5.88 6.85 7.75 5.43 9.63 4 12 4 14.93 4 16.96 6.04 19 8.07 19 11 20.73 11.2 21.86 12.5 23 13.78 23 15.5 23 17.38 21.69 18.69 20.38 20 18.5 20H13Q12.18 20 11.59 19.41 11 18.83 11 18V12.85L9.4 14.4L8 13L12 9L16 13L14.6 14.4L13 12.85V18H18.5Q19.55 18 20.27 17.27 21 16.55 21 15.5 21 14.45 20.27 13.73 19.55 13 18.5 13H17V11Q17 8.93 15.54 7.46 14.08 6 12 6 9.93 6 8.46 7.46 7 8.93 7 11H6.5Q5.05 11 4.03 12.03 3 13.05 3 14.5 3 15.95 4.03 17 5.05 18 6.5 18H9V20M12 13Z", ys = "M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8M12,10A2,2 0 0,0 10,12A2,2 0 0,0 12,14A2,2 0 0,0 14,12A2,2 0 0,0 12,10M10,22C9.75,22 9.54,21.82 9.5,21.58L9.13,18.93C8.5,18.68 7.96,18.34 7.44,17.94L4.95,18.95C4.73,19.03 4.46,18.95 4.34,18.73L2.34,15.27C2.21,15.05 2.27,14.78 2.46,14.63L4.57,12.97L4.5,12L4.57,11L2.46,9.37C2.27,9.22 2.21,8.95 2.34,8.73L4.34,5.27C4.46,5.05 4.73,4.96 4.95,5.05L7.44,6.05C7.96,5.66 8.5,5.32 9.13,5.07L9.5,2.42C9.54,2.18 9.75,2 10,2H14C14.25,2 14.46,2.18 14.5,2.42L14.87,5.07C15.5,5.32 16.04,5.66 16.56,6.05L19.05,5.05C19.27,4.96 19.54,5.05 19.66,5.27L21.66,8.73C21.79,8.95 21.73,9.22 21.54,9.37L19.43,11L19.5,12L19.43,13L21.54,14.63C21.73,14.78 21.79,15.05 21.66,15.27L19.66,18.73C19.54,18.95 19.27,19.04 19.05,18.95L16.56,17.95C16.04,18.34 15.5,18.68 14.87,18.93L14.5,21.58C14.46,21.82 14.25,22 14,22H10M11.25,4L10.88,6.61C9.68,6.86 8.62,7.5 7.85,8.39L5.44,7.35L4.69,8.65L6.8,10.2C6.4,11.37 6.4,12.64 6.8,13.8L4.68,15.36L5.43,16.66L7.86,15.62C8.63,16.5 9.68,17.14 10.87,17.38L11.24,20H12.76L13.13,17.39C14.32,17.14 15.37,16.5 16.14,15.62L18.57,16.66L19.32,15.36L17.2,13.81C17.6,12.64 17.6,11.37 17.2,10.2L19.31,8.65L18.56,7.35L16.15,8.39C15.38,7.5 14.32,6.86 13.12,6.62L12.75,4H11.25Z", ks = "M20,19V7H4V19H20M20,3A2,2 0 0,1 22,5V19A2,2 0 0,1 20,21H4A2,2 0 0,1 2,19V5C2,3.89 2.9,3 4,3H20M13,17V15H18V17H13M9.58,13L5.57,9H8.4L11.7,12.3C12.09,12.69 12.09,13.33 11.7,13.72L8.42,17H5.59L9.58,13Z", Ns = "M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z", Cs = "M17 3H5C3.89 3 3 3.9 3 5V19C3 20.1 3.89 21 5 21H19C20.1 21 21 20.1 21 19V7L17 3M19 19H5V5H16.17L19 7.83V19M12 12C10.34 12 9 13.34 9 15S10.34 18 12 18 15 16.66 15 15 13.66 12 12 12M6 6H15V10H6V6Z", As = "M19,1L17.74,3.75L15,5L17.74,6.26L19,9L20.25,6.26L23,5L20.25,3.75M9,4L6.5,9.5L1,12L6.5,14.5L9,20L11.5,14.5L17,12L11.5,9.5M19,15L17.74,17.74L15,19L17.74,20.25L19,23L20.25,20.25L23,19L20.25,17.74", Ls = "M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z", Ss = "M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z", Hs = "M14,2L20,8V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2H14M18,20V9H13V4H6V20H18M12,12L16,16H13.5V19H10.5V16H8L12,12Z", Ts = "M7,2H17L13.5,9H17L10,22V14H7V2M9,4V12H12V14.66L14,11H10.24L13.76,4H9Z", Ms = "M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M12,4A6,6 0 0,0 6,10C6,13.31 8.69,16 12.1,16L11.22,13.77C10.95,13.29 11.11,12.68 11.59,12.4L12.45,11.9C12.93,11.63 13.54,11.79 13.82,12.27L15.74,14.69C17.12,13.59 18,11.9 18,10A6,6 0 0,0 12,4M12,9A1,1 0 0,1 13,10A1,1 0 0,1 12,11A1,1 0 0,1 11,10A1,1 0 0,1 12,9M7,18A1,1 0 0,0 6,19A1,1 0 0,0 7,20A1,1 0 0,0 8,19A1,1 0 0,0 7,18M12.09,13.27L14.58,19.58L17.17,18.08L12.95,12.77L12.09,13.27Z", Vs = "M13.5,8H12V13L16.28,15.54L17,14.33L13.5,12.25V8M13,3A9,9 0 0,0 4,12H1L4.96,16.03L9,12H6A7,7 0 0,1 13,5A7,7 0 0,1 20,12A7,7 0 0,1 13,19C11.07,19 9.32,18.21 8.06,16.94L6.64,18.36C8.27,20 10.5,21 13,21A9,9 0 0,0 22,12A9,9 0 0,0 13,3", $s = "M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z", Rs = "M12,18.54L19.37,12.8L21,14.07L12,21.07L3,14.07L4.62,12.81L12,18.54M12,16L3,9L12,2L21,9L12,16M12,4.53L6.26,9L12,13.47L17.74,9L12,4.53Z", Ds = "M12,4V2A10,10 0 0,0 2,12H4A8,8 0 0,1 12,4Z", Es = "M10 13C11.1 13 12 13.89 12 15C12 16.11 11.11 17 10 17S8 16.11 8 15 8.9 13 10 13M18 1C15.24 1 13 3.24 13 6V8H4C2.9 8 2 8.9 2 10V20C2 21.1 2.9 22 4 22H16C17.1 22 18 21.1 18 20V10C18 8.9 17.1 8 16 8H15V6C15 4.34 16.34 3 18 3S21 4.34 21 6V8H23V6C23 3.24 20.76 1 18 1M16 10V20H4V10H16Z", Os = "M12,17C10.89,17 10,16.1 10,15C10,13.89 10.89,13 12,13A2,2 0 0,1 14,15A2,2 0 0,1 12,17M18,20V10H6V20H18M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6C4.89,22 4,21.1 4,20V10C4,8.89 4.89,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z", Fs = "M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z", Ps = "M14,19H18V5H14M6,19H10V5H6V19Z", zs = "M8,5.14V19.14L19,12.14L8,5.14Z", Is = "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z", Bs = "M3,13H5.79L10.1,4.79L11.28,13.75L14.5,9.66L17.83,13H21V15H17L14.67,12.67L9.92,18.73L8.94,11.31L7,15H3V13Z", Us = "M12,10A2,2 0 0,1 14,12C14,12.5 13.82,12.94 13.53,13.29L16.7,22H14.57L12,14.93L9.43,22H7.3L10.47,13.29C10.18,12.94 10,12.5 10,12A2,2 0 0,1 12,10M12,8A4,4 0 0,0 8,12C8,12.5 8.1,13 8.28,13.46L7.4,15.86C6.53,14.81 6,13.47 6,12A6,6 0 0,1 12,6A6,6 0 0,1 18,12C18,13.47 17.47,14.81 16.6,15.86L15.72,13.46C15.9,13 16,12.5 16,12A4,4 0 0,0 12,8M12,4A8,8 0 0,0 4,12C4,14.36 5,16.5 6.64,17.94L5.92,19.94C3.54,18.11 2,15.23 2,12A10,10 0 0,1 12,2A10,10 0 0,1 22,12C22,15.23 20.46,18.11 18.08,19.94L17.36,17.94C19,16.5 20,14.36 20,12A8,8 0 0,0 12,4Z", js = "M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z", Ws = "M12,4C14.1,4 16.1,4.8 17.6,6.3C20.7,9.4 20.7,14.5 17.6,17.6C15.8,19.5 13.3,20.2 10.9,19.9L11.4,17.9C13.1,18.1 14.9,17.5 16.2,16.2C18.5,13.9 18.5,10.1 16.2,7.7C15.1,6.6 13.5,6 12,6V10.6L7,5.6L12,0.6V4M6.3,17.6C3.7,15 3.3,11 5.1,7.9L6.6,9.4C5.5,11.6 5.9,14.4 7.8,16.2C8.3,16.7 8.9,17.1 9.6,17.4L9,19.4C8,19 7.1,18.4 6.3,17.6Z", Zs = "M16.89,15.5L18.31,16.89C19.21,15.73 19.76,14.39 19.93,13H17.91C17.77,13.87 17.43,14.72 16.89,15.5M13,17.9V19.92C14.39,19.75 15.74,19.21 16.9,18.31L15.46,16.87C14.71,17.41 13.87,17.76 13,17.9M19.93,11C19.76,9.61 19.21,8.27 18.31,7.11L16.89,8.53C17.43,9.28 17.77,10.13 17.91,11M15.55,5.55L11,1V4.07C7.06,4.56 4,7.92 4,12C4,16.08 7.05,19.44 11,19.93V17.91C8.16,17.43 6,14.97 6,12C6,9.03 8.16,6.57 11,6.09V10L15.55,5.55Z", Ys = "M2,21L23,12L2,3V10L17,12L2,14V21Z", qs = "M21,11C21,16.55 17.16,21.74 12,23C6.84,21.74 3,16.55 3,11V5L12,1L21,5V11M12,21C15.75,20 19,15.54 19,11.22V6.3L12,3.18L5,6.3V11.22C5,15.54 8.25,20 12,21M11,7H13V13H11V7M11,15H13V17H11V15Z", Gs = "M21,11C21,16.55 17.16,21.74 12,23C6.84,21.74 3,16.55 3,11V5L12,1L21,5V11M12,21C15.75,20 19,15.54 19,11.22V6.3L12,3.18L5,6.3V11.22C5,15.54 8.25,20 12,21M10,17L6,13L7.41,11.59L10,14.17L16.59,7.58L18,9", Ks = "M13,14C9.64,14 8.54,15.35 8.18,16.24C9.25,16.7 10,17.76 10,19A3,3 0 0,1 7,22A3,3 0 0,1 4,19C4,17.69 4.83,16.58 6,16.17V7.83C4.83,7.42 4,6.31 4,5A3,3 0 0,1 7,2A3,3 0 0,1 10,5C10,6.31 9.17,7.42 8,7.83V13.12C8.88,12.47 10.16,12 12,12C14.67,12 15.56,10.66 15.85,9.77C14.77,9.32 14,8.25 14,7A3,3 0 0,1 17,4A3,3 0 0,1 20,7C20,8.34 19.12,9.5 17.91,9.86C17.65,11.29 16.68,14 13,14M7,18A1,1 0 0,0 6,19A1,1 0 0,0 7,20A1,1 0 0,0 8,19A1,1 0 0,0 7,18M7,4A1,1 0 0,0 6,5A1,1 0 0,0 7,6A1,1 0 0,0 8,5A1,1 0 0,0 7,4M17,6A1,1 0 0,0 16,7A1,1 0 0,0 17,8A1,1 0 0,0 18,7A1,1 0 0,0 17,6Z", Xs = "M21,9L17,5V8H10V10H17V13M7,11L3,15L7,19V16H14V14H7V11Z", Js = "M5,3C3.89,3 3,3.89 3,5V19C3,20.11 3.89,21 5,21H19C20.11,21 21,20.11 21,19V5C21,3.89 20.11,3 19,3H5M5,5H19V19H5V5M7,7V9H17V7H7M7,11V13H17V11H7M7,15V17H14V15H7Z", Qs = "M9,3V4H4V6H5V19A2,2 0 0,0 7,21H17A2,2 0 0,0 19,19V6H20V4H15V3H9M7,6H17V19H7V6M9,8V17H11V8H9M13,8V17H15V8H13Z", eo = "M3,17V19H9V17H3M3,5V7H13V5H3M13,21V19H21V17H13V15H11V21H13M7,9V11H3V13H7V15H9V9H7M21,13V11H11V13H21M15,9H17V7H21V5H17V3H15V9Z", to = "M13.5,7A6.5,6.5 0 0,1 20,13.5A6.5,6.5 0 0,1 13.5,20H10V18H13.5C16,18 18,16 18,13.5C18,11 16,9 13.5,9H7.83L10.91,12.09L9.5,13.5L4,8L9.5,2.5L10.92,3.91L7.83,7H13.5M6,18H8V20H6V18Z", ao = "M12,21L15.6,16.2C14.6,15.45 13.35,15 12,15C10.65,15 9.4,15.45 8.4,16.2L12,21M12,3C7.95,3 4.21,4.34 1.2,6.6L3,9C5.5,7.12 8.62,6 12,6C15.38,6 18.5,7.12 21,9L22.8,6.6C19.79,4.34 16.05,3 12,3M12,9C9.3,9 6.81,9.89 4.8,11.4L6.6,13.8C8.1,12.67 9.97,12 12,12C14.03,12 15.9,12.67 17.4,13.8L19.2,11.4C17.19,9.89 14.7,9 12,9Z", ro = "M2.28,3L1,4.27L2.47,5.74C2.04,6 1.61,6.29 1.2,6.6L3,9C3.53,8.6 4.08,8.25 4.66,7.93L6.89,10.16C6.15,10.5 5.44,10.91 4.8,11.4L6.6,13.8C7.38,13.22 8.26,12.77 9.2,12.47L11.75,15C10.5,15.07 9.34,15.5 8.4,16.2L12,21L14.46,17.73L17.74,21L19,19.72M12,3C9.85,3 7.8,3.38 5.9,4.07L8.29,6.47C9.5,6.16 10.72,6 12,6C15.38,6 18.5,7.11 21,9L22.8,6.6C19.79,4.34 16.06,3 12,3M12,9C11.62,9 11.25,9 10.88,9.05L14.07,12.25C15.29,12.53 16.43,13.07 17.4,13.8L19.2,11.4C17.2,9.89 14.7,9 12,9Z", no = "M21,5H3V7H21V5M3,19H10V17H3V19M3,13H18C19,13 20,13.43 20,15C20,16.57 19,17 18,17H16V15L12,18L16,21V19H18C20.95,19 22,17.73 22,15C22,12.28 21,11 18,11H3V13Z";
 function M(e, t) {
   const a = ({ className: n, title: i, ...s }) => /* @__PURE__ */ r(
     "svg",
@@ -2024,7 +2024,7 @@ function M(e, t) {
   );
   return a.displayName = t, a;
 }
-const io = M(Bs, "Activity"), We = M(es, "AirConditioner"), gt = M(ts, "AlertCircle"), At = M(as, "AlertOctagon"), te = M(rs, "AlertTriangle"), Fr = M(is, "ArrowDown"), so = M(os, "ArrowUpCircle");
+const io = M(Bs, "Activity"), We = M(es, "AirConditioner"), gt = M(ts, "AlertCircle"), Lt = M(as, "AlertOctagon"), te = M(rs, "AlertTriangle"), Fr = M(is, "ArrowDown"), so = M(os, "ArrowUpCircle");
 M(us, "Ban");
 M(ls, "Bug");
 const oo = M(cs, "Cable");
@@ -2039,19 +2039,19 @@ M(Rs, "Layers");
 const X = M(Ds, "Loader2"), uo = M(Os, "Lock"), ho = M(Es, "LockOpen");
 M(ss, "Maximize2");
 M(ns, "Minimize2");
-const mo = M(As, "MoreVertical"), po = M(Ps, "Pause"), fo = M(zs, "Play"), go = M(Is, "Plus");
+const mo = M(Ls, "MoreVertical"), po = M(Ps, "Pause"), fo = M(zs, "Play"), go = M(Is, "Plus");
 M(Us, "Radio");
 const bo = M(js, "RefreshCw"), Pe = M(Ws, "RotateCcw");
 M(Zs, "RotateCw");
 const vo = M(Cs, "Save"), sa = M(Fs, "Search"), wo = M(Ys, "Send"), Ur = M(ys, "Settings"), xo = M(qs, "ShieldAlert"), jr = M(Gs, "ShieldCheck");
 M(eo, "Sliders");
-M(Ls, "Sparkles");
+M(As, "Sparkles");
 const _o = M(Xs, "SwapHorizontal"), oa = M(ks, "Terminal"), la = M(Qs, "Trash2"), yo = M(to, "Undo"), Wr = M(_s, "UploadCloud");
 M(ao, "Wifi");
 const Zr = M(ro, "WifiOff"), ko = M(no, "WrapText"), bt = M(xs, "X");
 M(Ts, "Zap");
 function No(e, t) {
-  const a = e === "verifying_slot", [n, i] = A(null), [s, o] = A(() => Date.now());
+  const a = e === "verifying_slot", [n, i] = L(null), [s, o] = L(() => Date.now());
   return B(() => {
     if (!a) {
       i(null);
@@ -2120,7 +2120,7 @@ const vt = ({ state: e, progress: t, probationS: a, extended: n = !1, compact: i
     }) }),
     o && s >= 0 && s < pe.length && /* @__PURE__ */ r("p", { className: "text-sm text-ha-muted", children: o.hint })
   ] });
-}, Lo = se(
+}, Ao = se(
   ({ className: e, variant: t = "default", padding: a = "default", ...n }, i) => {
     const s = {
       default: "bg-ha-card border-ha-border text-ha-text shadow-sm",
@@ -2149,8 +2149,8 @@ const vt = ({ state: e, progress: t, probationS: a, extended: n = !1, compact: i
     );
   }
 );
-Lo.displayName = "OpenCard";
-const Ao = ({
+Ao.displayName = "OpenCard";
+const Lo = ({
   variant: e = "warning",
   icon: t,
   title: a,
@@ -2376,7 +2376,7 @@ function Vo({
   margin: a = 24,
   storageKey: n
 } = {}) {
-  const i = K(null), s = K(null), [o, l] = A(() => Mo(n)), [c, u] = A(!1), d = (f, g) => {
+  const i = K(null), s = K(null), [o, l] = L(() => Mo(n)), [c, u] = L(!1), d = (f, g) => {
     f.style.width = `${g.w}px`, f.style.height = `${g.h}px`;
   }, m = J(() => {
     const f = (g, b) => {
@@ -2586,7 +2586,7 @@ const ge = ({
   /* @__PURE__ */ r("span", { className: "flex-1 min-w-0 break-words select-text", children: t }),
   a && /* @__PURE__ */ r("span", { className: "shrink-0", children: a })
 ] }), en = ({ value: e, label: t, className: a }) => {
-  const [n, i] = A(!1), s = K(void 0);
+  const [n, i] = L(!1), s = K(void 0);
   return B(() => () => clearTimeout(s.current), []), /* @__PURE__ */ r(
     "button",
     {
@@ -2741,9 +2741,9 @@ const P = zt, Y = (e) => {
     hint: "The AC is talking, but not in the selected brand's protocol."
   },
   safe_recovery: {
-    label: "Paused after repeated errors",
-    tone: "warn",
-    hint: "Retries automatically after a stable period."
+    label: "Control switched off after repeated errors",
+    tone: "fault",
+    hint: "The AC keeps its last setting and runs on its own. Restart the adapter to resume control."
   }
 };
 function Jo(e) {
@@ -2961,7 +2961,7 @@ const Qo = ["h-1.5", "h-2.5", "h-3.5", "h-[18px]"], rn = ({
   label: t = "More actions",
   className: a
 }) => {
-  const [n, i] = A(!1), s = K(null);
+  const [n, i] = L(!1), s = K(null);
   return B(() => {
     if (!n) return;
     const o = (c) => {
@@ -3075,7 +3075,7 @@ const Qo = ["h-1.5", "h-2.5", "h-3.5", "h-[18px]"], rn = ({
       size: "default"
     }
   }
-), L = se(
+), A = se(
   ({
     className: e,
     variant: t,
@@ -3106,7 +3106,7 @@ const Qo = ["h-1.5", "h-2.5", "h-3.5", "h-[18px]"], rn = ({
     }
   )
 );
-L.displayName = "Button";
+A.displayName = "Button";
 function xt(e) {
   return y(
     (t) => e ? t.catalog?.brands.find((a) => a.key === e) : void 0
@@ -3291,7 +3291,7 @@ function ll(e = /* @__PURE__ */ new Date()) {
   return `${t(e.getHours())}:${t(e.getMinutes())}:${t(e.getSeconds())}.${t(e.getMilliseconds(), 3)}`;
 }
 function cl(e, t) {
-  const a = y((U) => U.subscribeTerminal), n = y((U) => U.sendTerminalData), [i, s] = A([]), o = K(0), l = (U) => ({ ...U, id: o.current++ }), [c, u] = A("connecting"), [d, m] = A(""), [p, h] = A(!1), [f, g] = A(!1), [b, w] = A(""), [x, v] = A([]), [C, T] = A(-1), [N, V] = A(!1), E = e?.entry_id;
+  const a = y((U) => U.subscribeTerminal), n = y((U) => U.sendTerminalData), [i, s] = L([]), o = K(0), l = (U) => ({ ...U, id: o.current++ }), [c, u] = L("connecting"), [d, m] = L(""), [p, h] = L(!1), [f, g] = L(!1), [b, w] = L(""), [x, v] = L([]), [C, T] = L(-1), [N, V] = L(!1), E = e?.entry_id;
   B(() => {
     if (!E) return;
     s([]), u("connecting"), m(""), h(!1);
@@ -3384,7 +3384,7 @@ function cl(e, t) {
   };
 }
 function dl(e) {
-  const [t, a] = A(""), [n, i] = A("all"), s = J(() => {
+  const [t, a] = L(""), [n, i] = L("all"), s = J(() => {
     let l = e;
     if (n === "errors" ? l = l.filter(
       (c) => c.level === "error" || c.level === "warn" || c.text.includes("[E]") || c.text.includes("[W]") || c.text.includes("ERROR") || c.text.includes("TIMEOUT")
@@ -3414,7 +3414,7 @@ function ul({
   isPaused: t = !1,
   initialAutoScroll: a = !0
 }) {
-  const [n, i] = A(a), s = K(null), o = K(null), l = G(() => {
+  const [n, i] = L(a), s = K(null), o = K(null), l = G(() => {
     const p = s.current;
     p && (p.scrollTop = p.scrollHeight, requestAnimationFrame(() => {
       s.current && (s.current.scrollTop = s.current.scrollHeight);
@@ -3504,7 +3504,7 @@ const hl = ({
     ] })
   ] }),
   /* @__PURE__ */ r(
-    L,
+    A,
     {
       variant: "outline",
       size: "sm",
@@ -3521,7 +3521,7 @@ const hl = ({
     }
   ),
   /* @__PURE__ */ r(
-    L,
+    A,
     {
       variant: "outline",
       size: "sm",
@@ -3538,7 +3538,7 @@ const hl = ({
     }
   ),
   /* @__PURE__ */ r(
-    L,
+    A,
     {
       variant: "outline",
       size: "sm",
@@ -3555,7 +3555,7 @@ const hl = ({
     }
   ),
   /* @__PURE__ */ r(
-    L,
+    A,
     {
       variant: "outline",
       size: "sm",
@@ -3572,7 +3572,7 @@ const hl = ({
     }
   ),
   /* @__PURE__ */ r(
-    L,
+    A,
     {
       variant: "outline",
       size: "sm",
@@ -3590,7 +3590,7 @@ const hl = ({
     }
   ),
   /* @__PURE__ */ r(
-    L,
+    A,
     {
       variant: "outline",
       size: "sm",
@@ -3605,7 +3605,7 @@ const hl = ({
     }
   ),
   /* @__PURE__ */ r(
-    L,
+    A,
     {
       variant: "outline",
       size: "sm",
@@ -3895,7 +3895,7 @@ const pl = ({
           )
         ] }),
         /* @__PURE__ */ r(
-          L,
+          A,
           {
             type: "submit",
             size: "sm",
@@ -3915,7 +3915,7 @@ const pl = ({
   fill: t = !1,
   className: a
 }) => {
-  const n = cl(e, !0), { searchQuery: i, setSearchQuery: s, activeFilter: o, setActiveFilter: l, filteredLines: c, resetFilters: u } = dl(n.lines), [d, m] = A(!1), [p, h] = A(!1), f = ul({
+  const n = cl(e, !0), { searchQuery: i, setSearchQuery: s, activeFilter: o, setActiveFilter: l, filteredLines: c, resetFilters: u } = dl(n.lines), [d, m] = L(!1), [p, h] = L(!1), f = ul({
     dependency: c.length,
     isPaused: n.isPaused,
     initialAutoScroll: !0
@@ -4006,7 +4006,7 @@ const pl = ({
   confirmButtonClass: u = "bg-warn hover:bg-warn/90 text-primary-foreground",
   onConfirm: d
 }) => {
-  const [m, p] = A(!1), [h, f] = A(!1), g = () => {
+  const [m, p] = L(!1), [h, f] = L(!1), g = () => {
     m || (f(!1), t());
   };
   return /* @__PURE__ */ r(
@@ -4021,7 +4021,7 @@ const pl = ({
       subtitle: n,
       footer: /* @__PURE__ */ r("div", { className: "flex items-center justify-end gap-2 w-full", children: [
         /* @__PURE__ */ r(
-          L,
+          A,
           {
             variant: "outline",
             size: "sm",
@@ -4032,7 +4032,7 @@ const pl = ({
           }
         ),
         /* @__PURE__ */ r(
-          L,
+          A,
           {
             size: "sm",
             disabled: m || h,
@@ -4243,7 +4243,7 @@ const _l = ({
   ] })
 ] });
 function yl(e) {
-  const t = y((w) => w.saveNodeMetadata), [a, n] = A(""), [i, s] = A(""), [o, l] = A(""), [c, u] = A(""), [d, m] = A(!1), [p, h] = A(!1), [f, g] = A(null);
+  const t = y((w) => w.saveNodeMetadata), [a, n] = L(""), [i, s] = L(""), [o, l] = L(""), [c, u] = L(""), [d, m] = L(!1), [p, h] = L(!1), [f, g] = L(null);
   B(() => {
     e && (n(e.indoor_model || ""), s(e.outdoor_model || ""), l(e.location_tag || ""), u(e.custom_notes || ""), h(!1), g(null));
   }, [e]);
@@ -4292,7 +4292,7 @@ const ln = ({ node: e, onSaved: t, onCancel: a }) => {
     customNotes: m,
     setCustomNotes: p,
     saveMetadata: h
-  } = yl(e), [f, g] = A(!1), [b, w] = A(!1), [x, v] = A(null);
+  } = yl(e), [f, g] = L(!1), [b, w] = L(!1), [x, v] = L(null);
   B(() => {
     v(null), w(!1);
   }, [e.entry_id]);
@@ -4379,7 +4379,7 @@ const ln = ({ node: e, onSaved: t, onCancel: a }) => {
       ] }),
       /* @__PURE__ */ r("div", { className: "flex items-center gap-2 self-end sm:self-center", children: [
         a && /* @__PURE__ */ r(
-          L,
+          A,
           {
             variant: "outline",
             size: "sm",
@@ -4390,7 +4390,7 @@ const ln = ({ node: e, onSaved: t, onCancel: a }) => {
           }
         ),
         /* @__PURE__ */ r(
-          L,
+          A,
           {
             size: "sm",
             isLoading: f,
@@ -4428,19 +4428,19 @@ function Cl(e) {
     detail: "Check the cable and that the AC brand matches your unit."
   } : { tone: "ok", title: "Update installed" } : null;
 }
-function Ll(e) {
-  const [t, a] = A(null), n = K(e);
+function Al(e) {
+  const [t, a] = L(null), n = K(e);
   n.current = e;
   const i = K(e.ota_in_progress);
   return B(() => {
     e.ota_in_progress ? a(null) : i.current && a(Cl(n.current)), i.current = e.ota_in_progress;
   }, [e.ota_in_progress]), { result: t, dismiss: () => a(null) };
 }
-const Al = {
+const Ll = {
   ok: "border-ok/30 bg-ok/10",
   warn: "border-warn/30 bg-warn/10"
 }, Sl = { ok: _e, warn: te }, Hl = { ok: "text-ok", warn: "text-warn" }, Tl = ({ node: e }) => {
-  const t = y((c) => c.cancelFlash), { result: a, dismiss: n } = Ll(e), i = K(null), s = e.recipe?.state === "applying" || e.recipe?.state === "awaiting_ac", o = e.ota_in_progress || !!e.action_in_progress || s;
+  const t = y((c) => c.cancelFlash), { result: a, dismiss: n } = Al(e), i = K(null), s = e.recipe?.state === "applying" || e.recipe?.state === "awaiting_ac", o = e.ota_in_progress || !!e.action_in_progress || s;
   if (B(() => {
     (o || a) && i.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [o, a]), !o && !a) return null;
@@ -4448,7 +4448,7 @@ const Al = {
     return /* @__PURE__ */ r("div", { ref: i, className: "rounded-lg border border-info/30 bg-info/5 p-3 space-y-3", role: "status", children: [
       /* @__PURE__ */ r("div", { className: "flex items-center justify-between gap-3", children: [
         /* @__PURE__ */ r("h4", { className: "text-sm font-medium", children: "Updating firmware" }),
-        e.ota_state && Nl.includes(e.ota_state) && /* @__PURE__ */ r(L, { variant: "ghost", size: "sm", onClick: () => t(e.entry_id), children: "Cancel" })
+        e.ota_state && Nl.includes(e.ota_state) && /* @__PURE__ */ r(A, { variant: "ghost", size: "sm", onClick: () => t(e.entry_id), children: "Cancel" })
       ] }),
       /* @__PURE__ */ r(vt, { state: e.ota_state, progress: e.ota_progress, probationS: e.trial_remaining_s, extended: e.trial_extended }),
       e.ota_state === "flashing" && /* @__PURE__ */ r(Fe, { value: e.ota_progress, className: "h-1.5 border-0" }),
@@ -4476,7 +4476,7 @@ const Al = {
     {
       ref: i,
       role: "status",
-      className: _("flex items-start gap-3 rounded-lg border p-3", Al[a.tone]),
+      className: _("flex items-start gap-3 rounded-lg border p-3", Ll[a.tone]),
       children: [
         /* @__PURE__ */ r(l, { className: _("h-5 w-5 shrink-0 mt-0.5", Hl[a.tone]) }),
         /* @__PURE__ */ r("div", { className: "min-w-0 flex-1", children: [
@@ -4501,13 +4501,13 @@ const Al = {
   return a.length === 0 ? null : /* @__PURE__ */ r("div", { className: "space-y-2", role: "status", children: a.map((n) => {
     const { title: i, hint: s } = Oe(n);
     return /* @__PURE__ */ r(
-      Ao,
+      Lo,
       {
         variant: "error",
         icon: /* @__PURE__ */ r(gt, { className: "h-5 w-5" }),
         title: i,
         description: s,
-        actions: /* @__PURE__ */ r(L, { variant: "ghost", size: "sm", onClick: () => t(e, n.process), children: "Dismiss" })
+        actions: /* @__PURE__ */ r(A, { variant: "ghost", size: "sm", onClick: () => t(e, n.process), children: "Dismiss" })
       },
       n.process
     );
@@ -4696,7 +4696,7 @@ async function Il(e, t, a) {
   }
 }
 function Bl(e, t) {
-  const a = y((T) => T.hass), n = y((T) => T.fetchFleet), [i, s] = A(null), [o, l] = A(null), [c, u] = A(!1), [d, m] = A(!1), [p, h] = A(0), [f, g] = A(null), [b, w] = A(null), x = G(async (T) => {
+  const a = y((T) => T.hass), n = y((T) => T.fetchFleet), [i, s] = L(null), [o, l] = L(null), [c, u] = L(!1), [d, m] = L(!1), [p, h] = L(0), [f, g] = L(null), [b, w] = L(null), x = G(async (T) => {
     s(T), g(null), w(null), u(!0);
     try {
       const N = await El(T);
@@ -4746,7 +4746,7 @@ const Je = ({ label: e, value: t, mono: a }) => /* @__PURE__ */ r("div", { class
   /* @__PURE__ */ r("dt", { className: "text-xs text-ha-muted", children: e }),
   /* @__PURE__ */ r("dd", { className: _("text-sm truncate", a && "font-mono"), title: t, children: t })
 ] }), Ul = ({ node: e, onDone: t }) => {
-  const a = K(null), [n, i] = A(!1), {
+  const a = K(null), [n, i] = L(!1), {
     file: s,
     inspection: o,
     isInspecting: l,
@@ -4776,7 +4776,7 @@ const Je = ({ label: e, value: t, mono: a }) => /* @__PURE__ */ r("div", { class
       }
     ),
     f && /* @__PURE__ */ r("p", { className: "flex items-center gap-2 text-sm text-fault", children: [
-      /* @__PURE__ */ r(At, { className: "h-4 w-4 shrink-0" }),
+      /* @__PURE__ */ r(Lt, { className: "h-4 w-4 shrink-0" }),
       " The adapter is offline. Power it on to install."
     ] }),
     !s && /* @__PURE__ */ r(
@@ -4818,14 +4818,14 @@ const Je = ({ label: e, value: t, mono: a }) => /* @__PURE__ */ r("div", { class
     ] }),
     s && !l && o && !o.isValid && /* @__PURE__ */ r("div", { className: "space-y-2", children: [
       /* @__PURE__ */ r("p", { className: "flex gap-2 text-sm text-fault", children: [
-        /* @__PURE__ */ r(At, { className: "h-4 w-4 shrink-0 mt-0.5" }),
+        /* @__PURE__ */ r(Lt, { className: "h-4 w-4 shrink-0 mt-0.5" }),
         /* @__PURE__ */ r("span", { children: [
           /* @__PURE__ */ r("span", { className: "font-medium", children: "This file can't be installed." }),
           " ",
           o.rejectionReason
         ] })
       ] }),
-      /* @__PURE__ */ r(L, { variant: "outline", size: "sm", onClick: p, children: "Choose a different file" })
+      /* @__PURE__ */ r(A, { variant: "outline", size: "sm", onClick: p, children: "Choose a different file" })
     ] }),
     s && !l && o?.isValid && /* @__PURE__ */ r("div", { className: "space-y-3", children: [
       /* @__PURE__ */ r("div", { className: "flex items-center justify-between gap-2", children: [
@@ -4868,13 +4868,13 @@ const Je = ({ label: e, value: t, mono: a }) => /* @__PURE__ */ r("div", { class
       /* @__PURE__ */ r(Fe, { value: u, className: "h-1.5 border-0" })
     ] }),
     d && s && o?.isValid && /* @__PURE__ */ r("p", { className: "flex gap-2 text-sm text-fault", children: [
-      /* @__PURE__ */ r(At, { className: "h-4 w-4 shrink-0 mt-0.5" }),
+      /* @__PURE__ */ r(Lt, { className: "h-4 w-4 shrink-0 mt-0.5" }),
       /* @__PURE__ */ r("span", { children: d })
     ] }),
     /* @__PURE__ */ r("div", { className: "flex items-center justify-end gap-2", children: [
-      /* @__PURE__ */ r(L, { variant: "ghost", size: "sm", onClick: b, disabled: c, children: "Cancel" }),
+      /* @__PURE__ */ r(A, { variant: "ghost", size: "sm", onClick: b, disabled: c, children: "Cancel" }),
       /* @__PURE__ */ r(
-        L,
+        A,
         {
           size: "sm",
           onClick: h,
@@ -4894,7 +4894,7 @@ const Je = ({ label: e, value: t, mono: a }) => /* @__PURE__ */ r("div", { class
   ] }),
   /* @__PURE__ */ r("div", { className: "shrink-0", children: a })
 ] }), jl = ({ node: e, disabled: t }) => {
-  const a = y((l) => l.setActiveModal), [n, i] = A(!1), [s, o] = A(!1);
+  const a = y((l) => l.setActiveModal), [n, i] = L(!1), [s, o] = L(!1);
   return /* @__PURE__ */ r("div", { className: "pt-1", children: [
     /* @__PURE__ */ r(
       "button",
@@ -4923,7 +4923,7 @@ const Je = ({ label: e, value: t, mono: a }) => /* @__PURE__ */ r("div", { class
         {
           title: "Install from a file",
           hint: "Use a firmware file from your computer instead of a published release.",
-          action: /* @__PURE__ */ r(L, { variant: "outline", size: "sm", disabled: t, onClick: () => o(!0), className: "gap-2", children: [
+          action: /* @__PURE__ */ r(A, { variant: "outline", size: "sm", disabled: t, onClick: () => o(!0), className: "gap-2", children: [
             /* @__PURE__ */ r(Ir, { className: "h-4 w-4" }),
             "Choose file"
           ] })
@@ -4935,7 +4935,7 @@ const Je = ({ label: e, value: t, mono: a }) => /* @__PURE__ */ r("div", { class
           title: "Go back to the previous firmware",
           hint: e.trial_active ? aa : Yo(e.previous_firmware),
           action: /* @__PURE__ */ r(
-            L,
+            A,
             {
               variant: "outline",
               size: "sm",
@@ -4954,7 +4954,7 @@ const Je = ({ label: e, value: t, mono: a }) => /* @__PURE__ */ r("div", { class
   ] });
 };
 function dn(e, t = 250) {
-  const [a, n] = A(() => Date.now());
+  const [a, n] = L(() => Date.now());
   return B(() => {
     if (!e) return;
     n(Date.now());
@@ -5038,7 +5038,7 @@ function rc(e) {
   return `${hn(e.at)}  ${e.source}  ${jt(e)}`;
 }
 const nc = 150, ic = ({ node: e }) => {
-  const t = y((m) => m.fetchActivity), [a, n] = A(!1), [i, s] = A(null), [o, l] = A(null), [c, u] = A(!1), d = G(async () => {
+  const t = y((m) => m.fetchActivity), [a, n] = L(!1), [i, s] = L(null), [o, l] = L(null), [c, u] = L(!1), d = G(async () => {
     u(!0), l(await t(e.entry_id, { source: i, limit: nc })), u(!1);
   }, [t, e.entry_id, i]);
   return B(() => {
@@ -5072,7 +5072,7 @@ const nc = 150, ic = ({ node: e }) => {
           },
           m.label
         )) }),
-        /* @__PURE__ */ r(L, { variant: "outline", size: "sm", className: "allow-offline", isLoading: c, onClick: d, children: "Refresh" })
+        /* @__PURE__ */ r(A, { variant: "outline", size: "sm", className: "allow-offline", isLoading: c, onClick: d, children: "Refresh" })
       ] }),
       /* @__PURE__ */ r("div", { className: "max-h-72 overflow-auto rounded border border-ha-divider bg-ha-card-subtle p-2 font-mono text-xs leading-relaxed select-text", children: o === null || o.length === 0 ? /* @__PURE__ */ r("p", { className: "text-ha-muted", children: o === null ? "Loading…" : "Nothing recorded yet." }) : [...o].reverse().map((m) => /* @__PURE__ */ r("div", { className: "flex gap-2", children: [
         /* @__PURE__ */ r("span", { className: "shrink-0 text-ha-muted", children: hn(m.at) }),
@@ -5111,7 +5111,7 @@ function Ya(e) {
   return Number.isNaN(t.getTime()) ? "—" : t.toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 const uc = ({ node: e }) => {
-  const t = y((u) => u.fetchRestarts), [a, n] = A(null), [i, s] = A(!1), o = e.advanced_telemetry?.boot_id;
+  const t = y((u) => u.fetchRestarts), [a, n] = L(null), [i, s] = L(!1), o = e.advanced_telemetry?.boot_id;
   if (B(() => {
     let u = !0;
     return t(e.entry_id).then((d) => u && n(d)), () => {
@@ -5276,7 +5276,7 @@ const bc = ({ field: e }) => {
     ] })
   ] });
 }, vc = ({ node: e }) => {
-  const t = y((v) => v.hass), a = y((v) => v.focusNode), n = y((v) => v.probeNode), i = y((v) => v.fetchActivity), s = y((v) => v.requestDiagnostics), o = y((v) => v.setActiveModal), l = y((v) => v.watchSupport), c = y((v) => v.supportJobs[e.entry_id]), u = dn(ze(c)), d = e.is_online !== !1, [m, p] = A(!0), [h, f] = A(!1), [g, b] = A(null);
+  const t = y((v) => v.hass), a = y((v) => v.focusNode), n = y((v) => v.probeNode), i = y((v) => v.fetchActivity), s = y((v) => v.requestDiagnostics), o = y((v) => v.setActiveModal), l = y((v) => v.watchSupport), c = y((v) => v.supportJobs[e.entry_id]), u = dn(ze(c)), d = e.is_online !== !1, [m, p] = L(!0), [h, f] = L(!1), [g, b] = L(null);
   B(() => {
     l(e);
   }, [e.entry_id, l]), B(() => {
@@ -5294,7 +5294,7 @@ const bc = ({ field: e }) => {
       ] }),
       /* @__PURE__ */ r("div", { className: "flex flex-wrap items-center gap-2", children: [
         /* @__PURE__ */ r(
-          L,
+          A,
           {
             variant: "outline",
             size: "sm",
@@ -5307,7 +5307,7 @@ const bc = ({ field: e }) => {
           }
         ),
         /* @__PURE__ */ r(
-          L,
+          A,
           {
             variant: "outline",
             size: "sm",
@@ -5393,7 +5393,7 @@ const bc = ({ field: e }) => {
   terminal: kc
 };
 function pn(e = "overview") {
-  const [t, a] = A(e), n = Nc[t] ?? yc, i = G(() => a(e), [e]);
+  const [t, a] = L(e), n = Nc[t] ?? yc, i = G(() => a(e), [e]);
   return J(() => ({ tab: t, setTab: a, layout: n, reset: i }), [t, n, i]);
 }
 function fn(e, t, a = !0) {
@@ -5441,7 +5441,7 @@ const Ht = ({
   fn(e.node_id, s, !t), B(() => {
     e.ota_in_progress && s("overview");
   }, [e.ota_in_progress, s]);
-  const l = a ? "flex-1 min-h-0" : o.pane, c = y((k) => k.hass), u = y((k) => k.setActiveModal), d = y((k) => k.setNodeChannel), m = y((k) => k.updateNode), p = y((k) => !!k.submitting[e.node_id]), h = xt(e.brand), f = nn(e), [g, b] = A(!1), w = e.is_online !== !1, x = Ue(e), v = h?.protocol_port ?? null, C = e.health_reasons ?? [], T = wt(e), N = Be(e.last_seen, c, {
+  const l = a ? "flex-1 min-h-0" : o.pane, c = y((k) => k.hass), u = y((k) => k.setActiveModal), d = y((k) => k.setNodeChannel), m = y((k) => k.updateNode), p = y((k) => !!k.submitting[e.node_id]), h = xt(e.brand), f = nn(e), [g, b] = L(!1), w = e.is_online !== !1, x = Ue(e), v = h?.protocol_port ?? null, C = e.health_reasons ?? [], T = wt(e), N = Be(e.last_seen, c, {
     withRelative: !0,
     fallback: e.last_seen_formatted ?? null
   }), V = async (k) => {
@@ -5470,7 +5470,7 @@ const Ht = ({
       k
     )) }),
     E && /* @__PURE__ */ r(
-      L,
+      A,
       {
         variant: "ghost",
         size: "sm",
@@ -5521,7 +5521,7 @@ const Ht = ({
                 {
                   label: "Connected to",
                   action: /* @__PURE__ */ r(
-                    L,
+                    A,
                     {
                       variant: "outline",
                       size: "sm",
@@ -5538,7 +5538,7 @@ const Ht = ({
                 {
                   label: "Connection",
                   action: e.recipe.supported ? /* @__PURE__ */ r(
-                    L,
+                    A,
                     {
                       variant: "outline",
                       size: "sm",
@@ -5558,7 +5558,7 @@ const Ht = ({
                 Xe,
                 {
                   label: "Firmware",
-                  action: e.update?.available && e.update.to_version && !x ? /* @__PURE__ */ r(L, { size: "sm", disabled: !w, isLoading: p, onClick: () => m(e), children: [
+                  action: e.update?.available && e.update.to_version && !x ? /* @__PURE__ */ r(A, { size: "sm", disabled: !w, isLoading: p, onClick: () => m(e), children: [
                     "Update to ",
                     e.update.to_version
                   ] }) : void 0,
@@ -5617,14 +5617,14 @@ const Ht = ({
               ] })
             ] }),
             /* @__PURE__ */ r(jl, { node: e, disabled: !w || x }),
-            /* @__PURE__ */ r("div", { className: "flex flex-wrap gap-2 pt-1", children: f.filter((k) => k.key === "version_history" || k.key === "changelog").map((k) => /* @__PURE__ */ r(L, { variant: "ghost", size: "sm", disabled: k.disabled, onClick: k.onSelect, className: "allow-offline text-ha-primary", children: k.label }, k.key)) })
+            /* @__PURE__ */ r("div", { className: "flex flex-wrap gap-2 pt-1", children: f.filter((k) => k.key === "version_history" || k.key === "changelog").map((k) => /* @__PURE__ */ r(A, { variant: "ghost", size: "sm", disabled: k.disabled, onClick: k.onSelect, className: "allow-offline text-ha-primary", children: k.label }, k.key)) })
           ] })
         ] })
       ]
     }
   );
 };
-function Lc(e) {
+function Ac(e) {
   const { health: t, presence_state: a } = e;
   if (t === "key_problem")
     return { tone: "warn", pulse: "none", label: ae[t].label };
@@ -5643,8 +5643,8 @@ function Lc(e) {
   const { tone: n, label: i } = ae[t] ?? ae.offline;
   return { tone: t === "update_available" ? "ok" : n, pulse: "slow", label: i };
 }
-const Ac = ({ node: e, className: t }) => {
-  const { tone: a, pulse: n, label: i } = Lc(e);
+const Lc = ({ node: e, className: t }) => {
+  const { tone: a, pulse: n, label: i } = Ac(e);
   return /* @__PURE__ */ r(Ze, { tone: a, pulse: n, label: i, className: _("h-2.5 w-2.5", t) });
 }, Sc = ({ nodeId: e }) => {
   const t = y((n) => {
@@ -5706,7 +5706,7 @@ const Ac = ({ node: e, className: t }) => {
       children: [
         /* @__PURE__ */ r(bn, { className: "h-4" }),
         /* @__PURE__ */ r(
-          Ac,
+          Lc,
           {
             node: e,
             className: "absolute -bottom-1 -right-1 ring-2 ring-ha-card box-content"
@@ -5795,7 +5795,7 @@ const Ac = ({ node: e, className: t }) => {
   );
 }, $c = ({ node: e, onDetails: t, onTerminal: a, expanded: n, detailMode: i }) => {
   const s = y((b) => b.hass), o = y((b) => !!b.submitting[e.node_id]), l = y((b) => b.errors[e.node_id]), c = y((b) => b.updateNode), u = y((b) => b.cancelFlash), d = y((b) => b.dismissRollbackAlert), m = y((b) => b.setActiveModal), p = nn(e), f = /* @__PURE__ */ r(
-    L,
+    A,
     {
       variant: "ghost",
       size: "sm",
@@ -5812,7 +5812,7 @@ const Ac = ({ node: e, className: t }) => {
   if (e.ota_in_progress)
     g = /* @__PURE__ */ r("div", { className: "flex items-center gap-3 w-full min-w-0", children: [
       /* @__PURE__ */ r(vt, { state: e.ota_state, progress: e.ota_progress, probationS: e.trial_remaining_s, extended: e.trial_extended, compact: !0 }),
-      e.ota_state && Tc.includes(e.ota_state) && /* @__PURE__ */ r(L, { variant: "ghost", size: "sm", onClick: () => u(e.entry_id), children: "Cancel" })
+      e.ota_state && Tc.includes(e.ota_state) && /* @__PURE__ */ r(A, { variant: "ghost", size: "sm", onClick: () => u(e.entry_id), children: "Cancel" })
     ] });
   else if (e.action_in_progress)
     g = /* @__PURE__ */ r("span", { className: "flex items-center gap-2 text-sm text-ha-muted", children: [
@@ -5838,22 +5838,22 @@ const Ac = ({ node: e, className: t }) => {
       /* @__PURE__ */ r(Zr, { className: "h-4 w-4 shrink-0" }),
       /* @__PURE__ */ r("span", { className: "truncate", children: b ? `Last seen ${b}` : "Offline" })
     ] });
-  } else e.setup.needs_onboarding ? g = /* @__PURE__ */ r(L, { onClick: () => m("setup", e), children: "Set up" }) : e.health === "not_configured" ? g = /* @__PURE__ */ r(L, { onClick: () => m("change_ac", e), children: "Set up" }) : e.health === "rolled_back" ? g = /* @__PURE__ */ r("div", { className: "flex items-center gap-2", children: [
-    /* @__PURE__ */ r(L, { variant: "outline", onClick: () => d(e.node_id), children: "Got it" }),
+  } else e.setup.needs_onboarding ? g = /* @__PURE__ */ r(A, { onClick: () => m("setup", e), children: "Set up" }) : e.health === "not_configured" ? g = /* @__PURE__ */ r(A, { onClick: () => m("change_ac", e), children: "Set up" }) : e.health === "rolled_back" ? g = /* @__PURE__ */ r("div", { className: "flex items-center gap-2", children: [
+    /* @__PURE__ */ r(A, { variant: "outline", onClick: () => d(e.node_id), children: "Got it" }),
     f
   ] }) : e.update?.available && e.update.to_version ? g = /* @__PURE__ */ r("div", { className: "flex items-center gap-2", children: [
-    /* @__PURE__ */ r(L, { onClick: () => c(e), isLoading: o, loadingText: "Starting…", children: [
+    /* @__PURE__ */ r(A, { onClick: () => c(e), isLoading: o, loadingText: "Starting…", children: [
       "Update to ",
       e.update.to_version
     ] }),
     f
-  ] }) : e.health === "no_ac_response" || e.health === "fault" || e.health === "safe_recovery" ? g = /* @__PURE__ */ r(L, { variant: "outline", onClick: t, className: "allow-offline", children: "Troubleshoot" }) : g = f;
+  ] }) : e.health === "no_ac_response" || e.health === "fault" || e.health === "safe_recovery" ? g = /* @__PURE__ */ r(A, { variant: "outline", onClick: t, className: "allow-offline", children: "Troubleshoot" }) : g = f;
   return /* @__PURE__ */ r("footer", { className: "mt-auto border-t border-ha-divider px-4 py-2.5 space-y-1", children: [
     /* @__PURE__ */ r("div", { className: "flex items-center justify-between gap-2 min-h-[40px]", children: [
       /* @__PURE__ */ r("div", { className: "min-w-0 flex-1 flex items-center", children: g }),
       /* @__PURE__ */ r("div", { className: "flex items-center gap-1 shrink-0", children: [
         /* @__PURE__ */ r(
-          L,
+          A,
           {
             variant: "ghost",
             size: "icon",
@@ -6002,7 +6002,7 @@ const xn = ({
     ) }, i.key);
   }) })
 ] }), Dc = ({ nodeId: e, onClose: t }) => {
-  const a = xe(e), n = y((S) => S.catalog), i = y((S) => S.flashNode), s = y((S) => S.setNodeChannel), o = y((S) => S.setActiveModal), l = y((S) => S.errors[e]), [c, u] = A("pick"), [d, m] = A(null), [p, h] = A(!1), [f, g] = A({
+  const a = xe(e), n = y((S) => S.catalog), i = y((S) => S.flashNode), s = y((S) => S.setNodeChannel), o = y((S) => S.setActiveModal), l = y((S) => S.errors[e]), [c, u] = L("pick"), [d, m] = L(null), [p, h] = L(!1), [f, g] = L({
     brand: null,
     plan: null
   }), b = wn(a, c === "installing", () => u("result"));
@@ -6027,7 +6027,7 @@ const xn = ({
           m(S), h(!1), u("confirm");
         }
       }
-    ), k = /* @__PURE__ */ r(L, { variant: "ghost", onClick: t, children: "Cancel" });
+    ), k = /* @__PURE__ */ r(A, { variant: "ghost", onClick: t, children: "Cancel" });
   else if (c === "confirm" && d) {
     const S = d.needsEarlyAccess && !p;
     F = /* @__PURE__ */ r(
@@ -6040,8 +6040,8 @@ const xn = ({
         onAcceptEarly: h
       }
     ), k = /* @__PURE__ */ r(R, { children: [
-      /* @__PURE__ */ r(L, { variant: "ghost", onClick: () => u("pick"), children: "Back" }),
-      /* @__PURE__ */ r(L, { disabled: S, onClick: () => v(d), children: [
+      /* @__PURE__ */ r(A, { variant: "ghost", onClick: () => u("pick"), children: "Back" }),
+      /* @__PURE__ */ r(A, { disabled: S, onClick: () => v(d), children: [
         "Install ",
         d.brand.brand_name,
         " firmware"
@@ -6055,7 +6055,7 @@ const xn = ({
         " firmware. Keep the indoor unit powered. You can close this window; progress also shows on the adapter's card."
       ] }),
       /* @__PURE__ */ r(vt, { state: a.ota_state, progress: a.ota_progress, probationS: a.trial_remaining_s, extended: a.trial_extended })
-    ] }), k = /* @__PURE__ */ r(L, { variant: "ghost", onClick: t, children: "Close" });
+    ] }), k = /* @__PURE__ */ r(A, { variant: "ghost", onClick: t, children: "Close" });
   else {
     const S = f.plan;
     V ? (F = /* @__PURE__ */ r("div", { className: "flex gap-3", children: [
@@ -6069,8 +6069,8 @@ const xn = ({
         ] })
       ] })
     ] }), k = /* @__PURE__ */ r(R, { children: [
-      /* @__PURE__ */ r(L, { variant: "ghost", onClick: t, children: "Close" }),
-      d && /* @__PURE__ */ r(L, { onClick: () => v(d), children: "Try again" })
+      /* @__PURE__ */ r(A, { variant: "ghost", onClick: t, children: "Close" }),
+      d && /* @__PURE__ */ r(A, { onClick: () => v(d), children: "Try again" })
     ] })) : E ? (F = /* @__PURE__ */ r("div", { className: "flex gap-3", children: [
       /* @__PURE__ */ r(_e, { className: "h-6 w-6 shrink-0 text-ok" }),
       /* @__PURE__ */ r("div", { className: "space-y-1", children: [
@@ -6082,7 +6082,7 @@ const xn = ({
           " is installed and your indoor unit is answering."
         ] })
       ] })
-    ] }), k = /* @__PURE__ */ r(L, { onClick: t, children: "Done" })) : (F = /* @__PURE__ */ r("div", { className: "space-y-3", children: /* @__PURE__ */ r("div", { className: "flex gap-3", children: [
+    ] }), k = /* @__PURE__ */ r(A, { onClick: t, children: "Done" })) : (F = /* @__PURE__ */ r("div", { className: "space-y-3", children: /* @__PURE__ */ r("div", { className: "flex gap-3", children: [
       /* @__PURE__ */ r(ne, { className: "h-6 w-6 shrink-0 text-warn" }),
       /* @__PURE__ */ r("div", { className: "space-y-1", children: [
         /* @__PURE__ */ r("p", { className: "text-sm font-medium", children: "Installed, but your AC isn't answering yet" }),
@@ -6096,7 +6096,7 @@ const xn = ({
     ] }) }), k = /* @__PURE__ */ r(R, { children: [
       S && f.brand !== d?.brand.key && // The old firmware is still in the other slot: switching back needs no download.
       /* @__PURE__ */ r(
-        L,
+        A,
         {
           variant: "ghost",
           onClick: () => N?.can_revert && N.brand === f.brand ? o("rollback", a) : v(S),
@@ -6106,8 +6106,8 @@ const xn = ({
           ]
         }
       ),
-      /* @__PURE__ */ r(L, { variant: "outline", onClick: () => u("pick"), children: "Try another brand" }),
-      /* @__PURE__ */ r(L, { onClick: t, children: "Done" })
+      /* @__PURE__ */ r(A, { variant: "outline", onClick: () => u("pick"), children: "Try another brand" }),
+      /* @__PURE__ */ r(A, { onClick: t, children: "Done" })
     ] }));
   }
   return /* @__PURE__ */ r(
@@ -6147,7 +6147,7 @@ function Wt(e, t) {
   return (u + e.substring(m) + h()).replace(/^\n+|\n+$/g, "");
 }
 const Oc = ({ node: e, targetVersion: t, onClose: a }) => {
-  const n = y((m) => m.getReleaseNotes), [i, s] = A(!0), [o, l] = A(null), c = t || e.update?.to_version || e.installed_version || "", u = e.brand || "";
+  const n = y((m) => m.getReleaseNotes), [i, s] = L(!0), [o, l] = L(null), c = t || e.update?.to_version || e.installed_version || "", u = e.brand || "";
   B(() => {
     if (!c || !u) {
       l("No release notes available for unassigned brand."), s(!1);
@@ -6174,7 +6174,7 @@ const Oc = ({ node: e, targetVersion: t, onClose: a }) => {
       badge: c ? /* @__PURE__ */ r("span", { className: "font-mono text-xs px-2 py-0.5 rounded-full bg-info/15 text-info border border-info/30 font-medium", children: c }) : void 0,
       subtitle: "Release notes for this firmware version.",
       footer: /* @__PURE__ */ r(
-        L,
+        A,
         {
           variant: "outline",
           size: "sm",
@@ -6202,7 +6202,7 @@ const Oc = ({ node: e, targetVersion: t, onClose: a }) => {
     }
   )
 ] }), Pc = ({ node: e, value: t, onChange: a }) => {
-  const [n, i] = A(
+  const [n, i] = L(
     t.baud !== void 0 || t.parity !== void 0 || t.stop_bits !== void 0
   ), s = !!e.recipe?.format_supported, o = (l) => {
     const c = { ...t, ...l };
@@ -6321,10 +6321,10 @@ const Oc = ({ node: e, targetVersion: t, onClose: a }) => {
     ] }, a.key);
   }) });
 }, Ga = ["applying", "awaiting_ac"], Ic = ({ nodeId: e, onClose: t }) => {
-  const a = xe(e), n = xt(a?.brand ?? null), i = y((H) => H.applyRecipe), s = y((H) => H.revertRecipe), o = y((H) => H.useDefaultRecipe), l = y((H) => H.setActiveModal), c = a?.recipe ?? null, u = c ? Ga.includes(c.state) : !1, [d, m] = A(u ? "applying" : "pick"), [p, h] = A(() => {
+  const a = xe(e), n = xt(a?.brand ?? null), i = y((H) => H.applyRecipe), s = y((H) => H.revertRecipe), o = y((H) => H.useDefaultRecipe), l = y((H) => H.setActiveModal), c = a?.recipe ?? null, u = c ? Ga.includes(c.state) : !1, [d, m] = L(u ? "applying" : "pick"), [p, h] = L(() => {
     const H = c?.active;
     return H ? { inv_rx: !!H.uart.inv_rx, inv_tx: !!H.uart.inv_tx } : { inv_rx: !1, inv_tx: !1 };
-  }), [f, g] = A(null), [b, w] = A(null), x = K(u), v = K(c?.state);
+  }), [f, g] = L(null), [b, w] = L(null), x = K(u), v = K(c?.state);
   if (B(() => {
     if (d !== "applying" || !c) return;
     if (Ga.includes(c.state)) {
@@ -6346,7 +6346,7 @@ const Oc = ({ node: e, targetVersion: t, onClose: a }) => {
         /* @__PURE__ */ r("p", { className: "text-sm font-medium", children: "This firmware can't change connection settings" }),
         /* @__PURE__ */ r("p", { className: "text-sm text-ha-muted", children: "Update the adapter to the latest firmware, then come back here to pick the settings for your indoor unit." })
       ] })
-    ] }), z = /* @__PURE__ */ r(L, { onClick: t, children: "Close" });
+    ] }), z = /* @__PURE__ */ r(A, { onClick: t, children: "Close" });
   else if (d === "pick")
     $ = /* @__PURE__ */ r("div", { className: "space-y-3", children: [
       /* @__PURE__ */ r("p", { className: "text-sm text-ha-muted", children: [
@@ -6399,17 +6399,17 @@ const Oc = ({ node: e, targetVersion: t, onClose: a }) => {
           }
         ) })
       ] })
-    ] }), z = /* @__PURE__ */ r(L, { variant: "ghost", onClick: t, children: "Cancel" });
+    ] }), z = /* @__PURE__ */ r(A, { variant: "ghost", onClick: t, children: "Cancel" });
   else if (d === "custom")
     $ = /* @__PURE__ */ r(Pc, { node: a, value: p, onChange: h }), z = /* @__PURE__ */ r(R, { children: [
-      /* @__PURE__ */ r(L, { variant: "ghost", onClick: () => m("pick"), children: "Back" }),
-      /* @__PURE__ */ r(L, { onClick: () => C({ kind: "custom", uart: p }), children: "Apply" })
+      /* @__PURE__ */ r(A, { variant: "ghost", onClick: () => m("pick"), children: "Back" }),
+      /* @__PURE__ */ r(A, { onClick: () => C({ kind: "custom", uart: p }), children: "Apply" })
     ] });
   else if (d === "applying")
     $ = /* @__PURE__ */ r("div", { className: "space-y-4", children: [
       /* @__PURE__ */ r("p", { className: "text-sm text-ha-muted", children: "Applying the new settings. This takes about 30 seconds; the AC keeps running as it was." }),
       /* @__PURE__ */ r(zc, { state: c.state })
-    ] }), z = /* @__PURE__ */ r(L, { variant: "ghost", onClick: t, children: "Close" });
+    ] }), z = /* @__PURE__ */ r(A, { variant: "ghost", onClick: t, children: "Close" });
   else {
     const H = !!b || c.state === "failed", I = f?.kind === "recipe" ? `Settings for ${f.recipe.name}` : f?.kind === "custom" ? "Your custom settings" : f?.kind === "revert" ? "Your previous settings" : "Standard settings";
     H ? ($ = /* @__PURE__ */ r("div", { className: "flex gap-3", children: [
@@ -6419,8 +6419,8 @@ const Oc = ({ node: e, targetVersion: t, onClose: a }) => {
         /* @__PURE__ */ r("p", { className: "text-sm text-ha-muted", children: b || (a.failures.recipe ? Oe(a.failures.recipe).hint : "The adapter kept its previous settings.") })
       ] })
     ] }), z = /* @__PURE__ */ r(R, { children: [
-      /* @__PURE__ */ r(L, { variant: "ghost", onClick: t, children: "Close" }),
-      /* @__PURE__ */ r(L, { variant: "outline", onClick: () => m("pick"), children: "Choose again" })
+      /* @__PURE__ */ r(A, { variant: "ghost", onClick: t, children: "Close" }),
+      /* @__PURE__ */ r(A, { variant: "outline", onClick: () => m("pick"), children: "Choose again" })
     ] })) : c.ac_response === "ok" ? ($ = /* @__PURE__ */ r("div", { className: "flex gap-3", children: [
       /* @__PURE__ */ r(_e, { className: "h-6 w-6 shrink-0 text-ok" }),
       /* @__PURE__ */ r("div", { className: "space-y-1", children: [
@@ -6431,7 +6431,7 @@ const Oc = ({ node: e, targetVersion: t, onClose: a }) => {
         ] }),
         c.persisted === !1 && /* @__PURE__ */ r("p", { className: "text-sm text-warn", children: "The adapter could not save them, so they are lost when it restarts. Apply them again after a restart." })
       ] })
-    ] }), z = /* @__PURE__ */ r(L, { onClick: t, children: "Done" })) : ($ = /* @__PURE__ */ r("div", { className: "flex gap-3", children: [
+    ] }), z = /* @__PURE__ */ r(A, { onClick: t, children: "Done" })) : ($ = /* @__PURE__ */ r("div", { className: "flex gap-3", children: [
       /* @__PURE__ */ r(ne, { className: "h-6 w-6 shrink-0 text-warn" }),
       /* @__PURE__ */ r("div", { className: "space-y-1", children: [
         /* @__PURE__ */ r("p", { className: "text-sm font-medium", children: "Didn't work: your AC isn't answering" }),
@@ -6441,9 +6441,9 @@ const Oc = ({ node: e, targetVersion: t, onClose: a }) => {
         ] })
       ] })
     ] }), z = /* @__PURE__ */ r(R, { children: [
-      /* @__PURE__ */ r(L, { variant: "ghost", onClick: t, children: "Keep anyway" }),
-      /* @__PURE__ */ r(L, { variant: "outline", onClick: () => m("pick"), children: "Try another" }),
-      c.can_revert && /* @__PURE__ */ r(L, { onClick: () => C({ kind: "revert" }, () => s(a)), children: "Go back" })
+      /* @__PURE__ */ r(A, { variant: "ghost", onClick: t, children: "Keep anyway" }),
+      /* @__PURE__ */ r(A, { variant: "outline", onClick: () => m("pick"), children: "Try another" }),
+      c.can_revert && /* @__PURE__ */ r(A, { onClick: () => C({ kind: "revert" }, () => s(a)), children: "Go back" })
     ] }));
   }
   const U = !T || N;
@@ -6461,7 +6461,7 @@ const Oc = ({ node: e, targetVersion: t, onClose: a }) => {
     }
   );
 }, Ka = (e) => e && e.replace(/^v/, ""), Bc = ({ nodeId: e, onClose: t }) => {
-  const a = xe(e), n = y((p) => p.hass), i = y((p) => p.flashNode), s = y((p) => p.setActiveModal), o = xt(a?.brand), [l, c] = A(null);
+  const a = xe(e), n = y((p) => p.hass), i = y((p) => p.flashNode), s = y((p) => p.setActiveModal), o = xt(a?.brand), [l, c] = L(null);
   if (!a) return null;
   const u = Ka(a.installed_version), d = a.is_online !== !1, m = Ue(a);
   return /* @__PURE__ */ r(
@@ -6473,7 +6473,7 @@ const Oc = ({ node: e, targetVersion: t, onClose: a }) => {
       icon: /* @__PURE__ */ r(Br, { className: "h-5 w-5" }),
       title: "Version history",
       subtitle: o ? `${o.brand_name} firmware for ${a.name}` : a.name,
-      footer: /* @__PURE__ */ r(L, { variant: "ghost", onClick: t, children: "Close" }),
+      footer: /* @__PURE__ */ r(A, { variant: "ghost", onClick: t, children: "Close" }),
       children: !o || o.history.length === 0 ? /* @__PURE__ */ r("p", { className: "py-6 text-center text-sm text-ha-muted", children: "No versions published for this AC brand." }) : /* @__PURE__ */ r("ul", { className: "divide-y divide-ha-divider", children: o.history.map((p) => {
         const h = Ka(p.version) === u, f = Be(p.published_at, n, { withDatePrefix: !0 });
         return /* @__PURE__ */ r("li", { className: "py-3 flex items-center justify-between gap-3", children: [
@@ -6490,7 +6490,7 @@ const Oc = ({ node: e, targetVersion: t, onClose: a }) => {
           ] }),
           /* @__PURE__ */ r("div", { className: "flex items-center gap-2 shrink-0", children: [
             /* @__PURE__ */ r(
-              L,
+              A,
               {
                 variant: "ghost",
                 size: "sm",
@@ -6500,7 +6500,7 @@ const Oc = ({ node: e, targetVersion: t, onClose: a }) => {
               }
             ),
             h ? /* @__PURE__ */ r("span", { className: "text-xs text-ha-muted px-2", children: "Installed" }) : l === p.version ? /* @__PURE__ */ r(
-              L,
+              A,
               {
                 size: "sm",
                 disabled: !d || m,
@@ -6510,7 +6510,7 @@ const Oc = ({ node: e, targetVersion: t, onClose: a }) => {
                 children: "Confirm install"
               }
             ) : /* @__PURE__ */ r(
-              L,
+              A,
               {
                 variant: "outline",
                 size: "sm",
@@ -6537,9 +6537,9 @@ const Oc = ({ node: e, targetVersion: t, onClose: a }) => {
       title: `Update ${i.length} ${i.length === 1 ? "adapter" : "adapters"}?`,
       subtitle: "Each adapter installs the latest firmware for its own AC brand. Keep the indoor units powered.",
       footer: /* @__PURE__ */ r("div", { className: "flex justify-end gap-2 w-full", children: [
-        /* @__PURE__ */ r(L, { variant: "ghost", onClick: e, children: "Cancel" }),
+        /* @__PURE__ */ r(A, { variant: "ghost", onClick: e, children: "Cancel" }),
         /* @__PURE__ */ r(
-          L,
+          A,
           {
             disabled: i.length === 0,
             onClick: () => {
@@ -6598,7 +6598,7 @@ function Gc(e) {
   return Object.values(e?.areas ?? {}).map((t) => ({ id: t.area_id, name: t.name })).sort((t, a) => t.name.localeCompare(a.name));
 }
 const Kc = { info: "text-info", warn: "text-warn", fault: "text-fault" }, Xc = ({ candidate: e }) => {
-  const t = y((d) => d.adoptCandidate), a = y((d) => d.hass), n = J(() => Gc(a), [a]), [i, s] = A(""), [o, l] = A(!1), [c, u] = A(null);
+  const t = y((d) => d.adoptCandidate), a = y((d) => d.hass), n = J(() => Gc(a), [a]), [i, s] = L(""), [o, l] = L(!1), [c, u] = L(null);
   return /* @__PURE__ */ r("article", { className: "flex flex-col rounded-[var(--radius)] border-2 border-dashed border-ha-border bg-ha-card/60 text-ha-text", children: [
     /* @__PURE__ */ r("div", { className: "px-4 pt-4 pb-3 space-y-1 flex-1", children: [
       /* @__PURE__ */ r("div", { className: "flex items-start justify-between gap-3", children: [
@@ -6633,7 +6633,7 @@ const Kc = { info: "text-info", warn: "text-warn", fault: "text-fault" }, Xc = (
       ] })
     ] }),
     /* @__PURE__ */ r("footer", { className: "border-t border-ha-divider px-4 py-2.5 min-h-[61px] flex items-center", children: /* @__PURE__ */ r(
-      L,
+      A,
       {
         isLoading: o,
         loadingText: "Adding…",
@@ -6651,7 +6651,7 @@ function Jc(e) {
   return e >= Xa.threeColumns ? 3 : e >= Xa.twoColumns ? 2 : 1;
 }
 function Qc() {
-  const e = K(null), [t, a] = A(1);
+  const e = K(null), [t, a] = L(1);
   return Ve(() => {
     const n = e.current;
     if (!n) return;
@@ -6671,7 +6671,7 @@ function ad(e) {
   return e.trial_active ? "verifying" : e.setup.phase === "completing" ? "completing" : e.setup.phase === "failed" ? "failed" : "ready";
 }
 const rd = ({ nodeId: e, onClose: t }) => {
-  const a = xe(e), n = y((k) => k.catalog), i = y((k) => k.flashNode), s = y((k) => k.setNodeChannel), o = y((k) => k.completeSetup), l = y((k) => k.setActiveModal), c = y((k) => k.errors[e]), [u, d] = A(null), [m, p] = A(null), [h, f] = A(!1), [g, b] = A(null), w = u ?? (a ? ed(a) : "pick"), x = wn(
+  const a = xe(e), n = y((k) => k.catalog), i = y((k) => k.flashNode), s = y((k) => k.setNodeChannel), o = y((k) => k.completeSetup), l = y((k) => k.setActiveModal), c = y((k) => k.errors[e]), [u, d] = L(null), [m, p] = L(null), [h, f] = L(!1), [g, b] = L(null), w = u ?? (a ? ed(a) : "pick"), x = wn(
     a,
     w === "installing",
     () => d(a?.ota_state === "failed" ? "install_failed" : "finishing")
@@ -6694,7 +6694,7 @@ const rd = ({ nodeId: e, onClose: t }) => {
           p(k), f(!1), d("confirm");
         }
       }
-    ), F = /* @__PURE__ */ r(L, { variant: "ghost", onClick: t, children: "Later" });
+    ), F = /* @__PURE__ */ r(A, { variant: "ghost", onClick: t, children: "Later" });
   else if (C === "confirm" && m)
     E = /* @__PURE__ */ r("div", { className: "space-y-3", children: [
       /* @__PURE__ */ r(
@@ -6710,8 +6710,8 @@ const rd = ({ nodeId: e, onClose: t }) => {
       ),
       g && /* @__PURE__ */ r("p", { className: "text-sm text-fault", children: g })
     ] }), F = /* @__PURE__ */ r(R, { children: [
-      /* @__PURE__ */ r(L, { variant: "ghost", onClick: () => d("pick"), children: "Back" }),
-      T ? /* @__PURE__ */ r(L, { onClick: N, children: "Finish setup" }) : /* @__PURE__ */ r(L, { disabled: m.needsEarlyAccess && !h, onClick: () => V(m), children: [
+      /* @__PURE__ */ r(A, { variant: "ghost", onClick: () => d("pick"), children: "Back" }),
+      T ? /* @__PURE__ */ r(A, { onClick: N, children: "Finish setup" }) : /* @__PURE__ */ r(A, { disabled: m.needsEarlyAccess && !h, onClick: () => V(m), children: [
         "Install ",
         m.brand.brand_name,
         " firmware"
@@ -6721,7 +6721,7 @@ const rd = ({ nodeId: e, onClose: t }) => {
     E = /* @__PURE__ */ r("div", { className: "space-y-4", children: [
       /* @__PURE__ */ r("p", { className: "text-sm text-ha-muted", children: "Installing the firmware for your AC. Keep the indoor unit powered. You can close this window; progress also shows on the adapter's card." }),
       /* @__PURE__ */ r(vt, { state: a.ota_state, progress: a.ota_progress, probationS: a.trial_remaining_s, extended: a.trial_extended })
-    ] }), F = /* @__PURE__ */ r(L, { variant: "ghost", onClick: t, children: "Close" });
+    ] }), F = /* @__PURE__ */ r(A, { variant: "ghost", onClick: t, children: "Close" });
   else if (C === "install_failed")
     E = /* @__PURE__ */ r("div", { className: "flex gap-3", children: [
       /* @__PURE__ */ r(te, { className: "h-6 w-6 shrink-0 text-fault" }),
@@ -6734,8 +6734,8 @@ const rd = ({ nodeId: e, onClose: t }) => {
         ] })
       ] })
     ] }), F = /* @__PURE__ */ r(R, { children: [
-      /* @__PURE__ */ r(L, { variant: "ghost", onClick: t, children: "Close" }),
-      /* @__PURE__ */ r(L, { onClick: () => m ? V(m) : d("pick"), children: "Try again" })
+      /* @__PURE__ */ r(A, { variant: "ghost", onClick: t, children: "Close" }),
+      /* @__PURE__ */ r(A, { onClick: () => m ? V(m) : d("pick"), children: "Try again" })
     ] });
   else if (C === "finishing") {
     const k = ad(a);
@@ -6746,8 +6746,8 @@ const rd = ({ nodeId: e, onClose: t }) => {
         /* @__PURE__ */ r("p", { className: "text-sm text-ha-muted", children: a.failures.setup ? Oe(a.failures.setup).hint : "The adapter didn't confirm the setup." })
       ] })
     ] }), F = /* @__PURE__ */ r(R, { children: [
-      /* @__PURE__ */ r(L, { variant: "ghost", onClick: t, children: "Close" }),
-      /* @__PURE__ */ r(L, { onClick: N, children: "Try again" })
+      /* @__PURE__ */ r(A, { variant: "ghost", onClick: t, children: "Close" }),
+      /* @__PURE__ */ r(A, { onClick: N, children: "Try again" })
     ] })) : k === "ready" ? (E = /* @__PURE__ */ r("div", { className: "flex gap-3", children: [
       /* @__PURE__ */ r(ne, { className: "h-6 w-6 shrink-0 text-info" }),
       /* @__PURE__ */ r("div", { className: "space-y-1", children: [
@@ -6756,12 +6756,12 @@ const rd = ({ nodeId: e, onClose: t }) => {
         (g ?? c) && /* @__PURE__ */ r("p", { className: "text-sm text-fault", children: g ?? c })
       ] })
     ] }), F = /* @__PURE__ */ r(R, { children: [
-      /* @__PURE__ */ r(L, { variant: "ghost", onClick: t, children: "Later" }),
-      /* @__PURE__ */ r(L, { onClick: N, children: "Finish setup" })
+      /* @__PURE__ */ r(A, { variant: "ghost", onClick: t, children: "Later" }),
+      /* @__PURE__ */ r(A, { onClick: N, children: "Finish setup" })
     ] })) : (E = /* @__PURE__ */ r("div", { className: "flex items-center gap-3", children: [
       /* @__PURE__ */ r(X, { className: "h-5 w-5 animate-spin text-info" }),
       /* @__PURE__ */ r("p", { className: "text-sm text-ha-muted", children: k === "verifying" ? "Checking that the new firmware runs well…" : "Finishing the setup…" })
-    ] }), F = /* @__PURE__ */ r(L, { variant: "ghost", onClick: t, children: "Close" }));
+    ] }), F = /* @__PURE__ */ r(A, { variant: "ghost", onClick: t, children: "Close" }));
   } else {
     const k = a.ac_response === "ok";
     E = k ? /* @__PURE__ */ r("div", { className: "flex gap-3", children: [
@@ -6777,8 +6777,8 @@ const rd = ({ nodeId: e, onClose: t }) => {
         /* @__PURE__ */ r("p", { className: "text-sm text-ha-muted", children: "Check that the adapter is plugged into the right port and the indoor unit is powered. Some units need different connection settings." })
       ] })
     ] }), F = /* @__PURE__ */ r(R, { children: [
-      !k && a.recipe?.supported && /* @__PURE__ */ r(L, { variant: "outline", onClick: () => l("recipe", a), children: "Connection settings" }),
-      /* @__PURE__ */ r(L, { onClick: t, children: "Done" })
+      !k && a.recipe?.supported && /* @__PURE__ */ r(A, { variant: "outline", onClick: () => l("recipe", a), children: "Connection settings" }),
+      /* @__PURE__ */ r(A, { onClick: t, children: "Done" })
     ] });
   }
   return /* @__PURE__ */ r(
@@ -6868,7 +6868,7 @@ const rd = ({ nodeId: e, onClose: t }) => {
     ]
   }
 ), od = ({ nodeId: e, onClose: t }) => {
-  const a = xe(e), n = y((S) => S.hass), i = y((S) => a ? S.supportJobs[a.entry_id] : void 0), s = y((S) => S.startSupport), o = y((S) => S.watchSupport), l = y((S) => S.cancelSupport), c = y((S) => S.forgetSupport), u = y((S) => S.fetchActivity), [d, m] = A(Zl), [p, h] = A(!1), [f, g] = A(!1), [b, w] = A(null), x = dn(!!i && (ze(i) || i.phase === "ready")), v = a?.entry_id;
+  const a = xe(e), n = y((S) => S.hass), i = y((S) => a ? S.supportJobs[a.entry_id] : void 0), s = y((S) => S.startSupport), o = y((S) => S.watchSupport), l = y((S) => S.cancelSupport), c = y((S) => S.forgetSupport), u = y((S) => S.fetchActivity), [d, m] = L(Zl), [p, h] = L(!1), [f, g] = L(!1), [b, w] = L(null), x = dn(!!i && (ze(i) || i.phase === "ready")), v = a?.entry_id;
   if (B(() => {
     a && o(a);
   }, [v]), !a) return null;
@@ -6955,8 +6955,8 @@ const rd = ({ nodeId: e, onClose: t }) => {
       ] }),
       (T || b) && /* @__PURE__ */ r("p", { className: "text-sm text-fault", children: T ?? b })
     ] }), k = /* @__PURE__ */ r(R, { children: [
-      /* @__PURE__ */ r(L, { variant: "ghost", onClick: t, children: "Close" }),
-      /* @__PURE__ */ r(L, { onClick: E, isLoading: f, loadingText: "Starting…", disabled: !!T, children: "Collect diagnostics" })
+      /* @__PURE__ */ r(A, { variant: "ghost", onClick: t, children: "Close" }),
+      /* @__PURE__ */ r(A, { onClick: E, isLoading: f, loadingText: "Starting…", disabled: !!T, children: "Collect diagnostics" })
     ] });
   else if (C === "running" && i) {
     const S = Xl(i, x);
@@ -6974,8 +6974,8 @@ const rd = ({ nodeId: e, onClose: t }) => {
       ] }, $.key)) }),
       /* @__PURE__ */ r("p", { className: "text-xs text-ha-muted", children: "You can close this window; it keeps running and the Diagnostics tab shows it." })
     ] }), k = /* @__PURE__ */ r(R, { children: [
-      /* @__PURE__ */ r(L, { variant: "ghost", onClick: () => void l(a), children: "Cancel collection" }),
-      /* @__PURE__ */ r(L, { variant: "outline", onClick: t, children: "Close" })
+      /* @__PURE__ */ r(A, { variant: "ghost", onClick: () => void l(a), children: "Cancel collection" }),
+      /* @__PURE__ */ r(A, { variant: "outline", onClick: t, children: "Close" })
     ] });
   } else if (C === "ready" && i) {
     const S = tc(i, x);
@@ -7039,7 +7039,7 @@ const rd = ({ nodeId: e, onClose: t }) => {
       ] })
     ] }), k = /* @__PURE__ */ r(R, { children: [
       /* @__PURE__ */ r(
-        L,
+        A,
         {
           variant: "ghost",
           onClick: () => {
@@ -7048,7 +7048,7 @@ const rd = ({ nodeId: e, onClose: t }) => {
           children: "Collect again"
         }
       ),
-      /* @__PURE__ */ r(L, { onClick: t, children: "Done" })
+      /* @__PURE__ */ r(A, { onClick: t, children: "Done" })
     ] });
   } else
     F = /* @__PURE__ */ r("div", { className: "flex gap-3", children: [
@@ -7058,8 +7058,8 @@ const rd = ({ nodeId: e, onClose: t }) => {
         /* @__PURE__ */ r("p", { className: "text-sm text-ha-muted", children: Bt[i?.error ?? "unknown"] })
       ] })
     ] }), k = /* @__PURE__ */ r(R, { children: [
-      /* @__PURE__ */ r(L, { variant: "ghost", onClick: t, children: "Close" }),
-      /* @__PURE__ */ r(L, { onClick: () => c(a), children: "Try again" })
+      /* @__PURE__ */ r(A, { variant: "ghost", onClick: t, children: "Close" }),
+      /* @__PURE__ */ r(A, { onClick: () => c(a), children: "Try again" })
     ] });
   return /* @__PURE__ */ r(
     ie,
@@ -7165,7 +7165,7 @@ function md(e, t) {
   return i > 0 && a.push(`${i} offline`), a.join(" · ");
 }
 const pd = ({ narrow: e }) => {
-  const t = y((N) => N.fleetNodes), a = y((N) => N.unmanagedCandidates), n = y((N) => N.isLoading), i = y((N) => N.isRefreshing), s = y((N) => N.searchQuery), o = y((N) => N.setSearchQuery), l = y((N) => N.subscribeFleet), c = y((N) => N.refreshFleet), u = y((N) => N.probeNode), d = y((N) => N.setActiveModal), m = K(null), [p, h] = Qc(), [f, g] = A(!1);
+  const t = y((N) => N.fleetNodes), a = y((N) => N.unmanagedCandidates), n = y((N) => N.isLoading), i = y((N) => N.isRefreshing), s = y((N) => N.searchQuery), o = y((N) => N.setSearchQuery), l = y((N) => N.subscribeFleet), c = y((N) => N.refreshFleet), u = y((N) => N.probeNode), d = y((N) => N.setActiveModal), m = K(null), [p, h] = Qc(), [f, g] = L(!1);
   B(() => {
     let N;
     return l().then((V) => {
@@ -7304,7 +7304,7 @@ try {
 export {
   pi as HassErrorBoundary,
   gd as OpenHVACPanel,
-  Ar as PortalContext,
+  Lr as PortalContext,
   mi as PortalProvider,
   gi as adoptStylesheet,
   fi as createAdoptedStylesheet,

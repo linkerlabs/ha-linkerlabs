@@ -9,7 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { AlertCircle, AlertTriangle, Check, ChevronDown, Copy, FileText, Loader2 } from "@/components/ui/icons";
 import { useNow } from "@/features/support/hooks/useNow";
 import { collectButtonLabel, isActive } from "@/features/support/model";
-import { buildDiagnostics, type DiagField } from "./diagnosticsModel";
+import { ON_OPEN_SLICES, buildDiagnostics, type DiagField } from "./diagnosticsModel";
 import { ActivityLog } from "./ActivityLog";
 import { RestartHistorySection } from "./RestartHistorySection";
 import { buildSupportReport } from "./supportReport";
@@ -69,6 +69,21 @@ export const DiagnosticsView: React.FC<{ node: FleetNode }> = ({ node }) => {
   React.useEffect(() => {
     void watchSupport(node);
   }, [node.entry_id, watchSupport]);
+
+  // The rows the live stream does not fill: read once when the tab opens (not in parallel: one request at a time).
+  React.useEffect(() => {
+    if (!online) return undefined;
+    let cancelled = false;
+    void (async () => {
+      for (const subpath of ON_OPEN_SLICES) {
+        if (cancelled) return;
+        await requestDiagnostics(node.entry_id, { subpath });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [online, node.entry_id, requestDiagnostics]);
 
   // Fast refresh only while this tab is visible and "Live updates" is on.
   React.useEffect(() => {

@@ -138,7 +138,7 @@ export function buildSupportReport(
     section("AC", acLines(node)),
   ];
 
-  for (const s of buildDiagnostics(node, hass)) {
+  for (const s of buildDiagnostics(node, hass, "support")) {
     parts.push(
       section(
         s.title,

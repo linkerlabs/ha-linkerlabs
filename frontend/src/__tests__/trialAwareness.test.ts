@@ -99,10 +99,10 @@ describe("diagnostics", () => {
     expect(field(node, "sealed")?.value).toBe("Passed its trial");
   });
 
-  it("leaves the trial and Wi-Fi rows empty when the board reported nothing", () => {
+  it("leaves the trial and Wi-Fi rows out when the board reported nothing", () => {
     const node = makeNode();
-    expect(field(node, "wifi_check")?.value).toBeNull();
-    expect(field(node, "trial")?.value).toBeNull();
+    expect(field(node, "wifi_check")).toBeUndefined();
+    expect(field(node, "trial")).toBeUndefined();
   });
 });
 

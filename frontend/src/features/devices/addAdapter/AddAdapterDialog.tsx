@@ -1,10 +1,11 @@
 import * as React from "react";
 import { OpenModal } from "@/components/layout";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, Loader2, Plus } from "@/components/ui/icons";
+import { AlertTriangle, CheckCircle2, Loader2, Plus } from "@/components/ui/icons";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
-import type { UnmanagedCandidate } from "@/features/fleet";
+import type { FleetNode, UnmanagedCandidate } from "@/features/fleet";
 import { useSetupFlow } from "@/features/setup";
+import { brandLine } from "../copy";
 import { ADOPT_ACTION, CANDIDATE_HINT, CANDIDATE_TITLE, HA_INTEGRATIONS_PATH, type AdoptNote } from "../adoption";
 import { useAdopt } from "../hooks/useAdopt";
 import {
@@ -221,6 +222,45 @@ const SetupPhase: React.FC<{ nodeId: string; phase: Phase; onClose: () => void }
 };
 
 /**
+ * A board that was set up before (re-added after "Remove from LinkerLabs", or configured at the factory) has nothing to
+ * install, so the walkthrough would silently skip the brand. Say so and let the user keep it or change it.
+ */
+const AlreadySetUp: React.FC<{ node: FleetNode; onClose: () => void }> = ({ node, onClose }) => {
+  const catalog = useOpenHVACStore((s) => s.catalog);
+  const setActiveModal = useOpenHVACStore((s) => s.setActiveModal);
+  const brand = brandLine(catalog?.brands.find((b) => b.key === node.brand), node.brand);
+  return (
+    <OpenModal
+      open
+      onOpenChange={(open) => !open && onClose()}
+      size="md"
+      icon={<Plus className="h-5 w-5" />}
+      iconClassName="bg-ha-primary/10 text-ha-primary border border-ha-primary/20"
+      title="Add an adapter"
+      subtitle={<Stepper phase="done" />}
+      footer={
+        <div className="flex flex-wrap justify-end gap-2 w-full">
+          <Button variant="outline" onClick={() => setActiveModal("change_ac", node)}>
+            Change AC brand
+          </Button>
+          <Button onClick={onClose}>Keep it</Button>
+        </div>
+      }
+    >
+      <div className="py-2 flex gap-3">
+        <CheckCircle2 className="h-6 w-6 shrink-0 text-ok" />
+        <div className="space-y-1">
+          <p className="text-sm font-medium">{node.name} was already set up</p>
+          <p className="text-sm text-ha-muted">
+            {brand ? `It is set for ${brand}. ` : ""}Keep that if it matches your air conditioner, or change the brand.
+          </p>
+        </div>
+      </div>
+    </OpenModal>
+  );
+};
+
+/**
  * "Add an adapter": plug in, find it, add it, name it, choose the AC brand. The step shown is worked out from facts
  * (`phaseFor`), so it is right even if the adapter is added from another tab meanwhile.
  */
@@ -231,6 +271,7 @@ export const AddAdapterDialog: React.FC<{ onClose: () => void }> = ({ onClose })
 
   const [addedMac, setAddedMac] = React.useState<string | null>(null);
   const [named, setNamed] = React.useState(false);
+  const [sawSetup, setSawSetup] = React.useState(false);
   const [elapsed, setElapsed] = React.useState(0);
 
   const phase = phaseFor({ candidates, nodes, addedMac, named });
@@ -245,6 +286,11 @@ export const AddAdapterDialog: React.FC<{ onClose: () => void }> = ({ onClose })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
+  React.useEffect(() => {
+    if (phase === "setup") setSawSetup(true);
+  }, [phase]);
+
+  if (added && phase === "done" && !sawSetup) return <AlreadySetUp node={added} onClose={onClose} />;
   if (added && (phase === "setup" || phase === "done")) {
     return <SetupPhase nodeId={added.node_id} phase={phase} onClose={onClose} />;
   }

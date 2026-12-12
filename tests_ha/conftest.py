@@ -1,11 +1,14 @@
-"""Real Home Assistant (pytest-homeassistant-custom-component). Run with `python scripts/run_ha_tests.py`.
+"""Real Home Assistant (pytest-homeassistant). Run with `python scripts/run_ha_tests.py`.
 
 These tests load the integration into a real HA core, so a changed API, a registry rule or a decorator HA insists on fails here
-instead of on the rig. The stubbed tests in `tests/` cannot see those.
+instead of on the rig. The stubbed tests in `tests/` cannot see those. A deprecation that points at the integration fails
+the test that triggered it.
 """
 
 from __future__ import annotations
 
+import re
+import warnings
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -14,7 +17,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.linkerlabs.const import (
     CONF_ENTRY_KIND,
@@ -26,10 +29,25 @@ from custom_components.linkerlabs.const import (
 )
 
 
+# How Home Assistant names the caller in its deprecation log messages.
+HA_REPORTS_US = re.compile(r"custom integration '%s'|deprecated .+ from %s\b" % (DOMAIN, DOMAIN))
+
+
 @pytest.fixture(autouse=True)
-def _auto_enable_custom_integrations(enable_custom_integrations):
-    """Let HA load custom_components/linkerlabs from the repository."""
-    yield
+def _fail_on_our_deprecations(caplog: pytest.LogCaptureFixture):
+    """Fail when Home Assistant or Python reports that the integration uses something deprecated."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        yield
+    found = [r.getMessage() for when in ("setup", "call") for r in caplog.get_records(when) if HA_REPORTS_US.search(r.getMessage())]
+    found += [
+        f"{w.filename}:{w.lineno}: {w.message}"
+        for w in caught
+        if issubclass(w.category, (DeprecationWarning, PendingDeprecationWarning, FutureWarning))
+        and f"custom_components/{DOMAIN}" in w.filename
+    ]
+    if found:
+        pytest.fail("Deprecated usage in the integration:\n" + "\n".join(found))
 
 
 MAC = "88:f1:55:92:c2:d4"
@@ -55,7 +73,7 @@ async def add_board(hass: HomeAssistant, mac: str = MAC, *, with_esphome: bool =
     data = {CONF_HOST: "192.0.2.10", CONF_MAC: mac}
     if paired and with_esphome:
         data[CONF_ESPHOME_ENTRY_ID] = esphome.entry_id
-    ours = MockConfigEntry(domain=DOMAIN, unique_id=mac.replace(":", ""), title="Board", data=data)
+    ours = MockConfigEntry(domain=DOMAIN, unique_id=mac, title="Board", data=data)
     ours.add_to_hass(hass)
     return ours, esphome, device
 

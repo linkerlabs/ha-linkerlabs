@@ -44,7 +44,8 @@ say something useful:
 | `encryption_unsupported` | This Home Assistant cannot do encrypted upload (too old) |
 | `auth_failed` | Plain upload refused by a locked board, or a password was requested |
 
-This is why the minimum is **Home Assistant 2026.10**: the first release that pushes a new key over Noise. The Noise handshake
+This needs **Home Assistant 2026.10** or newer, the first release that pushes a new key over Noise (the integration's minimum is
+2026.11). The Noise handshake
 class first appears in `aioesphomeapi` 46.0.0 (Home Assistant 2026.9 and later ship it; 2026.8 does not), and the manifest keeps
 `esphome` in `after_dependencies`. **Not handled on purpose:** going back from keyed to unkeyed firmware. It needs an older plain
 image on the board, which no user unit has; on a bench board Home Assistant holds a key, the board is plain, and the strict

@@ -1,6 +1,6 @@
 # Quick start
 
-From unboxing to a managed adapter in about ten minutes. You need Home Assistant **2026.10 or newer** with the ESPHome
+From unboxing to a managed adapter in about ten minutes. You need Home Assistant **2026.11 or newer** with the ESPHome
 integration, and your adapter plugged into the air conditioner.
 
 <!-- TODO: screenshots under docs/images/ (placeholders for now). -->

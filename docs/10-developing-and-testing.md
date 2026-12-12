@@ -17,7 +17,8 @@
 
 Layer 3 exists because layer 1 once passed 632 tests while a real rule (an `event_filter` must be a `@callback`) broke the rig.
 Run it before any deploy that touches registries, entries, timers or decorators. It builds a Docker image with Python 3.14 and
-`pytest-homeassistant-custom-component` on first use (`--rebuild` refreshes it); nothing is installed on your machine. **Do not mix
+`pytest-homeassistant`, Home Assistant's own test package; nothing is installed on your machine. `--ha stable` (the default),
+`--ha beta` or `--ha 2026.11.0` picks the release, and a deprecation that points at the integration fails the test. **Do not mix
 the suites:** `tests_ha/` needs the real `homeassistant`, `tests/` needs it stubbed.
 
 Also gate every change with:

@@ -262,9 +262,9 @@ docker start ha-dev
 
 `tests/` stubs Home Assistant, so it cannot see a changed API or a rule HA enforces (e.g. an `event_filter` must be a
 `@callback`: it broke the rig while 632 stubbed tests passed). `python scripts/run_ha_tests.py` runs `tests_ha/` against a real HA
-core in a Docker image (Python 3.14 + `pytest-homeassistant-custom-component`; nothing is installed on this machine; the first
-run builds the image, `--rebuild` refreshes it). HA's Python 3.14 requirement is why it is not a local virtual environment. The
-pinned HA release is the one the plugin pins (see `tests_ha/requirements_ha_tests.txt`); the rig may be one release ahead.
+core in a Docker image (Python 3.14 + `pytest-homeassistant`; nothing is installed on this machine). HA's Python 3.14
+requirement is why it is not a local virtual environment. `--ha stable` (default), `--ha beta` or `--ha <version>` picks the HA
+release; a deprecation that points at the integration fails the test.
 Do not mix the two suites: `tests_ha/` needs the real `homeassistant`, `tests/` needs it stubbed.
 
 ### 4.4 The Real Test Rig: HA on the Ubuntu Server (preferred over 4.3)

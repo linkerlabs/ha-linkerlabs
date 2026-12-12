@@ -139,7 +139,7 @@ BOOT_IDENTITY_KEYS: Final[tuple[str, ...]] = (
 # Keys a slice only carries while they apply (contract `conditional`). A complete slice REPLACES the stored
 # one, so a conditional key it leaves out is dropped instead of keeping its last value.
 SLICE_CONDITIONAL_KEYS: Final[dict[TelemetrySubpath, frozenset[str]]] = {
-    TelemetrySubpath.STATIC: frozenset({"hvac_lib_version", "auth_sig", "rev_conflict", "v_post_rf_mv"}),
+    TelemetrySubpath.STATIC: frozenset({"hvac_lib_version", "auth_sig", "rev_conflict", "hw_flags_conflict", "v_post_rf_mv"}),
     TelemetrySubpath.LIVE: frozenset(
         {"free_heap_kb", "min_heap_kb", "free_block_kb", "heap_frag_pct", "internal_temp_c"}
     ),

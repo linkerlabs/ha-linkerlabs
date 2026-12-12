@@ -10,9 +10,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
 from ..net.github_client import normalize_version
+from .authenticity import authenticity_of
 from .display_name import device_display_name
 from .esphome_bridge import esphome_noise_psk
-from .authenticity import authenticity_of
 from .esphome_reauth import esphome_key_problem
 from .helpers import (
     async_get_device_area_name,

@@ -7,7 +7,7 @@ export interface LinkerLabsLogoProps {
 
 /**
  * Official LinkerLabs interlocking chain/link geometric brand mark.
- * Geometry is brand/logo.svg. Left link follows the text colour (white in dark themes, dark in
+ * Geometry is frontend/logo.svg. Left link follows the text colour (white in dark themes, dark in
  * light ones); right link is the fixed brand cyan (`--ha-brand`, #0ea5e9).
  */
 export const LinkerLabsLogo: React.FC<LinkerLabsLogoProps> = ({

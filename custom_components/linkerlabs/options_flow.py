@@ -173,8 +173,8 @@ class LinkerLabsOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 ): selector.SelectSelector(
                     selector.SelectSelectorConfig(
                         options=[
-                            {"value": TELEMETRY_MODE_RESPONSIVE, "label": "Responsive (1.0s focused / 15s fleet)"},
-                            {"value": TELEMETRY_MODE_ECO, "label": "Eco Mode (2.5s focused / 30s fleet)"},
+                            {"value": TELEMETRY_MODE_RESPONSIVE, "label": "Responsive (1 s focused / 5 s others)"},
+                            {"value": TELEMETRY_MODE_ECO, "label": "Eco Mode (2.5 s focused / 10 s others)"},
                         ],
                         mode=selector.SelectSelectorMode.DROPDOWN,
                     )

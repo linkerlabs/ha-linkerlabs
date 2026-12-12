@@ -47,6 +47,8 @@
         "title": "Configure LinkerLabs Companion",
         "description": "Adjust firmware release channels, GitHub API credentials, and telemetry cadences.",
         "data": {
+          "target_brand": "Target AC brand",
+          "firmware_version": "Target firmware version",
           "github_token": "GitHub Personal Access Token (for rate limits / private repos)",
           "release_channel": "Firmware Release Channel",
           "telemetry_mode": "Telemetry Cadence Mode",

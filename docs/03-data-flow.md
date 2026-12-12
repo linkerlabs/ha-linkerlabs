@@ -27,7 +27,7 @@ flowchart TD
     subgraph ha["Home Assistant"]
         t1["Tier 1: climate, 3 sensors, 2 buttons<br/>(ESPHome integration)"]
         t2["Tier 2: event router<br/>Repairs issues, alerts, OTA verdicts"]
-        t3["Tier 3: node telemetry<br/>panel diagnostics, support report"]
+        t3["Tier 3: node telemetry<br/>panel diagnostics, collect diagnostics"]
     end
     c -- "state push" --> t1
     e -- "openhvac_event" --> t2
@@ -112,7 +112,7 @@ as a fallback.
 
 | Slice | Question | Used by |
 | :--- | :--- | :--- |
-| `static` | What is this board and build? (identity, brand, firmware, recipe capabilities, calibration) | Diagnostics, support report |
+| `static` | What is this board and build? (identity, brand, firmware, recipe capabilities, calibration) | Diagnostics tab, Collect diagnostics |
 | `live` | What is it doing now? (power, bus, recipe, heap, Wi-Fi, uptime) | The live tiles |
 | `ota` | Where is the update? (slot, trial, rollback, Wi-Fi gate) | OTA verification, the extended-trial read |
 | `power` | Supply voltage and noise | Power tile, hardware alert |
@@ -124,7 +124,7 @@ as a fallback.
 The exact key list of each slice is in the contract file. When a value is missing the panel shows `—`; it never invents one.
 
 **Cadence.** Tier 3 is read only while someone is looking: the panel is open on the board, its diagnostics are expanded, a
-support report is running, or an extended trial awaits its verdict. Two modes set the rate (`const.py`): *responsive* is 1 s
+diagnostics collection is running, or an extended trial awaits its verdict. Two modes set the rate (`const.py`): *responsive* is 1 s
 for a board in focus (up to two at a time) and 5 s for the rest, *eco* is 2.5 s and 10 s. With no viewer the integration reads
 nothing. A read times out after 3 s.
 
@@ -143,7 +143,7 @@ nothing. A read times out after 3 s.
 | Heap, SoC temperature, Wi-Fi level, NVS usage | no | no | **yes** (`system`, `live`) |
 | Trial countdown | no | local, from `ota_trial_started` | `ota` (extended trial only) |
 
-The `system` slice also reports NVS usage (`nvs_used`, `nvs_free`, `nvs_total`, `nvs_ns`), which the support report may include;
+The `system` slice also reports NVS usage (`nvs_used`, `nvs_free`, `nvs_total`, `nvs_ns`), which the diagnostics file may include;
 a healthy board uses a few dozen of roughly 500 entries, and there is no alert threshold yet. `wifi_rssi` is polled (no Wi-Fi
 quality event exists on purpose).
 
@@ -155,7 +155,7 @@ quality event exists on purpose).
 | Events | HA event bus only | not recorded |
 | Node state and telemetry | memory in the node controller | rebuilt from `device_boot` after a restart |
 | Rollback alert, restart history, last boot seen, release track, user notes | `.storage` through the hub | persistent |
-| Activity log (what happened to this board) | memory, last 300 entries | cleared on restart; saved into the support report |
+| Activity log (what happened to this board) | memory, last 300 entries | cleared on restart; saved into the diagnostics file |
 
 ---
 

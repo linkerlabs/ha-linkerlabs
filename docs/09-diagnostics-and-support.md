@@ -1,8 +1,8 @@
 # 9. Diagnostics and support
 
 > **In one minute.** When something goes wrong there are four places to look, from quickest to deepest: the **health banner** on
-> the card, **Repairs** in Home Assistant, the per-device **activity log**, and a one-click **support report** that packages
-> everything a maintainer needs into one redacted zip. Turning on debug logging for all of Home Assistant is never required.
+> the card, **Repairs** in Home Assistant, the per-device **activity log**, and **Collect diagnostics**, which packages
+> what a maintainer needs into one redacted zip. Turning on debug logging for all of Home Assistant is never required.
 
 [← The panel](08-the-panel.md)
 
@@ -34,21 +34,48 @@ instead:
 * A repeat of a recent record (the same slice read again, the same OTA phase) is **counted, not appended**, so a steady state
   costs one line.
 * The last **300** records are kept per adapter, in memory, always on. There is also a fleet trail for adding adapters.
-* It is shown in the panel (*Diagnostics, Show activity log*), included in the support report and in the downloaded
+* It is shown in the panel (*Diagnostics, Show activity log*), included in the diagnostics file and in the downloaded
   diagnostics, and mirrored to the `custom_components.linkerlabs.activity` logger at debug. Enabling that single logger gives the
   same clean stream in Home Assistant's own log.
 
 Reading order for a problem: **health banner, then Repairs, then the activity log**. A typical OTA reads in well under a hundred
 lines.
 
-## 4. The support report
+## 4. Collect diagnostics
 
-*Diagnostics, Collect support report* runs a cancellable job (`support/collector.py`) for one adapter and produces a zip you can
-attach to an issue.
+This is what to send with a bug report. It makes one `.zip` for one adapter. Nothing is sent anywhere: you download the file
+and attach it yourself. You need to be a Home Assistant administrator.
+
+1. In the **LinkerLabs Companion** panel, open the adapter, go to the **Diagnostics** tab and choose **Collect diagnostics**.
+2. Choose how long to record the adapter's log: **10 s** (quick look), **30 s** (recommended) or **60 s** (a problem that comes
+   and goes).
+3. For a problem at start-up, with Wi-Fi or with the AC connection, turn on **Restart the adapter first**. It adds about 15
+   seconds, the AC keeps running and its control pauses briefly.
+4. Choose **Collect diagnostics**, then try the problem again while it records.
+5. When the file is ready, **Download** it, choose **Open on GitHub** and drag the zip into the **Diagnostics file** field.
+
+While it runs you can close the window: the button on the Diagnostics tab shows the progress, and **Cancel collection** stops
+it. The finished file is kept for 10 minutes, in memory, so a Home Assistant restart also drops it; after that, collect again.
+
+| Situation | What happens |
+| :--- | :--- |
+| The adapter is offline | It still works, but the file only holds what Home Assistant knows |
+| A firmware update is running | Refused until the update has finished |
+| The adapter is offline, on probation or busy | *Restart the adapter first* is not offered |
+
+### Copy for support
+
+The other button on the same tab, **Copy for support**, puts a readable text report on the clipboard: health, firmware, every
+Diagnostics field, recent activity and the raw telemetry. It is quick, but it has no log recording, and it **keeps the
+adapter's LAN IP address** (and MAC and serial). Use it for a private message; for a public issue attach the zip.
+
+### How it works
+
+`support/collector.py` runs a cancellable job for one adapter.
 
 ```mermaid
 flowchart LR
-    s["Options:<br/>capture 10, 30 or 60 s,<br/>optional restart first"] --> p1["(restarting)"] --> p2["capturing<br/>the diagnostic stream"] --> p3["reading<br/>the telemetry slices"] --> p4["packaging<br/>+ redaction"] --> p5["ready<br/>(download, kept 10 min)"]
+    s["Options:<br/>capture 10, 30 or 60 s,<br/>optional restart first"] --> p1["restarting<br/>(only if asked)"] --> p2["capturing<br/>the diagnostic stream"] --> p3["reading<br/>the telemetry slices"] --> p4["packaging<br/>+ redaction"] --> p5["ready<br/>(download, kept 10 min)"]
 ```
 
 `SupportPhase`: `RESTARTING`, `CAPTURING`, `READING`, `PACKAGING`, `READY`, `FAILED`, `CANCELLED`, `EXPIRED`. Progress is pushed to the
@@ -70,6 +97,7 @@ panel on every change (`support/watch`), and the finished file is served from a 
 | `activity.json`, `fleet_activity.json`, `restarts.json` | The trails and the restart history |
 | `repairs.json`, `versions.json` | Open issues; Home Assistant, integration, Python and library versions |
 | `diag_stream.log` | The board's own log for the capture window |
+| `support_report.md` | The same readable report as *Copy for support*, redacted like everything else |
 | `ha_log.txt` | Only the lines of Home Assistant's log about this integration and ESPHome devices (the end of a large log) |
 
 The archive is capped at 8 MiB (well below GitHub's attachment limit), file names are validated so unpacking cannot write outside
@@ -79,11 +107,12 @@ its own folder, and a container that logs only to stdout simply reports "no log 
 
 `support/redaction.py` is the **only** policy, and everything passes through `support/bundle.py`:
 
-| Kind | Examples | Support bundle | HA *Download diagnostics* |
+| Kind | Examples | Diagnostics file | HA *Download diagnostics* |
 | :--- | :--- | :-: | :-: |
 | Secrets | passwords, tokens, `noise_psk`, `encryption_key` | removed | removed |
 | Network | host, IP, SSID, scanned neighbours | removed | removed |
 | Identity | MAC, serial | **kept**, support needs them to find the board | removed |
+| Personal | adapter name, area, location tag, notes, entity ids | removed | not covered by this policy |
 
 Secrets are also scrubbed **by exact value** from free text, so the encryption key cannot appear in a log line or in the captured
 stream. Never ask a tester for the key.
@@ -97,9 +126,6 @@ stream. Never ask a tester for the key.
    `repairs.json`; `diag_stream.log` has no colour codes and, with *Restart the adapter first*, shows the boot banner.
 4. **State** (`bus_status`, `unstable_boots`, `setup_state`, `nvs_used`/`nvs_total`, `uptime_s`) matches what the panel showed.
 
-Tick *Restart the adapter first* for anything about start-up, Wi-Fi or the bus handshake (it is refused offline, on probation or
-while busy). Bug reports go through the GitHub issue form, whose last field takes the zip.
-
 ## 5. Home Assistant's own diagnostics
 
 *Settings, Devices & services, LinkerLabs, Download diagnostics* uses `diagnostics.py`: a snapshot of the entry (or, for the hub,
@@ -112,7 +138,7 @@ of the companion and its waiting candidates) redacted with the stricter Home Ass
 | Why is the card amber or red? | The health banner |
 | Does Home Assistant want something from me? | Repairs |
 | What did the integration just do to this board? | Activity log |
-| I need to report a bug | Support report (attach the zip) |
+| I need to report a bug | *Collect diagnostics* (attach the zip) |
 | What does the board print? | The Terminal tab ([chapter 6](06-security.md)) |
 
 ---

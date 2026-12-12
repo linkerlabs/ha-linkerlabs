@@ -23,7 +23,7 @@ There is no OTA password field anywhere in this integration: a board that asks f
 
 * It is read from the board's **ESPHome** config entry (`noise_psk`), matched by MAC, **for every operation**, and passed into
   the call. It is never cached on a long-lived object because it appears, disappears and changes while Home Assistant runs.
-* It is never stored, shown or logged. The support report scrubs it as a secret and also by exact value, so it cannot leak
+* It is never stored, shown or logged. The diagnostics file scrubs it as a secret and also by exact value, so it cannot leak
   from a log line or the captured stream ([chapter 9](09-diagnostics-and-support.md)).
 * With a key, **there is no fallback to plain**, whatever fails. A key that does not fit stays a failure.
 * **We never answer a step that asks the user for a key.** Adoption stops at `needs_input` and sends the user to Home Assistant.
@@ -57,7 +57,7 @@ encrypted frame must finish within 2 s of the TCP connect, so the key is read **
 board carry up to 1024 bytes and have no relation to line boundaries (join first, then split); frames to the board carry at
 most 32 bytes. One client is served at a time, and a newer authenticated one replaces it, so a session is reopened only when the
 key changes, not when the board closes it for another reason (that would fight another client for the port). The Terminal and
-the support report's live capture both use this. Not available while the board is in Safe Recovery (port closed).
+the live capture of Collect diagnostics both use this. Not available while the board is in Safe Recovery (port closed).
 
 ### The state of the key, as the panel shows it
 

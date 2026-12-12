@@ -53,7 +53,7 @@ The store is composed from six slices in `src/store/slices/`:
 | `fleetSlice` | The subscription, devices, candidates, adoption |
 | `firmwareSlice` | Install and revert mutations, release notes cache |
 | `setupSlice` | The AC-brand wizard and the reset actions |
-| `supportSlice` | The support report job |
+| `supportSlice` | The Collect diagnostics job |
 | `terminalSlice` | The live terminal subscription |
 | `uiSlice` | Search, filters, the active modal |
 

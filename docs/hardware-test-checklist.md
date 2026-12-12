@@ -40,7 +40,7 @@ Expected OTA state sequence on a good flash:
 | 11 | Bus events while idle | Unplug / replug the HVAC cable | One `bus_status_changed` per verdict change: health flips immediately (no poll wait) and a Repairs issue (`cable_disconnected`), cleared when `synced`; no `bus` poll; raw telemetry on the Diagnostics tab still shows only what the board reported |
 | 12 | Safe recovery (if you can trigger it) | Force repeated crashes | Health `safe_recovery` with unstable boots/reset reason; cleared event restores `ok`; nothing stuck after an HA restart |
 | 14 | Trial gating | During the 30 s trial open the detail view | "Go back", "Change AC brand", "Restart", "Install from a file" are disabled with "The firmware is still being verified"; health `verifying`; `Trial run` counts down (Diagnostics, Show all); within about 5 s of the seal everything is enabled again and `flash_status` reads verified with no leftover countdown (also after a revert) |
-| 15 | Stale slice after reboot | OTA, then read the support report at 40-60 s uptime | `Running partition` is the new slot; no `trial_active: true` after the seal; `Verified by` filled |
+| 15 | Stale slice after reboot | OTA, then collect diagnostics at 40-60 s uptime | `Running partition` is the new slot; no `trial_active: true` after the seal; `Verified by` filled |
 | 16 | Revert during a trial (A3, see 2b) | Call `rollback_boot_slot` from Developer tools -> Actions, bypassing the UI | `slot_swap_refused`: logbook "Revert refused: ..."; the panel shows the "still being verified" failure, not a timeout |
 | 17 | Revert, then AC verdict | Revert Hisense -> Mitsubishi | Logbook "Reverted from ..."; `AC answering` shows a fresh verdict (not "—" and not the previous install's); version line says Local build / Community for a dev image, never a channel |
 | 18 | Dismissed rollback, then another | Roll back, dismiss the alert, reboot HA; then cause a second rollback (also after a power cycle, so `rollback_count` repeats) | After the HA reboot: no new logbook entry and no resurrected alert. The second rollback raises the alert and one logbook entry |
@@ -92,7 +92,7 @@ start a second install during a trial. A plain `deploy.py` verifies the normal b
 - Health returns to `ok` after each scenario without an HA restart.
 
 ## 4. If something fails, capture
-HA log (debug) around the failure, the raw `esphome.openhvac_event` list, the **support report**
+HA log (debug) around the failure, the raw `esphome.openhvac_event` list, the **diagnostics file**
 ([chapter 9](09-diagnostics-and-support.md#4-the-support-report)), and the rig's `.storage/linkerlabs*`.
 
 ## 5. Scenarios from the other chapters

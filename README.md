@@ -112,7 +112,7 @@ The documentation is a book for engineers: read it front to back, or jump to the
 | 6 | [Security](docs/06-security.md) | Keys, encrypted channels, authenticity |
 | 7 | [Identity and events](docs/07-identity-and-events.md) | What the board promises; events for automations |
 | 8 | [The panel](docs/08-the-panel.md) | Preact, Shadow DOM, how to add a feature |
-| 9 | [Diagnostics and support](docs/09-diagnostics-and-support.md) | Health, Repairs, activity log, support report |
+| 9 | [Diagnostics and support](docs/09-diagnostics-and-support.md) | Health, Repairs, activity log, Collect diagnostics |
 | 10 | [Developing and testing](docs/10-developing-and-testing.md) | Test layers, the rig, scripts |
 | 11 | [Quality and lessons](docs/11-quality-and-lessons.md) | Known debt and what we learned |
 
@@ -129,7 +129,9 @@ copying them.
   [what we found and what to do](docs/06-security.md#deleted-an-adapter-and-home-assistant-asks-for-its-encryption-key).
   Take a Home Assistant **backup** before deleting anything: it holds the keys.
 * **Something looks wrong with one adapter.** Open its Diagnostics: the health banner, then *Show activity log*, then
-  *Collect support report* ([chapter 9](docs/09-diagnostics-and-support.md)).
+  *Collect diagnostics* ([chapter 9](docs/09-diagnostics-and-support.md#4-collect-diagnostics)).
+* **Reporting a bug.** Open the adapter in the panel, go to **Diagnostics**, choose **Collect diagnostics**, download the zip
+  and attach it to a new issue. Addresses, passwords and your adapter's name are removed; the MAC and serial are kept.
 * **Logs.** Home Assistant's global debug log also prints every ESPHome client message. For a clean trail enable only
   ```yaml
   logger:

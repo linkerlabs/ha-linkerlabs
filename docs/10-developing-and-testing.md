@@ -138,7 +138,7 @@ it. Always compare against the URL in the browser's Network tab: the proxy and p
 - [ ] User-facing strings are in `strings.json` and `translations/en.json`
 - [ ] A new key that may hold a secret or a name is in `support/redaction.py`
 - [ ] `pytest`, `npm test`, `npm run build`, `hassfest` and `check_docs.py` pass; layer 3 ran if registries or timers changed
-- [ ] After a change to board behaviour, setup or OTA: a support bundle from the real rig was collected and read for leaks and new warnings
+- [ ] After a change to board behaviour, setup or OTA: a diagnostics file from the real rig was collected and read for leaks and new warnings
 - [ ] No commit or push without the owner's explicit request
 
 ---

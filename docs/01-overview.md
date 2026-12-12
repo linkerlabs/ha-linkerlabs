@@ -70,8 +70,8 @@ the mechanics.
    show or log it, and never answer a step that asks the user for one.
 7. **A signature is a label, not a lock.** Hardware authenticity is shown, never enforced: setup, control and updates work
    on community boards too.
-8. **No data without a reason to be shown.** Diagnostics keep short records, not payloads; the support report redacts
-   addresses and identifiers.
+8. **No data without a reason to be shown.** Diagnostics keep short records, not payloads; the diagnostics file has
+   addresses and secrets removed.
 
 ## Who owns what
 

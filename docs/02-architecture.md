@@ -104,8 +104,8 @@ custom_components/linkerlabs/
 │   ├── esphome_key.py     reads the key, never stores it
 │   └── node_serializer.py the single view sent to the panel
 ├── net/                   github (release catalog, ETag cache), ota_client (port 3232), terminal (port 8888), noise_channel
-├── websocket/             the panel's API (see below)    http/   manual image upload, support bundle download
-├── support/               activity, snapshot and redaction behind the support report
+├── websocket/             the panel's API (see below)    http/   manual image upload, diagnostics file download
+├── support/               activity, snapshot and redaction behind Collect diagnostics
 └── dist/openhvac-panel.js the prebuilt panel (see below)
 ```
 

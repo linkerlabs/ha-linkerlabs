@@ -30,7 +30,7 @@ support, test and maintain it. Every chapter opens with a one-minute summary and
 | 6 | [Security](06-security.md) | Keys, encrypted channels, authenticity, key loss and the open key-prompt question |
 | 7 | [Identity and events](07-identity-and-events.md) | What the board promises, what we promise back, the events for automations |
 | 8 | [The panel](08-the-panel.md) | State, Shadow DOM, styling rules, how to add a feature |
-| 9 | [Diagnostics and support](09-diagnostics-and-support.md) | Health, Repairs, the activity log, the support report |
+| 9 | [Diagnostics and support](09-diagnostics-and-support.md) | Health, Repairs, the activity log, Collect diagnostics |
 | 10 | [Developing and testing](10-developing-and-testing.md) | Test layers, the rig, scripts, the bench API |
 | 11 | [Quality and lessons](11-quality-and-lessons.md) | Known debt, what went wrong and became a rule, ideas not done |
 

@@ -3,6 +3,7 @@ import { AirConditioner, Info } from "@/components/ui/icons";
 import type { CatalogBrand, FleetNode } from "@/features/fleet";
 import { TRACK_LABEL, brandSwitchNotes } from "../../copy";
 import type { Plan } from "../../brandPlan";
+import { CompatibilityLink } from "./CompatibilityLink";
 
 interface BrandConfirmProps {
   node: FleetNode;
@@ -15,7 +16,7 @@ interface BrandConfirmProps {
   onAcceptEarly: (accepted: boolean) => void;
 }
 
-/** "Plug the adapter into the right port": the confirmation before an install. Shared by Change AC and the setup. */
+/** "Plug the adapter into your unit": the confirmation before an install. Shared by Change AC and the setup. */
 export const BrandConfirm: React.FC<BrandConfirmProps> = ({
   node,
   plan,
@@ -28,8 +29,8 @@ export const BrandConfirm: React.FC<BrandConfirmProps> = ({
     <div className="flex gap-3 rounded-lg bg-ha-card-subtle/60 p-3">
       <AirConditioner className="h-6 w-6 shrink-0 text-ha-primary" />
       <p className="text-sm">
-        Plug the adapter into the <strong>{plan.brand.protocol_port}</strong> port on your{" "}
-        <strong>{plan.brand.brand_name}</strong> indoor unit{installs ? ", then install" : ""}.
+        Plug the adapter into your <strong>{plan.brand.brand_name}</strong> indoor unit
+        {installs ? ", then install" : ""}. <CompatibilityLink />
       </p>
     </div>
     {installs && (

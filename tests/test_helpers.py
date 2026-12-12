@@ -703,8 +703,6 @@ async def test_node_serializer_and_release_manager():
             "mitsubishi": BrandChannelData(
                 brand="mitsubishi",
                 brand_name="Mitsubishi Electric",
-                display_name="Mitsubishi Electric CN105",
-                protocol_port="CN105",
                 stable=ChannelRelease(
                     tag="v1.2.3",
                     version="v1.2.3",

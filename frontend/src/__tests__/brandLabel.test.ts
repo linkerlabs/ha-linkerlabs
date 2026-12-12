@@ -7,9 +7,9 @@ describe("brandLabel", () => {
     expect(brandLabel(node)).toBe("Mitsubishi Electric");
   });
 
-  it("shows the brand only, never the protocol the catalog adds to its label", () => {
-    const node = { brand: "hisense", available_brand_descriptors: [{ key: "hisense", label: "Hisense (UART (Druidblack))" }] };
-    expect(brandLabel(node)).toBe("Hisense");
+  it("keeps the whole brand name the catalog gives", () => {
+    const node = { brand: "hisense", available_brand_descriptors: [{ key: "hisense", label: "Hisense Druidblack" }] };
+    expect(brandLabel(node)).toBe("Hisense Druidblack");
   });
 
   it("falls back to the key with a capital before the catalog loads", () => {

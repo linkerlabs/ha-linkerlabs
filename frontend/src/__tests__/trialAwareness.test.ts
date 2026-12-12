@@ -51,12 +51,11 @@ describe("rollback reasons", () => {
 
   it("puts the reason in the rolled-back explanation", () => {
     const text = REASON_COPY.rolled_back.fix({
-      port: null,
       params: { attempted_version: "v2.0.0", reason: "wifi_cannot_associate" },
     });
     expect(text).toContain("v2.0.0");
     expect(text).toContain("Could not join your Wi-Fi");
-    expect(REASON_COPY.rolled_back.fix({ port: null, params: {} })).not.toContain("Reason:");
+    expect(REASON_COPY.rolled_back.fix({ params: {} })).not.toContain("Reason:");
   });
 });
 

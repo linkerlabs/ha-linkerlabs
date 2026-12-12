@@ -6,9 +6,7 @@ import type { FleetNode } from "@/features/fleet";
 export function brandLabel(node: Pick<FleetNode, "brand" | "available_brand_descriptors">): string | null {
   if (!node.brand) return null;
   const listed = node.available_brand_descriptors?.find((d) => d.key === node.brand);
-  // The catalog label can carry the protocol ("Hisense (UART (Druidblack))"): the chip shows the brand only.
-  const name = listed?.label?.split(" (")[0].trim();
-  if (name) return name;
+  if (listed?.label) return listed.label;
   return node.brand.charAt(0).toUpperCase() + node.brand.slice(1);
 }
 

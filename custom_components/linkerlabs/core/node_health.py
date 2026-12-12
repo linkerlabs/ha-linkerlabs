@@ -271,7 +271,6 @@ def serialize_catalog(catalog: ChannelsCatalog | None) -> dict[str, Any]:
         {
             "key": b.brand,
             "brand_name": b.brand_name,
-            "protocol_port": b.protocol_port,
             "stable": _rel(b.stable),
             "prerelease": _rel(b.prerelease),
             "history": [_rel(h) for h in b.history],

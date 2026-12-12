@@ -126,8 +126,6 @@ async def test_ota_pipeline_happy_path_real_socket(
             "mitsubishi": BrandChannelData(
                 brand="mitsubishi",
                 brand_name="Mitsubishi Electric",
-                display_name="Mitsubishi Electric (CN105)",
-                protocol_port="CN105",
                 stable=channel_rel,
                 prerelease=None,
                 history=[channel_rel],
@@ -227,8 +225,6 @@ async def test_ota_pipeline_preflight_sha_gate_failure(
             "mitsubishi": BrandChannelData(
                 brand="mitsubishi",
                 brand_name="Mitsubishi Electric",
-                display_name="Mitsubishi Electric (CN105)",
-                protocol_port="CN105",
                 stable=channel_rel,
                 prerelease=None,
                 history=[channel_rel],
@@ -285,8 +281,6 @@ async def test_ota_pipeline_mid_stream_socket_drop(
             "mitsubishi": BrandChannelData(
                 brand="mitsubishi",
                 brand_name="Mitsubishi Electric",
-                display_name="Mitsubishi Electric (CN105)",
-                protocol_port="CN105",
                 stable=channel_rel,
                 prerelease=None,
                 history=[channel_rel],
@@ -345,8 +339,6 @@ async def test_ota_pipeline_bootloader_rollback_detection(
             "mitsubishi": BrandChannelData(
                 brand="mitsubishi",
                 brand_name="Mitsubishi Electric",
-                display_name="Mitsubishi Electric (CN105)",
-                protocol_port="CN105",
                 stable=channel_rel,
                 prerelease=None,
                 history=[channel_rel],
@@ -451,8 +443,6 @@ async def test_ota_pipeline_probation_countdown_and_fast_track_sealing(
             "mitsubishi": BrandChannelData(
                 brand="mitsubishi",
                 brand_name="Mitsubishi Electric",
-                display_name="Mitsubishi Electric (CN105)",
-                protocol_port="CN105",
                 stable=channel_rel,
                 prerelease=None,
                 history=[channel_rel],
@@ -539,8 +529,6 @@ async def test_ota_pipeline_silicon_crash_panic_mapping(
             "mitsubishi": BrandChannelData(
                 brand="mitsubishi",
                 brand_name="Mitsubishi Electric",
-                display_name="Mitsubishi Electric (CN105)",
-                protocol_port="CN105",
                 stable=channel_rel,
                 prerelease=None,
                 history=[channel_rel],

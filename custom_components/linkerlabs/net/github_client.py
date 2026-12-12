@@ -217,8 +217,7 @@ class GitHubReleaseManager:
                     sz = target_rel.size_bytes if target_rel else 0
                     descriptors[b_key] = BrandDescriptor(
                         key=b_key,
-                        display_name=b_data.display_name,
-                        protocol_port=b_data.protocol_port,
+                        brand_name=b_data.brand_name,
                         filename=fn,
                         sha256=sha,
                         size_bytes=sz,
@@ -246,8 +245,7 @@ class GitHubReleaseManager:
                 sz = target_rel.size_bytes if target_rel else 0
                 descriptors[b_key] = BrandDescriptor(
                     key=b_key,
-                    display_name=b_data.display_name,
-                    protocol_port=b_data.protocol_port,
+                    brand_name=b_data.brand_name,
                     filename=fn,
                     sha256=sha,
                     size_bytes=sz,

@@ -27,8 +27,6 @@ CATALOG = parse_channels_catalog(
             "daikin": {
                 "brand": "daikin",
                 "brand_name": "Daikin",
-                "display_name": "Daikin (S21)",
-                "protocol_port": "S21",
                 "stable": None,
                 "prerelease": None,
                 "history": [],
@@ -36,8 +34,6 @@ CATALOG = parse_channels_catalog(
             "mitsubishi": {
                 "brand": "mitsubishi",
                 "brand_name": "Mitsubishi Electric",
-                "display_name": "Mitsubishi Electric (CN105)",
-                "protocol_port": "CN105",
                 "stable": None,
                 "prerelease": {
                     "version": "0.1.0-alpha.6",
@@ -49,8 +45,6 @@ CATALOG = parse_channels_catalog(
             "midea": {
                 "brand": "midea",
                 "brand_name": "Midea",
-                "display_name": "Midea",
-                "protocol_port": "UART SmartPort",
                 "stable": {"version": "1.0.0", "channel": "stable", "tag": "midea/v1.0.0"},
                 "prerelease": {
                     "version": "1.1.0-beta.1",

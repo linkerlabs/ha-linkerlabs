@@ -9,6 +9,7 @@ import { planFor, type Plan } from "../brandPlan";
 import { useInstallWatch } from "../hooks/useInstallWatch";
 import { BrandConfirm } from "./brand/BrandConfirm";
 import { BrandPicker } from "./brand/BrandPicker";
+import { CompatibilityLink } from "./brand/CompatibilityLink";
 import { OtaSteps } from "./OtaSteps";
 
 type Step = "pick" | "confirm" | "installing" | "result";
@@ -164,9 +165,8 @@ export const ChangeAcDialog: React.FC<{ nodeId: string; onClose: () => void }> =
             <div className="space-y-1">
               <p className="text-sm font-medium">Installed, but your AC isn't answering yet</p>
               <p className="text-sm text-ha-muted">
-                The firmware installed correctly. Check that the adapter is plugged into the{" "}
-                {plan?.brand.protocol_port} port and the indoor unit is powered. If your AC is a different
-                brand, pick another one.
+                The firmware installed correctly. Check that the adapter is plugged into the indoor unit and the unit
+                is powered. If your AC is a different brand, pick another one. <CompatibilityLink />
               </p>
             </div>
           </div>

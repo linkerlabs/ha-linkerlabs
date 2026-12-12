@@ -66,7 +66,7 @@ export interface OpenHVACAttributes {
   update_percentage?: number;
   status_message?: string;
   available_brands?: string[];
-  available_brand_descriptors?: { key: string; label: string; port?: string }[];
+  available_brand_descriptors?: { key: string; label: string }[];
   available_versions?: string[];
   brand_available_versions?: Record<string, string[]>;
   installed_version?: string;

@@ -35,7 +35,6 @@ HISENSE_RAW: dict[str, Any] = {
             "brand": "hisense",
             "brand_name": "Hisense",
             "display_name": "Hisense",
-            "protocol_port": "CN3",
             "stable": {"version": "1.0.0", "channel": "stable", "tag": "hisense/v1.0.0"},
             "prerelease": None,
             "history": [],

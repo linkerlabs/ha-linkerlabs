@@ -99,7 +99,6 @@ const CATALOG: FirmwareCatalog = {
     {
       key: "midea",
       brand_name: "Midea",
-      protocol_port: "UART SmartPort",
       stable: MIDEA_STABLE,
       prerelease: MIDEA_BETA,
       history: [MIDEA_BETA, MIDEA_STABLE],
@@ -110,7 +109,6 @@ const CATALOG: FirmwareCatalog = {
     {
       key: "hisense",
       brand_name: "Hisense",
-      protocol_port: "CN3",
       stable: HISENSE_STABLE,
       prerelease: null,
       history: [HISENSE_STABLE],
@@ -121,7 +119,6 @@ const CATALOG: FirmwareCatalog = {
     {
       key: "mitsubishi",
       brand_name: "Mitsubishi Electric",
-      protocol_port: "CN105",
       stable: null,
       prerelease: MITSU_A6,
       history: [MITSU_A6, MITSU_A5],

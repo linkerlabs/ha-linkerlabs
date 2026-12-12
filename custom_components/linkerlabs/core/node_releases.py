@@ -62,7 +62,7 @@ class NodeReleaseManager:
                 [b.brand for b in valid_brands] if valid_brands else ([self.node.brand] if self.node.brand else [])
             )
             self.available_brand_descriptors = [
-                {"key": b.brand, "label": b.label, "port": b.protocol_port}
+                {"key": b.brand, "label": b.brand_name}
                 for b in valid_brands
             ]
 

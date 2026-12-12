@@ -192,24 +192,10 @@ class FirmwareDownloader:
                 variant_name = raw_key.split("_", 1)[1].replace("_", " ").title()
                 variant_suffix = f" [{variant_name}]"
 
-            display_name = (
-                brand_data.get("display_name")
-                or (
-                    f"{embedded.get('brand_name')}{variant_suffix}"
-                    if embedded.get("brand_name")
-                    else None
-                )
-                or (
-                    f"{brand_data.get('brand_name')}{variant_suffix}"
-                    if brand_data.get("brand_name")
-                    else None
-                )
-                or raw_key.replace("_", " ").title()
-            )
-            protocol_port = (
-                brand_data.get("protocol_port")
-                or embedded.get("protocol_port")
-                or "UART"
+            # The manifest's name for this build is used as is; a name borrowed from the image gets the variant appended.
+            embedded_name = embedded.get("brand_name")
+            brand_name = brand_data.get("brand_name") or (
+                f"{embedded_name}{variant_suffix}" if embedded_name else raw_key.replace("_", " ").title()
             )
             filename = ota.get("filename") or ""
             sha256 = ota.get("sha256") or ""
@@ -217,8 +203,7 @@ class FirmwareDownloader:
 
             descriptors[key] = BrandDescriptor(
                 key=key,
-                display_name=display_name,
-                protocol_port=protocol_port,
+                brand_name=brand_name,
                 filename=filename,
                 sha256=sha256,
                 size_bytes=size_bytes,

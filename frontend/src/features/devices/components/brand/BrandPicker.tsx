@@ -44,7 +44,6 @@ export const BrandPicker: React.FC<BrandPickerProps> = ({ node, brands, allowCur
                   <span className="text-sm font-medium">{b.brand_name}</span>
                   {current && <span className="text-xs text-ha-primary">Current</span>}
                 </span>
-                <span className="block text-sm text-ha-muted">Uses the {b.protocol_port} port</span>
                 {p?.needsEarlyAccess && !current && (
                   <span className="block text-xs text-info mt-1">Early access only</span>
                 )}

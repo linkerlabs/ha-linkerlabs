@@ -295,7 +295,6 @@ export interface SupportJob {
 export interface CatalogBrand {
   key: string;
   brand_name: string;
-  protocol_port: string;
   stable: CatalogRelease | null;
   prerelease: CatalogRelease | null;
   history: CatalogRelease[];

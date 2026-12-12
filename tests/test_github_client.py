@@ -108,8 +108,7 @@ async def test_dynamic_manifest_brand_descriptors(tmp_path: Path) -> None:
         "brands": {
             "carrier": {
                 "brand": "carrier",
-                "display_name": "Carrier / Toshiba",
-                "protocol_port": "AB Bus",
+                "brand_name": "Carrier / Toshiba",
                 "home_assistant_ota": {
                     "filename": "openhvac-carrier-rev1_0-1.2.0.ota.bin",
                     "sha256": "abc12345" * 8,
@@ -118,8 +117,7 @@ async def test_dynamic_manifest_brand_descriptors(tmp_path: Path) -> None:
             },
             "hisense_druidblack": {
                 "brand": "hisense_druidblack",
-                "display_name": "Hisense DruidBlack",
-                "protocol_port": "UART",
+                "brand_name": "Hisense DruidBlack",
                 "home_assistant_ota": {
                     "filename": "openhvac-hisense_druidblack-rev1_0-1.2.0.ota.bin",
                     "sha256": "def67890" * 8,
@@ -136,14 +134,11 @@ async def test_dynamic_manifest_brand_descriptors(tmp_path: Path) -> None:
     assert "hisense_druidblack" in descriptors
 
     carrier = descriptors["carrier"]
-    assert carrier.display_name == "Carrier / Toshiba"
-    assert carrier.protocol_port == "AB Bus"
-    assert carrier.label == "Carrier / Toshiba (AB Bus)"
+    assert carrier.brand_name == "Carrier / Toshiba"
     assert carrier.filename == "openhvac-carrier-rev1_0-1.2.0.ota.bin"
 
     hisense = descriptors["hisense_druidblack"]
-    assert hisense.display_name == "Hisense DruidBlack"
-    assert hisense.label == "Hisense DruidBlack"
+    assert hisense.brand_name == "Hisense DruidBlack"
 
     # Verify brands list derived from descriptors
     brands = await manager.async_get_available_brands("v1.2.0")
@@ -371,8 +366,6 @@ def test_parse_channels_catalog_and_models() -> None:
             "mitsubishi": {
                 "brand": "mitsubishi",
                 "brand_name": "Mitsubishi Electric",
-                "display_name": "Mitsubishi Electric (CN105)",
-                "protocol_port": "CN105",
                 "stable": None,
                 "prerelease": {
                     "version": "0.1.0-alpha.1",
@@ -400,8 +393,6 @@ def test_parse_channels_catalog_and_models() -> None:
             "daikin": {
                 "brand": "daikin",
                 "brand_name": "Daikin",
-                "display_name": "Daikin (S21)",
-                "protocol_port": "S21",
                 "stable": None,
                 "prerelease": None,
                 "history": [],
@@ -416,19 +407,16 @@ def test_parse_channels_catalog_and_models() -> None:
 
     mitsu = catalog.brands["mitsubishi"]
     assert mitsu.brand_name == "Mitsubishi Electric"
-    assert mitsu.protocol_port == "CN105"
     assert mitsu.stable is None
     assert mitsu.prerelease is not None
     assert mitsu.prerelease.version == "0.1.0-alpha.1"
     assert mitsu.prerelease.size_bytes == 1015168
     assert len(mitsu.history) == 1
-    assert mitsu.label == "Mitsubishi Electric (CN105)"
 
     daikin = catalog.brands["daikin"]
     assert daikin.stable is None
     assert daikin.prerelease is None
     assert len(daikin.history) == 0
-    assert daikin.label == "Daikin (S21)"
 
 
 async def test_async_get_channels_etag_caching(tmp_path: Path) -> None:
@@ -444,8 +432,6 @@ async def test_async_get_channels_etag_caching(tmp_path: Path) -> None:
             "mitsubishi": {
                 "brand": "mitsubishi",
                 "brand_name": "Mitsubishi Electric",
-                "display_name": "Mitsubishi Electric (CN105)",
-                "protocol_port": "CN105",
                 "stable": None,
                 "prerelease": None,
                 "history": [],
@@ -508,8 +494,6 @@ async def test_async_download_binary_preflight_size_and_checksum(tmp_path: Path)
             "mitsubishi": BrandChannelData(
                 brand="mitsubishi",
                 brand_name="Mitsubishi Electric",
-                display_name="Mitsubishi Electric (CN105)",
-                protocol_port="CN105",
                 stable=None,
                 prerelease=ChannelRelease(
                     version="0.1.0-alpha.1",
@@ -588,8 +572,6 @@ def test_parse_channels_catalog_auto_populates_history_when_empty() -> None:
             "mitsubishi": {
                 "brand": "mitsubishi",
                 "brand_name": "Mitsubishi Electric",
-                "display_name": "Mitsubishi Electric (CN105)",
-                "protocol_port": "CN105",
                 "stable": None,
                 "prerelease": {
                     "version": "0.1.0-alpha.1",
@@ -629,8 +611,6 @@ async def test_channels_storage_cache_fallback(tmp_path: Path) -> None:
             "mitsubishi": {
                 "brand": "mitsubishi",
                 "brand_name": "Mitsubishi Electric",
-                "display_name": "Mitsubishi Electric (CN105)",
-                "protocol_port": "CN105",
                 "stable": None,
                 "prerelease": {
                     "version": "0.1.0-alpha.1",
@@ -716,8 +696,6 @@ async def test_node_refresh_releases_from_channels(tmp_path: Path) -> None:
             "mitsubishi": BrandChannelData(
                 brand="mitsubishi",
                 brand_name="Mitsubishi Electric",
-                display_name="Mitsubishi Electric (CN105)",
-                protocol_port="CN105",
                 stable=None,
                 prerelease=rel,
                 history=[rel],
@@ -725,8 +703,6 @@ async def test_node_refresh_releases_from_channels(tmp_path: Path) -> None:
             "daikin": BrandChannelData(
                 brand="daikin",
                 brand_name="Daikin",
-                display_name="Daikin (S21)",
-                protocol_port="S21",
                 stable=None,
                 prerelease=None,
                 history=[],

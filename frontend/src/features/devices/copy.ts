@@ -88,10 +88,8 @@ export const TRACK_LABEL: Record<ReleaseChannel, string> = {
 
 interface ReasonCopy {
   title: string;
-  fix: (ctx: { port: string | null; params: HealthReason["params"] }) => string;
+  fix: (ctx: { params: HealthReason["params"] }) => string;
 }
-
-const atPort = (port: string | null) => (port ? `the ${port} port` : "the AC connector");
 
 export const REASON_COPY: Record<HealthReasonCode, ReasonCopy> = {
   key_removed: {
@@ -109,18 +107,16 @@ export const REASON_COPY: Record<HealthReasonCode, ReasonCopy> = {
   },
   cable_disconnected: {
     title: "Cable unplugged",
-    fix: ({ port }) =>
-      `Make sure the adapter is firmly plugged into ${atPort(port)} on the indoor unit.`,
+    fix: () => "Make sure the adapter is firmly plugged into the AC connector on the indoor unit.",
   },
   bus_silent: {
     title: "Your AC isn't answering",
-    fix: ({ port }) =>
-      `Check the adapter is in ${atPort(port)}. If it is, the selected AC brand may not match your unit.`,
+    fix: () => "Check the adapter is in the AC connector. If it is, the selected AC brand may not match your unit.",
   },
   polarity_reversed: {
     title: "Data lines are swapped",
-    fix: ({ port }) =>
-      `Check the cable at ${atPort(port)}. Some indoor unit models use inverted data lines: pick your model under Connection settings.`,
+    fix: () =>
+      "Check the cable at the AC connector. Some indoor unit models use inverted data lines: pick your model under Connection settings.",
   },
   power_fault: {
     title: "Power problem",
@@ -163,9 +159,9 @@ export function otaStepIndex(state: OtaState | undefined): number {
   return OTA_STEPS.findIndex((s) => s.states.includes(state));
 }
 
-/** "Mitsubishi Electric · CN105" from the catalog; raw brand key when the catalog doesn't list it. */
+/** The brand's name from the catalog; raw brand key when the catalog doesn't list it. */
 export function brandLine(brand: CatalogBrand | undefined, rawKey: string | null): string | null {
-  if (brand) return `${brand.brand_name} · ${brand.protocol_port}`;
+  if (brand) return brand.brand_name;
   return rawKey;
 }
 

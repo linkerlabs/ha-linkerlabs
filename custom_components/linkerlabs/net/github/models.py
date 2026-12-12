@@ -149,22 +149,10 @@ class BrandDescriptor:
     """Dynamic brand metadata extracted from release manifest."""
 
     key: str
-    display_name: str
-    protocol_port: str
+    brand_name: str
     filename: str
     sha256: str
     size_bytes: int = 0
-
-    @property
-    def label(self) -> str:
-        """Formatted display label including communication port."""
-        if (
-            self.protocol_port
-            and self.protocol_port.upper() not in ("UART", "UNKNOWN")
-            and f"({self.protocol_port})" not in self.display_name
-        ):
-            return f"{self.display_name} ({self.protocol_port})"
-        return self.display_name
 
 
 @dataclass
@@ -293,8 +281,6 @@ class BrandChannelData:
 
     brand: str
     brand_name: str
-    display_name: str
-    protocol_port: str
     stable: ChannelRelease | None
     prerelease: ChannelRelease | None
     history: list[ChannelRelease]
@@ -307,17 +293,6 @@ class BrandChannelData:
         if not recipe_id:
             return None
         return next((r for r in self.recipes if r.id == recipe_id), None)
-
-    @property
-    def label(self) -> str:
-        """Formatted display label including communication port."""
-        if (
-            self.protocol_port
-            and self.protocol_port.upper() not in ("UART", "UNKNOWN")
-            and f"({self.protocol_port})" not in self.display_name
-        ):
-            return f"{self.display_name} ({self.protocol_port})"
-        return self.display_name
 
 
 @dataclass(frozen=True)
@@ -388,8 +363,6 @@ def parse_channels_catalog(data: dict[str, Any]) -> ChannelsCatalog:
             brands_map[canonical_brand] = BrandChannelData(
                 brand=canonical_brand,
                 brand_name=str(b_val.get("brand_name", canonical_brand.title())),
-                display_name=str(b_val.get("display_name", canonical_brand.title())),
-                protocol_port=str(b_val.get("protocol_port", "UART")),
                 stable=stable_rel,
                 prerelease=pre_rel,
                 history=history_list,

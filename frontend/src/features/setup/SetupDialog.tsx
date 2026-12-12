@@ -4,7 +4,7 @@ import { useNode } from "@/store/selectors";
 import { OpenModal } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { AirConditioner, AlertTriangle, Check, CheckCircle2, Info, Loader2 } from "@/components/ui/icons";
-import { BrandConfirm, BrandPicker, OtaSteps, failureView, useInstallWatch, type Plan } from "@/features/devices";
+import { BrandConfirm, BrandPicker, CompatibilityLink, OtaSteps, failureView, useInstallWatch, type Plan } from "@/features/devices";
 import { acAnswering, effectiveStep, finishView, initialStep, type SetupStep } from "./model";
 
 /**
@@ -209,8 +209,8 @@ export function useSetupFlow(nodeId: string, onClose: () => void) {
         <div className="space-y-1">
           <p className="text-sm font-medium">Set up, but your AC isn't answering yet</p>
           <p className="text-sm text-ha-muted">
-            Check that the adapter is plugged into the right port and the indoor unit is powered. Some units need
-            different connection settings.
+            Check that the adapter is plugged into the right connector and the indoor unit is powered. Some units need
+            different connection settings. <CompatibilityLink />
           </p>
         </div>
       </div>

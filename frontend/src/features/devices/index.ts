@@ -9,6 +9,7 @@ export * from "./components/DeviceDetail";
 export * from "./components/DeviceDetailDialog";
 export * from "./components/ChangeAcDialog";
 export * from "./components/brand/BrandPicker";
+export { CompatibilityLink } from "./components/brand/CompatibilityLink";
 export * from "./components/brand/BrandConfirm";
 export * from "./brandPlan";
 export * from "./hooks/useInstallWatch";

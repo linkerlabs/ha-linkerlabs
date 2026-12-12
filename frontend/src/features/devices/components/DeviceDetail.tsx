@@ -40,11 +40,7 @@ const Section: React.FC<{ title: string; children: React.ReactNode; className?: 
   </section>
 );
 
-const ReasonItem: React.FC<{ reason: HealthReason; port: string | null; stale: boolean }> = ({
-  reason,
-  port,
-  stale,
-}) => {
+const ReasonItem: React.FC<{ reason: HealthReason; stale: boolean }> = ({ reason, stale }) => {
   const copy = REASON_COPY[reason.code];
   if (!copy) return null;
   // A pending key prompt is Home Assistant's own, current state: never "last reported", and it has somewhere to go.
@@ -60,7 +56,7 @@ const ReasonItem: React.FC<{ reason: HealthReason; port: string | null; stale: b
           {stale && <span className="text-ha-muted font-normal">Last reported: </span>}
           {copy.title}
         </p>
-        <p className="text-sm text-ha-muted">{copy.fix({ port, params: reason.params })}</p>
+        <p className="text-sm text-ha-muted">{copy.fix({ params: reason.params })}</p>
         {aboutKey && <OpenEsphomeLink className="mt-2" />}
       </div>
     </li>
@@ -98,7 +94,6 @@ export const DeviceDetail: React.FC<{ node: FleetNode; tabs?: DetailTabsApi; fix
 
   const online = node.is_online !== false;
   const busy = nodeBusy(node);
-  const port = brand?.protocol_port ?? null;
   const reasons = node.health_reasons ?? [];
   const build = buildInfo(node);
 
@@ -210,7 +205,7 @@ export const DeviceDetail: React.FC<{ node: FleetNode; tabs?: DetailTabsApi; fix
           {reasons.length > 0 && (
             <ul className="space-y-3">
               {reasons.map((r) => (
-                <ReasonItem key={r.code} reason={r} port={port} stale={!online} />
+                <ReasonItem key={r.code} reason={r} stale={!online} />
               ))}
             </ul>
           )}

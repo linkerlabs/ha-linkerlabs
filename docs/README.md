@@ -10,7 +10,7 @@ support, test and maintain it. Every chapter opens with a one-minute summary and
 
 | You are... | Read |
 | :--- | :--- |
-| **A user** who wants it running | The [README](../README.md) (install and first adapter) |
+| **A user** who wants it running | The [quick start](quick_start.md): install, first adapter, everyday actions, removal |
 | **A new engineer** | 1, 2 and 3, then the chapter for the area you will touch |
 | **Working on the panel** | 2, 8, then 10 |
 | **Touching firmware updates** | 2, 3, 5, then the [hardware checklist](hardware-test-checklist.md) |

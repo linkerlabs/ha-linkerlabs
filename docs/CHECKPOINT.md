@@ -2,7 +2,7 @@
 
 The working plan, kept short on purpose. **What is true now** is in the [chapters](README.md); **why** a decision was made is in
 [chapter 11](11-quality-and-lessons.md#decisions-we-made-on-purpose); what was finished is in `git log`. This file lists only what
-is still open, so a fresh session can continue without the conversation. Last triaged 2026-12-11.
+is still open, so a fresh session can continue without the conversation. Last triaged 2026-12-12.
 
 Release target for the integration: **January 2027**. The product is not deployed: no fallbacks, no legacy or compatibility code,
 no support for older firmware. Never `git commit` or `git push` unless the owner asks.
@@ -60,16 +60,20 @@ Everything below is built and unit-tested but not seen on hardware. The scenario
   ([chapter 11](11-quality-and-lessons.md#ideas-we-have-not-done)).
 - Firmware repo note (read-only for us): boards log `Ignoring invalid setpoint 0` on every Hisense poll.
 
+## Open: user-facing text in the code (found 2026-12-12)
+
+- Repairs and panel texts still say "support bundle", "support report" and "Fleet Hub"; the button is *Collect diagnostics*.
+
 ## Open: process
 
-- **CI.** `checks.yml` is manual-only on purpose while we develop and now includes the docs check and an opt-in coverage job. Open: run
-  it once from the Actions tab (the docs and coverage jobs are untested), then write the measured badges with
-  `scripts/coverage_badge.py --write`; add `push` / `pull_request` triggers when development settles.
+- **CI.** `checks.yml` is manual-only on purpose while we develop. All jobs passed on `main` on 2026-12-12 except coverage, which
+  has not run: run it once, then write the measured badges with `scripts/coverage_badge.py --write`. Add `push` /
+  `pull_request` triggers when development settles.
 - **Docs.** Screenshots under docs/images (placeholders in the README and quick start). A user-facing page for ESPHome's own
   lost-key screens, written from the firmware's reset-key button flow once it has been run on a board (`R3` and `R4` of the firmware's
   encryption spike spec).
-- **Before the repository goes public:** move the rig's addresses and SSH user in `scripts/dev_config.py` to the git-ignored local
-  file; add `.mypy_cache/` to `.gitignore`.
+- **The repository is public** and still carries the rig's LAN addresses, SSH user and bench MAC (`scripts/dev_config.py`,
+  `AGENTS.md`): move them to the git-ignored local file. Also add `.mypy_cache/` to `.gitignore`.
 - **Repository rename** (old name to ha-linkerlabs): done, checked 2026-12-11. The git remote, the workspace file, `repos.json` and the
   sibling repositories carry the new name and no old-name reference is left (the `HA_OPENHVAC_EVENT_*` hits are C++ constants). Only
   HACS users of the old name need to re-add the repository.

@@ -23,7 +23,7 @@ is in [chapter 10](10-developing-and-testing.md); the behaviour being checked is
 
 ## 2. Matrix (cheapest to riskiest)
 Expected OTA state sequence on a good flash:
-`idle -> downloading -> verifying -> flashing -> rebooting -> verifying_slot -> awaiting_ac -> completed -> (5 s) idle`
+`idle -> preflight -> downloading -> verifying -> flashing -> rebooting -> verifying_slot -> awaiting_ac -> completed -> (5 s) idle`
 
 | # | Scenario | Do | Expect |
 |---|---|---|---|
@@ -93,7 +93,7 @@ start a second install during a trial. A plain `deploy.py` verifies the normal b
 
 ## 4. If something fails, capture
 HA log (debug) around the failure, the raw `esphome.openhvac_event` list, the **diagnostics file**
-([chapter 9](09-diagnostics-and-support.md#4-the-support-report)), and the rig's `.storage/linkerlabs*`.
+([chapter 9](09-diagnostics-and-support.md#4-collect-diagnostics)), and the rig's `.storage/linkerlabs*`.
 
 ## 5. Scenarios from the other chapters
 

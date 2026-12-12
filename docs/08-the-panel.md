@@ -75,8 +75,8 @@ All colours live in **one place**, `src/index.css`, as tokens bridged to Home As
 
 * surfaces `ha-*` (for example `bg-ha-primary`), and the four status colours `ok`, `warn`, `fault`, `info` (opacity modifiers
   work: `bg-warn/10`);
-* the layout primitives in `src/components/layout/` (`OpenCard`, `OpenModal`, `SectionHeader`, `MetricTile`, `BannerBox`,
-  `InspectorRow`) instead of hand-built padded `div`s;
+* the layout primitives in `src/components/layout/` (`OpenCard`, `OpenModal`, `SectionHeader`, `BannerBox`,
+  `InspectorRow`, `SettingRow`, `TelemetrySlot`) instead of hand-built padded `div`s;
 * `.prose-ha` for rendered Markdown such as release notes.
 
 `npm run build` runs `frontend/scripts/check-palette.mjs` first and **fails** on raw palette classes (`amber-400`, `slate-900`),

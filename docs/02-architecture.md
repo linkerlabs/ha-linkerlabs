@@ -120,7 +120,7 @@ machine** (`StrEnum` in Python, the same union in TypeScript), so the panel neve
 | Actions (restart, rollback) | `IDLE`, `RESTARTING`, `ROLLING_BACK`, `REBOOTING`, `VERIFYING`, `COMPLETED`, `FAILED` |
 | Recipe | `IDLE`, `APPLYING`, `AWAITING_AC`, `COMPLETED`, `FAILED` |
 | Terminal | `DISCONNECTED`, `CONNECTING`, `CONNECTED`, `RECONNECTING`, `ERROR` |
-| Health | `OFFLINE`, `UPDATING`, `MAINTENANCE`, `VERIFYING`, `NOT_CONFIGURED`, `ROLLED_BACK`, `SAFE_RECOVERY`, `FAULT`, `NO_AC_RESPONSE`, `UPDATE_AVAILABLE`, `OK` |
+| Health | `KEY_PROBLEM`, `SECURING`, `OFFLINE`, `UPDATING`, `MAINTENANCE`, `VERIFYING`, `IDENTIFYING`, `NOT_CONFIGURED`, `ROLLED_BACK`, `SAFE_RECOVERY`, `FAULT`, `NO_AC_RESPONSE`, `UPDATE_AVAILABLE`, `OK` |
 
 Two isolation rules follow from this. A maintenance action (restart, rollback) must **never** borrow the OTA progress, so a
 reboot cannot be counted as a flash. And every process failure goes through one mechanism (`failures.py`: a `FailureCode`
@@ -130,7 +130,7 @@ plus a stage) so the panel words each one the same way and never shows raw excep
 
 The panel is a Preact app compiled to one file, `dist/openhvac-panel.js`, and registered with `panel_custom` at `/openhvac`
 (admin only, cache-busted by content hash). It is loaded **only** by that panel, never globally, so it cannot affect other
-dashboards. It talks to the backend over Home Assistant's WebSocket with these 35 commands, all under the `linkerlabs/` prefix and admin only:
+dashboards. It talks to the backend over Home Assistant's WebSocket with these 34 commands, all under the `linkerlabs/` prefix and admin only:
 
 | Area | Commands |
 | :--- | :--- |

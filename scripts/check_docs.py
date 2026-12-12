@@ -4,7 +4,7 @@
     python scripts/check_docs.py          # exit 1 when something is wrong
 
 Checks, over every tracked Markdown file:
-  1. Every relative link points at a file that exists (anchors are not followed).
+  1. Every relative link points at a file that exists and a `#heading` link at a heading that exists.
   2. Every repository path named in `backticks` exists (custom_components/, frontend/, scripts/, tests/, docs/ ...).
   3. No name the project has left behind (`STALE_NAMES`).
   4. Every file under docs/ can be reached from docs/README.md by following links (nothing is orphaned).
@@ -29,7 +29,8 @@ STALE_NAMES = {
     "custom_components/openhvac": "the integration is custom_components/linkerlabs",
 }
 
-LINK = re.compile(r"\]\(([^)\s#]+)(?:#[^)]*)?\)")
+LINK = re.compile(r"\]\(([^)\s#]*)(?:#([^)\s]*))?\)")
+HEADING = re.compile(r"^#{1,6} (.+?)\s*$", re.M)
 TICKS = re.compile(r"`([^`\n]+)`")
 # A path in backticks: stops at a space, a colon (file:line) or a parenthesis; `*` and `<...>` mean "a family of files".
 PATH = re.compile(r"^([A-Za-z0-9_.\-/]+/[A-Za-z0-9_.\-/]*)$")
@@ -55,16 +56,24 @@ def tracked_markdown() -> list[Path]:
     return [ROOT / p for p in out.split() if not any(s in p for s in skip)]
 
 
+def anchors(md: Path) -> set[str]:
+    """The `#anchor` GitHub makes for each heading."""
+    titles = (re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", h) for h in HEADING.findall(read(md)))
+    return {re.sub(r"[^\w\- ]", "", t.lower()).replace(" ", "-") for t in titles}
+
+
 def check_links(md: Path, text: str, problems: list[str]) -> set[Path]:
     reached: set[Path] = set()
-    for target in LINK.findall(text):
+    for target, anchor in LINK.findall(text):
         if re.match(r"(https?:|mailto:|data:|file:)", target):
             continue
-        dest = (md.parent / target).resolve()
-        if dest.exists():
-            reached.add(dest)
-        else:
+        dest = (md.parent / target).resolve() if target else md.resolve()
+        if not dest.exists():
             problems.append(f"{md.relative_to(ROOT)}: broken link -> {target}")
+            continue
+        reached.add(dest)
+        if anchor and dest.suffix == ".md" and anchor not in anchors(dest):
+            problems.append(f"{md.relative_to(ROOT)}: no such heading -> {target}#{anchor}")
     return reached
 
 

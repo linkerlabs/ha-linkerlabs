@@ -13,8 +13,6 @@ integration, and your adapter plugged into the air conditioner.
 3. **Settings, Devices & services, Add integration, LinkerLabs**, and choose **Set up the LinkerLabs Companion panel**.
    A **LinkerLabs Companion** item now appears in the sidebar, even before any adapter exists.
 
-> While the repository is private these steps apply to people who have been given access.
-
 ## 2. Put the adapter on your Wi-Fi
 
 1. Plug the adapter into your indoor unit's communication port.
@@ -33,9 +31,31 @@ integration, and your adapter plugged into the air conditioner.
 
 ## 4. What next
 
-* **Update firmware** from the device's menu. A new image runs on probation and goes back by itself if it is not healthy.
+Everything below is in the **LinkerLabs Companion** panel.
+
+| To | Do this |
+| :--- | :--- |
+| Update one adapter | Open it and start the update in its **Firmware** section. A new version runs on probation and goes back by itself if it is not healthy |
+| Update several | **Update all** at the top of the panel |
+| Read what changed | Card menu, **What's new** or **Version history** |
+| Get new firmware early | Choose **Early access** in the adapter's Firmware section |
+| Go back, or install a file | **Firmware**, **Advanced** |
+| Rename | Card menu, **Rename** |
+| Keep notes (indoor and outdoor model, location), turn on verbose debugging | Card menu, **Settings & notes** |
+| Restart, change AC brand, run setup again, factory reset | Card menu ([what the resets erase](04-adding-an-adapter.md#starting-over)) |
+| Watch the adapter's live log | The **Terminal** tab; quick commands `status`, `info` and `reboot` |
+
+Your thermostat controls stay where Home Assistant puts them: on the adapter's ESPHome device.
+
 * **Something wrong?** The card's health banner says what and why; see [Diagnostics and support](09-diagnostics-and-support.md).
 * **How does it work?** Read the [book](README.md), starting with the [overview](01-overview.md).
+
+## Removing
+
+* **One adapter:** card menu, **Remove from LinkerLabs**. It stays in ESPHome, so the thermostat keeps working, and you can add
+  it again. Removing the adapter's ESPHome device removes it from LinkerLabs too. Neither changes its firmware.
+* **The whole integration:** in **Settings, Devices & services, LinkerLabs** delete every entry, then remove the download in
+  HACS and restart Home Assistant. Downloaded firmware files may remain in `.storage/openhvac_cache`; you can delete that folder.
 
 ## If it does not work
 

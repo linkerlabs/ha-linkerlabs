@@ -8,11 +8,27 @@
 
 ## 1. Health: one verdict per adapter
 
-`core/node_health.py` resolves one `NodeHealth` per adapter, in strict priority order: `OFFLINE`, `UPDATING`, `MAINTENANCE`,
-`VERIFYING`, `NOT_CONFIGURED`, `ROLLED_BACK`, `SAFE_RECOVERY`, `FAULT`, `NO_AC_RESPONSE`, `UPDATE_AVAILABLE`, `OK`. Each carries a
-`HealthReasonCode` so the panel can say *why* (for example `key_needed`, `key_prompt`, `cable_disconnected`). The first matching
-state wins, so a board that is updating is never also reported as having a fault. The panel renders this verbatim
+`core/node_health.py` resolves one `NodeHealth` per adapter. The first match in this order wins, so a board that is updating is
+never also reported as having a fault. Each verdict carries `HealthReasonCode` reasons so the panel can say *why* (for example
+`key_needed`, `key_prompt`, `cable_disconnected`). The panel renders this verbatim
 ([chapter 8](08-the-panel.md#the-contract-with-the-backend)).
+
+| State | The card says | Meaning |
+| :--- | :--- | :--- |
+| `KEY_PROBLEM` | Security key problem | ESPHome is asking about the adapter's key ([chapter 6](06-security.md)) |
+| `SECURING` | Securing | A new key was just stored and the adapter is reconnecting |
+| `OFFLINE` | Offline | Home Assistant cannot reach it |
+| `UPDATING` | Updating | Firmware is being downloaded or installed |
+| `VERIFYING` | Checking | The new firmware is on probation |
+| `MAINTENANCE` | Restarting | A restart or revert is running |
+| `IDENTIFYING` | Reading adapter | Online, but it has not said what it is yet |
+| `NOT_CONFIGURED` | Needs setup | No AC brand is set |
+| `ROLLED_BACK` | Update reverted | The last update failed its trial and the previous firmware is back |
+| `SAFE_RECOVERY` | AC not controlled | Repeated crashes; see the reason on the card |
+| `FAULT` | Problem | Power supply fault or reversed polarity |
+| `NO_AC_RESPONSE` | AC not responding | No answer on the serial link to the air conditioner |
+| `UPDATE_AVAILABLE` | Update ready | A newer release exists on the adapter's track |
+| `OK` | Working | Nothing to do |
 
 ## 2. Repairs: things that need a human
 

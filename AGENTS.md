@@ -20,7 +20,7 @@ Your code must be performant, strictly typed, non-blocking, and adhere to Home A
 ### Project Overview
 **`ha-linkerlabs`** is the official Home Assistant custom integration for **LinkerLabs OpenHVAC** commercial smart HVAC controllers (Rev 1.0, ESP32-WROOM-32UE).
 * **Firmware Counterpart**: `openhvac-firmware` (ESPHome-based, dynamically composed for Mitsubishi CN105, Daikin S21, Midea, Panasonic, Hisense).
-* **Core Distribution**: 100% plug & play via GitHub link (HACS custom repository) and 1-click **My Home Assistant** deep links.
+* **Core Distribution**: 100% plug & play via GitHub link (Marketplace custom repository) and 1-click **My Home Assistant** deep links.
 * **Primary USP**: High-speed differential OTA firmware management managed via the OpenHVAC sidebar panel (`/openhvac`), pulling pre-compiled differential `.ota.bin` images from GitHub Releases and streaming them directly over the local LAN (port 3232)—**eliminating the need for clients to compile C++ code or run the ESPHome Dashboard**.
 
 ---

@@ -6,7 +6,7 @@
 
 **100% local &bull; No cloud &bull; One device, one card &bull; Safe firmware updates over your LAN**
 
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom%20Repository-orange.svg)](https://hacs.xyz/docs/faq/custom_repositories)
+[![Marketplace custom repository](https://img.shields.io/badge/Marketplace-Custom%20Repository-orange.svg)](https://www.home-assistant.io/integrations/marketplace/)
 [![Home Assistant 2026.11+](https://img.shields.io/badge/Home%20Assistant-2026.11%2B-18bcf2?logo=home-assistant&logoColor=white)](https://www.home-assistant.io)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://docs.astral.sh/ruff/)
@@ -18,9 +18,7 @@
 ![Frontend coverage](https://img.shields.io/badge/frontend%20coverage-not%20measured-lightgrey)
 <!-- coverage:end -->
 
-<a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=LinkerLabs&repository=ha-linkerlabs&category=integration">
-  <img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open in HACS" />
-</a>
+<a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=LinkerLabs&repository=ha-linkerlabs&category=integration"><strong>Open in the Home Assistant Marketplace</strong></a>
 &nbsp;
 <a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=linkerlabs">
   <img src="https://my.home-assistant.io/badges/config_flow_start.svg" alt="Add Integration" />
@@ -75,8 +73,8 @@ the [documentation](docs/README.md).
 
 ## Quick start
 
-1. **Install** through HACS (custom repository `https://github.com/LinkerLabs/ha-linkerlabs`, category *Integration*), restart,
-   then **Settings, Devices & services, Add integration, LinkerLabs**.
+1. **Install**: **Settings > Marketplace > Add from link**, enter `LinkerLabs/ha-linkerlabs`, then install it. Then
+   **Settings > Devices & services > Add integration > LinkerLabs**.
 2. **Put the adapter on your Wi-Fi** through its setup hotspot (`OpenHVAC XXXXXX Setup`, with the adapter's MAC tail).
 3. **Open LinkerLabs Companion** in the sidebar and press **Set up adapter** when it appears.
 

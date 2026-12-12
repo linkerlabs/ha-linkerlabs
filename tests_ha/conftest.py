@@ -28,9 +28,8 @@ from custom_components.linkerlabs.const import (
     ENTRY_KIND_HUB,
 )
 
-
 # How Home Assistant names the caller in its deprecation log messages.
-HA_REPORTS_US = re.compile(r"custom integration '%s'|deprecated .+ from %s\b" % (DOMAIN, DOMAIN))
+HA_REPORTS_US = re.compile(rf"custom integration '{DOMAIN}'|deprecated .+ from {DOMAIN}\b")
 
 
 @pytest.fixture(autouse=True)

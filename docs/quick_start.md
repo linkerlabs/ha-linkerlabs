@@ -7,10 +7,16 @@ integration, and your adapter plugged into the air conditioner.
 
 ## 1. Install the app
 
-1. Open HACS, go to **Custom repositories**, add `https://github.com/LinkerLabs/ha-linkerlabs` with category **Integration**
-   (or use the *Open in HACS* button in the [README](../README.md)).
-2. **Download**, then restart Home Assistant.
-3. **Settings, Devices & services, Add integration, LinkerLabs**, and choose **Set up the LinkerLabs Companion panel**.
+You need a free GitHub account: Home Assistant asks for it when you add a repository that is not in its catalog.
+
+1. Go to **Settings > Marketplace** and select **Add from link** (upper right). Under **GitHub link** enter
+   `LinkerLabs/ha-linkerlabs` and select **Add**. The *Open in the Home Assistant Marketplace* link in the
+   [README](../README.md) takes you to the same place.
+2. If asked to connect GitHub: select **Continue**, open the link shown, enter the code and approve. The connection gives no
+   access to private repositories and no permission to change anything.
+3. Open **LinkerLabs Companion** in the list and select **Install**, then **Install** again. The first time, Home Assistant
+   reminds you that Marketplace content is not reviewed by the Home Assistant project. If a repair asks for a restart, do it.
+4. **Settings > Devices & services > Add integration > LinkerLabs**, and choose **Set up the LinkerLabs Companion panel**.
    A **LinkerLabs Companion** item now appears in the sidebar, even before any adapter exists.
 
 ## 2. Put the adapter on your Wi-Fi
@@ -54,12 +60,12 @@ Your thermostat controls stay where Home Assistant puts them: on the adapter's E
 
 * **One adapter:** card menu, **Remove from LinkerLabs**. It stays in ESPHome, so the thermostat keeps working, and you can add
   it again. Removing the adapter's ESPHome device removes it from LinkerLabs too. Neither changes its firmware.
-* **The whole integration:** in **Settings, Devices & services, LinkerLabs** delete every entry, then remove the download in
-  HACS and restart Home Assistant. Downloaded firmware files may remain in `.storage/openhvac_cache`; you can delete that folder.
+* **The whole integration:** in **Settings, Devices & services, LinkerLabs** delete every entry, then open the
+  repository in **Settings > Marketplace**, choose **Uninstall** from its three dots menu and restart if asked. Downloaded firmware files may remain in `.storage/openhvac_cache`; you can delete that folder.
 
 ## If it does not work
 
-* **No sidebar item:** Home Assistant loads an integration only when it has an entry. Add **LinkerLabs Companion** (step 1.3).
+* **No sidebar item:** Home Assistant loads an integration only when it has an entry. Add **LinkerLabs Companion** (step 1.4).
 * **The adapter never appears:** it must be on the same network as Home Assistant. An adapter still in its setup hotspot is not
   visible. Some routers block mDNS between VLANs.
 * **Home Assistant asks for an encryption key after you deleted an adapter:** see

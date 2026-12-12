@@ -19,7 +19,7 @@
 | Icons | `@mdi/js`, Home Assistant's own icon set | No second icon pack |
 | Tests | Vitest | See [chapter 10](10-developing-and-testing.md) |
 
-The bundle is built into `custom_components/linkerlabs/dist/` and committed, so a HACS install needs no Node. It is registered
+The bundle is built into `custom_components/linkerlabs/dist/` and committed, so a Marketplace install needs no Node. It is registered
 with `panel_custom` at `/openhvac` (admin only) and loaded **only** by that panel, with a content hash in the URL so every
 release invalidates the browser cache at once. The old Lovelace card is retired, and stale resources from older releases are
 removed at start-up.

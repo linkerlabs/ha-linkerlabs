@@ -151,6 +151,7 @@ export interface NodeUpdate {
   from_version: string | null;
   to_version: string | null;
   channel: string | null;
+  changes: { version: string; notes: string }[];
 }
 
 export interface CatalogRelease {
@@ -158,6 +159,8 @@ export interface CatalogRelease {
   channel: ReleaseChannel | string;
   published_at: string | null;
   size_bytes: number;
+  /** Short user-facing notes from the catalog, one point per line; empty when none were published. */
+  notes: string;
 }
 
 /* ---------------- HVAC connection recipes (core/hvac_recipes.py) ---------------- */

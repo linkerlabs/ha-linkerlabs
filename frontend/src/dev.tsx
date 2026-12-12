@@ -21,8 +21,9 @@ import type {
   UnmanagedCandidate,
 } from "@/features/fleet";
 
-const rel = (version: string, channel: string, published_at: string): CatalogRelease => ({
+const rel = (version: string, channel: string, published_at: string, notes = ""): CatalogRelease => ({
   version,
+  notes,
   channel,
   published_at,
   size_bytes: 1_020_000,
@@ -30,8 +31,13 @@ const rel = (version: string, channel: string, published_at: string): CatalogRel
 
 const MIDEA_STABLE = rel("1.0.0", "stable", "2026-11-01T10:00:00Z");
 const MIDEA_BETA = rel("1.1.0-beta.1", "prerelease", "2026-11-18T10:00:00Z");
-const MITSU_A6 = rel("0.1.0-alpha.6", "prerelease", "2026-11-20T16:42:10Z");
-const MITSU_A5 = rel("0.1.0-alpha.5", "prerelease", "2026-11-20T08:09:09Z");
+const MITSU_A6 = rel(
+  "0.1.0-alpha.6",
+  "prerelease",
+  "2026-11-20T16:42:10Z",
+  "Reconnects faster after a Wi-Fi drop\nFixes the room temperature freezing after a restart\nShows clearer reasons when an update is reverted"
+);
+const MITSU_A5 = rel("0.1.0-alpha.5", "prerelease", "2026-11-20T08:09:09Z", "Adds factory reset and run setup again");
 
 const HISENSE_STABLE = rel("1.0.0", "stable", "2026-11-15T10:00:00Z");
 const HISENSE_RECIPES: CatalogRecipe[] = [
@@ -174,7 +180,7 @@ function makeNode(partial: Partial<FleetNode>): FleetNode {
     track: "prerelease",
     track_override: "prerelease",
     track_state: "available",
-    update: { available: false, from_version: "0.1.0-alpha.6", to_version: "0.1.0-alpha.6", channel: "prerelease" },
+    update: { available: false, from_version: "0.1.0-alpha.6", to_version: "0.1.0-alpha.6", channel: "prerelease", changes: [] },
     ac_response: null,
     failures: {},
     trial_active: false,
@@ -202,7 +208,13 @@ const INITIAL_NODES: FleetNode[] = [
     area: "Living Room",
     installed_version: "0.1.0-alpha.5",
     health: "update_available",
-    update: { available: true, from_version: "0.1.0-alpha.5", to_version: "0.1.0-alpha.6", channel: "prerelease" },
+    update: {
+      available: true,
+      from_version: "0.1.0-alpha.5",
+      to_version: "0.1.0-alpha.6",
+      channel: "prerelease",
+      changes: [{ version: "0.1.0-alpha.6", notes: MITSU_A6.notes }],
+    },
     recipe: recipeBlock("mitsubishi"),
   }),
   makeNode({
@@ -212,7 +224,7 @@ const INITIAL_NODES: FleetNode[] = [
     installed_version: "1.0.0",
     track: "stable",
     track_override: null,
-    update: { available: false, from_version: "1.0.0", to_version: "1.0.0", channel: "stable" },
+    update: { available: false, from_version: "1.0.0", to_version: "1.0.0", channel: "stable", changes: [] },
     // Older firmware: no recipe telemetry, so the panel can't change connection settings.
     recipe: recipeBlock("midea", { layered: false }),
   }),
@@ -224,7 +236,7 @@ const INITIAL_NODES: FleetNode[] = [
     track: "stable",
     track_override: null,
     indoor_model: "AS-12UW4RYDTV02",
-    update: { available: false, from_version: "1.0.0", to_version: "1.0.0", channel: "stable" },
+    update: { available: false, from_version: "1.0.0", to_version: "1.0.0", channel: "stable", changes: [] },
     health: "fault",
     health_reasons: [{ code: "polarity_reversed", severity: "fault", params: {} }],
     recipe: recipeBlock("hisense", { suggested: ["AS-12UW4RYDTV02"] }),
@@ -235,7 +247,7 @@ const INITIAL_NODES: FleetNode[] = [
     track: "stable",
     track_override: null,
     track_state: "early_access_only",
-    update: { available: false, from_version: "0.1.0-alpha.6", to_version: null, channel: "stable" },
+    update: { available: false, from_version: "0.1.0-alpha.6", to_version: null, channel: "stable", changes: [] },
     health: "no_ac_response",
     health_reasons: [{ code: "cable_disconnected", severity: "fault", params: {} }],
     advanced_telemetry: { bus_status: "cable_disconnected", cable_disconnected: true, wifi_rssi: -74 },
@@ -308,7 +320,7 @@ function simulateInstall(entryId: string, brand: string, version: string) {
       health: acOk ? "ok" : "no_ac_response",
       health_reasons: acOk ? [] : [{ code: "bus_silent", severity: "fault", params: {} }],
       track_state: "available",
-      update: { available: false, from_version: version, to_version: version, channel: track },
+      update: { available: false, from_version: version, to_version: version, channel: track, changes: [] },
     });
   }, 900);
 }
@@ -342,6 +354,26 @@ function simulateRecipe(msg: Record<string, any>) {
     setRecipe({ state: "completed", ac_response: silent ? "none" : "ok", can_revert: msg.type !== "linkerlabs/node/revert_recipe" && previous !== null });
     patchNode(msg.entry_id, silent ? { health: "no_ac_response", health_reasons: [{ code: "bus_silent", severity: "fault", params: {} }] } : { health: "ok", health_reasons: [] });
   }, 3200);
+}
+
+/** Offers a made-up update, two versions ahead, to every healthy online adapter. */
+function mockUpdates() {
+  for (const n of store.getState().fleetNodes) {
+    if (!n.brand || n.is_online === false || (n.health !== "ok" && !n.update?.available) || !n.installed_version) continue;
+    patchNode(n.entry_id, {
+      ota_state: "idle",
+      update: {
+        available: true,
+        from_version: n.installed_version,
+        to_version: "9.0.1",
+        channel: n.track,
+        changes: [
+          { version: "9.0.1", notes: "Fixes the fan speed jumping back to auto\nQuieter reconnect after a router restart" },
+          { version: "9.0.0", notes: "Adds vertical and horizontal swing control" },
+        ],
+      },
+    });
+  }
 }
 
 function createMockHass(dark: boolean): HomeAssistant {
@@ -389,8 +421,6 @@ function createMockHass(dark: boolean): HomeAssistant {
         return { removed: true };
       case "linkerlabs/fleet/get_devices":
         return null;
-      case "linkerlabs/fleet/get_release_notes":
-        return { release_notes: `## ${msg.version}\n\n* Improved reliability\n* Faster reconnect after Wi-Fi drops` };
       default:
         return { success: true };
     }
@@ -426,7 +456,7 @@ const DARK_THEME: Record<string, string> = {
  *   ?w=390           constrain the panel width (simulates a phone / narrow panel)
  *   ?expand=entry_3  expand a card inline (1-column layout)
  *   ?detail=entry_3  open a card's detail dialog (2-3 column layout)
- *   ?modal=change_ac:entry_5 | version_history:entry_1 | update_all
+ *   ?modal=change_ac:entry_5 | version_history:entry_1 | update:entry_2 | update_all
  *   ?click=Diagnostics  click buttons by label after load ("A|B" = in turn, prefix match allowed)
  */
 const params = new URLSearchParams(window.location.search);
@@ -475,6 +505,9 @@ const DevWorkbench: React.FC = () => {
     <div className="openhvac-scope h-screen flex flex-col" style={dark ? (DARK_THEME as any) : undefined}>
       <div className="flex items-center gap-3 px-3 py-1.5 text-xs border-b border-ha-border bg-ha-card text-ha-muted">
         <span>Dev workbench</span>
+        <button type="button" className="underline" onClick={mockUpdates}>
+          Mock update
+        </button>
         <button type="button" className="underline" onClick={() => setDark((d) => !d)}>
           {dark ? "Switch to light theme" : "Switch to dark theme"}
         </button>

@@ -102,8 +102,8 @@ The frontend (`frontend/src/`) powers the **OpenHVAC sidebar panel** (`OpenHVACP
    * **Zero Hardcoded Ad-Hoc Palettes**: Never hardcode arbitrary Tailwind slate or hex classes (e.g. `bg-slate-900`, `border-slate-800`, `bg-[#070a10]`, arbitrary gradients) in component templates.
    * **Standard Layout Primitives (`src/components/layout/`)**:
      - Always use standardized primitives (`OpenCard`, `OpenModal`, `SectionHeader`, `BannerBox`, `InspectorRow`, `SettingRow`, `TelemetrySlot`) rather than creating ad-hoc nested `div` structures with manual padding, borders, or text styles.
-   * **Central Markdown & Prose Typography (`.prose-ha`)**:
-     - Rich text rendering (e.g. GitHub Releases changelog, markdown notes) MUST use the centralized `.prose-ha` utility class in `index.css` instead of sprawling 200-character inline arbitrary Tailwind selectors (`[&_h2]:...`).
+   * **Remote text is shown as text**:
+     - Release notes from the catalog are rendered by `ReleaseNotes` as plain lines. Never render remote content as HTML.
    * **Self-Styling UI Primitives**:
      - Dialogs, buttons, selects, and badges must inherit theme borders, backgrounds, and typography directly from their primitives (`DialogContent`, `Button`, `Select`, `Badge`), ensuring consistent presentation with zero redundant styling boilerplate.
 
@@ -291,7 +291,7 @@ Home Assistant for integration and bench testing already runs on **`homeserver@1
 - [ ] `tsc` runs with `noUnusedLocals`/`noUnusedParameters` on: no dead imports or variables.
 - [ ] All components use semantic Home Assistant design tokens (`ha-*`, `ok`, `warn`, `fault`, `info`) with ZERO hardcoded palette/hex classes (`npm run lint:palette` passes; the only deliberate exemption is the live-terminal surface in `features/terminal/`, see `frontend/scripts/check-palette.mjs`) and render correctly in HA light and dark themes.
 - [ ] Global styling and theme adjustments are achievable via single-point edits in `index.css` and layout primitives (`src/components/layout/`).
-- [ ] Markdown and changelog rendering strictly use the centralized `.prose-ha` utility class.
+- [ ] Remote text (release notes) is shown as text, never as HTML.
 - [ ] High-frequency Home Assistant entity states update through the Zustand store without full-tree re-renders.
 - [ ] All stateful operations flow through formal `StrEnum` Finite State Machines (`PresenceState`, `TelemetryState`, `OtaState`, `ActionState`, `RecipeState`, `TerminalState`).
 - [ ] No standard update/select entities registered (Platform.UPDATE and Platform.SELECT eliminated; firmware management is 100% exclusive to LinkerLabs UI/WebSockets).

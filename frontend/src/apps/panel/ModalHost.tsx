@@ -5,9 +5,9 @@ import type { ModalType } from "@/store/slices/types";
 import {
   AddAdapterDialog,
   ChangeAcDialog,
-  ChangelogDialog,
   RecipeDialog,
   UpdateAllDialog,
+  UpdateDialog,
   VersionHistoryDialog,
 } from "@/features/devices";
 import { NodeSettingsModal, RemoveNodeDialog, RenameNodeDialog, RestartDialog, RollbackDialog } from "@/features/node-actions";
@@ -16,7 +16,6 @@ import { CollectDialog } from "@/features/support";
 
 interface ModalContext {
   node: FleetNode;
-  targetVersion?: string;
   close: () => void;
 }
 
@@ -34,12 +33,7 @@ interface ModalEntry {
 const MODALS: Record<Exclude<ModalType, null>, ModalEntry> = {
   restart: { needsNode: true, render: ({ node, close }) => <RestartDialog node={node} onClose={close} /> },
   rollback: { needsNode: true, render: ({ node, close }) => <RollbackDialog node={node} onClose={close} /> },
-  changelog: {
-    needsNode: true,
-    render: ({ node, targetVersion, close }) => (
-      <ChangelogDialog node={node} targetVersion={targetVersion} onClose={close} />
-    ),
-  },
+  update: { needsNode: true, render: ({ node, close }) => <UpdateDialog nodeId={node.node_id} onClose={close} /> },
   settings: {
     needsNode: true,
     render: ({ node, close }) => <NodeSettingsModal open onClose={close} node={node} />,
@@ -73,7 +67,7 @@ const MODALS: Record<Exclude<ModalType, null>, ModalEntry> = {
 };
 
 export const ModalHost: React.FC = () => {
-  const { type, node, targetVersion } = useOpenHVACStore((s) => s.activeModal);
+  const { type, node } = useOpenHVACStore((s) => s.activeModal);
   const setActiveModal = useOpenHVACStore((s) => s.setActiveModal);
 
   if (!type) return null;
@@ -82,5 +76,5 @@ export const ModalHost: React.FC = () => {
 
   const close = () => setActiveModal(null);
   // Node dialogs are guarded above; UpdateAll never reads `node`.
-  return <>{entry.render({ node: node as FleetNode, targetVersion, close })}</>;
+  return <>{entry.render({ node: node as FleetNode, close })}</>;
 };

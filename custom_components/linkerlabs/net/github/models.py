@@ -190,6 +190,8 @@ class ChannelRelease:
     sha256: str
     size_bytes: int
     published_at: str | None = None
+    # Short user-facing notes, one point per line (not the commit list of the GitHub release).
+    notes: str = ""
 
 
 # ---------------------------------------------------------------------------
@@ -343,6 +345,7 @@ def parse_channel_release(data: dict[str, Any] | None) -> ChannelRelease | None:
         sha256=str(data.get("sha256", "")),
         size_bytes=int(data.get("size_bytes", 0)),
         published_at=data.get("published_at"),
+        notes=str(data.get("notes") or ""),
     )
 
 

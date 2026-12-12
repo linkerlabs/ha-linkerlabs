@@ -142,7 +142,6 @@ const CardFooter: React.FC<{
   const hass = useOpenHVACStore((s) => s.hass);
   const submitting = useOpenHVACStore((s) => Boolean(s.submitting[node.node_id]));
   const error = useOpenHVACStore((s) => s.errors[node.node_id]);
-  const updateNode = useOpenHVACStore((s) => s.updateNode);
   const cancelFlash = useOpenHVACStore((s) => s.cancelFlash);
   const dismissRollbackAlert = useOpenHVACStore((s) => s.dismissRollbackAlert);
   const setActiveModal = useOpenHVACStore((s) => s.setActiveModal);
@@ -217,10 +216,10 @@ const CardFooter: React.FC<{
         {detailsButton}
       </div>
     );
-  } else if (node.update?.available && node.update.to_version) {
+  } else if (node.update?.available && node.update.to_version && !expanded) {
     primary = (
       <div className="flex items-center gap-2">
-        <Button onClick={() => updateNode(node)} isLoading={submitting} loadingText="Starting…">
+        <Button variant="update" onClick={() => setActiveModal("update", node)} isLoading={submitting} loadingText="Starting…">
           Update to {node.update.to_version}
         </Button>
         {detailsButton}

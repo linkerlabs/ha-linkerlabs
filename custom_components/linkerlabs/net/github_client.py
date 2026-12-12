@@ -287,12 +287,6 @@ class GitHubReleaseManager:
             release_tag=release_tag, brand=brand, board_rev=board_rev, manifest=manifest
         )
 
-    async def async_get_release_notes(
-        self, release_tag: str | None = None, brand: str | None = None
-    ) -> str | None:
-        """Fetch release body/notes for a given release tag from cache or GitHub."""
-        return await self.api.async_get_release_notes(release_tag=release_tag, brand=brand)
-
     @staticmethod
     def _compute_file_sha256(path: Path) -> str:
         """Synchronously compute SHA-256 of file in executor thread."""

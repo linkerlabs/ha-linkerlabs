@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowUpCircle } from "@/components/ui/icons";
 import { TRACK_LABEL } from "../copy";
 import type { ReleaseChannel } from "@/features/fleet";
+import { ReleaseNotes } from "./ReleaseNotes";
 
 /** Confirmation listing exactly which adapters will be updated, from → to. */
 export const UpdateAllDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
@@ -13,6 +14,12 @@ export const UpdateAllDialog: React.FC<{ onClose: () => void }> = ({ onClose }) 
   const catalog = useOpenHVACStore((s) => s.catalog);
   const updateAll = useOpenHVACStore((s) => s.updateAll);
   const targets = React.useMemo(() => selectUpdatableNodes(fleetNodes), [fleetNodes]);
+  // Notes are listed once per AC brand and version step, however many adapters share it.
+  const steps = React.useMemo(() => {
+    const seen = new Map<string, (typeof targets)[number]>();
+    for (const n of targets) seen.set(`${n.brand} ${n.update?.from_version} ${n.update?.to_version}`, n);
+    return [...seen.entries()];
+  }, [targets]);
 
   return (
     <OpenModal
@@ -28,6 +35,7 @@ export const UpdateAllDialog: React.FC<{ onClose: () => void }> = ({ onClose }) 
             Cancel
           </Button>
           <Button
+            variant="update"
             disabled={targets.length === 0}
             onClick={() => {
               updateAll();
@@ -62,6 +70,23 @@ export const UpdateAllDialog: React.FC<{ onClose: () => void }> = ({ onClose }) 
           );
         })}
       </ul>
+      <div className="mt-3 space-y-2">
+        {steps.map(([key, n]) => (
+          <details key={key} className="rounded-lg border border-ha-border px-3 py-2 text-sm">
+            <summary className="cursor-pointer font-medium">
+              What's new in {n.update?.to_version} ({catalog?.brands.find((b) => b.key === n.brand)?.brand_name ?? n.brand})
+            </summary>
+            <div className="mt-2 space-y-3">
+              {n.update?.changes.map((c) => (
+                <section key={c.version} className="space-y-1">
+                  <p className="text-ha-muted">{c.version}</p>
+                  <ReleaseNotes notes={c.notes} />
+                </section>
+              ))}
+            </div>
+          </details>
+        ))}
+      </div>
     </OpenModal>
   );
 };

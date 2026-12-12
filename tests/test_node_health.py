@@ -176,3 +176,28 @@ def test_unread_identity_is_identifying_not_needs_setup():
     assert resolve_health(_inputs(brand=None, identity_read=False))[0] == NodeHealth.IDENTIFYING
     assert resolve_health(_inputs(brand=None, identity_read=True))[0] == NodeHealth.NOT_CONFIGURED
     assert resolve_health(_inputs(brand="hisense", identity_read=False))[0] == NodeHealth.OK
+
+
+def test_update_lists_the_notes_of_every_release_it_brings():
+    def release(version, channel="stable"):
+        return {"version": version, "channel": channel, "tag": f"midea/v{version}", "notes": f"notes {version}"}
+
+    brand = parse_channels_catalog(
+        {
+            "schema_version": 1,
+            "brands": {
+                "midea": {
+                    "brand": "midea",
+                    "brand_name": "Midea",
+                    "stable": release("1.3.0"),
+                    "history": [release("1.3.0"), release("1.2.0-rc.1", "prerelease"), release("1.1.0"), release("1.0.0")],
+                }
+            },
+        }
+    ).brands["midea"]
+    upd = resolve_update("v1.0.0", brand.stable, "stable", brand.history)
+    assert upd.as_dict()["changes"] == [
+        {"version": "1.3.0", "notes": "notes 1.3.0"},
+        {"version": "1.1.0", "notes": "notes 1.1.0"},
+    ]
+    assert resolve_update("1.3.0", brand.stable, "stable", brand.history).changes == ()

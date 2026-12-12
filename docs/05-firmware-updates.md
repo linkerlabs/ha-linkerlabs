@@ -22,6 +22,11 @@ flowchart LR
   a second source). For every brand it lists the `stable` and `prerelease` release, the `history`, the brand's compiled UART
   profile and its [recipes](#recipes-model-specific-connection-settings). Each release carries the download URL, size and
   SHA-256. The firmware repository owns the format.
+* **Release notes** come from the same catalog: an optional `notes` field per release, plain text with one point per line,
+  written for the owner of the adapter. The GitHub release body is not shown. When an update skips versions, the backend lists
+  each version's notes (`update.changes`).
+* **One place starts an update.** *Update to …* on the card or in the details opens the same dialog: what is new, then
+  **Update**. *Update all* lists the notes once per brand and version step, and *Version history* shows them per version.
 * **Be kind to GitHub.** Requests use ETags (a `304` costs nothing against the rate limit), the background check runs every
   6 hours, and an immediate check happens only when the user presses *Check for updates*. Unauthenticated access is enough;
   an optional token in the integration options lifts the rate limit and reaches a private repository.

@@ -8,7 +8,6 @@ import { selectUpdatableNodes } from "../selectors";
 export const createFirmwareSlice: StateCreator<RootStore, [], [], FirmwareSlice> = (set, get) => ({
   submitting: {},
   errors: {},
-  changelogCache: {},
 
   flashNode: async (node: FleetNode, targetBrand: string, targetVersion: string) => {
     const { hass, fetchFleet } = get();
@@ -150,33 +149,6 @@ export const createFirmwareSlice: StateCreator<RootStore, [], [], FirmwareSlice>
       });
       await fetchFleet(true);
     }
-  },
-
-  getReleaseNotes: async (version?: string, brand?: string) => {
-    const { hass, changelogCache } = get();
-    const ver = version || "latest";
-    const cacheKey = brand ? `${brand}/${ver}` : ver;
-
-    if (changelogCache[cacheKey]) {
-      return changelogCache[cacheKey];
-    }
-
-    const res = await callRpc<{ release_notes: string }>(hass, {
-      type: "linkerlabs/fleet/get_release_notes",
-      version: ver,
-      brand: brand || undefined,
-    });
-
-    if (res && res.release_notes) {
-      set((state) => ({
-        changelogCache: {
-          ...state.changelogCache,
-          [cacheKey]: res.release_notes,
-        },
-      }));
-      return res.release_notes;
-    }
-    return null;
   },
 
   applyRecipe: async (node, target) => {

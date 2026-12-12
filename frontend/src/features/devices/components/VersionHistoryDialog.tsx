@@ -9,6 +9,7 @@ import { TRACK_LABEL } from "../copy";
 import { nodeBusy } from "../busy";
 import { useCatalogBrand } from "../hooks/useDeviceActions";
 import type { ReleaseChannel } from "@/features/fleet";
+import { ReleaseNotes } from "./ReleaseNotes";
 
 const strip = (v: string | null | undefined) => (v ? v.replace(/^v/, "") : v);
 
@@ -17,7 +18,6 @@ export const VersionHistoryDialog: React.FC<{ nodeId: string; onClose: () => voi
   const node = useNode(nodeId);
   const hass = useOpenHVACStore((s) => s.hass);
   const flashNode = useOpenHVACStore((s) => s.flashNode);
-  const setActiveModal = useOpenHVACStore((s) => s.setActiveModal);
   const brand = useCatalogBrand(node?.brand);
   const [confirming, setConfirming] = React.useState<string | null>(null);
 
@@ -48,7 +48,8 @@ export const VersionHistoryDialog: React.FC<{ nodeId: string; onClose: () => voi
             const isInstalled = strip(rel.version) === installed;
             const published = formatTelemetryTimestamp(rel.published_at, hass, { withDatePrefix: true });
             return (
-              <li key={rel.version} className="py-3 flex items-center justify-between gap-3">
+              <li key={rel.version} className="py-3 space-y-2">
+                <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-medium">
                     {rel.version}
@@ -60,14 +61,6 @@ export const VersionHistoryDialog: React.FC<{ nodeId: string; onClose: () => voi
                   {published && <p className="text-xs text-ha-muted">{published}</p>}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-ha-primary"
-                    onClick={() => setActiveModal("changelog", node, rel.version)}
-                  >
-                    Notes
-                  </Button>
                   {isInstalled ? (
                     <span className="text-xs text-ha-muted px-2">Installed</span>
                   ) : confirming === rel.version ? (
@@ -93,6 +86,8 @@ export const VersionHistoryDialog: React.FC<{ nodeId: string; onClose: () => voi
                     </Button>
                   )}
                 </div>
+                </div>
+                {rel.notes && <ReleaseNotes notes={rel.notes} />}
               </li>
             );
           })}

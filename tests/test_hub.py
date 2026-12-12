@@ -199,16 +199,6 @@ async def test_fleet_hub_summary_and_batch_flash(mock_hass):
 
 
 @pytest.mark.asyncio
-async def test_fleet_hub_release_notes(mock_hass):
-    """Test retrieving release notes via FleetHub."""
-    hub = OpenHVACFleetHub(mock_hass)
-    hub.github_manager.async_get_release_notes = AsyncMock(return_value="## Changelog v1.0.1\n* Fixed fan speed")
-
-    notes = await hub.async_get_release_notes("v1.0.1")
-    assert "Changelog v1.0.1" in notes
-
-
-@pytest.mark.asyncio
 async def test_fleet_hub_focused_node_id_property(mock_hass):
     """Test focused_node_id wakes registered nodes."""
     hub = OpenHVACFleetHub(mock_hass)

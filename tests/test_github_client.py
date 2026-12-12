@@ -79,7 +79,6 @@ async def test_github_release_manager_methods(tmp_path: Path) -> None:
     assert hasattr(manager, "async_get_available_versions")
     assert hasattr(manager, "async_get_available_brands")
     assert hasattr(manager, "async_download_binary")
-    assert hasattr(manager, "async_get_release_notes")
 
     # Verify zero phantom brands when no release manifest exists (strict truth, zero fallback)
     brands = await manager.async_get_available_brands("v1.0.0")

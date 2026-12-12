@@ -3,7 +3,6 @@ import type { CatalogBrand, FleetNode } from "@/features/fleet";
 import { useOpenHVACStore } from "@/store/useOpenHVACStore";
 import { TRIAL_HINT, nodeBusy } from "../busy";
 import {
-  FileText,
   History,
   Pencil,
   AlertTriangle,
@@ -47,14 +46,6 @@ export function useDeviceMenu(node: FleetNode): MenuItem[] {
         label: "Version history",
         icon: History,
         onSelect: () => setActiveModal("version_history", node),
-        disabled: !node.brand,
-      },
-      {
-        key: "changelog",
-        label: "What's new",
-        icon: FileText,
-        onSelect: () =>
-          setActiveModal("changelog", node, node.update?.to_version ?? node.installed_version ?? undefined),
         disabled: !node.brand,
       },
       {

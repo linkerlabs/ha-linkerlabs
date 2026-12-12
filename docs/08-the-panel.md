@@ -51,7 +51,7 @@ The store is composed from six slices in `src/store/slices/`:
 | Slice | Owns |
 | :--- | :--- |
 | `fleetSlice` | The subscription, devices, candidates, adoption |
-| `firmwareSlice` | Install and revert mutations, release notes cache |
+| `firmwareSlice` | Install and revert mutations |
 | `setupSlice` | The AC-brand wizard and the reset actions |
 | `supportSlice` | The Collect diagnostics job |
 | `terminalSlice` | The live terminal subscription |
@@ -77,7 +77,7 @@ All colours live in **one place**, `src/index.css`, as tokens bridged to Home As
   work: `bg-warn/10`);
 * the layout primitives in `src/components/layout/` (`OpenCard`, `OpenModal`, `SectionHeader`, `BannerBox`,
   `InspectorRow`, `SettingRow`, `TelemetrySlot`) instead of hand-built padded `div`s;
-* `.prose-ha` for rendered Markdown such as release notes.
+* plain text for anything that comes from the catalog (`ReleaseNotes`), never HTML.
 
 `npm run build` runs `frontend/scripts/check-palette.mjs` first and **fails** on raw palette classes (`amber-400`, `slate-900`),
 `text-white` or `text-black`, hex colours in a class, and text below 12 px. The live terminal is the one deliberate exemption

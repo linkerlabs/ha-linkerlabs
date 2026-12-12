@@ -35,9 +35,9 @@ Everything below is in the **LinkerLabs Companion** panel.
 
 | To | Do this |
 | :--- | :--- |
-| Update one adapter | Open it and start the update in its **Firmware** section. A new version runs on probation and goes back by itself if it is not healthy |
+| Update one adapter | **Update to …** on its card shows what is new, then **Update**. A new version runs on probation and goes back by itself if it is not healthy |
 | Update several | **Update all** at the top of the panel |
-| Read what changed | Card menu, **What's new** or **Version history** |
+| Read what changed earlier | Card menu, **Version history** |
 | Get new firmware early | Choose **Early access** in the adapter's Firmware section |
 | Go back, or install a file | **Firmware**, **Advanced** |
 | Rename | Card menu, **Rename** |

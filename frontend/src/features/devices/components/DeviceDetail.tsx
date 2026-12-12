@@ -90,7 +90,6 @@ export const DeviceDetail: React.FC<{ node: FleetNode; tabs?: DetailTabsApi; fix
   const hass = useOpenHVACStore((s) => s.hass);
   const setActiveModal = useOpenHVACStore((s) => s.setActiveModal);
   const setNodeChannel = useOpenHVACStore((s) => s.setNodeChannel);
-  const updateNode = useOpenHVACStore((s) => s.updateNode);
   const submitting = useOpenHVACStore((s) => Boolean(s.submitting[node.node_id]));
   const brand = useCatalogBrand(node.brand);
   const menu = useDeviceMenu(node);
@@ -283,7 +282,7 @@ export const DeviceDetail: React.FC<{ node: FleetNode; tabs?: DetailTabsApi; fix
             label="Firmware"
             action={
               node.update?.available && node.update.to_version && !busy ? (
-                <Button size="sm" disabled={!online} isLoading={submitting} onClick={() => updateNode(node)}>
+                <Button size="sm" disabled={!online} isLoading={submitting} variant="update" onClick={() => setActiveModal("update", node)}>
                   Update to {node.update.to_version}
                 </Button>
               ) : undefined
@@ -364,7 +363,7 @@ export const DeviceDetail: React.FC<{ node: FleetNode; tabs?: DetailTabsApi; fix
         <FirmwareAdvanced node={node} disabled={!online || busy} />
         <div className="flex flex-wrap gap-2 pt-1">
           {menu
-            .filter((m) => m.key === "version_history" || m.key === "changelog")
+            .filter((m) => m.key === "version_history")
             .map((m) => (
               <Button key={m.key} variant="ghost" size="sm" disabled={m.disabled} onClick={m.onSelect} className="allow-offline text-ha-primary">
                 {m.label}

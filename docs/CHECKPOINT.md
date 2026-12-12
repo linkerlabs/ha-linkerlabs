@@ -60,6 +60,11 @@ Everything below is built and unit-tested but not seen on hardware. The scenario
   ([chapter 11](11-quality-and-lessons.md#ideas-we-have-not-done)).
 - Firmware repo note (read-only for us): boards log `Ignoring invalid setpoint 0` on every Hisense poll.
 
+## Open: release notes
+
+- The panel shows `notes` from `channels.json`, which nothing writes yet: every update says "No notes for this version" until
+  the release tooling does. Handoff: `handoff_release_notes.md` in the firmware repository, under docs/notes.
+
 ## Open: process
 
 - **CI.** `checks.yml` is manual-only on purpose while we develop. All jobs passed on `main` on 2026-12-12 except coverage, which

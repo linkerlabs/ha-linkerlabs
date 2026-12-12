@@ -130,13 +130,13 @@ plus a stage) so the panel words each one the same way and never shows raw excep
 
 The panel is a Preact app compiled to one file, `dist/openhvac-panel.js`, and registered with `panel_custom` at `/openhvac`
 (admin only, cache-busted by content hash). It is loaded **only** by that panel, never globally, so it cannot affect other
-dashboards. It talks to the backend over Home Assistant's WebSocket with these 34 commands, all under the `linkerlabs/` prefix and admin only:
+dashboards. It talks to the backend over Home Assistant's WebSocket with these 33 commands, all under the `linkerlabs/` prefix and admin only:
 
 | Area | Commands |
 | :--- | :--- |
 | Fleet | `fleet/subscribe`, `fleet/get_devices`, `fleet/refresh`, `fleet/probe_node`, `fleet/focus_node` |
 | Adoption and identity | `fleet/adopt_node`, `fleet/remove_node`, `fleet/rename_node`, `fleet/set_node_channel` |
-| Firmware | `fleet/flash_node`, `fleet/batch_flash`, `fleet/flash_manual`, `fleet/cancel_flash`, `fleet/rollback_node`, `fleet/get_release_notes`, `fleet/dismiss_rollback_alert` |
+| Firmware | `fleet/flash_node`, `fleet/batch_flash`, `fleet/flash_manual`, `fleet/cancel_flash`, `fleet/rollback_node`, `fleet/dismiss_rollback_alert` |
 | Board actions | `fleet/restart_node`, `fleet/dismiss_failure`, `fleet/get_activity`, `node/get_restarts`, `node/acknowledge_rollback`, `node/save_metadata`, `node/set_verbose_debug`, `node/request_diagnostics` |
 | Recipes and setup | `node/apply_recipe`, `node/revert_recipe`, `node/use_default_recipe`, `node/setup_complete`, `node/setup_reset` |
 | Support | `support/collect`, `support/watch`, `support/cancel` |

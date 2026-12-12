@@ -18,6 +18,8 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
         ghost: "hover:bg-ha-card-subtle hover:text-ha-text",
         link: "text-primary underline-offset-4 hover:underline",
+        // Firmware updates only, so they stand apart from the other primary actions.
+        update: "bg-warn text-primary-foreground shadow-sm hover:opacity-90",
         flash:
           "bg-ha-primary text-primary-foreground font-medium shadow-sm hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed",
       },

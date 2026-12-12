@@ -12,7 +12,7 @@ export * from "./components/brand/BrandPicker";
 export * from "./components/brand/BrandConfirm";
 export * from "./brandPlan";
 export * from "./hooks/useInstallWatch";
-export * from "./components/ChangelogDialog";
+export * from "./components/UpdateDialog";
 export * from "./components/RecipeDialog";
 export * from "./components/VersionHistoryDialog";
 export * from "./components/UpdateAllDialog";

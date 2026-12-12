@@ -148,6 +148,10 @@ class NodeReleaseManager:
     def update_info(self) -> UpdateInfo:
         """Return update availability for the installed brand on the effective track."""
         channel = self.node.effective_release_channel
+        brand = self.catalog.brands.get(self.node.brand) if self.catalog and self.node.brand else None
         return resolve_update(
-            self.node.installed_version, self.resolve_brand_target(self.node.brand, channel), channel
+            self.node.installed_version,
+            self.resolve_brand_target(self.node.brand, channel),
+            channel,
+            brand.history if brand else (),
         )

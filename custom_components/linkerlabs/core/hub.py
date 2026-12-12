@@ -548,12 +548,6 @@ class OpenHVACFleetHub:
             "target_version": target_version,
         }
 
-    async def async_get_release_notes(
-        self, version: str | None = None, brand: str | None = None
-    ) -> str | None:
-        """Fetch release notes/changelog for a specific firmware release tag."""
-        return await self.github_manager.async_get_release_notes(version, brand=brand)
-
     async def async_setup(self) -> None:
         """Attach registry listeners and event handlers for live diagnostics and telemetry."""
         # 1. Load persistent metadata from .storage

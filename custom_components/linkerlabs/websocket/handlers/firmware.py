@@ -17,7 +17,6 @@ from .common import (
     WS_TYPE_DISMISS_ROLLBACK_ALERT,
     WS_TYPE_FLASH_MANUAL,
     WS_TYPE_FLASH_NODE,
-    WS_TYPE_GET_RELEASE_NOTES,
     WS_TYPE_RESTART_NODE,
     WS_TYPE_ROLLBACK_NODE,
     WS_TYPE_SET_NODE_CHANNEL,
@@ -209,26 +208,6 @@ async def ws_cancel_flash(
 
     cancelled = await target_node.async_cancel_flash()
     connection.send_result(msg["id"], {"success": True, "cancelled": cancelled})
-
-
-@websocket_api.websocket_command({
-    vol.Required("type"): WS_TYPE_GET_RELEASE_NOTES,
-    vol.Optional("version"): str,
-    vol.Optional("brand"): str,
-})
-@websocket_api.require_admin
-@websocket_api.async_response
-async def ws_get_release_notes(
-    hass: HomeAssistant,
-    connection: websocket_api.ActiveConnection,
-    msg: dict[str, Any],
-) -> None:
-    """Return markdown changelog and release notes for a specific version."""
-    version = msg.get("version")
-    brand = msg.get("brand")
-    hub = get_hub(hass)
-    notes = await hub.async_get_release_notes(version, brand=brand)
-    connection.send_result(msg["id"], {"version": version, "brand": brand, "release_notes": notes})
 
 
 @websocket_api.websocket_command({

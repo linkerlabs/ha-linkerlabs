@@ -26,7 +26,6 @@ from ...const import (
     GITHUB_TIMEOUT_RELEASES_SEC,
 )
 from ...core.io import async_read_json_file, async_write_json_file
-from .models import normalize_brand, normalize_version, parse_release_tag
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -194,25 +193,3 @@ class GitHubApiClient:
             return self._cached_channels
 
         return self._cached_channels
-
-    async def async_get_release_notes(
-        self, release_tag: str | None = None, brand: str | None = None
-    ) -> str | None:
-        """Fetch release body/notes for a given release tag from cache or GitHub."""
-        releases = await self.async_get_releases()
-        if not releases:
-            return None
-
-        clean_tag = normalize_version(release_tag) if release_tag else None
-        clean_brand = normalize_brand(brand) if brand else None
-
-        for release in releases:
-            tag = release.get("tag_name", "")
-            parsed = parse_release_tag(tag)
-            if release_tag and tag == release_tag:
-                return release.get("body") or f"Release notes for {tag}"
-            if clean_tag and parsed["clean_version"] == clean_tag or not release_tag:
-                if not clean_brand or parsed["brand"] in (clean_brand, None):
-                    return release.get("body") or f"Release notes for {tag}"
-
-        return None

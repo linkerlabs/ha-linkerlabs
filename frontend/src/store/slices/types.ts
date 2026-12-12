@@ -17,7 +17,7 @@ import type { TerminalLine, TerminalState } from "@/features/terminal";
 export type ModalType =
   | "restart"
   | "rollback"
-  | "changelog"
+  | "update"
   | "settings"
   | "change_ac"
   | "version_history"
@@ -88,7 +88,6 @@ export interface FleetSlice {
 export interface FirmwareSlice {
   submitting: Record<string, boolean>;
   errors: Record<string, string>;
-  changelogCache: Record<string, string>;
 
   /** Flash an explicit brand + version (brand switch, downgrade, or update). */
   flashNode: (node: FleetNode, targetBrand: string, targetVersion: string) => Promise<boolean>;
@@ -100,7 +99,6 @@ export interface FirmwareSlice {
   rollbackNode: (nodeIdOrEntryId: string) => Promise<boolean>;
   dismissRollbackAlert: (nodeIdOrEntryId: string) => Promise<boolean>;
   cancelFlash: (nodeIdOrEntryId: string) => Promise<boolean>;
-  getReleaseNotes: (version?: string, brand?: string) => Promise<string | null>;
   /** Start applying a published recipe or custom overrides. Resolves to an error message or null. */
   applyRecipe: (node: FleetNode, target: { recipeId: string } | { custom: UartProfile }) => Promise<string | null>;
   revertRecipe: (node: FleetNode) => Promise<string | null>;

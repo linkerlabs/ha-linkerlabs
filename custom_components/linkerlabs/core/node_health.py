@@ -7,6 +7,7 @@ health, track or update availability on its own (AGENTS.md §2.6 / §2.7).
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
@@ -103,6 +104,8 @@ class UpdateInfo:
     from_version: str | None
     to_version: str | None
     channel: str | None
+    # What the update brings: one entry per release newer than the installed one, up to the target, newest first.
+    changes: tuple[dict[str, str], ...] = ()
 
     def as_dict(self) -> dict[str, Any]:
         """Serialize for WebSocket transport."""
@@ -111,6 +114,7 @@ class UpdateInfo:
             "from_version": self.from_version,
             "to_version": self.to_version,
             "channel": self.channel,
+            "changes": [dict(c) for c in self.changes],
         }
 
 
@@ -207,21 +211,43 @@ def resolve_target_release(brand: BrandChannelData | None, channel: str) -> Chan
     return brand.stable
 
 
+def _changes(
+    from_v: str | None, target: ChannelRelease, releases: Iterable[ChannelRelease]
+) -> tuple[dict[str, str], ...]:
+    """The notes of every release this update brings. A stable target never lists pre-releases it skipped."""
+    to_v = _strip_version(target.version)
+    found: dict[str, str] = {}
+    for rel in (target, *releases):
+        version = _strip_version(rel.version)
+        if not version or version in found:
+            continue
+        if version != to_v:
+            skipped = from_v and is_newer_version(version, from_v) and is_newer_version(to_v, version)
+            if not skipped or (target.channel == CHANNEL_STABLE and rel.channel == CHANNEL_PRERELEASE):
+                continue
+        found[version] = rel.notes
+    ordered = sorted(found, key=_semver_key, reverse=True)
+    return tuple({"version": v, "notes": found[v]} for v in ordered)
+
+
 def resolve_update(
     installed_version: str | None,
     target: ChannelRelease | None,
     channel: str,
+    releases: Iterable[ChannelRelease] = (),
 ) -> UpdateInfo:
     """Resolve update availability on the device's effective track."""
     from_v = _strip_version(installed_version)
     if target is None:
         return UpdateInfo(available=False, from_version=from_v, to_version=None, channel=channel)
     to_v = _strip_version(target.version)
+    available = is_newer_version(to_v, from_v)
     return UpdateInfo(
-        available=is_newer_version(to_v, from_v),
+        available=available,
         from_version=from_v,
         to_version=to_v,
         channel=target.channel or channel,
+        changes=_changes(from_v, target, releases) if available else (),
     )
 
 
@@ -238,6 +264,7 @@ def serialize_catalog(catalog: ChannelsCatalog | None) -> dict[str, Any]:
             "channel": rel.channel,
             "published_at": rel.published_at,
             "size_bytes": rel.size_bytes,
+            "notes": rel.notes,
         }
 
     brands = [

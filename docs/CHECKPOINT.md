@@ -70,6 +70,10 @@ Everything below is built and unit-tested but not seen on hardware. The scenario
 - **CI.** `checks.yml` is manual-only on purpose while we develop. All jobs passed on `main` on 2026-12-12 except coverage, which
   has not run: run it once, then write the measured badges with `scripts/coverage_badge.py --write`. Add `push` /
   `pull_request` triggers when development settles.
+- **Weekly Home Assistant beta test.** Agreed 2026-12-12 to wait until there are users: set it up once the first testers install
+  release `0.1.0`. Run `python scripts/run_ha_tests.py --ha beta` weekly on the homeserver rather than as a GitHub schedule (GitHub
+  disables those in a public repository after 60 days without activity). Notify on failure, treat a run that could not start as a
+  failure, and send an occasional "still passing" message.
 - **Docs.** Screenshots under docs/images (placeholders in the README and quick start). A user-facing page for ESPHome's own
   lost-key screens, written from the firmware's reset-key button flow once it has been run on a board (`R3` and `R4` of the firmware's
   encryption spike spec).

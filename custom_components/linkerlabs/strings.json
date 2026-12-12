@@ -71,7 +71,7 @@
   "issues": {
     "ota_rollback": {
       "title": "Firmware update rolled back on {device_name}",
-      "description": "The controller attempted to boot firmware version {attempted_version}, but crashed or watchdogged during startup. The hardware safety system safely reverted to partition {reverted_slot}.\n\nReason: {reason}.\n\nInspect diagnostics and re-flash from the LinkerLabs Fleet Hub."
+      "description": "The controller attempted to boot firmware version {attempted_version}, but crashed or watchdogged during startup. The hardware safety system safely reverted to partition {reverted_slot}.\n\nReason: {reason}.\n\nInspect diagnostics and install the firmware again from the LinkerLabs panel."
     },
     "safe_recovery": {
       "title": "HVAC serial bus isolated in Safe Recovery on {device_name}",
@@ -87,7 +87,7 @@
     },
     "node_setup_failed": {
       "title": "LinkerLabs could not finish starting {device_name}",
-      "description": "Starting the adapter failed ({error}). It is still listed in the LinkerLabs panel, but live data and actions may be missing. Check that the adapter is powered and reachable, then reload the LinkerLabs entry; if it keeps failing, open a support bundle from the panel."
+      "description": "Starting the adapter failed ({error}). It is still listed in the LinkerLabs panel, but live data and actions may be missing. Check that the adapter is powered and reachable, then reload the LinkerLabs entry; if it keeps failing, use Collect diagnostics in the panel and attach the file to an issue."
     },
     "contract_version": {
       "title": "Adapter firmware not supported on {device_name}",
@@ -103,11 +103,11 @@
     },
     "firmware_floor_violation": {
       "title": "Firmware version unsupported on {device_name}",
-      "description": "The controller is running {firmware_version}, which does not meet the minimum supported firmware floor ({min_version}). Please update firmware via LinkerLabs Fleet Hub."
+      "description": "The controller is running {firmware_version}, which does not meet the minimum supported firmware floor ({min_version}). Please update the firmware from the LinkerLabs panel."
     },
     "hvac_disabled": {
       "title": "{device_name} is not controlling the air conditioner",
-      "description": "The adapter crashed {unstable_boots} times in a row ({reason}), so it switched its HVAC control off to protect the unit. Home Assistant cannot change the temperature, mode or fan until this is fixed.\n\nThe air conditioner is not switched off: it keeps its last setting and runs its own thermostat and its remote control. If your heating or cooling depends on Home Assistant, act now.\n\nThis does not clear by itself. Open LinkerLabs, choose Restart adapter on this device (or unplug it for a few seconds). If it comes back here, reinstall the firmware, or send a support bundle."
+      "description": "The adapter crashed {unstable_boots} times in a row ({reason}), so it switched its HVAC control off to protect the unit. Home Assistant cannot change the temperature, mode or fan until this is fixed.\n\nThe air conditioner is not switched off: it keeps its last setting and runs its own thermostat and its remote control. If your heating or cooling depends on Home Assistant, act now.\n\nThis does not clear by itself. Open LinkerLabs, choose Restart adapter on this device (or unplug it for a few seconds). If it comes back here, reinstall the firmware, or use Collect diagnostics and attach the file to an issue."
     }
   },
   "entity": {

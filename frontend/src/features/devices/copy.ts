@@ -143,7 +143,7 @@ export const REASON_COPY: Record<HealthReasonCode, ReasonCopy> = {
     title: "The adapter stopped controlling the AC",
     fix: ({ params }) =>
       params.hvac_disabled
-        ? "After repeated crashes the adapter switched its control off to protect the unit. Home Assistant cannot change the temperature, mode or fan. The AC keeps its last setting and runs its own thermostat and remote. This does not clear by itself: choose Restart adapter, or unplug the adapter for a few seconds. If it comes back, reinstall the firmware or send a support bundle."
+        ? "After repeated crashes the adapter switched its control off to protect the unit. Home Assistant cannot change the temperature, mode or fan. The AC keeps its last setting and runs its own thermostat and remote. This does not clear by itself: choose Restart adapter, or unplug the adapter for a few seconds. If it comes back, reinstall the firmware, or use Collect diagnostics and send the file."
         : "The adapter stopped talking to the AC to protect it. Choose Restart adapter. If this keeps happening, reinstall the firmware.",
   },
 };
@@ -271,7 +271,7 @@ export const FAILURE_HINT: Record<FailureCode, string> = {
   connect_failed: "Couldn't connect to the adapter. Check that it's on your Wi-Fi, then try again.",
   connection_lost: "The connection to the adapter dropped. Check your Wi-Fi signal, then try again.",
   timeout: "The adapter stopped responding. Give it a minute (or switch its power off and on), then try again.",
-  board_rejected: "The adapter refused the request. Try again; if it keeps happening, copy the support report.",
+  board_rejected: "The adapter refused the request. Try again; if it keeps happening, use Collect diagnostics and send the file.",
   checksum_mismatch: "The file didn't pass the adapter's integrity check. Choose it again, or download a fresh copy.",
   auth_failed: "The adapter refused an unencrypted update. It only accepts one with its security key from the ESPHome integration.",
   wrong_key:
@@ -290,8 +290,8 @@ export const FAILURE_HINT: Record<FailureCode, string> = {
   image_verify_failed:
     "The previous firmware on the adapter is damaged (an earlier update was interrupted) and cannot be started.",
   image_rejected: "The adapter did not accept the firmware file. Choose another file, or download a fresh copy.",
-  board_ota_error: "The adapter ended the update itself. Try again; if it keeps happening, copy the support report.",
-  unknown: "Something unexpected went wrong. Try again; if it keeps happening, copy the support report.",
+  board_ota_error: "The adapter ended the update itself. Try again; if it keeps happening, use Collect diagnostics and send the file.",
+  unknown: "Something unexpected went wrong. Try again; if it keeps happening, use Collect diagnostics and send the file.",
 };
 
 /** "It stopped at 14%." only when the backend reported a real partial progress. */

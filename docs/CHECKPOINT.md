@@ -60,10 +60,6 @@ Everything below is built and unit-tested but not seen on hardware. The scenario
   ([chapter 11](11-quality-and-lessons.md#ideas-we-have-not-done)).
 - Firmware repo note (read-only for us): boards log `Ignoring invalid setpoint 0` on every Hisense poll.
 
-## Open: user-facing text in the code (found 2026-12-12)
-
-- Repairs and panel texts still say "support bundle", "support report" and "Fleet Hub"; the button is *Collect diagnostics*.
-
 ## Open: process
 
 - **CI.** `checks.yml` is manual-only on purpose while we develop. All jobs passed on `main` on 2026-12-12 except coverage, which

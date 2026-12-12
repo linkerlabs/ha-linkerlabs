@@ -65,7 +65,7 @@ def get_support(hass: HomeAssistant) -> SupportBundleCollector:
     """The support bundle collector (attached to the hub by the integration setup)."""
     support = get_hub(hass).support
     if support is None:
-        raise HomeAssistantError("The LinkerLabs support bundle is not available")
+        raise HomeAssistantError("Collect diagnostics is not available")
     return support
 
 

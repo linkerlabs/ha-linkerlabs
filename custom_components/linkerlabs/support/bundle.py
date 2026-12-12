@@ -86,8 +86,8 @@ def _restart_line(manifest: dict[str, Any]) -> str:
 
 def readme_text(manifest: dict[str, Any], issue_url: str) -> str:
     redaction = manifest["redaction"]
-    return f"""LinkerLabs OpenHVAC support bundle
-===================================
+    return f"""LinkerLabs OpenHVAC diagnostics
+===============================
 
 Created {manifest["generated_at"]} by the LinkerLabs Companion integration.
 {_restart_line(manifest)}

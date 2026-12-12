@@ -15,7 +15,6 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from ...const import (
     CACHE_CHANNELS_FILE,
     CACHE_RELEASES_FILE,
-    CHANNELS_PAGES_URL,
     CHANNELS_RAW_URL,
     CONF_GITHUB_TOKEN,
     DOMAIN,
@@ -142,7 +141,7 @@ class GitHubApiClient:
         return []
 
     async def async_get_channels(self, force_refresh: bool = False) -> dict[str, Any] | None:
-        """Fetch channels.json catalog with HTTP ETag rate-limit protection and multi-tier fallbacks."""
+        """Fetch channels.json catalog with HTTP ETag rate-limit protection and a fallback to the copy cached on disk."""
         if force_refresh:
             self._channels_etag = None
 
@@ -150,39 +149,35 @@ class GitHubApiClient:
         if not force_refresh and self._channels_etag:
             headers["If-None-Match"] = self._channels_etag
 
-        # Candidate endpoints: Primary raw/authenticated endpoint -> Fastly / GitHub Pages
-        urls = [CHANNELS_RAW_URL, CHANNELS_PAGES_URL]
+        try:
+            async with self._session.get(
+                CHANNELS_RAW_URL, headers=headers, timeout=GITHUB_TIMEOUT_MANIFEST_SEC
+            ) as response:
+                if response.status == 304:
+                    _LOGGER.debug("channels.json unchanged (HTTP 304 Not Modified)")
+                    return self._cached_channels
 
-        for url in urls:
-            try:
-                async with self._session.get(
-                    url, headers=headers, timeout=GITHUB_TIMEOUT_MANIFEST_SEC
-                ) as response:
-                    if response.status == 304:
-                        _LOGGER.debug("channels.json unchanged (HTTP 304 Not Modified)")
-                        return self._cached_channels
-
-                    if response.status == 200:
-                        self._channels_etag = response.headers.get("ETag")
-                        raw_bytes = await response.read()
-                        data = json.loads(raw_bytes.decode("utf-8"))
-                        self._cached_channels = data
-                        _LOGGER.debug(
-                            "Fetched channels.json from %s (schema_version=%s)",
-                            url,
-                            data.get("schema_version"),
-                        )
-
-                        # Cache to disk (.storage/openhvac_cache/channels.json)
-                        cache_file = self._cache_dir / CACHE_CHANNELS_FILE
-                        await async_write_json_file(self.hass, cache_file, data)
-                        return self._cached_channels
-
+                if response.status == 200:
+                    self._channels_etag = response.headers.get("ETag")
+                    raw_bytes = await response.read()
+                    data = json.loads(raw_bytes.decode("utf-8"))
+                    self._cached_channels = data
                     _LOGGER.debug(
-                        "Fetching channels.json from %s returned HTTP %d", url, response.status
+                        "Fetched channels.json from %s (schema_version=%s)",
+                        CHANNELS_RAW_URL,
+                        data.get("schema_version"),
                     )
-            except Exception as err:
-                _LOGGER.debug("Could not fetch channels.json from %s: %s", url, err)
+
+                    # Cache to disk (.storage/openhvac_cache/channels.json)
+                    cache_file = self._cache_dir / CACHE_CHANNELS_FILE
+                    await async_write_json_file(self.hass, cache_file, data)
+                    return self._cached_channels
+
+                _LOGGER.debug(
+                    "Fetching channels.json from %s returned HTTP %d", CHANNELS_RAW_URL, response.status
+                )
+        except Exception as err:
+            _LOGGER.debug("Could not fetch channels.json from %s: %s", CHANNELS_RAW_URL, err)
 
         # Runtime Fallback: check cached channels.json in .storage
         cached_file = self._cache_dir / CACHE_CHANNELS_FILE

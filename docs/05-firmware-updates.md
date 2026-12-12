@@ -18,8 +18,8 @@ flowchart LR
     push --> board["Standby slot<br/>ota_0 or ota_1"]
 ```
 
-* **The catalog is `channels.json`**, fetched from the firmware repository (raw GitHub, with the project's GitHub Pages copy as
-  a second source). For every brand it lists the `stable` and `prerelease` release, the `history`, the brand's compiled UART
+* **The catalog is `channels.json`**, fetched from the firmware repository (raw GitHub); if that fails, the copy cached on disk is
+  used. For every brand it lists the `stable` and `prerelease` release, the `history`, the brand's compiled UART
   profile and its [recipes](#recipes-model-specific-connection-settings). Each release carries the download URL, size and
   SHA-256. The firmware repository owns the format.
 * **Release notes** come from the same catalog: an optional `notes` field per release, plain text with one point per line,

@@ -168,9 +168,6 @@ GITHUB_API_RELEASES_URL: Final = (
 CHANNELS_RAW_URL: Final = (
     f"https://raw.githubusercontent.com/{GITHUB_FIRMWARE_REPO}/main/channels.json"
 )
-CHANNELS_PAGES_URL: Final = (
-    "https://linkerlabs.github.io/openhvac-firmware/channels.json"
-)
 CACHE_CHANNELS_FILE: Final = "channels.json"
 CHANNELS_FILENAME: Final = "channels.json"
 MAX_OTA_BINARY_SIZE_BYTES: Final = 1984 * 1024  # 1,984 KB partition ceiling (2,031,616 bytes)

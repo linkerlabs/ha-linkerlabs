@@ -1,15 +1,18 @@
 """The one place that reaches into Home Assistant's ESPHome integration.
 
 ESPHome is another integration: its entry layout and `runtime_data` are not a contract we own and have changed before. Every read
-of them goes through here, so a change in ESPHome breaks one module (and its tests), not nine. Everything is read only and
-degrades to "unknown" (None) instead of raising.
+of them goes through here, so a change in ESPHome breaks one module (and its tests), not nine. Reads degrade to
+"unknown" (None) instead of raising. The one thing we ask of ESPHome is `esphome_request_rediscovery`: it hands ESPHome a
+discovery for its own entry and lets ESPHome validate and rewrite its own host; we never write its entry.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.config_entries import SOURCE_IGNORE
+from homeassistant.config_entries import SOURCE_DHCP, SOURCE_IGNORE
+from homeassistant.helpers import discovery_flow
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 
 from ..const import CONF_HOST, ESPHOME_CONF_NOISE_PSK, ESPHOME_DOMAIN
 from .mac import clean_mac
@@ -73,3 +76,31 @@ def esphome_connected(entry: Any) -> bool | None:
     if client is not None and hasattr(client, "is_connected"):
         return bool(client.is_connected)
     return None
+
+
+def esphome_request_rediscovery(hass: HomeAssistant, mac: str, host: str) -> bool:
+    """Ask ESPHome to re-check where the board with this MAC lives; True when a discovery was handed over.
+
+    Workaround for ESPHome keeping a stale address after the router hands out new leases: ESPHome ignores an announcement
+    while its entry still looks connected and then waits for the next one, which can take many minutes (or never come).
+    We know the board's current address (our own discovery updates our entry at once), so we give ESPHome the same
+    DHCP discovery it would get from Home Assistant's DHCP watcher. ESPHome keeps every decision: it skips a connected
+    entry, checks the board with its own key and MAC, rewrites its own host and reloads. Nothing of its entry is written here.
+    """
+    wanted = clean_mac(mac)
+    new_host = str(host or "").strip()
+    if not wanted or not new_host:
+        return False
+    entry = esphome_entry(hass, mac)
+    if entry is None or str(entry.data.get(CONF_HOST, "")).strip().lower() == new_host.lower():
+        return False
+    if esphome_connected(entry) is True:
+        return False
+    hostname = str(entry.data.get("device_name") or f"openhvac-{wanted[-6:]}")
+    discovery_flow.async_create_flow(
+        hass,
+        ESPHOME_DOMAIN,
+        {"source": SOURCE_DHCP},
+        DhcpServiceInfo(ip=new_host, hostname=hostname, macaddress=wanted),
+    )
+    return True

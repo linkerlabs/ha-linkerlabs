@@ -122,6 +122,8 @@ DEFAULT_MAC_SUFFIX_LEN: Final = 5
 
 # Home Assistant Bus Events & Service Suffixes
 ESPHOME_DOMAIN: Final = "esphome"
+# Least time between two address hand-overs to ESPHome for one board (see core/esphome_bridge.py)
+ESPHOME_REDISCOVERY_COOLDOWN_SEC: Final = 60.0
 # The API encryption key in the data of an ESPHome config entry (`core/esphome_key.py`).
 ESPHOME_CONF_NOISE_PSK: Final = "noise_psk"
 SERVICE_SUFFIX_REQUEST_TELEMETRY: Final = "request_telemetry"

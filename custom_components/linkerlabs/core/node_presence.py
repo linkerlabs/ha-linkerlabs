@@ -21,12 +21,13 @@ from ..const import (
     DEFAULT_OTA_PORT,
     DOMAIN,
     ESPHOME_DOMAIN,
+    ESPHOME_REDISCOVERY_COOLDOWN_SEC,
     OFFLINE_PROBE_COOLDOWN_SEC,
     PROBE_TIMEOUT_DEFAULT,
     TELEMETRY_CONSECUTIVE_TIMEOUTS_THRESHOLD,
 )
 from .device_registry import async_get_parent_device, get_device_owner_entry_id
-from .esphome_bridge import esphome_connected
+from .esphome_bridge import esphome_connected, esphome_request_rediscovery
 from .telemetry_pipeline import TelemetrySubpath
 
 _LOGGER = logging.getLogger(__name__)
@@ -97,6 +98,7 @@ class NodePresenceManager:
         self._is_reachable: bool = True
         self._consecutive_timeouts: int = 0
         self._last_probe_time: float = 0.0
+        self._last_rediscovery: float = -ESPHOME_REDISCOVERY_COOLDOWN_SEC
         self._probe_lock = asyncio.Lock()
 
         self._tracked_entity_ids: set[str] = set()
@@ -173,6 +175,7 @@ class NodePresenceManager:
             new_host = data.get("host")
             if new_host:
                 self.host = str(new_host)
+                self.async_request_esphome_rediscovery(str(new_host), force=True)
             self._consecutive_timeouts = 0
             self._is_reachable = True
             self.last_seen = dt_util.utcnow().isoformat()
@@ -213,6 +216,24 @@ class NodePresenceManager:
             )
             if self.on_presence_change:
                 self.on_presence_change(new_online)
+
+    def async_request_esphome_rediscovery(self, host: str | None = None, *, force: bool = False) -> None:
+        """Hand ESPHome the address we know when it may still hold an old one (see `esphome_request_rediscovery`).
+
+        ESPHome ignores a discovery while its entry looks connected, so this is retried (at most every
+        `ESPHOME_REDISCOVERY_COOLDOWN_SEC`) whenever the parent is found unavailable, not only when the address arrives.
+        """
+        if host is None:
+            host = str(self.entry.data.get(CONF_HOST, "")) if self.entry is not None else ""
+        now = time.monotonic()
+        if not force and (now - self._last_rediscovery) < ESPHOME_REDISCOVERY_COOLDOWN_SEC:
+            return
+        try:
+            if esphome_request_rediscovery(self.hass, self.mac, host):
+                self._last_rediscovery = now
+                _LOGGER.info("Asked ESPHome to re-check the address of %s (now %s)", self.mac, host)
+        except Exception as err:  # noqa: BLE001 - healing is best effort and must never break presence
+            _LOGGER.debug("ESPHome rediscovery request failed: %s", type(err).__name__)
 
     def is_parent_available(self) -> bool | None:
         """Evaluate if the parent ESPHome device is connected in Home Assistant.
@@ -370,6 +391,7 @@ class NodePresenceManager:
         if parent_available is False:
             self._is_reachable = False
             self._transition_to(PresenceState.OFFLINE)
+            self.async_request_esphome_rediscovery()
             _LOGGER.debug(
                 "Device %s reachability check: Parent ESPHome connection is offline/unavailable; skipping active probe",
                 self.mac,

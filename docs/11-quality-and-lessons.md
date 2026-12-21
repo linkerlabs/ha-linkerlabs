@@ -21,6 +21,31 @@ list of known debt.
 | 7 | Localized service validation errors | Partly done: `flash_firmware` uses `translation_key`; the WebSocket handlers still raise plain `HomeAssistantError` text |
 | 8 | Manifest `documentation` and `issue_tracker` URLs | **Done** |
 
+## Known limitations
+
+Things that are true today and that a user or an engineer can run into. Each says what happens, why, and what we do about it.
+
+### ESPHome keeps an old address after the router hands out new ones
+
+*Found 2026-12-21 after a router restart; mitigated, root cause is in Home Assistant Core.*
+
+* **What happens.** After the router restarts, the boards may get new DHCP addresses. Our own entries learn the new address
+  within seconds (our `_linkerlabs._tcp` mDNS and DHCP discovery), but Home Assistant's **ESPHome** entry for the same board can
+  keep the old one for many minutes, or indefinitely. The board then shows offline, and its climate and sensors are
+  unavailable, although it is on the network and reachable at its new address.
+* **Why.** ESPHome only rewrites its host from a discovery when its entry is not connected at that moment (it ignores
+  announcements during roaming). After a router restart the announcement can arrive while the old connection still looks alive; it
+  is then dropped, and the next discovery event comes late. On the test rig two of three entries healed about nine minutes
+  later, the third never did. We have not found why the third stayed stale. One board also advertised stale mDNS TXT records
+  (`api_provisioning=zero-psk` after its key was stored); this does not explain it.
+* **What we do.** `esphome_request_rediscovery` (`core/esphome_bridge.py`) hands ESPHome the address we know as a DHCP
+  discovery, the way Home Assistant's own DHCP watcher does. ESPHome verifies the board with its own key and MAC and rewrites its
+  own entry; we never write it. It runs when an address is announced and again, at most once a minute, whenever the board's ESPHome
+  device is found unavailable (the retry is what covers the race). On the rig, a stale entry healed six seconds after the request.
+* **What is left.** A workaround for a gap in Core, not a cure: remove it once ESPHome heals reliably. An upstream report is
+  still to be filed (see [ideas not done](#ideas-we-have-not-done)). Pinning DHCP leases also avoids the problem, but should not
+  be required in production. The full router-restart scenario is verified on the rig by hand, not by an automated test.
+
 ## Decisions we made on purpose
 
 | Decision | Why |
@@ -69,6 +94,8 @@ Each of these was a real failure. The rule it produced lives in the chapter name
   noticed late (API keepalive); decide whether a failed OTA should trigger an immediate reachability probe.
 * **The two unwritten scenario test pipelines** ([chapter 10](10-developing-and-testing.md#scenario-tests)).
 * **Upstream report** of the stale ESPHome discovery flow on the `encryption_key` step.
+* **Upstream report** of ESPHome keeping a stale host after a router restart (see [known limitations](#known-limitations)); remove
+  `esphome_request_rediscovery` once Core fixes it.
 
 ---
 

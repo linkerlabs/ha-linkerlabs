@@ -39,7 +39,7 @@ from .core.discovery_fsm import (
     async_get_unmanaged_openhvac_candidates,
     get_discovery_fsm,
 )
-from .core.esphome_bridge import esphome_entry_by_host
+from .core.esphome_bridge import esphome_entry_by_host, esphome_request_rediscovery
 from .core.helpers import (
     clean_mac,
     format_mac_address,
@@ -183,6 +183,8 @@ class LinkerLabsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             )
             if node and hasattr(node, "presence"):
                 node.presence.signal(PresenceSignal.DISCOVERY, {"host": discovery_info.ip})
+            else:
+                esphome_request_rediscovery(self.hass, formatted_mac, discovery_info.ip)
 
         await self.async_set_unique_id(formatted_mac)
         self._abort_if_unique_id_configured(

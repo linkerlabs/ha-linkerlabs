@@ -46,6 +46,33 @@ Things that are true today and that a user or an engineer can run into. Each say
   still to be filed (see [ideas not done](#ideas-we-have-not-done)). Pinning DHCP leases also avoids the problem, but should not
   be required in production. The full router-restart scenario is verified on the rig by hand, not by an automated test.
 
+### ESPHome keeps asking for a key after a factory reset
+
+*Found in upstream reports 2026-12-22; not reproduced here.*
+
+* **What happens.** A board had a key from another Home Assistant. This one finds it and asks for the key. The board is then factory
+  reset and needs no key, but the ESPHome card still asks for one.
+* **Why.** The open ESPHome discovery flow stays on its key step ([home-assistant/core#188216](https://github.com/home-assistant/core/issues/188216),
+  open). See [chapter 6](06-security.md).
+* **What to do.** Restart Home Assistant; the report says this clears it. We never answer the key step ourselves.
+
+### "Turn on" does not bring back the last mode
+
+*Found in upstream reports and Home Assistant's code 2026-12-22; not reproduced here.*
+
+* **What happens.** `climate.turn_on`, also from voice, starts the first of heat/cool, heat, cool that the unit offers. A Hisense unit
+  therefore starts in heat, also in summer.
+* **Why.** It is Home Assistant's default for climates, and the ESPHome integration does not override it
+  ([home-assistant/core#192205](https://github.com/home-assistant/core/issues/192205), open). We write no climate code.
+* **What to do.** Use `climate.set_hvac_mode` in automations.
+
+### Checked and not affecting us
+
+* **One config entry per device** (Core 2026.8; old fields removed in 2027.8): we use `via_device_id` and none of the deprecated fields.
+  A physical board is two devices, ESPHome's and ours, on purpose.
+* **Uptime restarting after 49.7 days** looked like a reboot to `is_reboot_detected`. The firmware reports uptime from a 64-bit clock
+  from the next release on; `0.1.0-rc.2` and older still show one false reboot.
+
 ## Decisions we made on purpose
 
 | Decision | Why |

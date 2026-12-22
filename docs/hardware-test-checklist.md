@@ -113,7 +113,7 @@ HA log (debug) around the failure, the raw `esphome.openhvac_event` list, the **
 | S12 | Hisense OTA with a saved Mitsubishi recipe | `device_boot kind=brand_switch`, then `recipe_changed source=brand_switch` |
 | S13 | `set_verbose_debug` on, restart HA | Still verbose; `verbose_debug_changed` on each change |
 | S14 | Trip and clear a power fault | One Repairs issue appears and clears |
-| S15 | A jig-signed board, and the same block on another board | *Genuine* on the first, a warning on the second |
+| S15 | A factory-signed board, and the same block on another board | *Genuine* on the first, a warning on the second |
 | S16 | OTA power cut mid-transfer, the board returns | State back to idle, update available, no trial shown; the other slot may read bootable but half written |
 | S17 | Revert to that half-written slot | Within seconds `slot_swap_refused image_verify_failed` with its text, no waiting spinner, no `board_unreachable`; the slot then reads *Not a valid image* and revert is disabled |
 | S18 | A revert or update between two **identical** images | `last_change: none` and no firmware-change entry: use two different builds to test change kinds |

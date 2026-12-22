@@ -3,7 +3,7 @@
 > **In one minute.** Firmware is built in the firmware repository, published to GitHub with a catalog (`channels.json`), and
 > installed by this integration over the LAN into the board's *standby* slot. The new image boots **on probation**: if it
 > cannot prove itself the bootloader returns to the previous one, and the integration tells the user why. Nobody compiles
-> anything, and no update ever starts on its own.
+> anything for a brand with a published release, and no update ever starts on its own.
 
 [← Adding an adapter](04-adding-an-adapter.md)
 
@@ -34,7 +34,8 @@ flowchart LR
   per MAC. The target is always "the newest release of this brand on this board's track", so a stable board is never offered a
   release candidate.
 * **Any brand on any board.** OpenHVAC is a universal dongle: a board of one brand may be switched to another. The firmware
-  only refuses an image that is not OpenHVAC firmware.
+  only refuses an image that is not OpenHVAC firmware. The panel offers only brands that have a published release, and the wiring
+  must still match: Hisense is RS485 and needs a transceiver on the UART board ([ports at a glance](https://github.com/LinkerLabs/openhvac/blob/main/docs/compatibility.md#ports-at-a-glance)).
 
 ## One update, start to finish
 

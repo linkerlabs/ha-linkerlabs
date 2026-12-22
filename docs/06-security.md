@@ -75,7 +75,7 @@ The integration **only reports** these states and sends the user to ESPHome. It 
 
 | Case | What happens |
 | :--- | :--- |
-| The board loses its key (full factory reset, a cable flash that erased NVS) | Home Assistant starts a reauth, probes plain, asks the user to confirm "encryption removed", then sends its stored key again. Until then the board is unkeyed and any LAN client could claim it. |
+| The board loses its key (full factory reset, a [cable flash](https://github.com/LinkerLabs/openhvac/blob/main/docs/flashing.md) that erased NVS) | Home Assistant starts a reauth, probes plain, asks the user to confirm "encryption removed", then sends its stored key again. Until then the board is unkeyed and any LAN client could claim it. |
 | The board is removed from Home Assistant while online | The key on the board is cleared, but **only** for keys Home Assistant generated; it can be added again |
 | The board is removed while offline | The key stays on the board |
 | The board is keyed and Home Assistant lost the key (reinstall without a backup, moved to another Home Assistant) | Home Assistant tries stored and dashboard keys, then asks the user to type one. It never overwrites. |
@@ -84,7 +84,7 @@ The integration **only reports** these states and sends the user to ESPHome. It 
 (confirmed on the page; it erases only the key, Wi-Fi and HVAC settings stay), router on, and Home Assistant keys the board
 again. The button exists only while the hotspot is active and is refused from the home network; the firmware's
 [captive portal reference](https://github.com/linkerlabs/openhvac-firmware/blob/main/docs/indepth/captive_portal.md) documents
-it. A board on an older firmware without the button needs a cable reflash. **Back up Home Assistant before removing anything:
+it. A board on an older firmware without the button needs a cable reflash ([flashing](https://github.com/LinkerLabs/openhvac/blob/main/docs/flashing.md)). **Back up Home Assistant before removing anything:
 the backup holds the keys.**
 
 ### Deleted an adapter and Home Assistant asks for its encryption key?
@@ -143,7 +143,8 @@ flowchart LR
 | `unknown` | Not enough data yet | Nothing shown |
 
 Boards provisioned before MAC-bound signing existed carry no valid signature and are not marked genuine until they are re-provisioned. A unit-test vector shared with
-the factory jig (`tests/test_authenticity.py`) pins the message format on both sides.
+the factory tooling (`tests/test_authenticity.py`) pins the message format on both sides. How the hardware is tested:
+[How we test](https://github.com/LinkerLabs/openhvac/blob/main/docs/testing.md).
 
 ## What we deliberately do not do
 

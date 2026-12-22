@@ -21,7 +21,7 @@ You need a free GitHub account: Home Assistant asks for it when you add a reposi
 
 ## 2. Put the adapter on your Wi-Fi
 
-1. Plug the adapter into your indoor unit's communication port.
+1. Plug the adapter into your indoor unit's communication port ([ports at a glance](https://github.com/LinkerLabs/openhvac/blob/main/docs/compatibility.md#ports-at-a-glance)).
 2. With a phone or laptop join the Wi-Fi network **`OpenHVAC XXXXXX Setup`**, where `XXXXXX` is the last six characters of the adapter's MAC address (printed on its label), so several new adapters can be told apart.
 3. Choose your home network, enter its password and **Save**. The adapter restarts and joins your network.
 
@@ -32,8 +32,12 @@ You need a free GitHub account: Home Assistant asks for it when you add a reposi
    If a step needs something only you can give (for example an encryption key) the card says so and links to Home Assistant's own
    screen; LinkerLabs never asks for the key.
 3. Give the device a name and, optionally, an area.
-4. Choose your **AC brand** in the short setup wizard. If it differs from the factory image the firmware is installed for you
-   over your network and verified before it is kept.
+4. Choose your **AC brand** in the short setup wizard. It lists only brands that have a published firmware release. If you pick
+   a brand other than the one the adapter runs, that firmware is installed over your network and verified before it is kept.
+   Today the only release is an early Hisense test image, which needs an RS485 transceiver; do not pick it for another brand.
+   If your brand is not listed (Mitsubishi Electric has no release yet), build the firmware from source with
+   [openhvac-firmware](https://github.com/linkerlabs/openhvac-firmware) and select **Later**: the thermostat does not depend on
+   the wizard.
 
 ## 4. What next
 

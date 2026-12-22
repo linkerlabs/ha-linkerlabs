@@ -34,7 +34,7 @@ Everything below is built and unit-tested but not seen on hardware. The scenario
   and with a key set while a plain terminal is open; how long *Securing* shows on first setup and on a renewed key.
 - Restart history: restart and update read as asked, a power cut reads as unexpected *Power On*, history survives an HA restart.
 - Fail-safe visibility: an `hvac_disabled` Repairs issue and the *AC not controlled* label on a board in Safe Recovery.
-- Authenticity on a **jig-provisioned** board. Boards signed before MAC binding show *not verified* until re-provisioned.
+- Authenticity on a **factory-signed** board. Boards signed before MAC binding show *not verified* until re-provisioned.
 - `NodeHealth.IDENTIFYING` baseline retry (15 s) is unit-tested, not seen live.
 - The newest support-bundle fix (no auto-start after an HA restart) wants one deploy with the panel left open.
 
@@ -63,7 +63,7 @@ Everything below is built and unit-tested but not seen on hardware. The scenario
 ## Open: release notes
 
 - The panel shows `notes` from `channels.json`, which nothing writes yet: every update says "No notes for this version" until
-  the release tooling does. Handoff: `handoff_release_notes.md` in the firmware repository, under docs/notes.
+  the release tooling does.
 
 ## Open: process
 

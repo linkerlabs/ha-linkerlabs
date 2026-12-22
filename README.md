@@ -36,11 +36,12 @@
 ## What it is
 
 **LinkerLabs Companion** adds a sidebar panel to Home Assistant for LinkerLabs hardware. From it you find new adapters on your
-network, add them in one click, watch their health and keep their firmware up to date, without compiling anything or opening the
-ESPHome dashboard.
+network, add them in one click, watch their health and keep their firmware up to date from published releases, without compiling
+anything or opening the ESPHome dashboard.
 
 Today it supports the **OpenHVAC** adapter: a small ESP32 board that plugs into the service port of a mini-split air conditioner
-or heat pump and speaks its native serial bus (`CN105`, `S21`, `SmartPort`, `CN-CNT`, `UART`). Heating, cooling, fan and vanes
+or heat pump and speaks its native serial bus. The connector has a different name per maker (`CN105`, `S21`, `CN-CNT`,
+`SmartPort`); electrically it is 5 V UART (Mitsubishi, Daikin, Midea, Panasonic) or RS485 (Hisense). Heating, cooling, fan and vanes
 are ordinary Home Assistant `climate` entities provided by **ESPHome**; this app is the companion that looks after the adapter
 itself.
 
@@ -83,18 +84,26 @@ newer with the ESPHome integration.
 
 ## Supported hardware
 
-### OpenHVAC adapter (Rev 1.0)
+### OpenHVAC adapter: UART today, RS485 planned
 
-| Brand | Native port | Status | Capabilities |
-| :--- | :--- | :--- | :--- |
-| **Mitsubishi Electric** | `CN105` | Ready | Climate, vertical and horizontal vanes, outdoor temperature, compressor frequency |
-| **Daikin** | `S21` | Ready | Climate, target temperature, fan speed, operation modes |
-| **Midea** *(Carrier, Pioneer, MrCool)* | `SmartPort` / `UART` | Ready | Native Midea protocol, full mode and temperature control |
-| **Panasonic** | `CN-CNT` | Ready | Climate, swing modes, target temperature |
-| **Hisense** | `UART` | Ready | Climate control and operation modes |
+The board built and supported today is the UART Rev 1.0. A UART Rev 1.1 and an RS485 board are designed but not built yet; RS485
+is planned for a future release.
 
-Some indoor-unit models need inverted serial lines; the app applies a model-specific **recipe** for them
-([details](docs/05-firmware-updates.md#recipes-model-specific-connection-settings)).
+| Brand | Firmware status |
+| :--- | :--- |
+| **Mitsubishi Electric** | Main brand. Build from source; no release published yet |
+| **Daikin** | Experimental, build from source |
+| **Midea** *(Carrier, Pioneer, MrCool)* | Experimental, build from source |
+| **Panasonic** | Experimental, build from source |
+| **Hisense** | Planned with the RS485 board. An early test image (pre-release) exists for DIY builds with an external RS485 transceiver |
+
+Which connector your unit has and how to wire it: [ports at a glance](https://github.com/LinkerLabs/openhvac/blob/main/docs/compatibility.md#ports-at-a-glance), or try the
+[compatibility checker](https://linkerlabs.github.io/openhvac/).
+
+The Mitsubishi firmware adds vertical and horizontal vanes, outdoor temperature and compressor frequency to the climate entity.
+
+Some indoor-unit models need inverted serial lines; when the release catalog publishes a model-specific **recipe** for one, the
+app can apply it ([details](docs/05-firmware-updates.md#recipes-model-specific-connection-settings)).
 
 ## Documentation
 

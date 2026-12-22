@@ -7,9 +7,10 @@
 
 ## The problem we solve
 
-A mini-split air conditioner has a service port that speaks a vendor-specific serial protocol (`CN105`, `S21`, `SmartPort`,
-`CN-CNT`, `UART`). The OpenHVAC board plugs into it and exposes the AC to Home Assistant as a normal `climate` entity.
-That part is solved by ESPHome. Four things around it are not, and they are what this repository does:
+A mini-split air conditioner has a service port that speaks a vendor-specific serial protocol. The connector name differs by maker
+(`CN105`, `S21`, `CN-CNT`, `SmartPort`); electrically it is 5 V UART (Mitsubishi, Daikin, Midea, Panasonic) or RS485 (Hisense,
+whose board is planned; see [ports at a glance](https://github.com/LinkerLabs/openhvac/blob/main/docs/compatibility.md#ports-at-a-glance)). The OpenHVAC board plugs into
+that port and exposes the AC to Home Assistant as a normal `climate` entity. That part is solved by ESPHome. Four things around it are not, and they are what this repository does:
 
 | Need | Why ESPHome alone does not cover it |
 | :--- | :--- |
@@ -75,16 +76,14 @@ the mechanics.
 
 ## Who owns what
 
-The project spans several repositories. This one owns the Home Assistant side; where a chapter depends on the firmware it
+The project spans three public repositories. This one owns the Home Assistant side; where a chapter depends on the firmware it
 links to the firmware's own specification instead of copying it, so there is only one place to correct.
 
 | Repository | Visibility | Owns |
 | :--- | :--- | :--- |
-| [`openhvac`](https://github.com/linkerlabs/openhvac) | public | Project entry point and overview |
+| [`openhvac`](https://github.com/linkerlabs/openhvac) | public | Project entry point, hardware, compatibility and flashing |
 | **`ha-linkerlabs`** *(this one)* | public | Discovery, adoption, firmware management, health and the sidebar panel |
 | [`openhvac-firmware`](https://github.com/linkerlabs/openhvac-firmware) | public | The ESP32 firmware, the wire contract (events, telemetry, identity) and the release images |
-| `openhvac-production` | private | Release pipeline, factory data and signing |
-| `openhvac-factory-jig` | private | The factory jig and the OTA bench |
 
 ## How to read the rest
 

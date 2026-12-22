@@ -99,8 +99,9 @@ Both sides keep state: the board caches Wi-Fi in its NVS, and Home Assistant cac
 To start a board from the out-of-the-box state use **Factory reset** in the panel ([chapter 4](04-adding-an-adapter.md#starting-over)).
 
 > **Never `esptool erase_flash`.** It wipes the read-only `factory_data` partition (`0x3FF000`): the board's identity, serial and
-> factory calibration, which only the factory jig can restore. A board that cannot be reached is re-flashed with its factory image
-> by the production tooling, never erased.
+> factory calibration, which only the factory tooling can restore. A board that cannot be reached is re-flashed by cable through
+> its test pads (the board has no USB port, see [flashing](https://github.com/LinkerLabs/openhvac/blob/main/docs/flashing.md)), never erased; a factory-signed
+> unit gets its factory image.
 
 ### Drive the integration from outside
 

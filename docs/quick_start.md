@@ -25,8 +25,18 @@ You need a free GitHub account: Home Assistant asks for it when you add a reposi
    again. Check the port and the cable first ([ports at a glance](https://github.com/LinkerLabs/openhvac/blob/main/docs/compatibility.md#ports-at-a-glance)).
 2. With a phone or laptop join the Wi-Fi network **`OpenHVAC XXXXXX Setup`**, where `XXXXXX` is the last six characters of the adapter's MAC address (printed on its label), so several new adapters can be told apart. A LinkerLabs-made adapter asks for its own hotspot password; the hotspot of a self-built one is open.
    - **Scanning the Wi-Fi QR code?** Unlock your phone first. Do not scan it from the lock screen.
+   - **Without the QR code:** open the phone's Wi-Fi settings, select `OpenHVAC XXXXXX Setup` and type the hotspot password from the label.
    - **After joining, wait a few seconds** for the setup page to open.
-3. Choose your home network, enter its password and **Save**. The adapter restarts and joins your network.
+3. Select your home network in the list, or type its name if it is not shown. Type its password and press **Connect Controller**.
+
+**Your phone does not confirm that it worked, and that is normal.** The setup hotspot has no internet, so the phone may say "No internet"
+while you are on it. After **Connect Controller** the page says "Credentials Saved", then the hotspot disappears. This does not mean that the
+password was right: the adapter tries it only afterwards.
+
+- If your phone does not return to your home Wi-Fi by itself, select it in the Wi-Fi settings.
+- It worked when the adapter appears in **LinkerLabs Companion** (next step).
+- If it does not appear, look for the `OpenHVAC XXXXXX Setup` hotspot again after a minute or two. If it is back, repeat steps 2 and 3 and
+  check the password.
 
 ## 3. Add it from the sidebar
 

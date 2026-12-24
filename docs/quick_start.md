@@ -24,6 +24,8 @@ You need a free GitHub account: Home Assistant asks for it when you add a reposi
 1. **Switch the air conditioner off at the breaker**, plug the adapter into your indoor unit's communication port and switch it on
    again. Check the port and the cable first ([ports at a glance](https://github.com/LinkerLabs/openhvac/blob/main/docs/compatibility.md#ports-at-a-glance)).
 2. With a phone or laptop join the Wi-Fi network **`OpenHVAC XXXXXX Setup`**, where `XXXXXX` is the last six characters of the adapter's MAC address (printed on its label), so several new adapters can be told apart. A LinkerLabs-made adapter asks for its own hotspot password; the hotspot of a self-built one is open.
+   - **Scanning the Wi-Fi QR code?** Unlock your phone first. Do not scan it from the lock screen.
+   - **After joining, wait a few seconds** for the setup page to open.
 3. Choose your home network, enter its password and **Save**. The adapter restarts and joins your network.
 
 ## 3. Add it from the sidebar

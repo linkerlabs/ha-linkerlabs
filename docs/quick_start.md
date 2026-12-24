@@ -35,6 +35,8 @@ password was right: the adapter tries it only afterwards.
 
 - If your phone does not return to your home Wi-Fi by itself, select it in the Wi-Fi settings.
 - It worked when the adapter appears in **LinkerLabs Companion** (next step).
+- The adapter's LED shows it too (firmware `0.1.0-rc.5` or newer): slow, even flashing means it is still waiting for Wi-Fi, one short
+  flash every 3 seconds means it is connected and healthy.
 - If it does not appear, look for the `OpenHVAC XXXXXX Setup` hotspot again after a minute or two. If it is back, repeat steps 2 and 3 and
   check the password.
 

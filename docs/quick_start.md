@@ -1,13 +1,37 @@
 # Quick start
 
-From unboxing to a managed adapter in about ten minutes. You need Home Assistant **2026.11 or newer** with the ESPHome
-integration, and an adapter with firmware on it. A self-built one is flashed first: [DIY guide](https://github.com/LinkerLabs/openhvac-firmware/blob/main/docs/guides/diy-guide.md).
+After this page your adapter is on your Wi-Fi, in Home Assistant and ready to use. It takes about ten minutes.
 
-<!-- TODO: screenshots under docs/images/ (placeholders for now). -->
+The screenshots use demo data: names, versions and addresses are made up.
+
+**On this page**
+
+- [Before you start](#before-you-start)
+- [1. Install the app](#1-install-the-app)
+- [2. Plug in the adapter](#2-plug-in-the-adapter)
+- [3. Put it on your Wi-Fi](#3-put-it-on-your-wi-fi)
+- [4. Add it from the sidebar](#4-add-it-from-the-sidebar)
+- [5. Choose your AC brand](#5-choose-your-ac-brand)
+- [6. What you can do now](#6-what-you-can-do-now)
+- [Removing](#removing)
+- [If it does not work](#if-it-does-not-work)
+
+## Before you start
+
+You need Home Assistant **2026.11 or newer** with the ESPHome integration, and an adapter with firmware on it. A
+self-built one is flashed first: [DIY guide](https://github.com/LinkerLabs/openhvac-firmware/blob/main/docs/guides/diy-guide.md).
+
+Have ready the adapter and its antenna, its cable, and the label with the setup Wi-Fi password.
+
+<!-- PHOTO P1: docs/images/p1-box-contents.jpg - box contents: board, cable, label (password and QR hidden), antenna - 1 board, 2 cable, 3 label, 4 antenna -->
 
 ## 1. Install the app
 
+This puts LinkerLabs Companion in your Home Assistant sidebar.
+
 You need a free GitHub account: Home Assistant asks for it when you add a repository that is not in its catalog.
+
+<!-- PHOTO P7: docs/images/p7-install-strip.jpg - Home Assistant: Marketplace add from link, install, add integration - 1 Add from link, 2 Install, 3 Add integration -->
 
 1. Go to **Settings > Marketplace** and select **Add from link** (upper right). Under **GitHub link** enter
    `LinkerLabs/ha-linkerlabs` and select **Add**. The *Open in the Home Assistant Marketplace* link in the
@@ -17,46 +41,164 @@ You need a free GitHub account: Home Assistant asks for it when you add a reposi
 3. Open **LinkerLabs Companion** in the list and select **Install**, then **Install** again. The first time, Home Assistant
    reminds you that Marketplace content is not reviewed by the Home Assistant project. If a repair asks for a restart, do it.
 4. **Settings > Devices & services > Add integration > LinkerLabs**, and choose **Set up the LinkerLabs Companion panel**.
-   A **LinkerLabs Companion** item now appears in the sidebar, even before any adapter exists.
 
-## 2. Put the adapter on your Wi-Fi
+**You should now see** a **LinkerLabs Companion** item in the sidebar. Next, plug in the adapter.
 
-1. **Switch the air conditioner off at the breaker**, plug the adapter into your indoor unit's communication port and switch it on
-   again. Check the port and the cable first ([ports at a glance](https://github.com/LinkerLabs/openhvac/blob/main/docs/compatibility.md#ports-at-a-glance)).
-2. With a phone or laptop join the Wi-Fi network **`OpenHVAC XXXXXX Setup`**, where `XXXXXX` is the last six characters of the adapter's MAC address (printed on its label), so several new adapters can be told apart. A LinkerLabs-made adapter asks for its own hotspot password; the hotspot of a self-built one is open.
+## 2. Plug in the adapter
+
+The adapter goes into the service port inside your indoor unit.
+
+> [!WARNING]
+> **Switch the air conditioner off at the breaker**, and keep it off until the cover is closed again. The remote is not
+> enough: there is mains voltage inside. Keep the board and cable away from mains wires, moving parts and water.
+> The straight cable is only for CN105: on other ports it can swap power and ground.
+
+<!-- PHOTO P4: docs/images/p4-plug-in-strip.jpg - three parts: breaker off, CN105 socket on the indoor board, cable plugged in - 1 breaker, 2 CN105 socket, 3 cable -->
+
+1. Switch the breaker off.
+2. Check the port and the cable ([ports at a glance](https://github.com/LinkerLabs/openhvac/blob/main/docs/compatibility.md#ports-at-a-glance)).
+3. Plug the adapter into your indoor unit's communication port and place it safely.
+4. Close the cover, then switch the breaker on again.
+
+<!-- PHOTO P5: docs/images/p5-board-in-unit.jpg - board placed in the unit before the cover closes - 1 board, 2 antenna, 3 cable route -->
+
+**You should now see** the unit working as before. Next, give the adapter your Wi-Fi.
+
+<a id="2-put-the-adapter-on-your-wi-fi"></a>
+
+## 3. Put it on your Wi-Fi
+
+The adapter opens its own Wi-Fi network, so you can tell it yours.
+
+<!-- PHOTO P6: docs/images/p6-wifi-strip.jpg - phone: Wi-Fi list with the setup network, choose network, saved (no password or QR visible) - 1 setup network, 2 your network, 3 Credentials Saved -->
+
+1. With a phone or laptop join the Wi-Fi network **`OpenHVAC XXXXXX Setup`**, where `XXXXXX` is the last six characters of
+   the adapter's MAC address (printed on its label), so several new adapters can be told apart. A LinkerLabs-made adapter
+   asks for its own hotspot password; the hotspot of a self-built one is open.
    - **Scanning the Wi-Fi QR code?** Unlock your phone first. Do not scan it from the lock screen.
    - **Without the QR code:** open the phone's Wi-Fi settings, select `OpenHVAC XXXXXX Setup` and type the hotspot password from the label.
    - **After joining, wait a few seconds** for the setup page to open.
-3. Select your home network in the list, or type its name if it is not shown. Type its password and press **Connect Controller**.
+2. Select your home network in the list, or type its name if it is not shown. Type its password and press **Connect Controller**.
 
-**Your phone does not confirm that it worked, and that is normal.** The setup hotspot has no internet, so the phone may say "No internet"
-while you are on it. After **Connect Controller** the page says "Credentials Saved", then the hotspot disappears. This does not mean that the
-password was right: the adapter tries it only afterwards.
+**Your phone does not confirm that it worked, and that is normal.** The setup hotspot has no internet, so the phone may say
+"No internet" while you are on it. After **Connect Controller** the page says "Credentials Saved", then the hotspot
+disappears. This does not mean that the password was right: the adapter tries it only afterwards.
 
 - If your phone does not return to your home Wi-Fi by itself, select it in the Wi-Fi settings.
-- It worked when the adapter appears in **LinkerLabs Companion** (next step).
-- The adapter's LED shows it too (firmware `0.1.0-rc.5` or newer): slow, even flashing means it is still waiting for Wi-Fi, one short
-  flash every 3 seconds means it is connected and healthy.
-- If it does not appear, look for the `OpenHVAC XXXXXX Setup` hotspot again after a minute or two. If it is back, repeat steps 2 and 3 and
-  check the password.
+- The adapter's LED shows progress (firmware `0.1.0-rc.5` or newer): slow, even flashing means it is still waiting for
+  Wi-Fi, one short flash every 3 seconds means it is connected and healthy.
+- If it does not appear in the next step, look for the `OpenHVAC XXXXXX Setup` hotspot again after a minute or two. If it
+  is back, repeat this step and check the password.
 
-## 3. Add it from the sidebar
+**You should now see** the setup network disappear. Next, add the adapter in Home Assistant.
 
-1. Open **LinkerLabs Companion**. Within a minute the adapter appears as **New OpenHVAC adapter found**.
-2. Press **Set up adapter**. Home Assistant sets up the ESPHome part and LinkerLabs adds its own, with no extra cards to confirm.
-   If a step needs something only you can give (for example an encryption key) the card says so and links to Home Assistant's own
-   screen; LinkerLabs never asks for the key.
-3. Give the device a name and, optionally, an area.
-4. Choose your **AC brand** in the short setup wizard. It lists only brands that have a published firmware release. If you pick
-   a brand other than the one the adapter runs, that firmware is installed over your network and verified before it is kept.
-   Today the only release is an early Hisense test image, which needs an RS485 transceiver; do not pick it for another brand.
-   If your brand is not listed (Mitsubishi Electric has no release yet), build the firmware from source with
-   [openhvac-firmware](https://github.com/linkerlabs/openhvac-firmware) and select **Later**: the thermostat does not depend on
-   the wizard.
+<a id="3-add-it-from-the-sidebar"></a>
 
-## 4. What next
+## 4. Add it from the sidebar
 
-Everything below is in the **LinkerLabs Companion** panel.
+Open **LinkerLabs Companion**. Within a minute your adapter appears.
+
+With no adapter yet, the panel looks like this.
+
+<img src="images/add-empty.png" alt="The empty panel with three instructions and an Add an adapter button" width="420">
+
+| | What it is |
+| :-: | :--- |
+| 1 | The three things to do. |
+| 2 | Opens the step-by-step dialog. |
+
+When the adapter is found, a blue banner appears above the cards.
+
+<img src="images/add-found.png" alt="The New OpenHVAC adapter found banner, numbered 1 to 3" width="420">
+
+| | What it is |
+| :-: | :--- |
+| 1 | A new adapter was found. |
+| 2 | Its name and address. |
+| 3 | Press it. It may say **Add adapter** instead. |
+
+The dialog **Add an adapter** has four steps: Connect, Add, Name, AC brand. If an adapter is already found, it opens at
+**Add**.
+
+### Connect
+
+The panel looks for adapters. After 90 seconds it offers a checklist.
+
+<img src="images/add-connect.png" alt="The Connect step with its checklist, numbered 1 to 4" width="420">
+
+| | What it is |
+| :-: | :--- |
+| 1 | Your progress through the four steps. |
+| 2 | It is still looking. |
+| 3 | What to check if nothing appears. |
+| 4 | Add it by hand with its IP address. |
+
+### Add
+
+<img src="images/add-add.png" alt="The Add step, numbered 1 to 3" width="420">
+
+| | What it is |
+| :-: | :--- |
+| 1 | Step 2 of 4. |
+| 2 | Room, optional. Shown if you have areas. |
+| 3 | Adds it to Home Assistant. |
+
+Press **Set up adapter**. If Home Assistant needs something only you can give, such as an encryption key, you get a link
+to its own screen. LinkerLabs never asks for the key.
+
+### Name
+
+<img src="images/add-name.png" alt="The Name step, numbered 1 to 3" width="420">
+
+| | What it is |
+| :-: | :--- |
+| 1 | A name for the thermostat card. |
+| 2 | **Skip**: name it later from the card's menu. |
+| 3 | **Save name**, after typing one. |
+
+**You should now see** the AC brand step. An adapter that was set up before says **was already set up** instead: choose
+**Keep it** or **Change AC brand**.
+
+## 5. Choose your AC brand
+
+This tells the adapter which air conditioner it talks to. The same choice opens later from **Set up** on the card.
+
+<img src="images/ac-brand.png" alt="Choosing the brand and confirming, numbered 1 to 4" width="420">
+
+| | What it is |
+| :-: | :--- |
+| 1 | Your AC brand. **Current** is already installed. |
+| 2 | Skip for now. |
+| 3 | Which port and cable to use. |
+| 4 | Confirms. For another brand it says **Install**. |
+
+The picture shows a Mitsubishi release that does not exist yet, so your list looks different today.
+
+The wizard lists only brands that have a published firmware release. A brand with only a pre-release is marked
+**Early access only**; you accept Early access with a checkbox on the next screen. If you pick a brand other than the one
+the adapter runs, that firmware is installed over your network and verified before it is kept.
+
+Today the only release is an early Hisense test image. Hisense is experimental: it needs an external RS485 transceiver on
+the UART board; it is planned natively with the RS485 board. Do not pick it for another brand. If your brand is not listed
+(Mitsubishi Electric has no release yet), build the firmware from source with
+[openhvac-firmware](https://github.com/linkerlabs/openhvac-firmware) and select **Later**: the thermostat does not depend
+on the wizard.
+
+<img src="images/ac-done.png" alt="The All set screen" width="420">
+
+| | What it is |
+| :-: | :--- |
+| 1 | Set up, and your AC answers. |
+| 2 | Closes the dialog. |
+
+**You should now see** **All set**. If it says **your AC isn't answering yet**, check the connector and that the indoor
+unit has power.
+
+<a id="4-what-next"></a>
+
+## 6. What you can do now
+
+Everything below is in the **LinkerLabs Companion** panel. [What you can do in the panel](panel-tour.md) shows each screen.
 
 | To | Do this |
 | :--- | :--- |
@@ -72,7 +214,7 @@ Everything below is in the **LinkerLabs Companion** panel.
 
 Your thermostat controls stay where Home Assistant puts them: on the adapter's ESPHome device.
 
-* **Something wrong?** The card's health banner says what and why; see [Diagnostics and support](09-diagnostics-and-support.md).
+* **Something wrong?** The card's health label says what; see [Diagnostics and support](09-diagnostics-and-support.md).
 * **How does it work?** Read the [book](README.md), starting with the [overview](01-overview.md).
 
 ## Removing
@@ -89,3 +231,7 @@ Your thermostat controls stay where Home Assistant puts them: on the adapter's E
   visible. Some routers block mDNS between VLANs.
 * **Home Assistant asks for an encryption key after you deleted an adapter:** see
   [the key-prompt question](06-security.md#deleted-an-adapter-and-home-assistant-asks-for-its-encryption-key).
+
+---
+
+Previous: [README](../README.md) · Next: [What you can do in the panel](panel-tour.md)

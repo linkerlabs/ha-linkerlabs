@@ -4,7 +4,7 @@
 > the card, **Repairs** in Home Assistant, the per-device **activity log**, and **Collect diagnostics**, which packages
 > what a maintainer needs into one redacted zip. Turning on debug logging for all of Home Assistant is never required.
 
-[← The panel](08-the-panel.md)
+[← The panel](08-the-panel.md) · Coming from the user guide? Back to [What you can do in the panel](panel-tour.md)
 
 ## 1. Health: one verdict per adapter
 

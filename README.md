@@ -24,10 +24,15 @@
   <img src="https://my.home-assistant.io/badges/config_flow_start.svg" alt="Add Integration" />
 </a>
 
-<!-- TODO: docs/images/panel-overview.png (fleet overview, light and dark) -->
-<p><em>Screenshot of the panel: coming soon.</em></p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-overview-dark.png">
+  <img src="docs/images/panel-overview-light.png" alt="The LinkerLabs Companion panel with two adapter cards, one with an update ready" width="900">
+</picture>
+<p><em>The panel with demo data.</em></p>
 
-[Quick start](docs/quick_start.md) &nbsp;&bull;&nbsp; [Documentation](docs/README.md) &nbsp;&bull;&nbsp; [Troubleshooting](#troubleshooting) &nbsp;&bull;&nbsp; [Contributing](#contributing)
+<!-- PHOTO P8: docs/images/p8-finished.jpg - thermostat card in Home Assistant next to the running unit - 1 thermostat card, 2 indoor unit -->
+
+[Quick start](docs/quick_start.md) &nbsp;&bull;&nbsp; [What you can do](docs/panel-tour.md) &nbsp;&bull;&nbsp; [Documentation](docs/README.md) &nbsp;&bull;&nbsp; [Troubleshooting](#troubleshooting) &nbsp;&bull;&nbsp; [Contributing](#contributing)
 
 </div>
 
@@ -79,7 +84,8 @@ the [documentation](docs/README.md).
 2. **Put the adapter on your Wi-Fi** through its setup hotspot (`OpenHVAC XXXXXX Setup`, with the adapter's MAC tail).
 3. **Open LinkerLabs Companion** in the sidebar and press **Set up adapter** when it appears.
 
-Step by step, with the AC brand wizard: **[docs/quick_start.md](docs/quick_start.md)**. Requires Home Assistant **2026.11** or
+Step by step, with pictures: **[docs/quick_start.md](docs/quick_start.md)**, then
+**[what you can do in the panel](docs/panel-tour.md)**. Requires Home Assistant **2026.11** or
 newer with the ESPHome integration.
 
 ## Supported hardware
@@ -91,11 +97,11 @@ is planned for a future release.
 
 | Brand | Firmware status |
 | :--- | :--- |
-| **Mitsubishi Electric** | Main brand. Build from source; no release published yet |
-| **Daikin** | Experimental, build from source |
-| **Midea** *(Carrier, Pioneer, MrCool)* | Experimental, build from source |
-| **Panasonic** | Experimental, build from source |
-| **Hisense** | Planned with the RS485 board. An early test image (pre-release) exists for DIY builds with an external RS485 transceiver |
+| **Mitsubishi Electric** | **Testers wanted.** Main brand. No release published yet, build from source; not yet run on a real unit |
+| **Daikin** | Planned (experimental, build from source) |
+| **Midea** *(Carrier, Pioneer, MrCool)* | Planned (experimental, build from source) |
+| **Panasonic** | Planned (experimental, build from source) |
+| **Hisense** | Experimental: needs an external RS485 transceiver on the UART board; planned natively with the RS485 board. An early test image (pre-release) exists |
 
 Which connector your unit has and how to wire it: [ports at a glance](https://github.com/LinkerLabs/openhvac/blob/main/docs/compatibility.md#ports-at-a-glance), or try the
 [compatibility checker](https://linkerlabs.github.io/openhvac/).

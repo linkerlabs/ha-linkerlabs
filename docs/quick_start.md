@@ -25,7 +25,25 @@ self-built one is flashed first: [DIY guide](https://github.com/LinkerLabs/openh
 Have ready the adapter, its cable, and the label with the setup Wi-Fi password. On a LinkerLabs-made adapter the antenna is
 already attached; do not pull on its thin cable.
 
-<!-- PHOTO P1: docs/images/p1-box-contents.jpg - box contents: board with its antenna attached, cable, label (password and QR hidden) - 1 board, 2 antenna (attached), 3 cable, 4 label -->
+> 📷 **PHOTO TO ADD, P1: what is in the box**
+>
+> - **Show:** everything laid out from above on a plain dark surface
+> - **Numbers we add:** 1 adapter, 2 antenna (attached), 3 cable, 4 label
+> - **Hide:** the password, the QR code and the full MAC address
+> - **Shape:** landscape. Name it **p1-box-contents**
+
+> 📷 **PHOTO TO ADD, P2: the adapter close up**
+>
+> - **Show:** the front of the real board, sharp, straight from above
+> - **Numbers we add:** 1 connector to the air conditioner, 2 antenna socket, 3 status LED
+> - **Shape:** landscape. Name it **p2-board-front**
+
+> 📷 **PHOTO TO ADD, P9: the label**
+>
+> - **Show:** the label close up, so people know where the network name and password are
+> - **Numbers we add:** 1 network name, 2 password, 3 QR code
+> - **Hide:** cover the password, the QR code and the full MAC address
+> - **Shape:** landscape. Name it **p9-label**
 
 ## 1. Install the app
 
@@ -33,7 +51,12 @@ This puts LinkerLabs Companion in your Home Assistant sidebar.
 
 You need a free GitHub account: Home Assistant asks for it when you add a repository that is not in its catalog.
 
-<!-- PHOTO P7: docs/images/p7-install-strip.jpg - Home Assistant Marketplace: add from link and install - 1 Add from link, 2 Install -->
+> 📷 **PHOTO TO ADD, P7: installing from the Marketplace**
+>
+> - **Show:** two screenshots of your Home Assistant in dark mode: Add from link with the address typed in, then the Install button
+> - **Numbers we add:** 1 Add from link, 2 Install
+> - **Hide:** your name, other integrations and notifications
+> - **Shape:** two screenshots. Name it **p7-install-strip**
 
 1. Go to **Settings > Marketplace** and select **Add from link** (upper right). Under **GitHub link** enter
    `LinkerLabs/ha-linkerlabs` and select **Add**. The *Open in the Home Assistant Marketplace* link in the
@@ -70,7 +93,11 @@ The adapter goes into the service port inside your indoor unit.
 > enough: there is mains voltage inside. Keep the board and cable away from mains wires, moving parts and water.
 > The straight cable is only for CN105: on other ports it can swap power and ground.
 
-<!-- PHOTO P4: docs/images/p4-plug-in-strip.jpg - three parts: breaker off, CN105 socket on the indoor board, cable plugged in - 1 breaker, 2 CN105 socket, 3 cable -->
+> 📷 **PHOTO TO ADD, P4: plugging it in**
+>
+> - **Show:** three photos from the same distance: the breaker switched off, the empty CN105 socket, the cable plugged in
+> - **Numbers we add:** 1 breaker off, 2 CN105 socket, 3 cable seated
+> - **Shape:** three photos. Name it **p4-plug-in-strip**
 
 1. Switch the breaker off.
 2. Check the port and the cable ([ports at a glance](https://github.com/LinkerLabs/openhvac/blob/main/docs/compatibility.md#ports-at-a-glance)).
@@ -78,7 +105,12 @@ The adapter goes into the service port inside your indoor unit.
 4. Place the antenna away from mains wires, without bending or pinching its cable.
 5. Close the cover, then switch the breaker on again.
 
-<!-- PHOTO P5: docs/images/p5-board-in-unit.jpg - board placed in the unit before the cover closes - 1 board, 2 antenna, 3 cable route -->
+> 📷 **PHOTO TO ADD, P5: the adapter in its place**
+>
+> - **Show:** the adapter inside the unit just before the cover closes, with the breaker off
+> - **Numbers we add:** 1 adapter, 2 antenna, 3 cable route, 4 mains area to keep away from
+> - **Hide:** the serial number of the unit
+> - **Shape:** landscape. Name it **p5-board-in-unit**
 
 **You should now see** the unit working as before. Next, give the adapter your Wi-Fi.
 
@@ -88,7 +120,12 @@ The adapter goes into the service port inside your indoor unit.
 
 The adapter opens its own Wi-Fi network, so you can tell it yours.
 
-<!-- PHOTO P6: docs/images/p6-wifi-strip.jpg - phone: Wi-Fi list with the setup network, choose network, saved (no password or QR visible) - 1 setup network, 2 your network, 3 Credentials Saved -->
+> 📷 **PHOTO TO ADD, P6: the setup Wi-Fi on a phone**
+>
+> - **Show:** three phone screenshots: the setup network in the Wi-Fi list, the setup page with your network chosen, "Credentials Saved"
+> - **Numbers we add:** 1 setup network, 2 your network, 3 Connect Controller, 4 saved
+> - **Hide:** your Wi-Fi name and password and the neighbours' networks
+> - **Shape:** three phone screenshots. Name it **p6-wifi-strip**
 
 1. With a phone or laptop join the Wi-Fi network **`OpenHVAC XXXXXX Setup`**, where `XXXXXX` is the last six characters of
    the adapter's MAC address (printed on its label), so several new adapters can be told apart. A LinkerLabs-made adapter
@@ -107,6 +144,12 @@ disappears. This does not mean that the password was right: the adapter tries it
   Wi-Fi, one short flash every 3 seconds means it is connected and healthy.
 - If it does not appear in the next step, look for the `OpenHVAC XXXXXX Setup` hotspot again after a minute or two. If it
   is back, repeat this step and check the password.
+
+> 📷 **PHOTO TO ADD, P10: the LED**
+>
+> - **Show:** a short clip (5 to 10 seconds each) of the LED waiting for Wi-Fi, then connected
+> - **Numbers we add:** left: waiting, right: connected
+> - **Shape:** two clips, we make one GIF. Name them **p10-led**
 
 **You should now see** the setup network disappear. Next, add the adapter in Home Assistant.
 

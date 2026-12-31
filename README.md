@@ -27,7 +27,15 @@
 <img src="docs/images/panel-overview.png" alt="The LinkerLabs Companion panel in Home Assistant, with a thermostat card for one air conditioner" width="900">
 <p><em>Your air conditioner as a Home Assistant thermostat, and the panel that looks after the adapter. Demo data.</em></p>
 
-<!-- PHOTO P8: docs/images/p8-finished.jpg - thermostat card in Home Assistant next to the running unit - 1 thermostat card, 2 indoor unit -->
+</div>
+
+> 📷 **PHOTO TO ADD, P8: it works**
+>
+> - **Show:** a phone with the thermostat card in front, the real air conditioner running behind it
+> - **Hide:** anything private in the room
+> - **Shape:** landscape. Name it **p8-finished**
+
+<div align="center">
 
 [Quick start](docs/quick_start.md) &nbsp;&bull;&nbsp; [What you can do](docs/panel-tour.md) &nbsp;&bull;&nbsp; [Troubleshooting](#troubleshooting) &nbsp;&bull;&nbsp; [Documentation](docs/README.md) &nbsp;&bull;&nbsp; [Contributing](#contributing)
 

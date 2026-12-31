@@ -114,9 +114,19 @@ disappears. This does not mean that the password was right: the adapter tries it
 
 ## 4. Add it from the sidebar
 
-Open **LinkerLabs Companion**. Within a minute your adapter appears.
+Open **LinkerLabs Companion**. Within a minute your adapter appears at the top, in a box with a blue border.
 
-With no adapter yet, the panel looks like this.
+<img src="images/qs-adapter-found.png" alt="From LinkerLabs Companion in the sidebar to the New OpenHVAC adapter found banner, numbered 1 to 3" width="380">
+
+| | What to do |
+| :-: | :--- |
+| 1 | Open the panel. On a phone, open the menu first. |
+| 2 | Your new adapter, with its name and address. |
+| 3 | Press **Set up adapter**. It may say **Add adapter** instead. |
+
+The demo already has two adapters. With your first one, only the new adapter is there.
+
+**Nothing there yet?** Until an adapter is found, the panel looks like this. Give it a minute, or press **Add an adapter** for help.
 
 <img src="images/add-empty.png" alt="The empty panel with three instructions and an Add an adapter button" width="420">
 
@@ -124,16 +134,6 @@ With no adapter yet, the panel looks like this.
 | :-: | :--- |
 | 1 | The three things to do. |
 | 2 | Opens the step-by-step dialog. |
-
-When the adapter is found, a banner with a blue border appears above the cards.
-
-<img src="images/add-found.png" alt="The New OpenHVAC adapter found banner, numbered 1 to 3" width="420">
-
-| | What it is |
-| :-: | :--- |
-| 1 | A new adapter was found. |
-| 2 | Its name and address. |
-| 3 | Press it. It may say **Add adapter** instead. |
 
 The dialog **Add an adapter** has four steps: Connect, Add, Name, AC brand. If an adapter is already found, it opens at
 **Add**.

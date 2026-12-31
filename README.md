@@ -29,11 +29,13 @@
 
 </div>
 
+<img src="docs/images/p8-finished.jpg" alt="Thermostat on a phone, real AC running behind it" width="420">
+
 > 📷 **PHOTO TO ADD, P8: it works**
 >
 > - **Show:** a phone with the thermostat card in front, the real air conditioner running behind it
 > - **Hide:** anything private in the room
-> - **Shape:** landscape. Name it **p8-finished**
+> - **Replace:** **p8-finished.jpg**
 
 <div align="center">
 

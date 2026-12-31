@@ -110,11 +110,14 @@ label tell you how each adapter is doing.
 | 3 | A problem, named in the label. Here the AC cable is unplugged. |
 | 4 | Offline: Home Assistant cannot reach the adapter. |
 
+<img src="images/p11-cable-seated-1.jpg" alt="Cable fully in" width="300">
+<img src="images/p11-cable-seated-2.jpg" alt="Cable not fully in" width="300">
+
 > 📷 **PHOTO TO ADD, P11: the cable seated and not seated**
 >
 > - **Show:** the connector on the adapter pushed fully in, next to one that is slightly out. The air conditioner is off
 > - **Numbers we add:** 1 correct, 2 not fully in
-> - **Shape:** two photos. Name it **p11-cable-seated**
+> - **Replace:** **p11-cable-seated-1.jpg**, **p11-cable-seated-2.jpg**
 
 If the AC does not answer, the label says so, for example **AC not responding**. Press **Troubleshoot** to see what to check.
 
@@ -173,12 +176,14 @@ Do this to run a build of your own, or a release file you downloaded. Normally *
   needs an external RS485 transceiver), or
 - your own build: `python build.py --brand mitsubishi` puts `openhvac-mitsubishi-<version>.ota.bin` in `diy/mitsubishi/`.
 
+<img src="images/p12-release-files.png" alt="GitHub release: the .ota.bin file" width="420">
+
 > 📷 **PHOTO TO ADD, P12: the right file on GitHub**
 >
 > - **Show:** a screenshot of a firmware release page with its list of files open
 > - **Numbers we add:** 1 the `.ota.bin` to download, 2 the `.factory.bin` not to use
 > - **Hide:** your GitHub account picture
-> - **Shape:** screenshot. Name it **p12-release-files**
+> - **Replace:** **p12-release-files.png**
 
 The `.factory.bin` is for flashing by cable and is refused here.
 
@@ -203,12 +208,16 @@ The panel checks the file before anything is sent.
 
 **Read AC brand before you press Install.** The check does not compare it with your AC: a file for another brand installs too.
 
+<img src="images/p13-manual-install-1.png" alt="File checked, AC brand matches" width="250">
+<img src="images/p13-manual-install-2.png" alt="Progress" width="250">
+<img src="images/p13-manual-install-3.png" alt="Card with the new version" width="250">
+
 > 📷 **PHOTO TO ADD, P13: a real manual install**
 >
 > - **Show:** three screenshots of your own adapter: the checked file, the progress, and the card with the new version
 > - **Numbers we add:** 1 AC brand matches, 2 progress, 3 new version
 > - **Hide:** IP address and full MAC address
-> - **Shape:** three screenshots. Name it **p13-manual-install**
+> - **Replace:** **p13-manual-install-1.png**, **p13-manual-install-2.png**, **p13-manual-install-3.png**
 
 Then it goes like any update: the same [progress steps](#updating), a trial run, and the previous version comes back by itself
 if the new one is not healthy.
@@ -300,12 +309,14 @@ serial number. You need to be a Home Assistant administrator. More in [Diagnosti
 | 3 | The live log. |
 | 4 | Type a command, such as `status`, `info` or `reboot`. |
 
+<img src="images/p14-terminal-real.png" alt="Terminal after typing status" width="420">
+
 > 📷 **PHOTO TO ADD, P14: a real terminal**
 >
 > - **Show:** a screenshot of the Terminal tab on your own adapter after typing `status`
 > - **Numbers we add:** 1 the command, 2 the answer
 > - **Hide:** IP address, full MAC address and Wi-Fi name in the log lines
-> - **Shape:** screenshot. Name it **p14-terminal-real**
+> - **Replace:** **p14-terminal-real.png**
 
 The buttons on top follow, pause, wrap, show times, copy, download and clear.
 
@@ -352,12 +363,14 @@ A factory reset asks you to confirm.
 **After a factory reset you must be next to the adapter** to join its setup hotspot again. On a phone this text may be
 cut short on screen.
 
+<img src="images/p15-reset-hotspot.png" alt="Setup network is back" width="250">
+
 > 📷 **PHOTO TO ADD, P15: after a factory reset**
 >
 > - **Show:** a phone screenshot of the Wi-Fi list with the setup network back again
 > - **Numbers we add:** 1 setup network is back
 > - **Hide:** your Wi-Fi name and the neighbours' networks
-> - **Shape:** phone screenshot. Name it **p15-reset-hotspot**
+> - **Replace:** **p15-reset-hotspot.png**
 
 **You should now see** the adapter restart. After **Run setup again** the card shows **Set up**.
 

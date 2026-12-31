@@ -1,69 +1,100 @@
 # What you can do in the panel
 
-After this page you can read your adapter's card, update it, check its health and undo a change.
+After this page you can find your way around the panel, read an adapter's card, update it, check its health and undo a
+change.
 
-The screenshots use demo data: names, versions and addresses are made up. No Mitsubishi firmware release exists yet, so
-your version numbers will differ. The pictures use the dark theme; the panel follows your Home Assistant theme.
+The screenshots use demo data: names, versions and addresses are made up, and the thermostat is a demo entity. No Mitsubishi
+firmware release exists yet, so your version numbers will differ. The pictures use the dark theme; the panel follows your
+Home Assistant theme.
 
 **On this page**
 
+- [Where everything is](#where-everything-is)
 - [The top bar](#the-top-bar)
 - [The card](#the-card)
 - [Health at a glance](#health-at-a-glance)
 - [Updating](#updating)
-- [Diagnostics](#diagnostics)
-- [Terminal](#terminal)
+- [Install a firmware file yourself](#install-a-firmware-file-yourself)
+- [The details window](#the-details-window)
 - [Add another adapter](#add-another-adapter)
-- [Firmware, going back and resets](#firmware-going-back-and-resets)
+- [The menu and resets](#the-menu-and-resets)
 
-## The top bar
+## Where everything is
 
-The top bar works on all your adapters at once.
+The panel is one page inside Home Assistant.
 
-<img src="images/tour-top.png" alt="The panel's top bar on a phone, numbered 1 to 4" width="420">
+<img src="images/tour-map.png" alt="The whole Home Assistant window with the panel, numbered 1 to 5" width="900">
 
 | | What it is |
 | :-: | :--- |
-| 1 | How many adapters you have, and what needs you. |
+| 1 | **LinkerLabs Companion** in the sidebar opens the panel. |
+| 2 | [The top bar](#the-top-bar). |
+| 3 | A new adapter: [Add another adapter](#add-another-adapter). |
+| 4 | [One card per adapter](#the-card). |
+| 5 | The card's buttons: [The card](#the-card). |
+
+On a phone it looks like this.
+
+<img src="images/tour-map-phone.png" alt="The panel on a phone, numbered 1 to 5" width="330">
+
+On a phone, **1** is Home Assistant's menu button: the sidebar, with **LinkerLabs Companion**, is behind it. The other numbers
+mean the same.
+
+Start at the top.
+
+## The top bar
+
+**Where:** the strip across the top of the panel (2 on the map). It works on all your adapters at once.
+
+<img src="images/tour-top.png" alt="The top bar on a narrow screen, numbered 1 to 5" width="600">
+
+| | What it is |
+| :-: | :--- |
+| 1 | Home Assistant's menu button, on narrow screens. |
 | 2 | **Add adapter**. On a wide screen it shows those words. |
 | 3 | **Update all**. Only there when an update is waiting. |
 | 4 | **Check for firmware updates** now. |
+| 5 | How many adapters you have, and what needs you. |
 
-With more than six adapters, a search box appears under the bar.
+With more than six adapters, a search box appears under the bar. Below the bar are your cards.
 
 ## The card
 
-Each adapter has one card.
+**Where:** in the middle of the panel, one box per adapter (4 and 5 on the map).
 
-<img src="images/tour-card.png" alt="An adapter card, numbered 1 to 6" width="420">
+<img src="images/tour-card.png" alt="An adapter card, numbered 1 to 7" width="420">
 
 | | What it is |
 | :-: | :--- |
 | 1 | Status dot. A healthy adapter shows only this green dot. |
-| 2 | AC brand and room. |
-| 3 | Lock: Home Assistant holds this adapter's security key. |
-| 4 | Status label. It appears for everything except healthy. |
-| 5 | Firmware version. **Early access** marks a pre-release. |
-| 6 | Time since the last restart, and Wi-Fi signal. |
+| 2 | Status label. It appears for everything except healthy. |
+| 3 | Main button. It changes with the adapter's state. |
+| 4 | **Details**: everything about this adapter. |
+| 5 | Its device page in Home Assistant, with the thermostat. |
+| 6 | Live terminal. |
+| 7 | More actions: [the menu](#the-menu-and-resets). |
 
-The buttons are at the bottom of the card.
+The card also shows the AC brand and room, the firmware version (**Early access** marks a pre-release), the time since the last
+restart and the Wi-Fi signal. The lock means Home Assistant holds this adapter's security key. Tapping the upper part of the
+card also opens the details.
 
-<img src="images/tour-card-buttons.png" alt="The buttons at the bottom of a card, numbered 1 to 5" width="420">
+### To the thermostat
 
-| | What it is |
+The thermostat is not in the panel. It is on the adapter's device page, and on any dashboard you add it to.
+
+<img src="images/strip-thermostat.png" alt="From the card to the device page to the thermostat, numbered 1 and 2" width="340">
+
+| | What to press |
 | :-: | :--- |
-| 1 | Main action. It changes with the adapter's state. |
-| 2 | **Details**: everything about this adapter. |
-| 3 | Opens the adapter's device page in Home Assistant, with the thermostat. |
-| 4 | Live terminal. |
-| 5 | More actions. |
+| 1 | The square with an arrow, on the card. |
+| 2 | The climate entry under **Controls**. The thermostat opens. |
 
-Tapping the upper part of the card also opens the details. On a phone they open inside the card. On a wide screen they
-open in a window.
+The demo device page belongs to Home Assistant's demo integration; yours belongs to ESPHome. Back in the panel, the dot and the
+label tell you how each adapter is doing.
 
 ## Health at a glance
 
-Look at the dot and the label to know whether you need to do something.
+**Where:** the dot by the picture and the label at the top right of a card (1 and 2 in [The card](#the-card)).
 
 <img src="images/tour-health-ok.png" alt="A healthy card and a card with an update ready" width="420">
 
@@ -93,11 +124,11 @@ The main button on a card tells you what to do next:
 | Progress, sometimes with **Cancel** | An update is running |
 | **Details** | All is well |
 
-**You should now see** no label on a healthy card. If there is one, [Diagnostics](#diagnostics) helps.
+**You should now see** no label on a healthy card. If there is one, [Diagnostics](#diagnostics) helps. Next: what to do when the label says **Update ready**.
 
 ## Updating
 
-Update from the card. Your AC keeps running.
+**Where:** the main button at the bottom left of a card. Your AC keeps running during an update.
 
 1. Press **Update to …** on the card.
 
@@ -124,9 +155,92 @@ healthy, the previous version comes back by itself. To update several adapters, 
 
 **You should now see** the new version on the card. If the adapter went back, the card says **Update reverted**.
 
-## Diagnostics
+If you have a firmware file of your own, install it as below.
 
-Open **Details**, then **Diagnostics**, to see what the adapter reports.
+## Install a firmware file yourself
+
+Do this to run a build of your own, or a release file you downloaded. Normally **Update to …** is all you need.
+
+**Get the file.** It must be the `.ota.bin`:
+
+- from [GitHub Releases](https://github.com/LinkerLabs/openhvac-firmware/releases) (today only the Hisense test image, which
+  needs an external RS485 transceiver), or
+- your own build: `python build.py --brand mitsubishi` puts `openhvac-mitsubishi-<version>.ota.bin` in `diy/mitsubishi/`.
+
+The `.factory.bin` is for flashing by cable and is refused here.
+
+<img src="images/strip-firmware.png" alt="From the card's details to Advanced, Choose file and browse, numbered 1 to 4" width="340">
+
+| | What to press |
+| :-: | :--- |
+| 1 | Open **Details** on the card; stay on **Overview**. |
+| 2 | Scroll down to **AC & firmware** and open **Advanced**. |
+| 3 | **Choose file**. |
+| 4 | **browse**, then pick the file. |
+
+The panel checks the file before anything is sent.
+
+<img src="images/manual-file.png" alt="A checked file, ready to install, numbered 1 to 3" width="362">
+
+| | What it is |
+| :-: | :--- |
+| 1 | The file you picked. |
+| 2 | Version and **AC brand** read from the file. |
+| 3 | **Install**. |
+
+**Read AC brand before you press Install.** The check does not compare it with your AC: a file for another brand installs too.
+
+Then it goes like any update: the same [progress steps](#updating), a trial run, and the previous version comes back by itself
+if the new one is not healthy.
+
+What stops it:
+
+- The file does not end in `.ota.bin`, is larger than 1.98 MB, or is not an OpenHVAC firmware image.
+- The adapter is offline.
+- An update or a trial run is in progress: **Choose file** is greyed out.
+- You are not a Home Assistant administrator.
+
+**You should now see** the new version on the card. The rest of what an adapter knows is in its details.
+
+## The details window
+
+<img src="images/strip-details.png" alt="From the sidebar to the card to its details, numbered 1 to 3" width="340">
+
+| | What to press |
+| :-: | :--- |
+| 1 | **LinkerLabs Companion** in the sidebar. |
+| 2 | **Details** on the card. |
+| 3 | A tab. |
+
+On a phone the details open inside the card. On a wide screen they open in a window:
+
+<img src="images/tour-details.png" alt="The details window on a wide screen, its four tabs numbered" width="900">
+
+| | What it is |
+| :-: | :--- |
+| 1 | **Overview**: health, security, [firmware](#firmware-and-going-back). |
+| 2 | [**Diagnostics**](#diagnostics). |
+| 3 | [**Terminal**](#terminal). |
+| 4 | **Settings**: notes about this adapter, verbose debugging. |
+
+### Firmware and going back
+
+**Where:** **Details**, **Overview**, lower down (tab 1). Open **Advanced** for the rarer choices.
+
+<img src="images/tour-firmware.png" alt="The AC and firmware section, numbered 1 to 4" width="420">
+
+| | What it is |
+| :-: | :--- |
+| 1 | Which updates you get: **Stable** or **Early access**. |
+| 2 | Install a firmware file from your computer. |
+| 3 | Go back to the previous version. |
+| 4 | What changed in earlier versions. |
+
+**Go back** needs no download. It is off during a trial run, or when there is no version to return to. Next, the other tabs.
+
+### Diagnostics
+
+**Where:** **Details**, second tab (tab 2). It shows what the adapter reports.
 
 <img src="images/tour-diagnostics.png" alt="The Diagnostics tab, numbered 1 to 5" width="420">
 
@@ -153,9 +267,9 @@ serial number. You need to be a Home Assistant administrator. More in [Diagnosti
 
 **You should now see** **Your file is ready**, with a **Download** button. The file is kept for 10 minutes.
 
-## Terminal
+### Terminal
 
-The **Terminal** tab shows the adapter's live log. The log lines below are invented.
+**Where:** **Details**, third tab (tab 3), or the terminal button on the card. It shows the adapter's live log. The log lines below are invented.
 
 <img src="images/tour-terminal.png" alt="The Terminal tab, numbered 1 to 4" width="420">
 
@@ -168,9 +282,11 @@ The **Terminal** tab shows the adapter's live log. The log lines below are inven
 
 The buttons on top follow, pause, wrap, show times, copy, download and clear.
 
+That was one adapter. The next one is added from the same panel.
+
 ## Add another adapter
 
-Plug it in and join it to your Wi-Fi. Then it appears above your cards.
+**Where:** the blue-bordered banner above your cards (3 on the map). Plug the new adapter in and join it to your Wi-Fi first.
 
 <img src="images/add-found.png" alt="The New OpenHVAC adapter found banner, numbered 1 to 3" width="420">
 
@@ -180,24 +296,12 @@ Plug it in and join it to your Wi-Fi. Then it appears above your cards.
 | 2 | Its name and address. |
 | 3 | Opens the steps to add it. |
 
-Every step, with pictures, is in [Add it from the sidebar](quick_start.md#4-add-it-from-the-sidebar).
+Every step, with pictures, is in [Add it from the sidebar](quick_start.md#4-add-it-from-the-sidebar). Last: the menu on each
+card.
 
-## Firmware, going back and resets
+## The menu and resets
 
-In **Details**, the **Overview** tab holds the firmware choices. Open **Advanced** for the rarer ones.
-
-<img src="images/tour-firmware.png" alt="The AC and firmware section, numbered 1 to 4" width="420">
-
-| | What it is |
-| :-: | :--- |
-| 1 | Which updates you get: **Stable** or **Early access**. |
-| 2 | Install a firmware file from your computer. |
-| 3 | Go back to the previous version. |
-| 4 | What changed in earlier versions. |
-
-**Go back** needs no download. It is off during a trial run, or when there is no version to return to.
-
-Resets are in the card's **⋮** menu.
+**Where:** the **⋮** button at the bottom right of a card (7 in [The card](#the-card)).
 
 <img src="images/tour-menu.png" alt="The card's menu, numbered 1 to 5" width="300">
 
@@ -226,3 +330,4 @@ cut short on screen.
 ---
 
 Previous: [Quick start](quick_start.md) · Next: [Diagnostics and support](09-diagnostics-and-support.md)
+

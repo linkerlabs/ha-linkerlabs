@@ -24,12 +24,12 @@
   <img src="https://my.home-assistant.io/badges/config_flow_start.svg" alt="Add Integration" />
 </a>
 
-<img src="docs/images/panel-overview.png" alt="The LinkerLabs Companion panel with two adapter cards, one with an update ready" width="900">
-<p><em>The panel with demo data.</em></p>
+<img src="docs/images/panel-overview.png" alt="The LinkerLabs Companion panel in Home Assistant, with a thermostat card for one air conditioner" width="900">
+<p><em>Your air conditioner as a Home Assistant thermostat, and the panel that looks after the adapter. Demo data.</em></p>
 
 <!-- PHOTO P8: docs/images/p8-finished.jpg - thermostat card in Home Assistant next to the running unit - 1 thermostat card, 2 indoor unit -->
 
-[Quick start](docs/quick_start.md) &nbsp;&bull;&nbsp; [What you can do](docs/panel-tour.md) &nbsp;&bull;&nbsp; [Documentation](docs/README.md) &nbsp;&bull;&nbsp; [Troubleshooting](#troubleshooting) &nbsp;&bull;&nbsp; [Contributing](#contributing)
+[Quick start](docs/quick_start.md) &nbsp;&bull;&nbsp; [What you can do](docs/panel-tour.md) &nbsp;&bull;&nbsp; [Troubleshooting](#troubleshooting) &nbsp;&bull;&nbsp; [Documentation](docs/README.md) &nbsp;&bull;&nbsp; [Contributing](#contributing)
 
 </div>
 

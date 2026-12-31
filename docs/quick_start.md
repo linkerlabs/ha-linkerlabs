@@ -2,7 +2,7 @@
 
 After this page your adapter is on your Wi-Fi, in Home Assistant and ready to use. It takes about ten minutes.
 
-The screenshots use demo data: names, versions and addresses are made up.
+The screenshots use demo data: names, versions and addresses are made up, and the thermostat is a demo entity.
 The pictures use the dark theme; the panel follows your Home Assistant theme.
 
 **On this page**
@@ -33,7 +33,7 @@ This puts LinkerLabs Companion in your Home Assistant sidebar.
 
 You need a free GitHub account: Home Assistant asks for it when you add a repository that is not in its catalog.
 
-<!-- PHOTO P7: docs/images/p7-install-strip.jpg - Home Assistant: Marketplace add from link, install, add integration - 1 Add from link, 2 Install, 3 Add integration -->
+<!-- PHOTO P7: docs/images/p7-install-strip.jpg - Home Assistant Marketplace: add from link and install - 1 Add from link, 2 Install -->
 
 1. Go to **Settings > Marketplace** and select **Add from link** (upper right). Under **GitHub link** enter
    `LinkerLabs/ha-linkerlabs` and select **Add**. The *Open in the Home Assistant Marketplace* link in the
@@ -44,7 +44,22 @@ You need a free GitHub account: Home Assistant asks for it when you add a reposi
    reminds you that Marketplace content is not reviewed by the Home Assistant project. If a repair asks for a restart, do it.
 4. **Settings > Devices & services > Add integration > LinkerLabs**, and choose **Set up the LinkerLabs Companion panel**.
 
-**You should now see** a **LinkerLabs Companion** item in the sidebar. Next, plug in the adapter.
+<img src="images/qs-add-integration.png" alt="Searching LinkerLabs under Add integration, then choosing to set up the panel, numbered 1 and 2" width="360">
+
+| | What to press |
+| :-: | :--- |
+| 1 | **LinkerLabs Companion** in the search results. |
+| 2 | **Set up the LinkerLabs Companion panel**, then **Submit**. |
+
+**You should now see** a **LinkerLabs Companion** item in the sidebar.
+
+<img src="images/qs-sidebar.png" alt="Home Assistant's sidebar with LinkerLabs Companion, numbered 1" width="256">
+
+| | What it is |
+| :-: | :--- |
+| 1 | The panel. On a phone, open the menu first. |
+
+Next, plug in the adapter.
 
 ## 2. Plug in the adapter
 
@@ -209,13 +224,17 @@ Everything below is in the **LinkerLabs Companion** panel. [What you can do in t
 | Update several | **Update all** at the top of the panel |
 | Read what changed earlier | Card menu, **Version history** |
 | Get new firmware early | Choose **Early access** in the adapter's Firmware section |
-| Go back, or install a file | **Firmware**, **Advanced** |
+| Go back | **Firmware**, **Advanced**, **Go back** |
+| Install a firmware file yourself | [Step by step](panel-tour.md#install-a-firmware-file-yourself) |
 | Rename | Card menu, **Rename** |
 | Keep notes (indoor and outdoor model, location), turn on verbose debugging | Card menu, **Settings & notes** |
 | Restart, change AC brand, run setup again, factory reset | Card menu ([what the resets erase](04-adding-an-adapter.md#starting-over)) |
 | Watch the adapter's live log | The **Terminal** tab; quick commands `status`, `info` and `reboot` |
 
-Your thermostat controls stay where Home Assistant puts them: on the adapter's ESPHome device.
+Your thermostat controls stay where Home Assistant puts them: on the adapter's ESPHome device. Put its thermostat card on a
+dashboard, and this is what you get:
+
+<img src="images/thermostat.png" alt="Home Assistant's thermostat card: cooling to 23 degrees, with mode buttons" width="360">
 
 * **Something wrong?** The card's health label says what; see [Diagnostics and support](09-diagnostics-and-support.md).
 * **How does it work?** Read the [book](README.md), starting with the [overview](01-overview.md).

@@ -3,6 +3,7 @@
 After this page your adapter is on your Wi-Fi, in Home Assistant and ready to use. It takes about ten minutes.
 
 The screenshots use demo data: names, versions and addresses are made up.
+The pictures use the dark theme; the panel follows your Home Assistant theme.
 
 **On this page**
 
@@ -21,9 +22,10 @@ The screenshots use demo data: names, versions and addresses are made up.
 You need Home Assistant **2026.11 or newer** with the ESPHome integration, and an adapter with firmware on it. A
 self-built one is flashed first: [DIY guide](https://github.com/LinkerLabs/openhvac-firmware/blob/main/docs/guides/diy-guide.md).
 
-Have ready the adapter and its antenna, its cable, and the label with the setup Wi-Fi password.
+Have ready the adapter, its cable, and the label with the setup Wi-Fi password. On a LinkerLabs-made adapter the antenna is
+already attached; do not pull on its thin cable.
 
-<!-- PHOTO P1: docs/images/p1-box-contents.jpg - box contents: board, cable, label (password and QR hidden), antenna - 1 board, 2 cable, 3 label, 4 antenna -->
+<!-- PHOTO P1: docs/images/p1-box-contents.jpg - box contents: board with its antenna attached, cable, label (password and QR hidden) - 1 board, 2 antenna (attached), 3 cable, 4 label -->
 
 ## 1. Install the app
 
@@ -58,7 +60,8 @@ The adapter goes into the service port inside your indoor unit.
 1. Switch the breaker off.
 2. Check the port and the cable ([ports at a glance](https://github.com/LinkerLabs/openhvac/blob/main/docs/compatibility.md#ports-at-a-glance)).
 3. Plug the adapter into your indoor unit's communication port and place it safely.
-4. Close the cover, then switch the breaker on again.
+4. Place the antenna away from mains wires, without bending or pinching its cable.
+5. Close the cover, then switch the breaker on again.
 
 <!-- PHOTO P5: docs/images/p5-board-in-unit.jpg - board placed in the unit before the cover closes - 1 board, 2 antenna, 3 cable route -->
 
@@ -107,7 +110,7 @@ With no adapter yet, the panel looks like this.
 | 1 | The three things to do. |
 | 2 | Opens the step-by-step dialog. |
 
-When the adapter is found, a blue banner appears above the cards.
+When the adapter is found, a banner with a blue border appears above the cards.
 
 <img src="images/add-found.png" alt="The New OpenHVAC adapter found banner, numbered 1 to 3" width="420">
 

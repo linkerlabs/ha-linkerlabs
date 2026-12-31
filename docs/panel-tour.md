@@ -3,7 +3,7 @@
 After this page you can read your adapter's card, update it, check its health and undo a change.
 
 The screenshots use demo data: names, versions and addresses are made up. No Mitsubishi firmware release exists yet, so
-your version numbers will differ.
+your version numbers will differ. The pictures use the dark theme; the panel follows your Home Assistant theme.
 
 **On this page**
 
@@ -155,7 +155,7 @@ serial number. You need to be a Home Assistant administrator. More in [Diagnosti
 
 ## Terminal
 
-The **Terminal** tab shows the adapter's live log. The log lines below are invented, and the picture uses the dark theme.
+The **Terminal** tab shows the adapter's live log. The log lines below are invented.
 
 <img src="images/tour-terminal.png" alt="The Terminal tab, numbered 1 to 4" width="420">
 

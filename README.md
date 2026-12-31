@@ -24,10 +24,7 @@
   <img src="https://my.home-assistant.io/badges/config_flow_start.svg" alt="Add Integration" />
 </a>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-overview-dark.png">
-  <img src="docs/images/panel-overview-light.png" alt="The LinkerLabs Companion panel with two adapter cards, one with an update ready" width="900">
-</picture>
+<img src="docs/images/panel-overview.png" alt="The LinkerLabs Companion panel with two adapter cards, one with an update ready" width="900">
 <p><em>The panel with demo data.</em></p>
 
 <!-- PHOTO P8: docs/images/p8-finished.jpg - thermostat card in Home Assistant next to the running unit - 1 thermostat card, 2 indoor unit -->

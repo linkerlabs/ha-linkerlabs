@@ -288,8 +288,8 @@ Everything below is in the **LinkerLabs Companion** panel. [What you can do in t
 | Update one adapter | **Update to …** on its card shows what is new, then **Update**. A new version runs on probation and goes back by itself if it is not healthy |
 | Update several | **Update all** at the top of the panel |
 | Read what changed earlier | Card menu, **Version history** |
-| Get new firmware early | Choose **Early access** in the adapter's Firmware section |
-| Go back | **Firmware**, **Advanced**, **Go back** |
+| Get new firmware early | **Details**, **Overview**, **AC & firmware**: choose **Early access** |
+| Go back | **Details**, **Overview**, **AC & firmware**, **Advanced**, **Go back** |
 | Install a firmware file yourself | [Step by step](panel-tour.md#install-a-firmware-file-yourself) |
 | Rename | Card menu, **Rename** |
 | Keep notes (indoor and outdoor model, location), turn on verbose debugging | Card menu, **Settings & notes** |

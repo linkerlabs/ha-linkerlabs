@@ -51,7 +51,7 @@ export const RollbackDialog: React.FC<NodeConfirmProps> = ({ node, onClose }) =>
       confirmLabel="Go back"
       confirmingLabel="Switching…"
       confirmedLabel="Switched"
-      confirmButtonClass="bg-fault hover:bg-fault/90 text-primary-foreground"
+      destructive
       onConfirm={async () => {
         await rollbackNode(node.entry_id);
       }}
@@ -82,7 +82,7 @@ export const RemoveNodeDialog: React.FC<NodeConfirmProps> = ({ node, onClose }) 
       confirmLabel="Remove"
       confirmingLabel="Removing…"
       confirmedLabel="Removed"
-      confirmButtonClass="bg-fault hover:bg-fault/90 text-primary-foreground"
+      destructive
       onConfirm={async () => {
         const error = await removeNode(node);
         if (error) throw new Error(error);

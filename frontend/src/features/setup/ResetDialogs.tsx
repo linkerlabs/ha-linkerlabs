@@ -54,7 +54,7 @@ export const FactoryResetDialog: React.FC<ResetProps> = ({ node, onClose }) => {
       confirmLabel="Factory reset"
       confirmingLabel="Resetting…"
       confirmedLabel="Reset sent"
-      confirmButtonClass="bg-fault hover:bg-fault/90 text-primary-foreground"
+      destructive
       onConfirm={async () => {
         await resetSetup(node, "full");
       }}

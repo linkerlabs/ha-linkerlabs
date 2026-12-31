@@ -11,13 +11,13 @@
       },
       "user": {
         "title": "Set up LinkerLabs",
-        "description": "Select the discovered ESPHome OpenHVAC controller to attach LinkerLabs firmware lifecycle management.",
+        "description": "LinkerLabs Companion finds your OpenHVAC adapters and keeps their firmware up to date. Choose what to set up.",
         "menu_options": {
           "hub_confirm": "Set up the LinkerLabs Companion panel",
           "device": "Add an OpenHVAC adapter now"
         },
         "data": {
-          "device_entry": "ESPHome Controller"
+          "device_entry": "OpenHVAC adapter"
         }
       },
       "manual": {

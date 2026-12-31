@@ -103,6 +103,17 @@ export const OpenHVACPanelApp: React.FC<PanelProps> = ({ narrow }) => {
   const detailMode = columns === 1 ? "inline" : "dialog";
   const isEmpty = !isLoading && fleetNodes.length === 0 && unmanagedCandidates.length === 0;
 
+  // In the header where there is room for it; on a narrow panel next to the summary, so it never covers the title.
+  const updateAllButton = updatable.length > 0 && (
+    <button
+      type="button"
+      onClick={() => setActiveModal("update_all")}
+      className="shrink-0 h-9 px-3 rounded-full text-sm font-medium whitespace-nowrap hover:bg-[color-mix(in_srgb,currentColor_12%,transparent)] transition-colors"
+    >
+      Update all ({updatable.length})
+    </button>
+  );
+
   return (
     <div className="h-full w-full flex flex-col bg-ha-bg text-ha-text font-sans overflow-hidden">
       <ModalHost />
@@ -114,10 +125,10 @@ export const OpenHVACPanelApp: React.FC<PanelProps> = ({ narrow }) => {
         style={{ background: "var(--ha-header-bg)", color: "var(--ha-header-text)" }}
       >
         <div ref={menuButtonContainerRef} className="flex items-center" />
-        <h1 className="ml-3 min-w-0 flex items-center gap-2 text-lg font-normal whitespace-nowrap">
-          <LinkerLabsLogo className="h-5 w-auto" />
+        <h1 className="ml-2 sm:ml-3 min-w-0 flex items-center gap-2 text-lg font-normal whitespace-nowrap">
+          <LinkerLabsLogo className="h-5 w-auto shrink-0" />
           <span className="font-medium">LinkerLabs</span>
-          <span className="opacity-75">Companion</span>
+          <span className="min-w-0 truncate opacity-75">Companion</span>
         </h1>
         {columns > 1 && <span className="ml-4 text-sm opacity-80 truncate min-w-0">{summary}</span>}
         <div className="ml-auto flex items-center gap-1 shrink-0">
@@ -125,20 +136,12 @@ export const OpenHVACPanelApp: React.FC<PanelProps> = ({ narrow }) => {
             type="button"
             onClick={() => setActiveModal("add_adapter")}
             title="Add an adapter"
-            className="h-9 px-3 rounded-full text-sm font-medium whitespace-nowrap flex items-center gap-1.5 hover:bg-[color-mix(in_srgb,currentColor_12%,transparent)] transition-colors"
+            className="h-9 px-2 sm:px-3 rounded-full text-sm font-medium whitespace-nowrap flex items-center gap-1.5 hover:bg-[color-mix(in_srgb,currentColor_12%,transparent)] transition-colors"
           >
             <Plus className="h-5 w-5" />
             <span className={columns > 1 ? "" : "sr-only"}>Add adapter</span>
           </button>
-          {updatable.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setActiveModal("update_all")}
-              className="h-9 px-3 rounded-full text-sm font-medium whitespace-nowrap hover:bg-[color-mix(in_srgb,currentColor_12%,transparent)] transition-colors"
-            >
-              Update all ({updatable.length})
-            </button>
-          )}
+          {columns > 1 && updateAllButton}
           <button
             type="button"
             title="Check for firmware updates"
@@ -161,7 +164,12 @@ export const OpenHVACPanelApp: React.FC<PanelProps> = ({ narrow }) => {
 
       <main className="flex-1 w-full overflow-y-auto overflow-x-hidden">
         <div ref={gridRef} className="p-4 sm:p-6 space-y-4 pb-24">
-          {summary && columns === 1 && <p className="text-sm text-ha-muted">{summary}</p>}
+          {summary && columns === 1 && (
+            <div className="flex items-center justify-between gap-2">
+              <p className="min-w-0 text-sm text-ha-muted">{summary}</p>
+              {updateAllButton}
+            </div>
+          )}
 
           {showSearch && (
             <div className="relative max-w-md">

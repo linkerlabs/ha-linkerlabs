@@ -2,7 +2,7 @@ import * as React from "react";
 import { AirConditioner, Info } from "@/components/ui/icons";
 import type { CatalogBrand, FleetNode } from "@/features/fleet";
 import { TRACK_LABEL, brandSwitchNotes } from "../../copy";
-import type { Plan } from "../../brandPlan";
+import { needsRs485, type Plan } from "../../brandPlan";
 import { CompatibilityLink } from "./CompatibilityLink";
 
 interface BrandConfirmProps {
@@ -33,6 +33,15 @@ export const BrandConfirm: React.FC<BrandConfirmProps> = ({
         {installs ? ", then install" : ""}. <CompatibilityLink />
       </p>
     </div>
+    {needsRs485(plan.brand) && (
+      <div className="flex gap-3 rounded-lg border border-ha-border p-3">
+        <Info className="h-5 w-5 shrink-0 mt-0.5 text-warn" />
+        <p className="text-sm">
+          <strong>{plan.brand.brand_name} is experimental.</strong> These units use RS485, so a UART adapter needs an
+          external RS485 transceiver. Without one the unit will not answer.
+        </p>
+      </div>
+    )}
     {installs && (
       <dl className="text-sm space-y-1">
         <div className="flex gap-2">

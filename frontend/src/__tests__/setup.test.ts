@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { nodeBusy } from "@/features/devices/busy";
-import { planFor } from "@/features/devices/brandPlan";
+import { needsRs485, planFor } from "@/features/devices/brandPlan";
 import { effectiveStep, finishView, initialStep } from "@/features/setup/model";
 import type { CatalogBrand, NodeSetup } from "@/features/fleet";
 import { makeNode } from "./node.fixture";
@@ -61,5 +61,10 @@ describe("brand plan (shared by Change AC and the setup)", () => {
       needsEarlyAccess: true,
     });
     expect(planFor(brand({ stable: null, prerelease: null }), { track: "stable" })).toBeNull();
+  });
+
+  it("marks Hisense only as experimental (RS485)", () => {
+    expect(needsRs485({ key: "hisense" })).toBe(true);
+    for (const key of ["mitsubishi", "daikin", "midea", "panasonic"]) expect(needsRs485({ key })).toBe(false);
   });
 });

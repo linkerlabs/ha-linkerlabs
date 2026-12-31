@@ -14,6 +14,8 @@ interface ActionConfirmDialogProps {
   confirmingLabel: string;
   confirmedLabel: string;
   confirmButtonClass?: string;
+  /** Red confirm button, for actions that erase or undo something. */
+  destructive?: boolean;
   onConfirm: () => Promise<void>;
 }
 
@@ -28,6 +30,7 @@ export const ActionConfirmDialog: React.FC<ActionConfirmDialogProps> = ({
   confirmingLabel,
   confirmedLabel,
   confirmButtonClass = "bg-warn hover:bg-warn/90 text-primary-foreground",
+  destructive = false,
   onConfirm,
 }) => {
   const [isLoading, setIsLoading] = useState(false);
@@ -60,7 +63,6 @@ export const ActionConfirmDialog: React.FC<ActionConfirmDialogProps> = ({
       icon={icon}
       iconClassName={iconContainerClass}
       title={title}
-      subtitle={description}
       footer={
         <div className="flex items-center justify-end gap-2 w-full">
           <Button
@@ -74,9 +76,10 @@ export const ActionConfirmDialog: React.FC<ActionConfirmDialogProps> = ({
           </Button>
           <Button
             size="sm"
+            variant={destructive ? "destructive" : "default"}
             disabled={isLoading || actionDone}
             onClick={handleExecute}
-            className={`text-xs font-medium flex items-center gap-1.5 transition-colors ${confirmButtonClass}`}
+            className={`text-xs font-medium flex items-center gap-1.5 transition-colors ${destructive ? "" : confirmButtonClass}`}
           >
             {isLoading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -93,6 +96,8 @@ export const ActionConfirmDialog: React.FC<ActionConfirmDialogProps> = ({
           </Button>
         </div>
       }
-    />
+    >
+      <div className="text-sm text-ha-muted leading-relaxed">{description}</div>
+    </OpenModal>
   );
 };

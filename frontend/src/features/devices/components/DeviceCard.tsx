@@ -218,7 +218,7 @@ const CardFooter: React.FC<{
     );
   } else if (node.update?.available && node.update.to_version && !expanded) {
     primary = (
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Button variant="update" onClick={() => setActiveModal("update", node)} isLoading={submitting} loadingText="Starting…">
           Update to {node.update.to_version}
         </Button>

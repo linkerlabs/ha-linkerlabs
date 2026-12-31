@@ -3,7 +3,8 @@ import type { FleetNode } from "@/features/fleet";
 import { cn, formatBytes } from "@/core/utils";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { AlertOctagon, CheckCircle2, FileUp, Loader2, ShieldCheck, UploadCloud, X } from "@/components/ui/icons";
+import { AlertOctagon, AlertTriangle, CheckCircle2, FileUp, Loader2, ShieldCheck, UploadCloud, X } from "@/components/ui/icons";
+import { brandMismatch } from "./brandMismatch";
 import { useManualOtaUpload } from "./useManualOtaUpload";
 
 interface ManualInstallPanelProps {
@@ -46,6 +47,7 @@ export const ManualInstallPanel: React.FC<ManualInstallPanelProps> = ({ node, on
 
   const offline = node.is_online === false;
   const valid = Boolean(file && inspection?.isValid);
+  const mismatch = inspection?.isValid ? brandMismatch(inspection.brand, node) : null;
   const back = () => {
     handleClear();
     onDone();
@@ -154,6 +156,15 @@ export const ManualInstallPanel: React.FC<ManualInstallPanelProps> = ({ node, on
             <ShieldCheck className="h-3.5 w-3.5 text-ok shrink-0" />
             Verified as an OpenHVAC image. The adapter keeps the current version to fall back on.
           </p>
+          {mismatch && (
+            <p role="alert" className="flex gap-2 rounded-lg border border-warn/20 bg-warn/10 p-2.5 text-sm">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-warn" />
+              <span>
+                <span className="font-medium">This file is for {mismatch.file}.</span> Your adapter runs{" "}
+                {mismatch.adapter}. With the wrong brand the AC will not answer.
+              </span>
+            </p>
+          )}
         </div>
       )}
 
@@ -186,7 +197,7 @@ export const ManualInstallPanel: React.FC<ManualInstallPanelProps> = ({ node, on
           loadingText="Sending…"
           leftIcon={<FileUp className="h-4 w-4" />}
         >
-          Install
+          {mismatch ? "Install anyway" : "Install"}
         </Button>
       </div>
     </div>

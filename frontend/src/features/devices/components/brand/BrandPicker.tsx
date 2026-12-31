@@ -1,7 +1,7 @@
 import * as React from "react";
 import { cn } from "@/core/utils";
 import type { CatalogBrand, FleetNode } from "@/features/fleet";
-import { planFor, type Plan } from "../../brandPlan";
+import { needsRs485, planFor, type Plan } from "../../brandPlan";
 
 interface BrandPickerProps {
   node: FleetNode;
@@ -46,6 +46,9 @@ export const BrandPicker: React.FC<BrandPickerProps> = ({ node, brands, allowCur
                 </span>
                 {p?.needsEarlyAccess && !current && (
                   <span className="block text-xs text-info mt-1">Early access only</span>
+                )}
+                {needsRs485(b) && (
+                  <span className="block text-xs text-warn mt-1">Experimental: needs an RS485 transceiver</span>
                 )}
               </button>
             </li>

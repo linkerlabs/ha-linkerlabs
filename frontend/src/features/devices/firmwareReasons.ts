@@ -120,6 +120,7 @@ const OTA_FAILED_REASON: Record<string, string> = {
   unknown_error: "The adapter stopped the update without saying why (the connection may have dropped).",
   no_descriptor: "The file is not OpenHVAC firmware (it has no OpenHVAC identity).",
   invalid_image: "The firmware image is not valid.",
+  wrong_model: "This firmware is made for a different board model.",
 };
 
 /** Why the adapter ended an install; an unknown reason is shown as the board sent it, none gives null. */
